@@ -21,3 +21,11 @@ supportInterpreter = true
 [[lean_exe]]
 name = "decode_replay"
 root = "RjIsaTest.DecodeReplay"
+
+[[lean_lib]]
+name = "RjIsaTestO1"
+globs = ["RjIsaTest.O1.+"]
+
+[[lean_exe]]
+name = "isatest_o1"
+root = "RjIsaTest.O1.Main"

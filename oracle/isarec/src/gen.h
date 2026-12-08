@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MIT
+/// @file gen.h
+/// @brief O1 input generation (plan §3): per class, the mandatory boundary sweep first, then
+/// EXEC patterns, semantics modes, MODE variants, source kinds (SGPR, inline constants, literals,
+/// special registers), VOP3/VOP3P modifiers, M0 GPR indexing, DPP/SDWA controls on modifier
+/// paths, allocation/TTMP rules, random cases, and the issue-boundary cases.
+#pragma once
+
+#include "isarec.h"
+
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace isarec {
+
+enum class SrcMode : uint8_t { Default, Sgpr, Inline, Literal, Special };
+
+/// One control case: what to vary for one record.
+struct Control {
+  std::string label;
+  std::string boundary = "callback";
+  int mode = 7;
+  uint32_t mode_reg = 0x3f0;
+  int exec = 0; ///< 0 all, 1 zero, 2 alternating, 3 single lane, 4 random
+  unsigned phase = 0;
+  bool random = false;
+  SrcMode src = SrcMode::Default;
+  bool mods = false;     ///< random VOP3/VOP3P/MFMA modifier fields
+  bool alias = false;    ///< destination aliases the first VGPR source
+  bool gpr_idx = false;  ///< MODE.GPR_IDX_EN with M0 index and enables
+  int modpath = 0;       ///< 1 DPP, 2 SDWA
+  bool discard = false;  ///< VGPR destination outside a small allocation
+  bool special_dst = false;
+  bool priv = false;     ///< STATUS.PRIV (shader may write TTMPs)
+  bool trap_handler = false;
+  bool in_trap = false;
+  uint32_t trapsts = 0;
+  unsigned src_k = 0; ///< selects among inline constants / special registers / DPP controls
+};
+
+/// The control cases of one class, in record order.
+std::vector<Control> schedule(const PlanClass &pc);
+
+/// Build one case; nullopt when this control does not apply to the class (for example a
+/// literal on an encoding without one). @p reason receives why.
+std::optional<Case> build_case(const PlanClass &pc, const Control &ctl, uint64_t seed,
+                               std::string &reason);
+
+} // namespace isarec
