@@ -18,6 +18,7 @@ import argparse
 import collections
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -132,7 +133,7 @@ def write_report(arch, recs, n_classes, commands, rj, root, path=None, forms_che
     kinds = ['arith', 'entry', 'mem', 'shared', 'noop', 'inline', 'hand']
     by_file = collections.defaultdict(collections.Counter)
     for r in impl:
-        f = r['upstream'].rsplit('/', 1)[1].split('_exec.cpp')[0]
+        f = re.sub(r'_exec(?:_\w+)?\.cpp:.*', '', r['upstream'].rsplit('/', 1)[1])
         by_file[f][_kind(r['shape'])] += 1
     w('| file | ' + ' | '.join(kinds) + ' | total |')
     w('|---|' + '---|' * (len(kinds) + 1))

@@ -62,6 +62,10 @@ GUARDS = {
                               'execute_modifier_impl ( wf ) ; return ; }'),
     'modifier_dispatch_sdwa': ('if ( inst_ . $f:id == amdgpu :: SRC_SDWA ) { '
                                'execute_modifier_impl ( wf ) ; return ; }'),
+    # cdna5: DPP16 and DPP8 (`src0` = SRC_DPP8_FI_0/1) are forwarded.
+    'modifier_dispatch_dpp_dpp8': ('if ( inst_ . $f:id == amdgpu :: SRC_DPP || amdgpu :: dpp :: '
+                                   'is_src_dpp8 ( inst_ . $f:id ) ) { execute_modifier_impl ( wf ) '
+                                   '; return ; }'),
     # semantics = the per-CU arithmetic semantics mode (bits 16-18 of arithmetic_flags()).
     'semantics_decl': ('const uint64_t semantics = wf . cu ( ) . arithmetic_flags ( ) & '
                        'RJ_ARITH_SEMANTICS_MASK ;'),
@@ -204,7 +208,14 @@ _voc('arith_helper', *('amdgpu::arith::' + h for h in (
     'execute_sdwa_selection', 'execute_shift64', 'execute_shift_add64', 'execute_swap',
     'execute_ternary32', 'execute_unary32', 'execute_wide_scaled_narrow',
     'execute_wide_scaled_widen', 'execute_widen32_to_pair', 'execute_write_lane',
-    'sdwa_half_math_writer', 'try_cdna4_perm_b32', 'try_execute_sdwa_integer32')))
+    'sdwa_half_math_writer', 'try_cdna4_perm_b32', 'try_execute_sdwa_integer32',
+    # cdna5
+    'execute_binary64', 'execute_dual_pair', 'execute_dual_zero_moves',
+    'execute_group_permutation', 'execute_literal_fma64', 'execute_mad64_nc',
+    'execute_mixed_bf16', 'execute_packed_bf16', 'execute_packed_f64',
+    'execute_packed_permutation', 'execute_packed_u64', 'execute_permlane16',
+    'execute_pseudo_scalar', 'try_add_shift2', 'try_cndmask_inplace_ones', 'try_move_vgpr_half',
+    'try_vop2_logic')))
 _voc('arith_query', 'amdgpu::arith::float32_flags',
      'amdgpu::arith::gfx950_constant_compare_reads_inputs')
 _voc('shared', *('amdgpu::' + h for h in (
@@ -231,25 +242,29 @@ _voc('reg_read', 'amdgpu::RegisterAccess', 'amdgpu::RegisterAccess(...).read_sca
      'amdgpu::RegisterAccess(...).read_vgpr_region(...).lanes', 'registers.read_scalar',
      'registers.read_scalar64', 'amdgpu::read_scalar_register', 'amdgpu::read_wave_mask_scalar',
      'amdgpu::resolve_scalar_register_range', 'amdgpu::resolve_scalar_destination_range',
-     'amdgpu::relative_scalar_selector')
+     'amdgpu::relative_scalar_selector', 'amdgpu::read_scalar_f16_carrier')
 _voc('commit', 'wf.set_vcc_mask', 'wf.set_exec', 'wf.set_vcc_raw', 'wf.write_scc',
      'wf.write_exec', 'registers.write_scalar', 'registers.write_scalar64',
      'amdgpu::RegisterAccess(...).write_scalar', 'amdgpu::RegisterAccess(...).write_scalar64',
      'amdgpu::write_explicit_lane_mask', 'amdgpu::write_wave_mask_scalar',
-     'amdgpu::scalar_write_range', 'wf.report_instruction_execution_error')
+     'amdgpu::scalar_write_range', 'wf.report_instruction_execution_error', 'wf.write_exec_lo')
 _voc('dpp_sdwa', 'amdgpu::dpp::make_dpp_plan', 'amdgpu::dpp::apply_dpp',
      'amdgpu::dpp::apply_source_modifiers', 'amdgpu::dpp::dpp_source_suppressed_result',
-     'amdgpu::sdwa::stage_source', 'dpp_write_mask_scope_.bind', 'dpp_write_mask_scope_.restore')
+     'amdgpu::sdwa::stage_source', 'dpp_write_mask_scope_.bind', 'dpp_write_mask_scope_.restore',
+     'amdgpu::dpp::is_src_dpp8', 'amdgpu::dpp::apply_dpp8', 'amdgpu::dpp::dpp_compare_result')
 _voc('mem', 'acquire_data', 'set_data', 'std::move', 'std::memcpy', 'std::swap',
      'ds_calculate_addresses', 'flat_calculate_addresses', 'mubuf_calculate_addresses',
      'mtbuf_calculate_addresses', 'smem_calculate_address', 'amdgpu::mtype_from_flags_gfx9',
      'amdgpu::mtype_from_flags_gfx940', 'amdgpu::prepare_lds_destination',
-     'amdgpu::prepare_buffer_format', 'amdgpu::capture_buffer_format_store', 'amdgpu::ds_address')
+     'amdgpu::prepare_buffer_format', 'amdgpu::capture_buffer_format_store', 'amdgpu::ds_address',
+     'amdgpu::mtype_from_flags_gfx12', 'amdgpu::gfx12_atomic_returns')
 _voc('operand', 'amdgpu::vop3_opsel', 'Isa::resolved_vgpr_offset', 'amdgpu::apply_gpr_idx',
      'amdgpu::apply_gpr_idx_to_mma_base', 'amdgpu::dst_base', 'amdgpu::src_base',
      'amdgpu::resolve_acc', 'cdna4::resolve_acc', 'amdgpu::pk16_src_needs_narrowing',
      'amdgpu::dot2_src_needs_half_replication', 'amdgpu::is_inline_float_src',
-     'amdgpu::packed_integer_negations', 'uses_data1')
+     'amdgpu::packed_integer_negations', 'uses_data1', 'amdgpu::true16_source_byte_mask',
+     'amdgpu::e32_word_operand', 'amdgpu::e32_packed_vgpr_operand', 'amdgpu::relative_vgpr_index',
+     'amdgpu::relative_vgpr_index(...).has_value', 'amdgpu::dot_packed16::inline_word')
 _voc('matrix', 'amdgpu::mfma_permuted_lane_mask', 'amdgpu::permute_a_lane',
      'amdgpu::permute_b_lane', 'amdgpu::read_mfma_scale_e8m0')
 
@@ -258,7 +273,7 @@ _voc('matrix', 'amdgpu::mfma_permuted_lane_mask', 'amdgpu::permute_a_lane',
 LOCAL_METHODS = {'failed', 'value', 'valid', 'lane', 'lanes', 'copy_dwords_lane_major', 'get',
                  'value_or', 'resize', 'read_scalar', 'read_scalar64', 'write_scalar',
                  'write_scalar64', 'read_vgpr', 'bind', 'restore'}
-OPERAND_METHODS = {'size_bits', 'vgpr_msb_role', 'decoded_vgpr', 'encoding_value'}
+OPERAND_METHODS = {'size_bits', 'vgpr_msb_role', 'decoded_vgpr', 'encoding_value', 'vgpr_count'}
 
 # Types a body may construct with `T name(args);`.
 CTOR_TYPES = {'ScopedOperandDelegate', 'amdgpu::RegisterAccess', 'Operand'}

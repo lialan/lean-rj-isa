@@ -25,6 +25,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,9 +64,14 @@ def dispatch_table(path):
     return out
 
 
+_EXEC_FILE = re.compile(r'\w+_exec(?:_\w+)?\.cpp')
+
+
 def exec_files(gdir):
+    """The generated executor sources: `<enc>_exec.cpp`, or `<enc>_exec_<part>.cpp` where an
+    encoding's bodies are split (cdna5 vop3_exec_alu.cpp, ...)."""
     return sorted(os.path.join(gdir, f) for f in os.listdir(gdir)
-                  if f.endswith('_exec.cpp') and f != 'execution_backend_exec.cpp')
+                  if _EXEC_FILE.fullmatch(f) and f != 'execution_backend_exec.cpp')
 
 
 def line_index(text):
