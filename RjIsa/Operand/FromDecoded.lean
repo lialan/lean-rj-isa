@@ -17,7 +17,7 @@ literal/DPP/SDWA fix-ups:
   (`v_fmamk_f32` gives `vsrc1`, source 2, the role `Src2`; read-modify-write forms list `vdst` as
   a source with role `Dst`);
 * `set_lane_inline_float_format` (`F32`/`BF16` for 221 operands);
-* `set_register_byte_mask` (D16 memory data, op_sel/op_sel_hi halves) and
+* `set_register_byte_mask` (sub-dword store data, op_sel/op_sel_hi halves) and
   `set_preserve_unwritten_bytes` (op_sel destinations).
 
 There are two paths:
