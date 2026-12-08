@@ -137,10 +137,10 @@ def render_shims(recs, modes, symbols):
             t = proto[k + 1][0]
             if kind in ("K_EXEC", "K_IFLAGS", "K_CTRL", "K_SIN"):
                 call.append(f"({t})A.val[{k}]")
-                fill.append(f"a.val[{k}] = {name};")
+                fill.append(f"A_.val[{k}] = {name};")
             else:
                 call.append(f"({t})A.ptr[{k}]")
-                fill.append(f"a.ptr[{k}] = (const void *){name};")
+                fill.append(f"A_.ptr[{k}] = (const void *){name};")
         desc = ", ".join(f'{{"{n}", L::{k}, L::{s}, {z}, {b}, {e0}}}' for n, k, s, z, b, e0 in ops)
         lines += [
             f'extern "C" int __real_{e}({types});',
@@ -148,9 +148,9 @@ def render_shims(recs, modes, symbols):
             f'static const L::Entry entry_{i} = {{"{e}", {i}u, real_{i}, {r["wave"] or 0}, '
             f"{len(ops)}, {{{desc}}}}};",
             f'extern "C" int __wrap_{e}({decl}) {{',
-            f"  L::Args a{{}}; a.flags = {proto[0][1]};",
+            f"  L::Args A_{{}}; A_.flags = {proto[0][1]};",
             "  " + " ".join(fill),
-            f"  return L::call(entry_{i}, a);",
+            f"  return L::call(entry_{i}, A_);",
             "}",
             f"static_assert(std::is_same_v<decltype(&{e}), decltype(&__wrap_{e})>);",
         ]
