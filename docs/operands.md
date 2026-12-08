@@ -245,8 +245,14 @@ execution equals running the program on its slice and applying the resulting wri
 The `wf.*` accessors, `wf.cu().*` queries and `RegisterAccess` methods in
 `inventory/isa/cdna4/execspec.jsonl` (counts are classes using each), with their place in the
 slice model. Per-lane operand reads and writes happen inside the `amdgpu::arith` glue helpers
-through `read_lane` / `write_lane` (`readLane32P`, `writeLane32P`). `scripts/ci_operand.sh`
-checks that every accessor in the records has a row.
+(`isa/arch/amdgpu/shared/rj_arith_*_exec.h`, `dpp_sdwa_ops.h`) through these `RegisterAccess`
+methods:
+
+- `read_lane` / `read_lane64` (`readLane32P` / `readLane64P`);
+- `write_lane` / `write_lane_masked` (`writeLane32P` / `writeLaneMaskedP`);
+- `read_vgpr` / `write_vgpr` (`readVgprP` / `writeVgprP`).
+
+`scripts/ci_operand.sh` checks that every accessor in the records has a row.
 
 <!-- accessors:begin -->
 | accessor | classes | slice model |
