@@ -17,3 +17,7 @@ name = "RjIsaLint"
 name = "isalint"
 root = "RjIsaLint.Main"
 supportInterpreter = true
+
+[[lean_exe]]
+name = "decode_replay"
+root = "RjIsaTest.DecodeReplay"
