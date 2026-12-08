@@ -41,9 +41,7 @@ def lockedX (c : WaveConfig) (isValu isSalu : Bool) (dsts : List Opnd) (body : B
 
 /-- The locked body of a covered class on a decoded instruction. -/
 def lockedBody (c : WaveConfig) (f : Form) (i : Decode.DecodedInst) : Body :=
-  let srcs := srcOperands i f.srcSet
-  let dsts := dstOperands i f.dstSet
-  lockedX c f.isValu f.isSalu dsts (f.body c i srcs dsts)
+  lockedX c f.isValu f.isSalu (dstOperandsMeta i) (f.callback c i)
 
 /-- `raise_alu_causes`: OR causes into the pending ALU causes.
 

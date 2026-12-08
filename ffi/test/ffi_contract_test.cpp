@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <thread>
 #include <vector>
@@ -44,8 +45,21 @@ const ffi::Api *api = nullptr;
 std::string inject_mode;
 uint32_t inject_class = UINT32_MAX;
 
-// v_mov_b32 v1, v0 (VOP1, class 265) and s_mov_b32 s0, s1 (SOP1, class 0).
+// The classes Lean covers (RjIsaFfi.Cdna4.handlers, the pilot forms of docs/pilot.md).
+constexpr uint32_t kPilotClasses[] = {127, 265, 551, 805};
+
+bool pilot_class(uint32_t c) {
+  for (uint32_t p : kPilotClasses) {
+    if (p == c) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// v_mov_b32 v1, v0 (VOP1, class 265) and s_mov_b32 s0, s1 (SOP1, class 0, not covered).
 constexpr uint32_t kVMovClass = 265;
+constexpr uint32_t kSMovClass = 0;
 constexpr uint32_t kVMovWord = 0x7E020300u;
 constexpr uint32_t kSMovWord = 0xBE800001u;
 
@@ -208,11 +222,12 @@ void test_startup(const std::string &lib) {
   uint32_t covered = 0;
   for (size_t i = 0; i < cov.b.size; ++i) {
     covered += cov.b.data[i] != 0;
-    if (cov.b.data[i]) {
-      check(i == inject_class, "only the injected class is covered (class " + std::to_string(i) + ")");
-    }
+    check((cov.b.data[i] != 0) == (pilot_class(uint32_t(i)) || i == inject_class),
+          "the pilot classes and the injected class are covered (class " + std::to_string(i) + ")");
   }
-  check(covered == (inject_class == UINT32_MAX ? 0u : 1u), "covered class count");
+  check(covered == std::size(kPilotClasses) +
+                       (inject_class == UINT32_MAX || pilot_class(inject_class) ? 0u : 1u),
+        "covered class count");
   std::printf("startup: %u cdna4 classes, %u covered\n", count, covered);
 }
 
@@ -292,25 +307,27 @@ void test_level_b() {
     std::printf("level B: injected malformed reply rejected: %s\n", why.c_str());
     Mock m, m0;
     check(!commit(m, rep, kVMovClass, why) && m == m0, "a malformed Lean reply commits nothing");
-  } else if (inject_class == kVMovClass &&
+  } else if (inject_class != kVMovClass ||
              (inject_mode == "copy" || inject_mode == "value" || inject_mode == "mask")) {
+    // Without an injection for the class, the pilot handler serves v_mov_b32 as `copy` does.
+    const std::string mode = inject_class == kVMovClass ? inject_mode : "copy";
     check(parsed && r.status == wire::kServed && r.writes.size() == 1,
-          "injected served reply: " + why + r.detail);
+          "served reply (" + mode + "): " + why + r.detail);
     if (parsed && r.writes.size() == 1) {
       // The operand layer reads v0 from the request and writes v1 in the lanes of EXEC (copy,
       // value) or outside it (mask).
       const auto &w = r.writes[0];
-      const uint64_t lanes = inject_mode == "mask" ? ~kExec : kExec;
+      const uint64_t lanes = mode == "mask" ? ~kExec : kExec;
       bool ok = w.kind == wire::kVgpr && w.index == 1 && w.width == 1 && w.lane_mask == lanes;
       for (uint32_t l = 0; l < 64; ++l) {
         if (lanes >> l & 1) {
-          ok &= w.values[l] == ((0x1000u + l) ^ (inject_mode == "value" ? 1u : 0u));
+          ok &= w.values[l] == ((0x1000u + l) ^ (mode == "value" ? 1u : 0u));
         }
       }
-      check(ok, "injected reply carries the " + inject_mode + " write");
+      check(ok, "injected reply carries the " + mode + " write");
       Mock m;
-      check(commit(m, rep, kVMovClass, why) && m.v[1][0] == (inject_mode == "mask" ? 7u : w.values[0]) &&
-                m.v[1][63] == (inject_mode == "mask" ? w.values[63] : 7u),
+      check(commit(m, rep, kVMovClass, why) && m.v[1][0] == (mode == "mask" ? 7u : w.values[0]) &&
+                m.v[1][63] == (mode == "mask" ? w.values[63] : 7u),
             "the injected reply commits only its lanes: " + why);
     }
     // A body that reads a location the request does not hold is a model gap, not a guess.
@@ -332,7 +349,14 @@ void test_level_b() {
   } else if (inject_class == kVMovClass && inject_mode == "gap") {
     check(parsed && r.status == wire::kModelGap, "injected model gap");
   } else {
-    check(parsed && r.status == wire::kNotCovered, "stub answers not covered: " + why + r.detail);
+    check(parsed && r.status == wire::kModelGap, "the wmask injection is a model gap for class 265");
+  }
+  // A class without a handler answers not covered.
+  if (inject_class != kSMovClass) {
+    check(exec_call(kSMovClass, kSMovWord, vmov_request(kSMovClass, kExec), rep) &&
+              wire::parse_reply(rep.data(), rep.size(), kSMovClass, 64, r, why) &&
+              r.status == wire::kNotCovered,
+          "an uncovered class answers not covered: " + why + r.detail);
   }
   // The C++ class id is checked against the Lean decode of the words.
   check(exec_call(kVMovClass, kSMovWord, req, rep), "exec_cdna4 with s_mov_b32 words");

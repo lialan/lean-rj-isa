@@ -6,10 +6,13 @@ import RjIsa.Operand.FromDecoded
 # cdna4 execution table
 
 `forms` maps a cdna4 class id (the index of rocjitsu's dispatch table, `DecodedInst.cls`) to the
-Lean body of that class with the construction-time operand setters the decoder does not record
-(`RjIsa.Operand.Setters`: the VGPR-index roles of the generated constructors) and the
-instruction kind `execute_instruction_locked` and the issue loop consult (VALU, SALU,
-VSKIP-affected). Classes without an entry are not covered.
+Lean body of that class and the instruction kind `execute_instruction_locked` and the issue loop
+consult (VALU, SALU, VSKIP-affected). Classes without an entry are not covered. The operands are
+the decoder's, with the setters it records (`srcOperandsMeta`, `dstOperandsMeta`).
+
+`Form.callback` is the class callback (`inst->execute`) on a decoded instruction: the O1
+executor runs it inside `execute_instruction_locked` (`RjIsa.Step`), the FFI backend registers it
+as the class handler (`RjIsaFfi.Cdna4.handlers`), so both run one definition.
 
 Covered: the pilot forms 127 `s_add_u32`, 265 `v_mov_b32` (VOP1), 551 `v_add_f32` (VOP2),
 805 `v_add_f32` (VOP3).
@@ -26,19 +29,11 @@ structure Form where
   isSalu : Bool
   /-- `is_vskip_affected`: MODE.VSKIP skips the instruction at issue. -/
   vskip : Bool
-  srcSet : Nat → Setters := fun _ => {}
-  dstSet : Nat → Setters := fun _ => {}
   /-- The body on the decoded instruction, its sources and its destinations. -/
   body : (c : WaveConfig) → Decode.DecodedInst → List Opnd → List Opnd → Body
 
 /-- An encoding field of a decoded instruction (0 when the encoding has none). -/
 def fieldOf (i : Decode.DecodedInst) (name : String) : Nat := (i.fields.lookup name).getD 0
-
-/-- VALU roles: sources `Src0`, `Src1`, ... in order; destinations `Dst`. -/
-def valuSrcRole (j : Nat) : Setters :=
-  { role := match j with | 0 => .src0 | 1 => .src1 | _ => .src2 }
-
-def valuDstRole (_ : Nat) : Setters := { role := .dst }
 
 /-- Operand `j` of a list, inert when absent (never for a decoded pilot form). -/
 def opnd (os : List Opnd) (j : Nat) : Opnd := os.getD j (Opnd.inert .vgpr 32)
@@ -51,21 +46,22 @@ def formsWith (wrongMask : Option (BitVec 64 → BitVec 64)) : Nat → Option Fo
       body := fun c _ srcs dsts => sAddU32Sop2 c (opnd srcs 0) (opnd srcs 1) (opnd dsts 0) }
   | 265 => some {
       name := "v_mov_b32_e32", isValu := true, isSalu := false, vskip := true
-      srcSet := valuSrcRole, dstSet := valuDstRole
       body := fun c i srcs dsts => vMovB32Vop1 c (fieldOf i "src0") (opnd dsts 0) (opnd srcs 0) }
   | 551 => some {
       name := "v_add_f32_e32", isValu := true, isSalu := false, vskip := true
-      srcSet := valuSrcRole, dstSet := valuDstRole
       body := fun c i srcs dsts =>
         vAddF32Vop2 c (fieldOf i "src0") (opnd dsts 0) (opnd srcs 0) (opnd srcs 1)
           (wrongMask.getD id) }
   | 805 => some {
       name := "v_add_f32_e64", isValu := true, isSalu := false, vskip := true
-      srcSet := valuSrcRole, dstSet := valuDstRole
       body := fun c i srcs dsts =>
         vAddF32Vop3 c (fieldOf i "abs") (fieldOf i "neg") (fieldOf i "omod") (fieldOf i "clamp")
           (opnd dsts 0) (opnd srcs 0) (opnd srcs 1) }
   | _ => none
+
+/-- The class callback on a decoded instruction: the body on the decoder's operands. -/
+def Form.callback (f : Form) (c : WaveConfig) (i : Decode.DecodedInst) : Body :=
+  f.body c i (srcOperandsMeta i) (dstOperandsMeta i)
 
 /-- The production table. -/
 def forms : Nat → Option Form := formsWith none
