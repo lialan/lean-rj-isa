@@ -97,7 +97,7 @@ def trace (g : Loc → BitVec 64) : Rd α → List Loc
   | .get x k => x :: (k (g x)).trace g
 
 @[simp] theorem run_pure (g : Loc → BitVec 64) (a : α) : (Rd.pure a).run g = a := rfl
-@[simp] theorem run_pure' (g : Loc → BitVec 64) (a : α) : (pure a : Rd α).run g = a := rfl
+@[simp] theorem run_pure' (g : Loc → BitVec 64) (a : α) : (Pure.pure a : Rd α).run g = a := rfl
 @[simp] theorem run_get (g : Loc → BitVec 64) (x : Loc) (k : BitVec 64 → Rd α) :
     (Rd.get x k).run g = (k (g x)).run g := rfl
 
