@@ -8,8 +8,17 @@ import RjIsa.State.Wave
 import RjIsa.State.Access
 import RjIsa.State.Hwreg
 import RjIsa.Env
+import RjIsa.Operand.Types
+import RjIsa.Operand.Slice
+import RjIsa.Operand.Scalar
+import RjIsa.Operand.Access
+import RjIsa.Operand.Guard
 import RjIsa.Verify.State
 import RjIsa.Verify.StateHwreg
 import RjIsa.Verify.StateSmoke
 import RjIsa.Decode.Disasm
+import RjIsa.Operand.FromDecoded
 import RjIsa.Verify.Decode
+import RjIsa.Verify.Operand
+import RjIsa.Verify.OperandSmoke
+import RjIsa.Verify.OperandFromDecoded

@@ -3,6 +3,10 @@
  "normalisation": "sha256 of the cited lines joined with newlines, every run of white space replaced by one space, stripped",
  "upstream_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
  "ranges": {
+  "emulation/rocjitsu/lib/python/amdisa/codegen/_generator.py": {
+   "104-134": "3a905c2d1faa1b566187ee1bc16673f8da6f53b3331a8a431a766a7d01d335fe",
+   "1816-1891": "8e9f7019d155a61dc10e494a94faa02c3b7aad5273214ce16bc13e500382ca10"
+  },
   "emulation/rocjitsu/lib/rocjitsu/include/rocjitsu/code/rj_code.h": {
    "39-61": "138527097064e0f356e6189f6b6140e7715f3619b4cc31a5072061e4cb1de51c"
   },
@@ -63,6 +67,9 @@
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decoder.h": {
    "24": "052e5bcb5a036bd76ffa21e6b6bd3ee43bcbe0af122dace3fe131f1d258ef966"
   },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds.cpp": {
+   "21-25": "67b93312b7714070278a376f7f9fa073ec4c7722a6acdf85712c7eb30293e9c2"
+  },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp": {
    "16-25": "aa5ad83bca2ebc75b151c22d5124037257fd9e43a9d8800d7976e606349cedd0",
    "83-95": "903634666c45cfd55b6193813b1432fab85dd8fe0c95d71a32fc8789b1d48bf6",
@@ -95,9 +102,41 @@
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp": {
    "17-24": "7b1100d8e1543f00b2d8f368069c407884fcfde5f9829010c47d99bacc680fe0",
+   "27-30": "60940769288c835f5cc8481ea1fd08ab3e46f69b1b63b36f5da30c17c4cd4056",
    "27-253": "c5e55ca46cee8fd0111707d28b88b546ec2fe7a4894cb532b8ba06deddf077e5",
+   "31-251": "0ad3fe22ac100c91628c901dbab0aa3db6375819c8b0ac53c3ad74932fae6c3c",
+   "252": "8551f64b56516afb0eb1f8748df840ec0b8ff8b98902c8163abc109da22243ca",
+   "252-253": "f4449d0e0a570ec29882c363b50c265774c96d806d5f61776f7e4302c586ab91",
    "270-274": "ebd8393aeb1b3b4cf024cfe144f6cbe0ed273bec5351d146993328c86868b67e",
-   "311-1301": "198f10d58b9af23ec3b888c2729885728ab3b335566b69237f595e0e75d8b58c"
+   "276-289": "8abd573fbf69122216a02199b78163a57e1a401b61309a10c67264f7c535a66a",
+   "311-1301": "198f10d58b9af23ec3b888c2729885728ab3b335566b69237f595e0e75d8b58c",
+   "1303-1709": "4d57adc8b27e2896a426f9f48535527bb29553617c48cedb9cd6c09565d89745",
+   "1711-1727": "d7d050ea0feba11fa7c21e64d4fbbd3bf5c1d725423d6844554286c0fe549671"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.h": {
+   "19-140": "383bea11856e43b106cb769c50f4ca42e75d193e89c0a23f05757c29a266cc81",
+   "21": "aa92f25376186d69f8b908a4044cf22b5a99d093d479ea3b47d766c90882bcda"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp": {
+   "25": "33dab306b2b944b942d5922f33e78d6be6da49917ccfcdef14520eadaccdc4d6",
+   "27-32": "63848a94cd0d7373fb00d3a45b7535b00eb6ed3b3df6d6e4183a363783af77ff",
+   "34-67": "f94d8b76c0cc9db0f713d0c3fbaf5fb9c2b1b590983651b5732aa9f990d79bcb",
+   "69-74": "7dbca4d9058668b6e720ffe3129ccea85124369856d00f70b6dcf687d581e871",
+   "80-97": "0a01f478cc9b8ff5a66984d4292b050d28dfbea2a06ebec28339a540dde7ec53",
+   "170-188": "4456bfefc80e22ebe49414d772a892181eae83dda0483ff3affe85e05a49628a",
+   "190-213": "f8256b700740c26b0f1a2876880e4fed302261f406b12b8aecfcdb4e571a7898",
+   "215-224": "656645b8e5c045cbfa64422e02531ad42481dfad82c5239e9643aa48de09e055",
+   "226-242": "9c2a2e4b4806ba5d9c1367f1f85dea96f0f9f56627fac661dc8ead498e674a5c",
+   "244-271": "95f92bd3795240dd43a1079a1f23fd90813e8094a2831cec628417f97fd18a89",
+   "273-290": "3b5355608900935cb123d8832e0e960d7c46e93d5dafd19e41c91c72f55933e2",
+   "292-310": "ffbdd25bf544ad025f65766bf3e1febce8a6b2cce2553141e028f6b1363d909f",
+   "312-321": "7e349abfa67295847c68c64589414f69c9335f0012638c9d09bc66f5f9f5e552",
+   "323-337": "fbef90099a0d21f0b8ebf110290d597fe428f4f791d5bc59efb339bc360805c8"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_types.h": {
+   "13-49": "0d8ab73ef0bf9376af197529aed257e19cf850788ef2bca16d0d608faa78677f",
+   "446-464": "c90ac0b1f3d7b447ec1ef0cacc6fe9f589f3ec80ac8d843f943501bca20fad5a",
+   "466-478": "34ce939b35db3922b831ccefdd878550a5633d586cd5d637bcd41fb73bd4e37c"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem.cpp": {
    "18-31": "919e42548bdd0ce3334a02a95bbee891dfa783278b5390527a740eb8eb370227"
@@ -106,9 +145,14 @@
    "309-318": "78d4cdecb5577708090e8afddca062993bd8ab8649f02c61c484ab256401ed61",
    "320-338": "2d7b38cf78ab44301c91abb514af7c53d93c840072395d9bc38dcd13c2287230"
   },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3.cpp": {
+   "2300-2301": "e7ba2dbbc9b38a4a3a134c7ad9fe096b32dcfadaa6d8e411218c36bbb3c09063",
+   "2302-2306": "112f541a5fa240db86d08e666314522768c120647d065a90814a01e857adb03b"
+  },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p.cpp": {
    "17-31": "1f7acd57947cb0422d3d919ab90f9ee0c71d1da24551db3db664e8b91d29cdfe",
-   "35-43": "638d0a6bb58c0a6bc5760195e8cbb96aae93d7ad89535b651892f7d83ecce1fe"
+   "35-43": "638d0a6bb58c0a6bc5760195e8cbb96aae93d7ad89535b651892f7d83ecce1fe",
+   "1223-1230": "9616b984d8c4fd3caf80ed5c8e5af20e1a818bb15e22b7fe21c29a62e1fe8392"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/isa_properties.h": {
    "23-27": "621d5f4c83e0dd587bd50341c0113ff042994f5d6397237653e755e97749e3ed",
@@ -177,12 +221,43 @@
    "61": "0875989c60292d7c472285713cd2e530b8715a751e9312272429604d9f3bb054",
    "62": "069505c12b8e8fe0808dff41bd094b50da34a8592afc050c2403f9800a981439"
   },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h": {
+   "21-24": "33ec374bdcdd96ffc776f469d2833eb28d3b703e57c625c6b28c15bf1808fcb0",
+   "26-34": "b2642bce0a9f67d0ce88509e08b457ccf2bf6b2edfa05f7cf3f5877912c96f7a",
+   "47-172": "043d92f897ad76fb5b55001c8ed479f303a3f8d6a1bf180da95c0247fead262e",
+   "88-93": "d617b6c8ab1dc0052eb30362401811a70dcc3d669cfa1192fcf0ea2a29076633",
+   "100-126": "1fb9809d51f6661de8003db377875e7608346497cb88d1e1e871f53152da3c76",
+   "174-188": "d73d0d0f4d1b867083b3416c09f8ec793171d4005cb30639bfdcb19ce8348229",
+   "190-198": "00fe334bce74f304ac0c1a43af06076a008ddca676eb16b741c905bfff2889e7",
+   "204-219": "e39cd07571a8ca5607725397ad3ac406187cd1baf3dc35467342d68d6e08c1bf",
+   "221-311": "3b8aacaae6e5fa062fdd783a5820bdf375bb1a953c22633b94cabe6df4410616",
+   "265-293": "c52708c07cc216f60377d6e05345b97337c03065baa2e2d1a70b701a8d719f87",
+   "313-367": "e65361cb8a470a6394e053bb66f517c1e0639880d47d567576340b1e70262ada",
+   "369-408": "80814f751eb53c0afe029a723cf8dcc7a438209b312347f1c50a2d7f88250926"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_selectors.h": {
+   "18-33": "c9a3eb0169eac7a93b5321ceaa793ea9257b9b640591c7c52916bd374380dede",
+   "35-53": "15e4b9296adc5dccb797279cefa0652a83c3d017d3fc8a0320444e8ee021613c",
+   "55-57": "bc82a5455b2ccebb238dced9624341459ab8d4536f72c22f6d4d3b7576ebde94",
+   "111-116": "8872b2f52304dd512dd1b737bf7d81879ad080819a2d513871d469e2ab2eeca6"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_static_resolve.h": {
+   "15": "a7738db1d861b4ca4d0b04b94ab5a1ac6a9b34fa2c26913d7d0138d46a5019fd",
+   "19-26": "bfd04eaea342d8c0dca7fd153de7eacca8db932d6efbed9f4fdc2dec7894fc1c",
+   "30-37": "ba510ad29882ae5e5e9981ace8fdc01848a5913b4dfe11a37f1c70dce287f323",
+   "48-83": "0e721dfaecbdb89cc425579545bcbd4b3a12d0bc59b67734863ca63fc321825f"
+  },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/sdwa_disassembly.h": {
    "24-42": "2ee045c974ecaa550dfd9ececb9e74385c9825f5b895e3593aa0d316d9ff6aed",
    "44-51": "35430c8432309a98babd93efcd522176b5f8847b492be50359b71f171c9fdc05",
    "53-60": "891fbb40c4a1d3abe6b4fd85e1645f175b880675b5bb0b7d91aefb5e425f8364",
    "62-70": "85a01f7c2ba8e27f11d51a69c124367808153f2c9b882aaf9241ddcab698155a",
    "72-97": "81da299379f98af12cff77bc5724178d511a2d8422fe9bfd5a0d010e59a7ab6e"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/simd_glue.h": {
+   "90-97": "200852ad783ba72aa56f7b78b5f3fe4fc52fcd401a24df8b9ca232763c9f6a9f",
+   "112-115": "133650a845de6cdff43ef3ff9c47f294bd23c29de16cb474f9b6dbf1ab50b3dc",
+   "117-122": "47f8ebcff278bc8e98f64616416d5b8de601f0791a9ac9c98430e1ccb9beeb84"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/vgpr_msb.h": {
    "20-26": "230d4347135e6ccf86cebfbea3e2ad91df685caa9cebebb7f17b94f2970594d5",
@@ -213,6 +288,10 @@
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_family.h": {
    "14-29": "0f5d967372fe655dcd553b076f8f55f619595131389ec2bd39ff3d193065a05a"
   },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_operand_simd_inl.h": {
+   "26-45": "0cdf4738bc5c41291777db1962ffd1d9ac1e965e5aa932f5e433529ad6745407",
+   "43-46": "caaa48a6f904cc253ed31bb17e3af143fc4a09168a8f0fd4f889c188d7b9cc7f"
+  },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_traits.h": {
    "88-90": "c4dd1e7694612491ca0c1baec0e32e6eb0ded9fd8507b28c5009c3f331e968db",
    "100-103": "ddeb86c7a84d392d41f4979aa76b4a386943351bb1f168ca783d191dd5f8e2a7",
@@ -222,6 +301,18 @@
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.cpp": {
    "21-39": "be07a0dbaeb8628af854f858b35a11489d8cf42ba8d8330f8ece490172d7224c"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h": {
+   "264": "e158db1c79cc34204c509a4ef59f73a6e78cf2704ca90a6833cc76b126cfa4ba",
+   "266": "4f960c7dfb78b92636aaa618f81f4ba6633917faebe009cfc356a333b027dc2c",
+   "273-275": "afdfd5afd69bd97063d7c1f2a51d0619dd339c6fa3b2f20b04f87d569813c9a8",
+   "280": "ab671df7f87dbc7da472f3e354fb4686b7027820498b7214f38d05c02adae10f",
+   "316-329": "3060c0175f1704264759410ef7b5a46b8120d60a4783e60be0dc3d0b00d94592",
+   "350": "5b70d38d5845109d4a63acc17a0842677e8d487bb7f20ea6099343ccc19edf4b",
+   "375-380": "cbec3ffee03f05c5d59faed067a552410e82f7c03ee61cfd7e715756150ad34b",
+   "383-385": "2749df68c51c4a1db44f82d8db1c970a6df31eb99c01a5ad170b4f8e64b84b65",
+   "509-560": "523443da048728e5ea9de3654a95d3e6b721c6b2fd85077b77aeb1221df7cd4a",
+   "535-539": "96f1b8e96834fe208608bffd14daad852cc4b41ab3994dfa3210e41b79002008"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/arithmetic_policy.cpp": {
    "63-66": "c0fd889e949e043234b07f8c87f53b53046ce26820812344723aea6f2f666be1"
@@ -247,9 +338,13 @@
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h": {
    "889-901": "3e4e18b38ae817ca42c2b289507a77eb5440f4e5fd48d1746b210c9be26157e5",
    "1257-1262": "507d793641fd69aca47e8a4abbc156c4763da07578b8e332a246c40be6ea5b3c",
+   "1268-1273": "f07fd32b03dc456bf836ee3c147cb2c2242278e539354e129ff6917ddecf1e0a",
+   "1277-1283": "b9357a6ac6699c1b20ad981bb123b57d74737c5ec9cf36cc48930bef1b6f1f7b",
    "1330-1337": "4486b312a6fe22775a10864b03ddec20aa4570c2b9c77e17493d9b8e6af374a6",
    "1339-1346": "4b341ce7fb796f3ac76219dcca1cad3a48d788dbf10613d9a9ebe44803b32e79",
    "1348-1356": "d250d87812f6fa73a7ad25ddcb3c540ce2ef6f5bfa577480e89549df861760cb",
+   "1680-1723": "b68c76414ac4de9a6a8c6720cd7f6590fd6485a6df522695827cb7f8cc4bedd2",
+   "1692-1701": "24b879fb3917a0ab32ec5182a6c454c3735a566ea8f306a41ffa4af127cc88e7",
    "2305-2339": "22d139a088f83aa7724261d7a4bc8ccc4b3864e9f534fb8e6eeab14c752f6dff",
    "2527": "228d2e83bf0cdec3c23512e511638fb0778e60674105e2e0a4b4fbbf07a5a82f",
    "2528-2529": "9f724abb4c5803489331df1102ddd5ffd272c83de6d17070f22fbfe841d1f582",
@@ -303,9 +398,35 @@
    "279": "5d9f2d6fa71df5680cb343d017faf9c2c5dc9425b9cdbe11efd8f71f6e9205fc"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h": {
+   "140-148": "9ed5e8f28f4478276d1fc266d31dfb3b2aef737b9c28a03cc62c4e1ad81ea520",
+   "899-903": "1d2fe5af001701beacd60f0127de74181a070f0b739db6a17e748991f1f39fc6",
+   "1235-1254": "107c472c40ca1fa01c51971886bebc681498f8c753fd5aedd66ddba96e5854f1",
+   "1255-1266": "e01e2438716a8c34d91eeb55a19c40c46d11954ae185f1f51891be4155d04673",
+   "1267-1293": "3c6fb9fddc0f855c10c54056012a7fcdd996a891f129961db87a6ed513320154",
+   "1329-1341": "fb092d6433dd986d63ecb9b616ae24f0da1f79c7988d1164f633579c6ab9bd95",
+   "1385-1399": "a5774d52200842b06d494e8f62508a0590ba56eeba788ab6150637becc4fb525",
+   "1400-1407": "54df26042b4f8288b52bbfc06a459f75698cf7888add0713659a7fc9f441a0e1",
    "1419-1420": "254c0f95d579791b4cf78bd1c64bce5f20f4d334d4ffc3b4b6cc48e4e8943b4d",
+   "1425-1442": "a189c2982e825bd62d8448d919ec5fe7ed8c60d54af058a4076ef014dbdfe81c",
+   "1469-1485": "28f5262140c007f2e2c84ff200b5b36ca60860d767b5369a7287c23c04d0e1fa",
+   "1487-1497": "173e7a89aded7651787e2ee0914253eb6b1cce037706c40abaf4aa366cf92b2a",
+   "1733-1741": "45cc90c4387eaeabcdf4433590e43a8c78570f09320d87b0c52920ba9f9ac317",
+   "1743-1753": "072e9a6276d2928c92aa405b1a91dd5638cd92c66941ec7cba2dbb420e6203e6",
+   "1755-1763": "c865bcb18375b58cb4a0ec7c3e5aa3ffd723642a7457cd99292332701f6cd5b4",
+   "1765-1775": "e9454533101e1607abe60c9fac2c957fbd1d5fad75b4a253d7077aa8a8c6bf70",
+   "1884-1891": "fb0cb2bc3bb7e626172fa96d2789a29db9ffcb3ac4c7fab2499377009ad1dd07",
+   "1893-1895": "4e5aa9873a227bfd5308c733c8a91b36d8ee55d9ea1d6d8e3c22dad45b3e4651",
+   "1897-1899": "01a8ab78314142126cffa22e5468ce2528bcfb9e06b35a188b0b01f899236ad7",
+   "1940-1943": "adbff430825b344e3cd49c5c49f8bd0d468813d1673127f659bd8b33253bee9e",
+   "1945-1948": "16dcf573572a95a74806df45ddb180a5877a065b9af91cc78b07f95b2eac1fb0",
+   "1950-1953": "e3c9f925d7cbd128d7460780a57fa2f56371db02c0697d7dd150cf7be757a587",
+   "1955-1957": "55cd4ba6b2f2a253185d779e0d6f5d94ca6d1ea1ae2128c5cb0fc85033a8d2b9",
    "2011-2033": "507ed4ad24b65575babfc511390a82c5d19ea6c7758f3b868743dc3cf1a4d04b",
-   "2022-2024": "81c81fb3a944651bdcaef7ea339cc708b4486d16880135f319d1f52b780e5c0a"
+   "2022-2024": "81c81fb3a944651bdcaef7ea339cc708b4486d16880135f319d1f52b780e5c0a",
+   "2130-2145": "d1963ba0378454db707789d8a3bb23ce4bb68c160b9e69a47ce5e7d82d26b5ac",
+   "2159-2167": "19f4c41a7a836ec5b68ba8c16d153ee976adefd8915abedb2a6a22a7752ecc25",
+   "2173-2204": "c2af87cdc3ce5e4fc8c26a0d6c5f52aae9afd8d22f84621df46bdfbde003620d",
+   "2238-2241": "c12c6a8a76a35b2eb7d2b9f2ae8e629b5fa709aed49a2bc18e6842d0e63943fb"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_allocation.h": {
    "12-23": "f5c96822fce760dc8d8b70ccfb3d9e74b0f3b3db0dd5ea3a888f7843f1ab2975",
@@ -321,9 +442,12 @@
    "190-194": "a5555bdd0de54295f7bc0dacc835072b4bc588a0fb09d6ba1a984ca714feb0b2"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.cpp": {
+   "28-58": "e3d895b5f49e88ebfbbe2e2f56a8a10fab71ece80e67ad4e04c48d1fdd8ce584",
+   "29-55": "ac79930c017e7d220967a438a1138f1c21e711b48caa73567989c8e5d871275a",
    "171-186": "25a0e47fe57e22c3ddf25f6544bd228c3f629ae17292d903e9852b314e205588",
    "188-191": "92905e9be000fc40b618c78b23813a2629129a6295aa69d8e4f8fd7e35f1b0d1",
    "193-195": "09733b0c7208e8d80b3ed766cb80e0a3e100f358498611b8db22b4767d664485",
+   "197-213": "2796671934442a48b7f7ca3d2b57afdec571d24a0f5bd8b14752db44f52d4ba1",
    "241-252": "eb8254dae9d59d902b5aca80c098d903bfd3602b7fb5e153c40cd91076c6fd00"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h": {
@@ -373,6 +497,7 @@
    "876": "f143611801f473de455c97157c1b503c873e7d89ea434a268362b0e79cb82ffb",
    "885-889": "1a65bbc3121c9c242668f713af53166b9f6cce7af24e5c1aaefcf59263ff55bd",
    "912-916": "ddd829dde5db02b94143086b6713ed4fb1f671c717f2d50a69d3a5050be89964",
+   "923-927": "606953be86b740b80ff3aff7526b2cba8de7868200829fec26322fb66c7a0d22",
    "952": "c759d8e9b1a9fdf3aba09742674457856d6410a83d1ac67d792fe6b518294f4e",
    "955-959": "b9f727108c92724c5973f23a7d2963deffdb93df9a2899cd0e8477befe78f808",
    "1008-1010": "2bd32d0b1cf27d782fda7f6f0f5cd6b9fc3c3c484f5a5e18a8aa6323f9469b43",
