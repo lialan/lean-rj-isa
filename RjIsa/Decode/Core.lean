@@ -246,4 +246,111 @@ def DecodedInst.srcs (i : DecodedInst) : List Opnd :=
   let st := i.state
   (st.src.take st.nsrc).map fun s => st.slots.getD s default
 
+/-! ## Per-instruction modifiers
+
+The SDWA and DPP controls the VOP1/VOP2/VOPC constructors store on the instruction, and the
+VOP3/VOP3P op_sel fields. The execution glue reads these (`dpp_sdwa_ops.h`,
+`rj_arith_sdwa_*_exec.h`); the per-operand byte masks op_sel selects are on the operands
+(`Opnd.bmask`). -/
+
+/-- The named field of the encoding struct (0 when the struct has no such field). -/
+def DecodedInst.get (i : DecodedInst) (name : String) : Nat :=
+  (famInfo (clsOf i.cls).fam).get i.fwin name
+
+/-- `amdgpu::vop3_opsel(inst_)`: the `op_sel` field, 0 for encodings without one.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:732-740 @ e74d2436 -/
+def DecodedInst.opSel (i : DecodedInst) : Nat := i.get "op_sel"
+
+/-- VOP3P `op_sel_hi` with `op_sel_hi_2` as bit 2 (the source-2 bit the constructors read). -/
+def DecodedInst.opSelHi (i : DecodedInst) : Nat := i.get "op_sel_hi" ||| (i.get "op_sel_hi_2" <<< 2)
+
+/-- An encoding-class member's value (its default for classes that do not set it). -/
+def DecodedInst.meta (i : DecodedInst) (m : Meta) : Int := i.state.get m
+
+/-- The source-list position of an SDWA operand pointer member: `none` for `nullptr`, `some none`
+for an operand outside the source list. -/
+def DecodedInst.metaSrc (i : DecodedInst) (m : Meta) : Option (Option Nat) :=
+  let st := i.state
+  match i.meta m with
+  | .ofNat (s + 1) => some ((st.src.take st.nsrc).idxOf? s)
+  | _ => none
+
+/-- SDWA controls (`sdwa_*_` members). VOPC has no destination selection, clamp or omod; those
+keep their defaults. -/
+structure Sdwa where
+  src0Sel : Nat
+  src0Sext : Bool
+  src0Neg : Bool
+  src0Abs : Bool
+  src1Sel : Nat
+  src1Sext : Bool
+  src1Neg : Bool
+  src1Abs : Bool
+  /-- Source positions of `sdwa_src0_operand_` / `sdwa_src1_operand_`. -/
+  src0 : Option Nat
+  src1 : Option Nat
+  /-- `amdgpu::sdwa::SourceModifierFormat` (0 NONE, 1 F16, 2 BF16, 3 F32). -/
+  src0Fmt : Nat
+  src1Fmt : Nat
+  dstSel : Nat
+  dstUnused : Nat
+  clamp : Bool
+  omod : Nat
+  /-- VOPC `sdwa_sdst_` and `sdwa_sd_`. -/
+  sdst : Nat
+  sd : Bool
+  deriving DecidableEq, Repr
+
+/-- The SDWA controls of an SDWA-encoded instruction (`has_encoded_sdwa()`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.h:537-558,601-620,688-709 @ e74d2436 -/
+def DecodedInst.sdwa (i : DecodedInst) : Option Sdwa :=
+  let fi := famInfo (clsOf i.cls).fam
+  if fi.mods.contains .sdwaSrc0Sel && fi.sdwa.holds i.fwin then
+    let n m := (i.meta m).toNat
+    let b m := i.meta m != 0
+    let p m := (i.metaSrc m).bind id
+    some { src0Sel := n .sdwaSrc0Sel, src0Sext := b .sdwaSrc0Sext, src0Neg := b .sdwaSrc0Neg,
+           src0Abs := b .sdwaSrc0Abs, src1Sel := n .sdwaSrc1Sel, src1Sext := b .sdwaSrc1Sext,
+           src1Neg := b .sdwaSrc1Neg, src1Abs := b .sdwaSrc1Abs, src0 := p .sdwaSrc0Opnd,
+           src1 := p .sdwaSrc1Opnd, src0Fmt := n .sdwaSrc0Fmt, src1Fmt := n .sdwaSrc1Fmt,
+           dstSel := n .sdwaDstSel, dstUnused := n .sdwaDstUnused, clamp := b .sdwaClamp,
+           omod := n .sdwaOmod, sdst := n .sdwaSdst, sd := b .sdwaSd }
+  else none
+
+/-- `dpp_modifiers_` (absolute, negate): set by the encoding constructor when the encoding is
+DPP, zero otherwise.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp:413-416,796-799 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:444-452 @ e74d2436 -/
+def DecodedInst.dppMods (i : DecodedInst) : Nat × Nat :=
+  let fi := famInfo (clsOf i.cls).fam
+  match fi.dppMods with
+  | some (a, n) =>
+    if fi.dpp.holds i.fwin then ((a.eval i.fwin).toNat, (n.eval i.fwin).toNat) else (0, 0)
+  | none => (0, 0)
+
+/-- DPP controls (`dpp_*_` members and `dpp_modifiers_`). -/
+structure Dpp where
+  ctrl : Nat
+  rowMask : Nat
+  bankMask : Nat
+  boundCtrl : Nat
+  fi : Nat
+  /-- `dpp_modifiers_.absolute` / `.negate`: bit `k` for source `k`. -/
+  absolute : Nat
+  negate : Nat
+  deriving DecidableEq, Repr
+
+/-- The DPP controls of a DPP-encoded instruction (`has_encoded_dpp()`). -/
+def DecodedInst.dpp (i : DecodedInst) : Option Dpp :=
+  let fi := famInfo (clsOf i.cls).fam
+  if fi.mods.contains .dppCtrl && fi.dpp.holds i.fwin then
+    let n m := (i.meta m).toNat
+    some { ctrl := n .dppCtrl, rowMask := n .dppRowMask, bankMask := n .dppBankMask,
+           boundCtrl := n .dppBoundCtrl, fi := n .dppFi, absolute := i.dppMods.1,
+           negate := i.dppMods.2 }
+  else none
+
 end RjIsa.Decode

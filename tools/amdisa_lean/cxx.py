@@ -12,6 +12,7 @@ AST (tuples):
                ('ite', c, a, b) | ('s32', a) | ('u32', a) | ('u16', a) | ('inR', a, [(lo, hi)])
                ('dppValid', a, wave, bcast, xmask) | ('isDpp8', a) | ('mfmaSrc2', v, acc)
                ('matBits', fmt, dim, k) | ('ty', name) | ('str', s) | ('enum', name)
+               ('dvgpr', slot)  `slot.decoded_vgpr()` (a constructor's own operand member)
   pointers     ('ptr', struct, word_offset)
 """
 import re
@@ -58,6 +59,7 @@ class Ctx:
         self.fam_struct = fam_struct    # the class's OpEncoding struct
         self.inst_off = inst_off        # word offset of inst_ within the instruction window
         self.locals = {}                # local pointer variable -> ('ptr', struct, off)
+        self.slots = ()                 # operand members `slot.decoded_vgpr()` may name
 
     def struct_of(self, tname):
         t = tname.split('::')[-1]
@@ -288,6 +290,13 @@ class Parser:
             return ('f', 32, 32)
         if name in self.ctx.locals:
             return self.ctx.locals[name]
+        if name in self.ctx.slots and self.at('.'):
+            self.next()
+            if self.next()[1] != 'decoded_vgpr':
+                raise ParseError(f'{name}: operand member access near {self.context()}')
+            self.expect('(')
+            self.expect(')')
+            return ('dvgpr', name)
         if name.startswith('OperandType::'):
             return ('ty', name.split('::')[1])
         if name.startswith('Operand::Literal32Widening::') or name.startswith('amdgpu::sdwa::SourceModifierFormat::'):
@@ -315,6 +324,16 @@ class Parser:
             offen = self.ctx.field(p, 'offen')
             return ('ite', ('bin', '&&', idxen, offen), ('c', 64),
                     ('ite', ('bin', '||', idxen, offen), ('c', 32), ('c', 0)))
+        if short == 'vop3_opsel':
+            # amdgpu::vop3_opsel(inst_): the `opsel` or `op_sel` field, else 0
+            # (instruction_encoding.h).
+            if args != [('inst_',)]:
+                raise ParseError(f'vop3_opsel{args}')
+            fields = self.ctx.structs[self.ctx.fam_struct]
+            for f in ('opsel', 'op_sel'):
+                if f in fields:
+                    return self.ctx.field(('ptr', self.ctx.fam_struct, self.ctx.inst_off), f)
+            return ('c', 0)
         if short == 'make_smem_offset':
             return ('smemOff', args[0])
         if short == 'Operand':

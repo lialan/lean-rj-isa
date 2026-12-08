@@ -84,13 +84,30 @@ inductive OC where
   | smemOff
   deriving Inhabited
 
-/-- Encoding-class members that constructors set and disassembly reads. -/
+/-- Encoding-class members that constructors set and that disassembly and the execution glue
+read (the SDWA and DPP controls of VOP1, VOP2 and VOPC). -/
 inductive Meta where
   | sdwaSrc0Sel | sdwaSrc0Sext | sdwaSrc0Neg | sdwaSrc0Abs
   | sdwaSrc1Sel | sdwaSrc1Sext | sdwaSrc1Neg | sdwaSrc1Abs
   | sdwaSrc0Opnd | sdwaSrc1Opnd | sdwaSrc0Fmt | sdwaSrc1Fmt
   | sdwaDstSel | sdwaDstUnused | sdwaClamp | sdwaOmod | sdwaSdst | sdwaSd
-  | dppCtrl | dppRowMask | dppBankMask | dppBoundCtrl
+  | dppCtrl | dppRowMask | dppBankMask | dppBoundCtrl | dppFi
+  deriving DecidableEq, Repr, Inhabited
+
+/-- `amdgpu::VgprMsbRole`, the operand role GPR indexing (and the GFX12 VGPR high bank) selects
+by.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/vgpr_msb.h:20-26 @ e74d2436 -/
+inductive Role where
+  | none | src0 | src1 | src2 | dst
+  deriving DecidableEq, Repr, Inhabited
+
+/-- `Operand::LaneInlineFloatFormat`: the format of floating inline selectors in 16-bit lane
+reads.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:266 @ e74d2436 -/
+inductive LaneFmt where
+  | f16 | f32 | bf16
   deriving DecidableEq, Repr, Inhabited
 
 /-- One constructor action on operand slots (the class's `Operand` members). -/
@@ -116,6 +133,15 @@ inductive Act where
   | mset (m : Meta) (v : E)
   /-- An SDWA operand pointer member set to `&slot`. -/
   | metaSlot (m : Meta) (s : Nat)
+  /-- `slot.set_vgpr_msb_role(r)`. -/
+  | role (s : Nat) (r : Role)
+  /-- `slot.set_lane_inline_float_format(f)`. -/
+  | laneFmt (s : Nat) (f : LaneFmt)
+  /-- `slot.set_register_byte_mask(...)`: the value `v`, or `vg` when given and the operand has
+  a decoded VGPR (`slot.decoded_vgpr()` in the C++ expression). -/
+  | bmask (s : Nat) (v : E) (vg : Option E)
+  /-- `slot.set_preserve_unwritten_bytes()`. -/
+  | preserve (s : Nat)
   deriving Inhabited
 
 /-- A guarded action: the action runs when the guard is non-zero. -/
@@ -181,10 +207,15 @@ structure Valid where
   err : Err
   deriving Inhabited
 
-/-- Name patterns and selector validation of an operand type. -/
+/-- Name patterns, selector validation and VGPR references of an operand type. -/
 structure Sel where
   pats : List Pat
   valid : Option Valid
+  /-- `initialize_vgpr_reference` ranges `(lo, hi, base)`: a selector `v` in `lo..hi` decodes
+  the VGPR `v - lo + base` (AccVGPRs from 256). -/
+  vref : List (Nat × Nat × Nat)
+  /-- `is_vgpr_operand_type`. -/
+  vgpr : Bool
   deriving Inhabited
 
 /-- Encoding-class facts. -/
@@ -205,6 +236,11 @@ structure FamInfo where
   packed : E
   ldsOk : E
   segMasks : Array Nat
+  /-- The SDWA/DPP members the encoding class declares, in declaration order. -/
+  mods : List Meta
+  /-- `dpp_modifiers_` (absolute, negate) when the class declares it; the encoding constructor
+  sets it from these expressions when `has_encoded_dpp()` holds, and it stays zero otherwise. -/
+  dppMods : Option (E × E)
   deriving Inhabited
 
 /-- An IR encoding layout. -/

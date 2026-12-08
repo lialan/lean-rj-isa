@@ -13,9 +13,9 @@ cites its exact lines.
 | `RjIsa/Operand/Scalar.lean` | inline constants, SGPR allocation checks, `resolveSrcScalarP` / `16P` / `64P`, `resolveDstWriteP` / `64P` |
 | `RjIsa/Operand/Access.lean` | VGPR selectors, GPR indexing, storage checks, the out-of-allocation remap, the operand backend (`operand_exec.cpp`), and the `RegisterAccess` accessors `readScalar32/64`, `readLane32/64`, `writeScalar32/64`, `writeLane32/64`, `writeLanes32` |
 | `RjIsa/Operand/Guard.lean` | `execute_instruction_locked`: error clear, `discards_valu_result`, SCC preservation for protected TTMPs |
-| `RjIsa/Operand/FromDecoded.lean` | adapter from `RjIsa.Decode.Opnd` / `DecodedInst` to `Opnd`, and the source slice of a decoded instruction |
+| `RjIsa/Operand/FromDecoded.lean` | adapter from `RjIsa.Decode.Opnd` / `DecodedInst` to `Opnd` (decoder-derived and caller-supplied setters), and the source slice of a decoded instruction |
 | `RjIsa/Verify/Operand.lean` | slice, write-set, snapshot, lane-mask and guard lemmas |
-| `RjIsa/Verify/OperandSmoke.lean`, `RjIsa/Verify/OperandFromDecoded.lean` | `#guard` smoke tests and the decoded-slice lemma |
+| `RjIsa/Verify/OperandSmoke.lean`, `RjIsa/Verify/OperandFromDecoded.lean` | `#guard` smoke tests, the decoded-slice lemmas, and the agreement of the two adapter paths |
 
 ## API
 
@@ -329,18 +329,42 @@ methods:
 - A fieldless operand becomes `Opnd.inert`, because every cdna4 constructor applies
   `apply_fieldless_caps(false, false, false)`.
 
-`srcOperands i set` and `dstOperands i set` convert a `DecodedInst`'s operand lists.
-`srcLaneReadsP` reads every source for one lane, and `srcLaneSlice` is its slice.
+The decoder records the construction-time setters each generated constructor applies after the
+literal, DPP and SDWA fix-ups, as `RjIsa.Decode.Opnd` fields. The emitter derives them from the
+constructors (`Act.role`, `Act.laneFmt`, `Act.bmask`, `Act.preserve`). It fails on any setter
+it cannot match, on a setter of a fieldless slot, and on a mask outside 0-15. O0 compares them
+on every record:
 
-The decoder does not record the construction-time setters, so the caller passes them as `Setters`:
+| setter (`isa/operand.h`) | `Decode.Opnd` | `Opnd` | set by |
+|---|---|---|---|
+| `set_vgpr_msb_role` (`:350`) | `role` | `role` (`VgprMsbRole.ofDecode`) | 2489 calls, by operand name, not by list position. `v_fmamk_f32` gives `vsrc1` (source 2) the role `Src2`. Read-modify-write forms list `vdst` as a source with role `Dst`. |
+| `set_lane_inline_float_format` (`:273-275`) | `laneFmt` | `laneFloat` (`LaneFloatFormat.ofDecode`) | 221 calls, `F32` or `BF16` |
+| `set_register_byte_mask` (`:264`) | `bmask` | `byteMask` | 34 calls: VOP3P mix sources (a VGPR source with its op_sel_hi bit gets 0xC or 0x3 by op_sel), op_sel VOP3 destinations, sub-dword store data (byte, short, D16) |
+| `set_preserve_unwritten_bytes` (`:280`) | `preserve` | `preserveBytes` | 8 calls, op_sel VOP3 destinations; no SDWA operand |
 
-- **`set_vgpr_msb_role`.** cdna4 VALU constructors assign the role by operand name, and it
-  controls GPR indexing. `v_fmamk_f32` gives `vsrc1` (source 2) the role `Src2`.
-  Read-modify-write forms list `vdst` as a source with role `Dst`. No positional rule matches
-  the C++.
-- **`set_lane_inline_float_format`.** `F32` or `BF16` on 221 operands.
-- **`set_preserve_unwritten_bytes` / `set_register_byte_mask`.** Used by SDWA and op_sel
-  destinations.
+`Decode.Opnd.decodedVgpr` is `decoded_vgpr()`. `DecodedInst.opSel`/`opSelHi` are the op_sel
+fields, and `DecodedInst.sdwa`/`dpp` are the SDWA/DPP members (`dpp_modifiers_` included) that the
+bodies' modifier paths read. This layer does not read them (see *Not modelled here*).
+
+There are two adapter paths:
+
+| Lean | setters |
+|---|---|
+| `Opnd.ofDecodedMeta o`, `srcOperandsMeta i`, `dstOperandsMeta i`, `srcLaneReadsMetaP`, `srcLaneSliceMeta` | the decoder's |
+| `Opnd.ofDecoded o x`, `srcOperands i set`, `dstOperands i set`, `srcLaneReadsP`, `srcLaneSlice` | the caller's `Setters` (default: none) |
+
+`srcLaneReadsP` reads every source for one lane, and `srcLaneSlice` is its slice. The lemmas in
+`RjIsa/Verify/OperandFromDecoded.lean`:
+
+- `ofDecodedMeta_eq`, `srcOperandsMeta_eq`, `dstOperandsMeta_eq`, `srcLaneReadsMetaP_eq` and
+  `srcLaneSliceMeta_eq`: the decoder-derived path is the setters path with the decoder's setters
+  (`Setters.ofDecoded`, `decodedSetters`).
+- `ofDecoded_default_eq`: the default setters give the same operand when the constructor applies
+  no setter.
+- `ofDecodedMeta_writeByteMask`: a write's byte mask is `operand_write_byte_mask` over the
+  recorded mask and preservation.
+- `srcLaneReads_slice`, `srcLaneReadsMeta_slice`: the reads depend only on their slice.
+- `ofDecoded_fieldless`, `ofDecodedMeta_fieldless`: fieldless operands are inert.
 
 ## Upstream behaviours the port keeps (issues)
 

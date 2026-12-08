@@ -1,6 +1,6 @@
 {
  "decoder": "rocjitsu cdna4 (Decoder::decode_window, rj_code_decoder_decode)",
- "identity": "89a318ce7ef673ff563adc88ad5aaa76e84a3bdedacd7830d75aa1957f65cf58",
+ "identity": "6763adeac6fb5ef8d60196e9f611127a404ca83b1e784ec4756da3f5a116b6a7",
  "kernels": [
   {
    "text": "0e3cc6118a7b4812",
@@ -91,109 +91,110 @@
   "rocjitsu_build": "build-rocjitsu-e74d2436",
   "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3"
  },
- "probe_binary": "1b9e5a5b470820b7766dc65340d7b37fc88b41640da72d69f19a19148576eebe",
+ "probe_binary": "a51872c05c238e3c57f080dbfa4a4552c25c4e954235b1bff1db9a73b4c165fe",
  "records": 52335,
  "schema": "lean-rj-isa/o0-decoder-corpus/1",
  "shards": [
   {
    "name": "cls.jsonl.gz",
    "records": 9048,
-   "sha256": "8c660235b5b8d4f704cd056fbe1c43e7cecd301098d8b9285ced37c7b615c3de"
+   "sha256": "18916d827971aa5d670d19a933bbbf197944b29fec1adc07f3c854d88dee94b7"
   },
   {
    "name": "dpp.jsonl.gz",
    "records": 826,
-   "sha256": "4c70399c06eace247affa705822c15f23b6ccd1c7749d8436a178cc102e0d6f3"
+   "sha256": "67948f9404db7353489a9753ee426df0d0673f0f8b9308dc51ac60236c806ddb"
   },
   {
    "name": "flat.jsonl.gz",
    "records": 528,
-   "sha256": "e47dfb5aa26b9981dac12dd9fb8f3255a451ad6a3d8668d1ead8db4b75458bc3"
+   "sha256": "3e3b6c3ef7c1b6326bfe9fd6199dd2d66ffa604f36dfa13920edc9e9b43d9964"
   },
   {
    "name": "impl.jsonl.gz",
    "records": 40,
-   "sha256": "5cddb7758515fb65d44b57faca3961dbe33034e26d0b94356db1d492f8a5aab4"
+   "sha256": "dc74d6d3296aa1859a0e2b8ccab9c4e0b38633e065ac2dfb6cebfe9fa45dd7b1"
   },
   {
    "name": "kernel.jsonl.gz",
    "records": 9329,
-   "sha256": "698dc800729d3e7bfc7c10ced95bc2adfc5fd2a10be40675015d516b7bcc5fa3"
+   "sha256": "9f01728876cb10107eab6708366e9ad9778cc956a6f8fad835ee92ccfe42767c"
   },
   {
    "name": "lit.jsonl.gz",
    "records": 1825,
-   "sha256": "a70a664a6373fb81a4606b2ca3f97a7dd30232105c1d988bba5147e5f3d74775"
+   "sha256": "f55c2d5ff57acb8b3427e1aceafff686ca7ee98b12ce26f7020e18625c81845b"
   },
   {
    "name": "mfma8.jsonl.gz",
    "records": 80,
-   "sha256": "d2c1c70e0860b6f4810c697dbf63a5854904e372a51bfa9a445868089de66efc"
+   "sha256": "84ecd1de9f6f66bd993df555b370617a5ada8414cf9623e8443d055aa1062fd2"
   },
   {
    "name": "mubuf.jsonl.gz",
    "records": 148,
-   "sha256": "3b02d073c42f79426a7c94b4e4238e20c8561d32c1a15f49dce71b54abdb092a"
+   "sha256": "437a86824671e9ce89ca64e753c60fa0e98a32aa959b628d33c1a3958d55f586"
   },
   {
    "name": "opsweep.jsonl.gz",
    "records": 6368,
-   "sha256": "2347c627ff198da76b5cefcf1820f77f0d79e003340dc2261891f0ffd383df48"
+   "sha256": "32e3017979ac03e96f5960d469afeae883384e61bdf4628210ffa84a1e79169f"
   },
   {
    "name": "prim.jsonl.gz",
    "records": 2048,
-   "sha256": "c586f753a04e2f4fcfe8d7f87b0ed07d9e779ce7bb28c835d2ca3327440e41b2"
+   "sha256": "f28e1c6d85fc973e10ee36b9c6af41d25eb8db0a4da2523e7ebb73f85e2e1f44"
   },
   {
    "name": "rand.jsonl.gz",
    "records": 8000,
-   "sha256": "d795dee8adead0d2a586dff88ec90992c20e53690510068909a693f8c4e4526f"
+   "sha256": "9946298c9b61656ee7d1ed67705870321feaad0b07a42633d457bfb49cd49876"
   },
   {
    "name": "rfield.jsonl.gz",
    "records": 6000,
-   "sha256": "d74779e840c9ef3199e4d6c18dcbe163405c7da7a0a0788ffbf326498d0a1745"
+   "sha256": "1cd0cc51ae82eb85135e0dfd46d372b27794a7b837d4fcb099def1ff5aac5977"
   },
   {
    "name": "sdwa.jsonl.gz",
    "records": 1584,
-   "sha256": "119e6a57dae319012575f13c866ef7d93bd0ba41c7682a8a849714c733973371"
+   "sha256": "6842dc25e981b4480aab4042bb3de4ae8629dbe3dd62b7c959da5d194f247dc0"
   },
   {
    "name": "trunc.jsonl.gz",
    "records": 6351,
-   "sha256": "78a669461c9f726722333e06602c9ac8e09f5a051fa9bee2fa43301014d3d2e4"
+   "sha256": "b97358a7c839e557d30d9600450a5dd025b6c917bca13f1019457e4775ff45d6"
   },
   {
    "name": "x2.jsonl.gz",
    "records": 160,
-   "sha256": "8e4dfc6508a23c01a5972de9ab467fc4c29ad319d2bcc9a81143a5762aa34b4f"
+   "sha256": "b33097ddbe077bf5f83c7a1d20b80826c30d7ae5be6c5c8978fd2a2a93251032"
   }
  ],
  "sources": {
-  "RjIsa/Decode/Core.lean": "89e38c1e6beef36d0d2983df583bba0fc52bef977c6dd18b903dfc66ae2ce5fc",
+  "RjIsa/Decode/Core.lean": "571111b89ac5242bfc02878cc735f034c5d825bbe6dc8a05506536b5f16c2fd2",
   "RjIsa/Decode/Disasm.lean": "939746e3b241d180d67d9581185f5d72622559b2fbb3870533049698b7ca1e7c",
-  "RjIsa/Decode/Eval.lean": "ffcc4ca9c482c1a1789d61868c56029807dbefbe484299c8635c2f0aabd1f8fe",
-  "RjIsa/Decode/Gen/Cdna4.lean": "38d0c2f3db7d497fc5367b5f5af219b26ccf55095e9cda1b4059c9f6400ee4cd",
-  "RjIsa/Decode/Gen/Cdna4Checks.lean": "b64e3eb4e6ce7c552a3e495facbae9768c6f5cc62b3a837112d6ca300bda7072",
-  "RjIsa/Decode/Gen/Cdna4Oprs.lean": "8c12ae605c474f87344f160f37beb8a2f702ef3aa0ea3bd4953d11b42079795d",
-  "RjIsa/Decode/Gen/Cdna4Progs0.lean": "0546b092bfb5cb8b76b28524278aac00f887b5891cd677a8ce5c3d155ced6d73",
-  "RjIsa/Decode/Gen/Cdna4Progs1.lean": "d7e5d727d8df4b21e1535be1cacd998c0a37dab30b5f7edf0d95de0257ff8df3",
-  "RjIsa/Decode/Gen/Cdna4Tables.lean": "0b7436fb9173bac11baf83a2d10e8ec5251f4e314c45809cb985be588a230151",
-  "RjIsa/Decode/Types.lean": "0923afd0a6fd02aaadb6b65d6734fbfca0c8aa1d4267d37ea1f6d62ccc5ffb97",
-  "RjIsaTest/DecodeReplay.lean": "57458e32c899689cdb353f0481cfd14e08ff053004612c6cb24fcaa748f8bb7b",
+  "RjIsa/Decode/Eval.lean": "edb6c34f022db84c31cc8789d8e677bad10c586b0a0687dba4cb8c109d40786d",
+  "RjIsa/Decode/Gen/Cdna4.lean": "52858390cf33f4a73dbd562b2ce7496f9c67a7ce7a8defd9cc9239f79315d7a9",
+  "RjIsa/Decode/Gen/Cdna4Checks.lean": "16715dd0b73db0001340c9760f3598ca32b9335a8e79ffb976d8740f8413ab61",
+  "RjIsa/Decode/Gen/Cdna4Oprs.lean": "4ca5aea028b6c53b8ec8beea33b81de555d8ad25d547c6dc472952c15914473d",
+  "RjIsa/Decode/Gen/Cdna4Progs0.lean": "aa174e46cbb86c19e560f15ac2e1c23692889aee3533f56aab0f4f190af11403",
+  "RjIsa/Decode/Gen/Cdna4Progs1.lean": "65a623b1375b4d62c7f0d161beb0f2141bcf517a208c6ca63b5609e5fb23f43d",
+  "RjIsa/Decode/Gen/Cdna4Progs2.lean": "92ed5a32084070b16fc62549f6044125b4c30ac60b57d3e3b762f433cd87ec69",
+  "RjIsa/Decode/Gen/Cdna4Tables.lean": "b69ba6e06ed446ce093ca4d0737d0f035f188be35a6cf1814e76f63ec1831cbe",
+  "RjIsa/Decode/Types.lean": "065cd56bafb4e6b0f90dd1754d669a340b59273d48e98fa0c3d1cc7187538e31",
+  "RjIsaTest/DecodeReplay.lean": "a915d86db565d1be6a8f4967c68a224263c6e3f90e635691111971e97fc72ed2",
   "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
   "oracle/o0/build.sh": "afb20b0d6b8f2480c6046bbdb266e426880f074f4f41ed35d5f5a864437b85a1",
   "oracle/o0/build_args.py": "7ac0e34388e428611cf2476bb07deac16da8d12d95397c36485cd11bf86f70a2",
-  "oracle/o0/corpus.py": "63da7b9bdf3f08c262dcb2bda2f1717e38bc8f33768d083884538395948b7dc6",
-  "oracle/o0/gen_fields.py": "9d08a84338dc42e75cf08260bfa2ddb225b90371e18dd07ddc3addb1041f54b6",
+  "oracle/o0/corpus.py": "57a7cbed3a6f8ceb2f8182a0af0aa88e860607dd54ee878f1ffceae47a8f8797",
+  "oracle/o0/gen_fields.py": "a6fe3ebcac2b0f95fa3bb815a1ebbc5847de48754f910a810aed482cb03a2a15",
   "oracle/o0/gen_inputs.py": "bd5ab63a22b127ed138db92a0bcc4aa4d85d0f282ce53669e4a180fc1185b6c0",
   "oracle/o0/make_corpus.sh": "7e6aa1c6bf357cf4c0c4b781488532b7f1f1332e6a3ef7e3818954aba1eef46b",
-  "oracle/o0/probe.cpp": "f479ef8543805626a326ff7add916f4d311742d175ff558092aa8e5bde61f2e9",
-  "tools/amdisa_lean/cxx.py": "00a6bcc5a73e2dbf948e120bc8806c54054796c619bf5dc0fe6cdeff93188110",
-  "tools/amdisa_lean/emit.py": "67c866fceb50a2198078173abb3c303d828e5163c38b58fe2f15d0c67f7a65e9",
-  "tools/amdisa_lean/lowering.py": "3867e9b8a7f0505d8d53b440da69c0c1a8bd5ab8cc082c9bd39556ae8481acf5"
+  "oracle/o0/probe.cpp": "ca2b139a2fc4f914ec5a6e61032c24eb14f98cc45a7a465ef15d2f2aab3117c6",
+  "tools/amdisa_lean/cxx.py": "28dcbd84ffac6c7b68d22450ae4b6a2db5edb32731c017196f22dcd7a8072475",
+  "tools/amdisa_lean/emit.py": "0a83d5b62d25e0a3a9600ad4334bc38e35d0bedc40972312099ba9ebe0db11a7",
+  "tools/amdisa_lean/lowering.py": "4bc5e580bc6758c3bda66d8eac7804b79007e56adfe92d293f39b2523c2c277f"
  },
  "target": "gfx950",
  "toolchain": {
