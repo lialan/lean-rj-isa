@@ -222,9 +222,10 @@ def flatMnemonic (mn : String) (seg : Nat) : String :=
   else if seg == 2 && mn.startsWith "flat_" then "global_" ++ String.ofList (mn.toList.drop 5)
   else mn
 
-/-- `mnemonic()`.
+/-- `mnemonic()`: the class mnemonic; FLAT classes rename it by segment in the constructor.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp:1001-1004 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp:969-972 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/instruction.h:399 @ e74d2436 -/
 def DecodedInst.mnemonic (i : DecodedInst) : String :=
   let c := clsOf i.cls
   let mn := c.mn.eval i.win

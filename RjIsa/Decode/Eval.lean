@@ -168,7 +168,7 @@ def patName (v size : Int) : List Pat → Option String
 /-- `Operand::name()`. cdna4 constructors never build 64-bit or 16-bit literal operands, so
 the `has_literal64_` and `has_literal16_display_` branches do not arise.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp:311-319,1266-1287 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp:311-1301 @ e74d2436 -/
 def Opnd.name (o : Opnd) : String :=
   match o.ty with
   | .OPR_HWREG | .OPR_LABEL | .OPR_SENDMSG | .OPR_SIMM16 | .OPR_SIMM4 | .OPR_SIMM8 =>
@@ -229,9 +229,10 @@ def removeFirst (l : List Nat) (n s : Nat) : Option (List Nat) :=
   | some i => some (l.eraseIdx i)
   | none => none
 
-/-- One constructor action.
+/-- One constructor action. `rmSrc` is the source-list removal loop of the generated
+constructors (the FLAT scratch address, for example).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat.cpp:34-48 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat.cpp:39-49 @ e74d2436 -/
 def St.step (win : Nat) (st : St) : Act → St
   | .init s oc | .set s oc => { st with slots := st.slots.setIfInBounds s (oc.build win) }
   | .dst i s => { st with dst := put st.dst i s }

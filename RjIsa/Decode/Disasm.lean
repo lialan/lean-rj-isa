@@ -49,7 +49,7 @@ def sdwaSourceAttrs (st : St) : String :=
 
 /-- `omod` spelling.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:670-676 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:668-674 @ e74d2436 -/
 def omodText (omod : Int) : String :=
   if omod == 1 then " mul:2" else if omod == 2 then " mul:4" else if omod == 3 then " div:2"
   else ""
@@ -69,7 +69,7 @@ def hex3 (n : Nat) : String :=
 
 /-- `amdgpu::dpp::append_dpp16_disassembly` in the Gfx9 dialect, without `fi`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:516-570 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:516-577 @ e74d2436 -/
 def dpp16Text (ctrl rowMask bankMask boundCtrl : Nat) : String :=
   let c := ctrl
   let ctl :=
@@ -91,20 +91,22 @@ def dpp16Text (ctrl rowMask bankMask boundCtrl : Nat) : String :=
   ctl ++ " row_mask:0x" ++ String.singleton (Nat.digitChar (rowMask % 16)) ++ " bank_mask:0x" ++
     String.singleton (Nat.digitChar (bankMask % 16)) ++ (if boundCtrl != 0 then " bound_ctrl:1" else "")
 
-/-- `amdgpu::vop::append_vop3_operand` without half-width suffixes (cdna4 passes `false`). -/
+/-- `amdgpu::vop::append_vop3_operand` without half-width suffixes (cdna4 passes `false`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:598-613 @ e74d2436 -/
 def vop3Operand (name : String) (abs neg : Bool) : String :=
   (if neg then "-" else "") ++ (if abs then "|" else "") ++ name ++ (if abs then "|" else "")
 
 /-- `amdgpu::vop::append_bit_array`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:598-628 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:615-627 @ e74d2436 -/
 def bitArray (name : String) (bits count : Nat) : String :=
   " " ++ name ++ ":[" ++
     ",".intercalate ((List.range count).map fun k => if (bits >>> k) % 2 != 0 then "1" else "0") ++ "]"
 
 /-- `amdgpu::vop::append_vop3p_disassembly`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:630-652 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:630-651 @ e74d2436 -/
 def vop3pText (opSel opSelHi negLo negHi clamp count : Nat) (packed : Bool) : String :=
   let mask := 2 ^ count - 1
   let dflt := if packed then mask else 0
@@ -116,7 +118,7 @@ def vop3pText (opSel opSelHi negLo negHi clamp count : Nat) (packed : Bool) : St
 
 /-- `amdgpu::vop::append_vop3_disassembly`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:654-680 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:654-675 @ e74d2436 -/
 def vop3Text (opSel clamp omod count : Nat) (showOpSel : Bool) : String :=
   let shown := (opSel &&& (2 ^ count - 1)) ||| (((opSel >>> 3) % 2) <<< count)
   (if showOpSel && shown != 0 then bitArray "op_sel" shown (count + 1) else "") ++
@@ -135,7 +137,7 @@ def St.encodedCount (st : St) : Nat :=
 /-- `vop3_encoded_source_index`: the position of source `i` among the encoded sources, or
 none when it is fieldless or repeats a destination.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp:899-922 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp:899-921 @ e74d2436 -/
 def St.encodedIndex (st : St) (i : Nat) : Option Nat :=
   let srcs := st.src.take st.nsrc
   let s := srcs.getD i 0
@@ -225,7 +227,7 @@ def mnemonicText (fam : Fam) (fi : FamInfo) (fwin : Nat) (mn : String) : String 
 /-- `Instruction::disassemble`: destinations that are not fieldless, then sources with a
 size and not fieldless, separated by `", "`, then the modifiers.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/instruction.h:641-672,750-768 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/instruction.h:641-674,747-766 @ e74d2436 -/
 def DecodedInst.disasm (i : DecodedInst) : String :=
   let c := clsOf i.cls
   let fi := famInfo c.fam
