@@ -441,14 +441,15 @@ def render_join(arch, records, join, plan, status):
             j = cls[0]
             gaps = ', '.join(f'{m}: {"/".join(v["gaps"]) or "-"}' for m, v in j['modes'].items()
                              if m in ('0', '1', '2', '3', '7'))
-            rows.append([f'`{s}`', j['wave'], j['arch_suffix'] or '-',
+            rows.append([f'`{s}`', j['wave'] or '-', j['arch_suffix'] or '-',
                          ', '.join(f'{c["id"]} `{c["class"]}`' for c in cls), gaps])
         L += table(['symbol', 'wave', 'suffix', 'classes', 'gaps by mode (0,1,2,3,7)'], rows)
         w('')
         native = [s for s in partial if syms[s]['wave'] == wave or syms[s]['wave'] is None]
         refs = sorted({(j['id'], j['class']) for j in direct if j['symbol'] in native})
-        w(f'The {len(native)} partial symbols at the native wave size ({wave}) are named by '
-          f'{len(refs)} classes: ' + ', '.join(f'{i} `{c}`' for i, c in refs) + '.')
+        w(f'The {len(native)} partial symbols at the native wave size ({wave}) '
+          f'or without a wave suffix are named by {len(refs)} classes: ' +
+          ', '.join(f'{i} `{c}`' for i, c in refs) + '.')
         w('')
     helpers = [r for r in records if r['helper_selected']]
     hj = [j for j in join if j['reference'] == 'helper_candidate' and j['helper_selected']]

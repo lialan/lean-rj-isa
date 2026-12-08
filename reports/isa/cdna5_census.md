@@ -981,15 +981,15 @@ Partial symbols and the classes that name them:
 | `rj_arith_v_exp_f32_w32_gfx1250` | 32 | gfx1250 | 327 `VExpF32Vop1`, 654 `VExpF32Vop3` | 0: G3/G4, 1: -, 2: -, 3: -, 7: - |
 | `rj_arith_v_log_f16_w32_gfx1250` | 32 | gfx1250 | 362 `VLogF16Vop1`, 689 `VLogF16Vop3` | 0: G3/G4, 1: G2/G4, 2: -, 3: -, 7: G2/G4 |
 | `rj_arith_v_log_f32_w32_gfx1250` | 32 | gfx1250 | 328 `VLogF32Vop1`, 655 `VLogF32Vop3` | 0: G3/G4, 1: -, 2: -, 3: -, 7: - |
-| `rj_arith_v_s_exp_f16_gfx1250` | None | gfx1250 | 866 `VSExpF16Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G2/G4 |
-| `rj_arith_v_s_exp_f32_gfx1250` | None | gfx1250 | 865 `VSExpF32Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G4 |
-| `rj_arith_v_s_log_f16_gfx1250` | None | gfx1250 | 868 `VSLogF16Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G2/G4 |
-| `rj_arith_v_s_log_f32_gfx1250` | None | gfx1250 | 867 `VSLogF32Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G4 |
+| `rj_arith_v_s_exp_f16_gfx1250` | - | gfx1250 | 866 `VSExpF16Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G2/G4 |
+| `rj_arith_v_s_exp_f32_gfx1250` | - | gfx1250 | 865 `VSExpF32Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G4 |
+| `rj_arith_v_s_log_f16_gfx1250` | - | gfx1250 | 868 `VSLogF16Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G2/G4 |
+| `rj_arith_v_s_log_f32_gfx1250` | - | gfx1250 | 867 `VSLogF32Vop3` | 0: G3/G4, 1: G3/G4, 2: -, 3: -, 7: G4 |
 | `rj_arith_v_tanh_bf16_w32_gfx1250` | 32 | gfx1250 | 353 `VTanhBf16Vop1`, 680 `VTanhBf16Vop3` | 0: G1/G4, 1: G1/G4, 2: -, 3: -, 7: G1/G4 |
 | `rj_arith_v_tanh_f16_w32_gfx1250` | 32 | gfx1250 | 321 `VTanhF16Vop1`, 648 `VTanhF16Vop3` | 0: G1/G4, 1: G1/G4, 2: -, 3: -, 7: G1/G4 |
 | `rj_arith_v_tanh_f32_w32_gfx1250` | 32 | gfx1250 | 320 `VTanhF32Vop1`, 647 `VTanhF32Vop3` | 0: G1/G4, 1: G1/G4, 2: -, 3: -, 7: G1/G4 |
 
-The 11 partial symbols at the native wave size (32) are named by 18 classes: 320 `VTanhF32Vop1`, 321 `VTanhF16Vop1`, 327 `VExpF32Vop1`, 328 `VLogF32Vop1`, 353 `VTanhBf16Vop1`, 362 `VLogF16Vop1`, 363 `VExpF16Vop1`, 647 `VTanhF32Vop3`, 648 `VTanhF16Vop3`, 654 `VExpF32Vop3`, 655 `VLogF32Vop3`, 680 `VTanhBf16Vop3`, 689 `VLogF16Vop3`, 690 `VExpF16Vop3`, 865 `VSExpF32Vop3`, 866 `VSExpF16Vop3`, 867 `VSLogF32Vop3`, 868 `VSLogF16Vop3`.
+The 11 partial symbols at the native wave size (32) or without a wave suffix are named by 18 classes: 320 `VTanhF32Vop1`, 321 `VTanhF16Vop1`, 327 `VExpF32Vop1`, 328 `VLogF32Vop1`, 353 `VTanhBf16Vop1`, 362 `VLogF16Vop1`, 363 `VExpF16Vop1`, 647 `VTanhF32Vop3`, 648 `VTanhF16Vop3`, 654 `VExpF32Vop3`, 655 `VLogF32Vop3`, 680 `VTanhBf16Vop3`, 689 `VLogF16Vop3`, 690 `VExpF16Vop3`, 865 `VSExpF32Vop3`, 866 `VSExpF16Vop3`, 867 `VSLogF32Vop3`, 868 `VSLogF16Vop3`.
 
 `helper_selected` classes: 23; their helpers can reach 32 symbols, 0 not passing.
 Helper candidates of rj-direct classes (symbols a helper adds beyond those named in the body): 2 rows over 2 classes:

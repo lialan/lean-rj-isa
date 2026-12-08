@@ -575,7 +575,7 @@ Partial symbols and the classes that name them:
 | `rj_arith_v_log_legacy_f32_w32_gfx942` | 32 | gfx942 | 351 `VLogLegacyF32Vop1`, 1217 `VLogLegacyF32Vop3` | 0: G3/G4, 1: -, 2: -, 3: -, 7: - |
 | `rj_arith_v_log_legacy_f32_w64_gfx942` | 64 | gfx942 | 351 `VLogLegacyF32Vop1`, 1217 `VLogLegacyF32Vop3` | 0: G3/G4, 1: -, 2: -, 3: -, 7: - |
 
-The 6 partial symbols at the native wave size (64) are named by 12 classes: 295 `VExpF32Vop1`, 296 `VLogF32Vop1`, 326 `VLogF16Vop1`, 327 `VExpF16Vop1`, 350 `VExpLegacyF32Vop1`, 351 `VLogLegacyF32Vop1`, 749 `VExpF32Vop3`, 750 `VLogF32Vop3`, 780 `VLogF16Vop3`, 781 `VExpF16Vop3`, 1216 `VExpLegacyF32Vop3`, 1217 `VLogLegacyF32Vop3`.
+The 6 partial symbols at the native wave size (64) or without a wave suffix are named by 12 classes: 295 `VExpF32Vop1`, 296 `VLogF32Vop1`, 326 `VLogF16Vop1`, 327 `VExpF16Vop1`, 350 `VExpLegacyF32Vop1`, 351 `VLogLegacyF32Vop1`, 749 `VExpF32Vop3`, 750 `VLogF32Vop3`, 780 `VLogF16Vop3`, 781 `VExpF16Vop3`, 1216 `VExpLegacyF32Vop3`, 1217 `VLogLegacyF32Vop3`.
 
 `helper_selected` classes: 23; their helpers can reach 27 symbols, 0 not passing.
 Helper candidates of rj-direct classes (symbols a helper adds beyond those named in the body): 31 rows over 31 classes:
