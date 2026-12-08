@@ -239,6 +239,12 @@ structure Valid (s : WaveState c) : Prop where
   run : s.run.reachableOn c.family = true
   ident : s.ident.Valid c.arch
 
+instance (s : WaveState c) : Decidable s.Valid :=
+  if h : s.vgprWriteMask &&& ~~~c.laneMask = 0 ∧ s.wait.Valid ∧
+      s.run.reachableOn c.family = true ∧ s.ident.Valid c.arch then
+    isTrue ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩
+  else isFalse fun hv => h ⟨hv.writeMask, hv.wait, hv.run, hv.ident⟩
+
 end WaveState
 
 end RjIsa

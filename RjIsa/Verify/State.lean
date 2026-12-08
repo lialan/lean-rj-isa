@@ -118,8 +118,7 @@ theorem getLsbD_fieldMask32 (lo w i : Nat) :
     (fieldMask32 lo w).getLsbD i = decide (lo ≤ i ∧ i < lo + w ∧ i < 32) := by
   rw [fieldMask32, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes]
   by_cases h : lo ≤ i ∧ i < lo + w ∧ i < 32
-  · simp [h, show i < 32 by omega, show ¬ i < lo by omega, show i - lo < 32 by omega,
-      show i - lo < w by omega]
+  · simp [h, show ¬ i < lo by omega, show i - lo < 32 by omega, show i - lo < w by omega]
   · simp only [h, decide_false]
     by_cases h1 : i < 32 <;> by_cases h2 : i < lo <;> simp [h1, h2] <;> omega
 
@@ -737,7 +736,7 @@ theorem getLsbD_status_writeScc {i : Nat} (h : i ≠ 0) (b : Bool) :
     simp only [bitMask, getLsbD_fieldMask32, decide_eq_false_iff_not]; omega
   by_cases hi : i < 32
   · cases b <;> simp only [writeScc, setStatusRaw, writeCell, Bool.false_eq_true,
-      eq_self_iff_true, ↓reduceIte, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+      ↓reduceIte, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
       hb, hi, decide_true, Bool.or_false, Bool.not_false, Bool.and_true]
   · rw [BitVec.getLsbD_of_ge _ _ (by omega), BitVec.getLsbD_of_ge _ _ (by omega)]
 
@@ -752,7 +751,7 @@ theorem getLsbD_status_setStatusHalt {i : Nat} (h : i ≠ statusHaltBit) (b : Bo
     simp only [bitMask, getLsbD_fieldMask32, statusHaltBit, decide_eq_false_iff_not]; omega
   by_cases hi : i < 32
   · cases b <;> simp only [setStatusHalt, setStatusRaw, writeCell, Bool.false_eq_true,
-      eq_self_iff_true, ↓reduceIte, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+      ↓reduceIte, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
       hb, hi, decide_true, Bool.or_false, Bool.not_false, Bool.and_true]
   · rw [BitVec.getLsbD_of_ge _ _ (by omega), BitVec.getLsbD_of_ge _ _ (by omega)]
 
@@ -991,7 +990,7 @@ theorem Valid.vgprWriteMaskView_eq {s : WaveState c} (h : s.Valid) :
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
   have := congrArg (fun x => x.getLsbD i) hw
-  simp only [BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_zero] at this
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_not] at this
   simp only [vgprWriteMaskView, BitVec.getLsbD_and]
   cases hm : s.vgprWriteMask.getLsbD i <;> cases hl : c.laneMask.getLsbD i <;> simp_all
 

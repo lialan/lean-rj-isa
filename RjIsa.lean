@@ -9,3 +9,5 @@ import RjIsa.State.Access
 import RjIsa.State.Hwreg
 import RjIsa.Env
 import RjIsa.Verify.State
+import RjIsa.Verify.StateHwreg
+import RjIsa.Verify.StateSmoke
