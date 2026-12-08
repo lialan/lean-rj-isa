@@ -286,7 +286,7 @@ In 256 of 256 classes the modifier path calls the same arithmetic helper and sym
 
 Modifier paths whose dispatch differs from the MR-ISA modifier encodings of the class (1):
 
-- 610 `VPkFmacF16Vop2`: dispatches dpp+sdwa, IR lists VOP2_VOP_DPP
+- 610 `VPkFmacF16Vop2`: dispatches dpp+sdwa, IR lists VOP2_VOP_DPP. Deliberate: `CdnaProfile.supports_sdwa_opcode` permits SDWA for it (CDNA SDWA limitation table, exercised by LLVM; `lib/python/amdisa/isa_profile.py:2162-2172`)
 
 <details><summary>Every modifier path</summary>
 

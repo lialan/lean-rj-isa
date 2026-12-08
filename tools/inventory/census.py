@@ -67,6 +67,14 @@ def table(head, rows):
     return out
 
 
+# Modifier encodings amdisa adds on purpose although the MR ISA omits them.
+PROFILE_MODIFIER_EXCEPTIONS = {
+    ('V_PK_FMAC_F16', 'VOP2'):
+        'Deliberate: `CdnaProfile.supports_sdwa_opcode` permits SDWA for it (CDNA SDWA limitation '
+        'table, exercised by LLVM; `lib/python/amdisa/isa_profile.py:2162-2172`)',
+}
+
+
 def render(arch, records, join, meta, lock, status):
     plan = PLAN.get(arch, {})
     L = []
@@ -362,8 +370,10 @@ def render(arch, records, join, meta, lock, status):
           f'({len(diff)}):')
         w('')
         for r, path, ir in diff:
+            note = PROFILE_MODIFIER_EXCEPTIONS.get((r['mnemonic'], r['encoding']))
             w(f'- {r["id"]} `{r["class"]}`: dispatches {"+".join(sorted(path))}, IR lists '
-              f'{", ".join(r["modifier_path"]["ir_encodings"]) or "none"}')
+              f'{", ".join(r["modifier_path"]["ir_encodings"]) or "none"}'
+              + (f'. {note}' if note else ''))
         w('')
     w('<details><summary>Every modifier path</summary>')
     w('')
