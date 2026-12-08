@@ -199,8 +199,8 @@ def statusTraceEnBit : Nat := 7
 def statusFatalHaltBit : Nat := 23
 def statusHaltBit : Nat := 13
 
-/-- One-bit mask of a 32-bit register. -/
-def bitMask (i : Nat) : BitVec 32 := 1#32 <<< i
+/-- One-bit mask of a 32-bit register (`1u << i`). -/
+def bitMask (i : Nat) : BitVec 32 := fieldMask32 i 1
 
 def statusRaw : BitVec 32 := s.readCell .status
 
@@ -219,7 +219,7 @@ def readScc : Bool := s.status.getLsbD 0
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:826-829 @ e74d2436 -/
 def writeScc (b : Bool) : WaveState c :=
-  s.setStatusRaw (if b then s.status ||| 1#32 else s.status &&& ~~~1#32)
+  s.setStatusRaw (if b then s.status ||| bitMask 0 else s.status &&& ~~~bitMask 0)
 
 /-- `status_halt`.
 
@@ -244,7 +244,7 @@ def modeGprIdxEnBit : Nat := 27
 def modeVskipBit : Nat := 28
 def modeFp16OvflBit : Nat := 23
 def modeCspShift : Nat := 29
-def modeCspMask : BitVec 32 := 7#32 <<< 29
+def modeCspMask : BitVec 32 := fieldMask32 29 3
 def modeFpRoundMask : BitVec 32 := 0xF#32
 def modeFpDenormMask : BitVec 32 := 0xF#32 <<< 4
 
@@ -253,7 +253,7 @@ selectors (the ALU exception enables on earlier targets).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/vgpr_msb.h:28-29 @ e74d2436 -/
 def vgprMsbModeShift : Nat := 12
-def vgprMsbModeMask : BitVec 32 := 0xFF#32 <<< 12
+def vgprMsbModeMask : BitVec 32 := fieldMask32 12 8
 
 def modeRaw : BitVec 32 := s.readCell .mode
 

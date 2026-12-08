@@ -36,6 +36,9 @@ def maskedUpdate (old val mask : BitVec 64) : BitVec 64 := (old &&& ~~~mask) |||
 @[inline] def vget {α : Type} {n : Nat} (v : Vector α n) (i : Nat) (d : α) : α :=
   if h : i < n then v[i] else d
 
+/-- The mask of bits `[lo, lo + w)` of a 32-bit register (`((1 << w) - 1) << lo`). -/
+def fieldMask32 (lo w : Nat) : BitVec 32 := (BitVec.allOnes w).setWidth 32 <<< lo
+
 /-- A one-bit field of a 32-bit register. -/
 @[inline] def bit32 (x : BitVec 32) (i : Nat) : Bool := x.getLsbD i
 
