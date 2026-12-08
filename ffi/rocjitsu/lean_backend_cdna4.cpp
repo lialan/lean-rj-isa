@@ -180,6 +180,12 @@ uint32_t vgpr_at(const Wave &wf, uint32_t offset, uint32_t lane) {
 
 uint32_t word_of(uint64_t v, uint32_t i) { return static_cast<uint32_t>(v >> (32 * i)); }
 
+// SGPRs an operand may address: the 16-rounded allocation (`Wavefront::rounded_sgpr_count`,
+// `exceeds_rounded_sgpr_allocation`), as the operand layer's `sgprRangeAddressable`.
+uint32_t addressable_sgprs(const Wave &wf) {
+  return Wave::rounded_sgpr_count(wf.num_sgprs(), wf.cu().sgprs_per_wf());
+}
+
 void gather_operand(const Wave &wf, const rj::Operand *op, uint8_t dir, uint8_t position,
                     wire::OperandRecord &r) {
   r.dir = dir;
@@ -207,7 +213,7 @@ void gather_operand(const Wave &wf, const rj::Operand *op, uint8_t dir, uint8_t 
     switch (ref->cls) {
     case RegClass::SGPR:
       r.kind = wire::kSgpr;
-      if (index + n <= wf.num_sgprs()) {
+      if (index + n <= addressable_sgprs(wf)) {
         r.physical = wf.sgpr_alloc().base + index;
         for (uint32_t k = 0; k < n; ++k) {
           r.values.push_back(sgpr_at(wf, index + k));
@@ -320,15 +326,20 @@ Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
   h.class_id = static_cast<uint32_t>(id);
   h.wave_size = static_cast<uint8_t>(wf.wf_size());
   h.nwords = static_cast<uint8_t>(q.nwords);
+  h.in_trap_handler = wf.in_trap_handler();
   h.exec = wf.exec_raw();
   h.vcc = wf.vcc();
   h.vgpr_write_mask = wf.vgpr_write_mask();
   h.arithmetic_flags = wf.cu().arithmetic_flags();
   h.pc = wf.pc;
+  h.flat_scratch = wf.scratch_base();
   h.m0 = wf.m0();
   h.status = wf.status_raw();
   h.mode = wf.mode_raw();
   h.trapsts = wf.trapsts();
+  h.num_sgprs = static_cast<uint16_t>(wf.num_sgprs());
+  h.num_vgprs = static_cast<uint16_t>(wf.num_vgprs());
+  h.accum_offset = static_cast<uint16_t>(wf.accum_vgpr_base());
   q.ops.resize(static_cast<size_t>(inst.num_src_operands() + inst.num_dst_operands()));
   size_t k = 0;
   for (int i = 0; i < inst.num_src_operands(); ++i) {
@@ -393,7 +404,7 @@ void log_line(const std::string &line) {
 }
 
 wire::WaveLimits limits(const Wave &wf) {
-  return {wf.wf_size(), wf.num_sgprs(), wf.vgpr_bank(false).count, wf.vgpr_bank(true).count};
+  return {wf.wf_size(), addressable_sgprs(wf), wf.vgpr_bank(false).count, wf.vgpr_bank(true).count};
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -404,7 +415,7 @@ bool applicable(const wire::Reply &r) {
     return false;
   }
   for (const auto &w : r.writes) {
-    if (w.kind == wire::kFlatScratch) {
+    if (w.kind == wire::kFlatScratch || w.kind == wire::kPc) {
       return false;
     }
   }
@@ -501,7 +512,7 @@ void apply(Wave &wf, const Request &q, const wire::Reply &r) {
 // Shadow mode: snapshots and comparison
 
 struct Snapshot {
-  uint64_t exec = 0, vcc = 0, pc = 0;
+  uint64_t exec = 0, vcc = 0, pc = 0, flat_scratch = 0;
   uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0, wf_state = 0, error = 0;
   uint32_t ttmp[16] = {};
   uint32_t wait[4] = {}; // vmcnt, lgkmcnt, expcnt, vscnt
@@ -516,6 +527,7 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
   s.exec = wf.exec_raw();
   s.vcc = wf.vcc();
   s.pc = wf.pc;
+  s.flat_scratch = wf.scratch_base();
   s.m0 = wf.m0();
   s.status = wf.status_raw();
   s.mode = wf.mode_raw();
@@ -531,8 +543,8 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
   s.wait[2] = wc.expcnt;
   s.wait[3] = wc.vscnt;
   s.data = inst.data() != nullptr;
-  s.sgpr.resize(wf.num_sgprs());
-  for (uint32_t i = 0; i < wf.num_sgprs(); ++i) {
+  s.sgpr.resize(addressable_sgprs(wf));
+  for (uint32_t i = 0; i < s.sgpr.size(); ++i) {
     s.sgpr[i] = sgpr_at(wf, i);
   }
   const uint32_t lanes = wf.wf_size();
@@ -601,6 +613,12 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
     case wire::kVcc:
       want.vcc = replace_words(want.vcc, w);
       break;
+    case wire::kFlatScratch:
+      want.flat_scratch = replace_words(want.flat_scratch, w);
+      break;
+    case wire::kPc:
+      want.pc = replace_words(want.pc, w);
+      break;
     case wire::kScc:
       want.status = (want.status & ~1u) | (w.values[0] & 1u);
       break;
@@ -654,7 +672,9 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
   for (uint32_t i = 0; i < 16; ++i) {
     cmp(w(wire::kTtmp), "ttmp" + std::to_string(i), pre.ttmp[i], want.ttmp[i], post.ttmp[i]);
   }
-  cmp(false, "pc", pre.pc, want.pc, post.pc);
+  cmp(w(wire::kFlatScratch), "flat_scratch", pre.flat_scratch, want.flat_scratch,
+      post.flat_scratch);
+  cmp(w(wire::kPc), "pc", pre.pc, want.pc, post.pc);
   cmp(false, "wf_state", pre.wf_state, want.wf_state, post.wf_state);
   const uint32_t lean_error = pre.error ? pre.error : r.exec_error;
   if (lean_error != post.error) {

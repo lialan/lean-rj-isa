@@ -6,11 +6,12 @@ import RjIsaFfi.Version
 # Level B wire format: the operand slice and the reply
 
 `docs/ffi.md` ("Level B request" and "Level B reply") specifies the bytes. These types are the
-FFI's own and deliberately minimal: they carry what the C++ adapter gathered (decoded operands in
-decode order, their register references and values, and the implicit wave registers) and what it
-applies (register writes with lane masks, an instruction execution error, events and a prepared
-memory request). The executor's operand slice and write-set types (`RjIsa.Operand`) are converted
-to and from these when they land; the byte format does not depend on Lean types.
+FFI's own and deliberately minimal: they carry what the C++ adapter gathered (the wave
+configuration, the implicit wave registers, and the decoded operands in decode order with their
+register references and values) and what it applies (register writes with lane masks, an
+instruction execution error, events and a prepared memory request). `RjIsaFfi.Exec` reads a
+request as the operand layer's locations (`RjIsa.Operand.Loc`) and turns the operand layer's writes
+(`RjIsa.Operand.Write`) into a reply; the byte format does not depend on Lean types.
 -/
 
 namespace RjIsaFfi.Slice
@@ -36,7 +37,7 @@ def kStatus : UInt8 := 14
 def isVector (k : UInt8) : Bool := k == kVgpr || k == kAccVgpr
 
 /-- Bytes of the fixed request header. -/
-def requestHeaderBytes : Nat := 80
+def requestHeaderBytes : Nat := 96
 /-- Bytes of the fixed reply header. -/
 def replyHeaderBytes : Nat := 32
 /-- Bytes of an operand record or write header, before its values. -/
@@ -65,21 +66,34 @@ structure OperandRec where
   values : Array UInt32
   deriving Inhabited
 
-/-- A Level B request: the encoding, the implicit wave state and the operand records. -/
+/-- A Level B request: the encoding, the wave configuration, the implicit wave state and the
+operand records. -/
 structure Request where
   target : UInt32
   classId : UInt32
   flags : UInt32
   waveSize : Nat
+  /-- `Wavefront::in_trap_handler()`. -/
+  inTrapHandler : Bool
+  /-- `exec_raw()`. -/
   exec : UInt64
+  /-- `vcc()`. -/
   vcc : UInt64
+  /-- `vgpr_write_mask()`. -/
   vgprWriteMask : UInt64
+  /-- The compute unit's `arithmetic_flags()`. -/
   arithmeticFlags : UInt64
   pc : UInt64
+  /-- `scratch_base()` (FLAT_SCRATCH). -/
+  flatScratch : UInt64
   m0 : UInt32
   status : UInt32
   mode : UInt32
   trapsts : UInt32
+  /-- `num_sgprs()`, `num_vgprs()`, `accum_vgpr_base()`. -/
+  numSgprs : Nat
+  numVgprs : Nat
+  accumOffset : Nat
   /-- Encoding words, including any literal word. -/
   words : Array UInt32
   /-- The literal, if the encoding has one. -/
@@ -132,25 +146,32 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let nwords ← u8
   unless nwords.toNat == encWords.size do
     fail s!"request names {nwords} encoding words, call passes {encWords.size}"
-  let _reserved ← u8
+  let waveFlags ← u8
+  unless waveFlags ≤ 1 do fail s!"wave flags {waveFlags}"
   let exec ← u64
   let vcc ← u64
   let vgprWriteMask ← u64
   let arithmeticFlags ← u64
   let pc ← u64
+  let flatScratch ← u64
   let m0 ← u32
   let status ← u32
   let mode ← u32
   let trapsts ← u32
+  let numSgprs ← u16
+  let numVgprs ← u16
+  let accumOffset ← u16
+  let _reserved ← u16
   let mut ops := #[]
   for _ in [0:nops.toNat] do
     ops := ops.push (← decodeOperand waveSize.toNat)
   expectEnd
   let lit := if literal >>> 32 &&& 1 == 1 then some literal.toUInt32 else none
   unless literal >>> 33 == 0 do fail s!"literal argument {literal} has bits above 32"
-  return { target, classId, flags, waveSize := waveSize.toNat, exec, vcc, vgprWriteMask,
-           arithmeticFlags, pc, m0, status, mode, trapsts, words := encWords, literal := lit,
-           operands := ops }
+  return { target, classId, flags, waveSize := waveSize.toNat, inTrapHandler := waveFlags == 1,
+           exec, vcc, vgprWriteMask, arithmeticFlags, pc, flatScratch, m0, status, mode, trapsts,
+           numSgprs := numSgprs.toNat, numVgprs := numVgprs.toNat,
+           accumOffset := accumOffset.toNat, words := encWords, literal := lit, operands := ops }
 
 /-- Little-endian words of a byte string (its length must be a multiple of 4). -/
 def wordsOf (b : ByteArray) : Except String (Array UInt32) :=

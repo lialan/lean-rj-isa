@@ -49,13 +49,19 @@ constexpr uint32_t kVMovClass = 265;
 constexpr uint32_t kVMovWord = 0x7E020300u;
 constexpr uint32_t kSMovWord = 0xBE800001u;
 
-std::vector<uint8_t> vmov_request(uint32_t class_id, uint64_t exec, uint16_t version = RJISA_EXEC_WIRE_VERSION) {
+// The request of v_mov_b32 v1, v0 in a wave of 16 SGPRs and 8 VGPRs (the Mock below), with
+// v0[l] = 0x1000 + l and v1[l] = 0xdead0000 + l. `with_src = false` leaves v0 out of the request.
+std::vector<uint8_t> vmov_request(uint32_t class_id, uint64_t exec,
+                                  uint16_t version = RJISA_EXEC_WIRE_VERSION,
+                                  uint64_t arithmetic_flags = 7ull << 16, bool with_src = true) {
   wire::RequestHeader h;
   h.class_id = class_id;
   h.nwords = 1;
   h.exec = exec;
   h.vgpr_write_mask = ~0ull;
-  h.arithmetic_flags = 7ull << 16;
+  h.arithmetic_flags = arithmetic_flags;
+  h.num_sgprs = 16;
+  h.num_vgprs = 8;
   wire::OperandRecord dst, src;
   dst.dir = 1;
   dst.kind = wire::kVgpr;
@@ -72,10 +78,12 @@ std::vector<uint8_t> vmov_request(uint32_t class_id, uint64_t exec, uint16_t ver
   src.index = 0;
   src.encoding_value = 256;
   src.physical = 0;
-  src.flags = wire::kOperandReads | wire::kOperandResolved;
+  src.flags = wire::kOperandReads | (with_src ? wire::kOperandResolved : 0u);
   for (uint32_t l = 0; l < 64; ++l) {
     dst.values.push_back(0xdead0000u + l);
-    src.values.push_back(0x1000u + l);
+    if (with_src) {
+      src.values.push_back(0x1000u + l);
+    }
   }
   return wire::encode_request(h, {src, dst}, version);
 }
@@ -275,7 +283,8 @@ void test_level_b() {
   std::vector<uint8_t> rep;
   std::string why;
   Reply r;
-  auto req = vmov_request(kVMovClass, ~0ull);
+  constexpr uint64_t kExec = 0x00000000ffffffffull; // lanes 0..31
+  auto req = vmov_request(kVMovClass, kExec);
   check(exec_call(kVMovClass, kVMovWord, req, rep), "exec_cdna4 v_mov_b32");
   const bool parsed = wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why);
   if (inject_class == kVMovClass && inject_mode == "malformed") {
@@ -285,18 +294,41 @@ void test_level_b() {
     check(!commit(m, rep, kVMovClass, why) && m == m0, "a malformed Lean reply commits nothing");
   } else if (inject_class == kVMovClass &&
              (inject_mode == "copy" || inject_mode == "value" || inject_mode == "mask")) {
-    check(parsed && r.status == wire::kServed && r.writes.size() == 1, "injected served reply: " + why);
+    check(parsed && r.status == wire::kServed && r.writes.size() == 1,
+          "injected served reply: " + why + r.detail);
     if (parsed && r.writes.size() == 1) {
+      // The operand layer reads v0 from the request and writes v1 in the lanes of EXEC (copy,
+      // value) or outside it (mask).
       const auto &w = r.writes[0];
-      bool ok = w.kind == wire::kVgpr && w.index == 1;
+      const uint64_t lanes = inject_mode == "mask" ? ~kExec : kExec;
+      bool ok = w.kind == wire::kVgpr && w.index == 1 && w.width == 1 && w.lane_mask == lanes;
       for (uint32_t l = 0; l < 64; ++l) {
-        if (inject_mode != "mask") {
+        if (lanes >> l & 1) {
           ok &= w.values[l] == ((0x1000u + l) ^ (inject_mode == "value" ? 1u : 0u));
         }
       }
-      ok &= inject_mode == "mask" ? w.lane_mask == 0 : w.lane_mask == ~0ull;
       check(ok, "injected reply carries the " + inject_mode + " write");
+      Mock m;
+      check(commit(m, rep, kVMovClass, why) && m.v[1][0] == (inject_mode == "mask" ? 7u : w.values[0]) &&
+                m.v[1][63] == (inject_mode == "mask" ? w.values[63] : 7u),
+            "the injected reply commits only its lanes: " + why);
     }
+    // A body that reads a location the request does not hold is a model gap, not a guess.
+    check(exec_call(kVMovClass, kVMovWord, vmov_request(kVMovClass, kExec, RJISA_EXEC_WIRE_VERSION,
+                                                        7ull << 16, false),
+                    rep) &&
+              wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+              r.status == wire::kModelGap && r.detail.find("does not hold") != std::string::npos,
+          "a slice miss is a model gap: " + r.detail);
+    std::printf("level B: slice miss: %s\n", r.detail.c_str());
+    // So is a wave configuration WaveConfig cannot express (reserved semantics 5).
+    check(exec_call(kVMovClass, kVMovWord, vmov_request(kVMovClass, kExec, RJISA_EXEC_WIRE_VERSION,
+                                                        5ull << 16),
+                    rep) &&
+              wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+              r.status == wire::kModelGap && r.detail.find("wave configuration") != std::string::npos,
+          "an unmodelled wave configuration is a model gap: " + r.detail);
+    std::printf("level B: configuration gap: %s\n", r.detail.c_str());
   } else if (inject_class == kVMovClass && inject_mode == "gap") {
     check(parsed && r.status == wire::kModelGap, "injected model gap");
   } else {

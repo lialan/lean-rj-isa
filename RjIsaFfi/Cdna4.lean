@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Decode.Core
-import RjIsaFfi.Slice
+import RjIsaFfi.Exec
 import RjIsaFfi.Gen.Cdna4Classes
 
 /-!
@@ -10,38 +10,53 @@ import RjIsaFfi.Gen.Cdna4Classes
 the class up in `handlers` and returns the reply bytes. A class without a handler answers
 `notCovered`, and the adapter runs the native callback.
 
-**Covering a class** (unit 1e onward) is one entry in `handlers`: the class id (the 0-based index
-in `G/cdna4/execution_backend_exec.cpp`, `Gen.Cdna4Classes.names`) and a `Handler` that turns the
-request into a reply.
+**Covering a class** is one entry in `handlers`: the class name (`Gen.Cdna4Classes.names`, the
+order of `G/cdna4/execution_backend_exec.cpp`) and a `RjIsaFfi.Exec.Handler`,
+`WaveConfig → Decode.DecodedInst → Body`. The handler gets the wave configuration of the request
+and the Lean decode of its words, and returns the instruction's program over the operand slice
+model (`Body.ofEff` of an `RjIsa.Operand.Eff`, a native-order `RjIsa.Operand.Prog`, or
+`Body.gap why`). `RjIsaFfi.Exec.execute` runs it on the request and builds the reply. `coverage`
+(exported to the adapter at start-up) is derived from the same list, so the adapter skips the
+gather for every other class in `lean` mode.
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna4
 decoder (`RjIsa.Decode.decodeWindow`). The request is rejected (a malformed request, which fails
 the adapter) unless the decoded class equals the class id rocjitsu passed, the decoder consumes
-exactly the words passed, and the literal agrees. `coverage` (exported to the adapter at start-up) is derived from the same
-list, so the adapter skips the gather for every other class in `lean` mode.
+exactly the words passed, and the literal agrees.
 
 **Test hook.** `RJISA_STUB_INJECT=<class id>:<mode>` (read once at module initialization) makes
-the stub answer that class with a given reply, so that the adapter's paths can be exercised
-before any class is covered:
-- `copy`: served; destination 0 receives source 0 in every active lane (a correct `v_mov_b32`
-  for plain VOP1 encodings, which lean and shadow runs must reproduce bit for bit);
-- `value`: served; as `copy` with bit 0 flipped (wrong values, which shadow mode must detect);
-- `mask`: served; destination 0 receives source 0 in the inactive lanes only (a wrong lane mask,
-  which shadow mode must detect);
+the stub answer that class, so that the adapter's paths can be exercised before any class is
+covered. The served modes are bodies over the operand layer (`readLane32P`, `writeLanes32P`):
+- `copy`: destination 0 receives source 0 in every lane of EXEC (a correct `v_mov_b32` for plain
+  VOP1 encodings, which lean and shadow runs must reproduce bit for bit);
+- `value`: as `copy` with bit 0 flipped (wrong values, which shadow mode must detect);
+- `mask`: destination 0 receives source 0 in the lanes outside EXEC (a wrong lane mask, which
+  shadow mode must detect);
 - `gap`: a model gap (the adapter must fall back and count it);
-- `malformed`: a truncated reply (the adapter must fail).
-The served modes need a resolved vector destination 0, a resolved source 0 and a plain encoding
-(one word, or a literal); otherwise they answer a model gap.
+- `malformed`: the `value` reply truncated by 3 bytes (the adapter must fail).
+The served modes need a VGPR destination 0, a source 0 and a plain encoding (one word, or a
+literal); otherwise they answer a model gap.
 -/
 
 namespace RjIsaFfi.Cdna4
-open RjIsaFfi.Slice
 
-/-- A Lean execute function for one class. -/
-abbrev Handler := Request → Reply
+open RjIsa RjIsa.Operand RjIsaFfi.Slice RjIsaFfi.Exec
 
-/-- Lean-covered cdna4 classes. Empty until unit 1e adds the pilot forms. -/
-def handlers : List (Nat × Handler) := []
+/-- Lean-covered cdna4 classes, by class name. Empty until the pilot forms land. -/
+def handlers : List (String × Handler) := []
+
+/-- The class id of a class name. -/
+def classId? (name : String) : Option Nat := Gen.Cdna4Classes.names.findIdx? (· == name)
+
+/-- The handler of each class id. -/
+def handlerTable : Array (Option Handler) := Id.run do
+  let mut t := Array.replicate Gen.Cdna4Classes.names.size none
+  for (n, h) in handlers do
+    if let some i := classId? n then t := t.set! i (some h)
+  return t
+
+-- Every handler names a class of the table.
+#guard handlers.all fun (n, _) => (classId? n).isSome
 
 /-- Injection modes of the test hook. -/
 inductive Inject where
@@ -73,40 +88,41 @@ def readInject : IO (Option (Nat × Inject)) := do
 /-- The test hook, read once when the module is initialized. -/
 initialize stubInject : Option (Nat × Inject) ← readInject
 
-/-- Lane `l` of a record: the word of register 0 (vector kinds) or the scalar value. -/
-def laneValue (o : OperandRec) (l : Nat) : UInt32 :=
-  if isVector o.kind then o.values[l]?.getD 0 else o.values[0]?.getD 0
-
-def laneMask (n : Nat) : UInt64 := if n ≥ 64 then 0xffffffffffffffff else (1 <<< n.toUInt64) - 1
-
-/-- The injected reply: source 0 into destination 0 (`copy`), or wrong on purpose. -/
-def injected (mode : Inject) (r : Request) : Reply :=
-  match r.operand? 1 0, r.operand? 0 0 with
-  | some d, some s =>
-    if !isVector d.kind || d.flags &&& 4 == 0 || s.flags &&& 4 == 0 then
-      { status := .modelGap, detail := "injection needs a resolved vector destination 0" }
-    else if r.words.size != 1 && r.literal.isNone then
-      { status := .modelGap, detail := "injection needs a plain encoding" }
+/-- `read_lane` of `o` for every lane of `lanes` (0 for the others), with the reads' error
+reports. -/
+def readLanesP (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
+    Rd (Array (BitVec 32) × List Operand.Write) := do
+  let mut vals := #[]
+  let mut errs := []
+  for l in [0:c.lanes] do
+    if lanes.getLsbD l then
+      let (v, w) ← readLane32P c o l
+      vals := vals.push v
+      errs := errs ++ w
     else
-      let lanes := laneMask r.waveSize
-      let exec := r.exec &&& lanes &&& r.vgprWriteMask
-      let mask := match mode with
-        | .mask => (~~~exec) &&& lanes
-        | _ => exec
-      let flip : UInt32 := if mode == .value then 1 else 0
-      let values := (Array.range r.waveSize).map fun l =>
-        if (mask >>> l.toUInt64) &&& 1 == 1 then laneValue s l ^^^ flip
-        else d.values[l]?.getD 0
-      { status := .served,
-        writes := #[{ kind := d.kind, index := d.index, width := 1, laneMask := mask, values }],
-        detail := s!"RJISA_STUB_INJECT {repr mode}" }
-  | _, _ => { status := .modelGap, detail := "injection needs source 0 and destination 0" }
+      vals := vals.push 0
+  return (vals, errs)
 
-/-- The handler for a class, honouring the test hook. -/
+/-- The injected body: source 0 into destination 0 (`copy`), or wrong on purpose. -/
+def injected (mode : Inject) (c : WaveConfig) (i : Decode.DecodedInst) : Body :=
+  match srcOperands i (fun _ => { role := .src0 }), dstOperands i (fun _ => { role := .dst }) with
+  | s :: _, d :: _ =>
+    if !d.isVgpr then .gap "injection needs a VGPR destination 0"
+    else if i.words.size != 1 && i.literal.isNone then .gap "injection needs a plain encoding"
+    else Body.ofEff do
+      let exec ← execMaskP c
+      let lanes := if mode == .mask then ~~~exec &&& c.laneMask else exec
+      let flip : BitVec 32 := if mode == .value then 1 else 0
+      let (vals, errs) ← readLanesP c s lanes
+      let ws ← writeLanes32P c d lanes fun l => vals.getD l 0 ^^^ flip
+      return errs ++ ws
+  | _, _ => .gap "injection needs source 0 and destination 0"
+
+/-- What answers a class: a handler, an injection mode of the test hook, or nothing. -/
 def handler? (cls : Nat) : Option (Sum Handler Inject) :=
   match stubInject with
-  | some (c, m) => if c == cls then some (.inr m) else (handlers.lookup cls).map .inl
-  | none => (handlers.lookup cls).map .inl
+  | some (c, m) => if c == cls then some (.inr m) else (handlerTable[cls]?.join).map .inl
+  | none => (handlerTable[cls]?.join).map .inl
 
 /-- One byte per class: 1 when Lean answers it (a handler or the test hook), else 0. -/
 def coverage : ByteArray := Id.run do
@@ -115,21 +131,28 @@ def coverage : ByteArray := Id.run do
     b := b.push (if (handler? i).isSome then 1 else 0)
   return b
 
-/-- Why the Lean decode of the request's words disagrees with the request, if it does: the
-decoded class, the consumed word count and the literal must all match. -/
-def checkDecode (r : Request) : Option String :=
+/-- The Lean decode of the request's words, or why it disagrees with the request: the decoded
+class, the consumed word count and the literal must all match. -/
+def checkDecode (r : Request) : Except String Decode.DecodedInst :=
   match RjIsa.Decode.decodeWindow (r.words.map fun w => BitVec.ofNat 32 w.toNat) with
-  | .error e => some s!"Lean decode of the words failed: {e}"
+  | .error e => .error s!"Lean decode of the words failed: {e}"
   | .ok (d, n) =>
     if d.cls != r.classId.toNat then
-      some s!"class mismatch: rocjitsu passes {r.classId} \
+      .error s!"class mismatch: rocjitsu passes {r.classId} \
         ({Gen.Cdna4Classes.names[r.classId.toNat]!}), Lean decodes {d.cls} \
         ({Gen.Cdna4Classes.names[d.cls]?.getD "?"})"
     else if n != r.words.size then
-      some s!"word count mismatch: rocjitsu passes {r.words.size}, Lean decodes {n}"
+      .error s!"word count mismatch: rocjitsu passes {r.words.size}, Lean decodes {n}"
     else if d.literal.map (·.toNat) != r.literal.map (·.toNat) then
-      some s!"literal mismatch: rocjitsu passes {r.literal}, Lean decodes {d.literal.map (·.toNat)}"
-    else none
+      .error s!"literal mismatch: rocjitsu passes {r.literal}, Lean decodes \
+        {d.literal.map (·.toNat)}"
+    else .ok d
+
+/-- Run a body on a request whose wave configuration Lean can express. -/
+def run (req : Request) (body : WaveConfig → Reply) : Reply :=
+  match config req with
+  | .ok c => body c
+  | .error e => { status := .modelGap, detail := s!"wave configuration: {e}" }
 
 /-- Execute one class on a request.
 Spec: docs/ffi.md, "Level B" -/
@@ -146,16 +169,18 @@ def exec (classId : UInt32) (wordBytes : ByteArray) (literal : UInt64) (slice : 
       | .ok req =>
         if req.target != targetGfx950 then rejected s!"request target {req.target} is not gfx950"
         else match checkDecode req with
-        | some why => rejected why
-        | none => match handler? classId.toNat with
+        | .error why => rejected why
+        | .ok d => match handler? classId.toNat with
           | none => encodeReply classId
               { status := .notCovered, detail := Gen.Cdna4Classes.names[classId.toNat]! }
-          | some (.inl h) => encodeReply classId (h req)
-          | some (.inr .malformed) =>
-            let full := encodeReply classId (injected .value req)
-            full.extract 0 (full.size - 3)
+          | some (.inl h) => encodeReply classId (run req fun c => execute req c (h c d))
           | some (.inr .gap) => encodeReply classId
               { status := .modelGap, detail := "RJISA_STUB_INJECT gap" }
-          | some (.inr m) => encodeReply classId (injected m req)
+          | some (.inr .malformed) =>
+            let full := encodeReply classId
+              (run req fun c => execute req c (injected .value c d) "RJISA_STUB_INJECT malformed")
+            full.extract 0 (full.size - 3)
+          | some (.inr m) => encodeReply classId
+              (run req fun c => execute req c (injected m c d) s!"RJISA_STUB_INJECT {repr m}")
 
 end RjIsaFfi.Cdna4

@@ -8,13 +8,14 @@ Plan §2.8 and Phase 1 unit 1f. Two levels share one shared library, `libRjIsaFf
 - **Level B** (instruction execution): a patched rocjitsu selects, per compute unit, an execution
   backend for gfx950 (`native`, `lean` or `shadow`). The Lean backends route every cdna4 class
   through an adapter that sends the instruction's operand slice to Lean and applies (`lean`) or
-  checks (`shadow`) the reply. This unit covers no class: the Lean side answers "not covered"
-  for all 1,510 classes, and every call runs the native callback. Unit 1e adds Lean execute
-  functions (see "Covering a class").
+  checks (`shadow`) the reply. Lean reads the request as the operand layer's slice and runs
+  a class's program over it (`RjIsa.Operand`, docs/operands.md). No class is covered yet: the
+  Lean side answers "not covered" for all 1,510 classes, and every call runs the native
+  callback. Later units register Lean execute functions (see "Covering a class").
 
 | Path | Content |
 |---|---|
-| `RjIsaFfi.lean`, `RjIsaFfi/` | Lean side: wire codecs (`Bytes`, `Slice`), Level A (`Arith`), Level B (`Cdna4`), `@[export]`s (`Export`), generated tables (`Gen/`) |
+| `RjIsaFfi.lean`, `RjIsaFfi/` | Lean side: wire codecs (`Bytes`, `Slice`), Level A (`Arith`), Level B (`Exec`: requests as operand-layer slices, bodies, replies; `Cdna4`: class registry), `@[export]`s (`Export`), generated tables (`Gen/`) |
 | `ffi/glue/rjisa_ffi_glue.c` | the C ABI over the Lean exports (the only code that sees Lean objects) |
 | `ffi/include/rjisa_ffi.h` | the C ABI |
 | `ffi/include/rjisa_wire.hpp` | C++ codec and validation of both wire formats |
@@ -208,7 +209,7 @@ call and runs rocjitsu's own callback for the class (`execution_backend().instru
   validation and the empty-mask path);
 - Lean answers `notCovered` or `modelGap`;
 - `lean` mode and a served reply carries effects the adapter cannot apply yet (events, a memory
-  request, a FLAT_SCRATCH write): counted as `effect_unsupported`.
+  request, a FLAT_SCRATCH or PC write): counted as `effect_unsupported`.
 
 ### Request (`RJISA_SLICE_MAGIC` "RJSL", version 1)
 
@@ -225,24 +226,29 @@ src0 249 or 250).
 |---|---|---|
 | 0 | u32 | magic `0x4C534A52` |
 | 4 | u16 | wire version |
-| 6 | u16 | header bytes (80) |
+| 6 | u16 | header bytes (96) |
 | 8 | u32 | target (`rj_code_target_id_t`, 2 = gfx950) |
 | 12 | u32 | class id (must equal the call's) |
 | 16 | u32 | flags (0) |
 | 20 | u8 | wave size (32 or 64) |
 | 21 | u8 | operand record count |
 | 22 | u8 | encoding word count (must equal `nwords`) |
-| 23 | u8 | 0 |
-| 24 | u64 | EXEC (raw pair) |
-| 32 | u64 | VCC |
-| 40 | u64 | VGPR write mask (`Wavefront::vgpr_write_mask`) |
-| 48 | u64 | the compute unit's arithmetic flags |
+| 23 | u8 | wave flags: bit 0 `in_trap_handler()` (other bits 0) |
+| 24 | u64 | EXEC (`exec_raw()`) |
+| 32 | u64 | VCC (`vcc()`) |
+| 40 | u64 | VGPR write mask (`vgpr_write_mask()`) |
+| 48 | u64 | the compute unit's `arithmetic_flags()` |
 | 56 | u64 | PC |
-| 64 | u32 | M0 |
-| 68 | u32 | STATUS (SCC is bit 0) |
-| 72 | u32 | MODE |
-| 76 | u32 | TRAPSTS |
-| 80 | | operand records |
+| 64 | u64 | FLAT_SCRATCH (`scratch_base()`) |
+| 72 | u32 | M0 |
+| 76 | u32 | STATUS (SCC is bit 0) |
+| 80 | u32 | MODE |
+| 84 | u32 | TRAPSTS |
+| 88 | u16 | `num_sgprs()` |
+| 90 | u16 | `num_vgprs()` (ordinary plus AccVGPRs) |
+| 92 | u16 | `accum_vgpr_base()` |
+| 94 | u16 | 0 |
+| 96 | | operand records |
 
 One record per decoded source, then per decoded destination (`Instruction::src_operand(i)`,
 `dst_operand(i)`):
@@ -265,12 +271,27 @@ Kinds: 0 none, 1 SGPR, 2 VGPR, 3 AccVGPR, 4 EXEC, 5 VCC, 6 SCC, 7 M0, 8 FLAT_SCR
 10 PC, 11 constant (inline or literal, `Operand::const_value`), 12 MODE, 13 TRAPSTS, 14 STATUS.
 Register operands come from `Operand::to_register_ref` (or `to_special_reg_class`). A resolved
 record carries `width` values (scalar kinds) or `width × wave size` values, register-major
-(vector kinds); an unresolved one (a register outside the allocation, FLAT_SCRATCH, an operand
+(vector kinds), for sources and destinations alike (a destination's values are its old
+contents); an unresolved one (a register outside the addressable range, FLAT_SCRATCH, an operand
 with no register or constant, such as VCC_LO or M0 as plain source selectors) carries none, and
-the header fields hold those registers. VGPR n is at offset n of the wave's VGPR allocation and
-AccVGPR n at `ACC_VGPR_OFFSET` (256) + n (`Wavefront::vgpr_bank`); values are read from raw
-storage without observation callbacks. GPR_IDX relative indexing is not applied to the values
-(MODE and M0 are in the header).
+the header fields hold those registers. SGPRs are resolved inside the 16-rounded allocation
+(`rounded_sgpr_count`), VGPR n at offset n of the wave's VGPR allocation and AccVGPR n at
+`ACC_VGPR_OFFSET` (256) + n, inside their banks (`Wavefront::vgpr_bank`); values are read from
+raw storage without observation callbacks. The records name the registers of the decoded
+operands without GPR_IDX relative indexing; MODE and M0 are in the header, so a body that
+applies GPR_IDX reads the indexed register and, when the request lacks it, answers a model gap.
+
+**The request as operand-layer locations** (`RjIsaFfi.Exec.loc?`). Lean reads a request as the
+operand layer's slice (`RjIsa.Operand.Loc`, docs/operands.md): `Cell.execLo/Hi`, `vccLo/Hi`,
+`flatScratchLo/Hi`, `pcLo/Hi`, `m0`, `status`, `mode`, `trapsts`, `Loc.inTrapHandler` and
+`Loc.vgprWriteMask` from the header; `Cell.sgpr i`, `Cell.ttmp i` and `Cell.vgpr u lane` (unified
+index: `u < 256` is `v[u]`, `u ≥ 256` is `a[u - 256]`) from the resolved records; 0 for a cell
+outside the wave's storage (`Cell.InBounds`, as `WaveState.readCell`). The apertures, the LDS
+window and the identity locations (`ldsBase`, `codeLoadBias`, ...) are not in version 1. The
+wave configuration is `RjIsaFfi.Exec.config`: gfx950, the wave size, `num_sgprs`, `num_vgprs`,
+`accum_vgpr_base`, and the semantics (bits 18:16) and host CPU bits (15:0) of the arithmetic
+flags; a configuration `WaveConfig` cannot express (other flag bits, a reserved semantics) or
+that `WaveConfig.validate` rejects is a model gap.
 
 Lean rejects a request whose magic, version, header size, class id, word count, target or
 record counts are wrong, and decodes the words with the generated cdna4 decoder
@@ -298,7 +319,7 @@ request (status 3, detail "class mismatch: ..." etc.), which the adapter treats 
 A write: u8 kind, u8 0, u16 register index, u16 width (1..32), u16 0, u64 lane mask, u32 value
 count, u32 0, values. Vector kinds carry `width × wave size` values and apply the lanes of the
 mask (which must lie in the wave); scalar kinds carry `width` values and a zero mask. Writable
-kinds: SGPR, VGPR, AccVGPR, EXEC, VCC, SCC, M0, FLAT_SCRATCH, TTMP, MODE, TRAPSTS, STATUS. An
+kinds: SGPR, VGPR, AccVGPR, EXEC, VCC, SCC, M0, FLAT_SCRATCH, TTMP, PC, MODE, TRAPSTS, STATUS. An
 event is (u32 kind, u32 argument); version 1 defines no event kind and no memory request format
 (reserved for Phase 3).
 
@@ -312,8 +333,9 @@ event is (u32 kind, u32 argument); version 1 defines no event kind and no memory
 The adapter parses the complete reply before using it (`wire::parse_reply`: magic, version,
 header size, class echo, status, error range, no effects unless served, counts, kinds, widths,
 lane masks, value counts, no trailing bytes) and checks every write against the wave
-(`wire::check_writes`: SGPRs below `num_sgprs`, VGPRs and AccVGPRs inside their banks, TTMP
-below 16, special registers at index 0 with their widths). Any failure is fatal, before any
+(`wire::check_writes`: SGPRs inside the 16-rounded allocation, VGPRs and AccVGPRs inside their
+banks, TTMP below 16, special registers at index 0 with their widths). Any failure is fatal,
+before any
 write: the process prints a replayable JSON record (below) and aborts. There is no silent
 fallback for a malformed reply, a rejected request, an ABI or table mismatch.
 
@@ -330,14 +352,15 @@ writes per lane of the mask), EXEC (`write_exec`, `write_exec_lo/hi`), VCC (`set
 
 Lean is called for every instruction (outside the guards). Served replies are checked (§2.8):
 the adapter snapshots the wave without side effects (EXEC, VCC, M0, STATUS, MODE, TRAPSTS, PC,
-wave state, execution error, TTMP0-15, the vm/lgkm/exp/vs wait counters, whether the
-instruction holds dynamic memory state, every SGPR of the wave, every VGPR and AccVGPR of its
-banks in every lane), runs the native callback once, snapshots again and compares the native
+FLAT_SCRATCH, wave state, execution error, TTMP0-15, the vm/lgkm/exp/vs wait counters, whether
+the instruction holds dynamic memory state, every SGPR of the 16-rounded allocation, every VGPR
+and AccVGPR of its banks in every lane), runs the native callback once, snapshots again and
+compares the native
 state with the first snapshot plus Lean's writes. Each differing location is a mismatch:
 `value` (Lean wrote it and native disagrees), `unexpected` (outside Lean's writes: native wrote
 something Lean did not predict, including PC, wave state and wait counters), `exec_error`,
 `memory_request` (native issued memory work and Lean's reply has no request, or the reverse;
-request contents are not compared in version 1), `unsupported_write`. Every mismatching call is
+request contents are not compared in version 1). Every mismatching call is
 counted per class; the first `RJISA_SHADOW_LOG_MAX` (default 16) are appended to
 `RJISA_SHADOW_LOG` as JSON lines:
 
@@ -369,30 +392,58 @@ fails initialization) makes the Lean stub cover one class:
 
 | Mode | Reply |
 |---|---|
-| `copy` | served: destination 0 receives source 0 in every active lane (a correct `v_mov_b32` for plain VOP1 encodings) |
+| `copy` | served: destination 0 receives source 0 in every lane of EXEC (a correct `v_mov_b32` for plain VOP1 encodings) |
 | `value` | served: as `copy` with bit 0 flipped (wrong values) |
-| `mask` | served: source 0 into destination 0 in the inactive lanes only (wrong lane mask) |
+| `mask` | served: source 0 into destination 0 in the lanes outside EXEC only (wrong lanes) |
 | `gap` | model gap |
-| `malformed` | a reply truncated by 3 bytes |
+| `malformed` | the `value` reply truncated by 3 bytes |
 
-The served modes answer a model gap unless destination 0 is a resolved vector register,
-source 0 is resolved and the encoding is plain (one word or a literal).
+The served modes are `Body.ofEff` programs over the operand layer (`execMaskP`, `readLane32P`,
+`writeLanes32P` on the decoded operands, roles `src0`/`dst`) run through the same path as a
+handler (`RjIsaFfi.Exec.execute`); they answer a model gap unless destination 0 is a VGPR and
+the encoding is plain (one word or a literal).
 
-## Covering a class (unit 1e)
+## Covering a class
 
-1. Write the Lean execute function `Request → Reply` (in `RjIsaFfi/Cdna4.lean` or a module it
-   imports): read operands from `Request.operand? dir i` (values register-major, `laneValue`) and
-   the header fields; return `served` with writes (kind, index, width, lane mask, values),
-   `modelGap` for inputs it does not model, never `rejected`.
-2. Add `(classId, handler)` to `RjIsaFfi.Cdna4.handlers`; the class id is the row in
-   `ffi/rocjitsu/cdna4_adapter_table.inc` (`RjIsaFfi.Gen.Cdna4Classes.names`). `coverage` follows.
-3. `lake build RjIsaFfi:shared`, `scripts/ci_ffi.sh`, then `scripts/run_ffi_rocjitsu.sh` with
-   `RJISA_FFI_SKIP_BUILD=1` (no rocjitsu rebuild: the adapter is generic). Shadow mode must
-   report `shadow_compared > 0` and no mismatch for the class; lean mode must reproduce the
-   native baseline.
+A covered class is a Lean function of type `RjIsaFfi.Exec.Handler`:
 
-No C++ change is needed unless the class needs a write kind, an event or a memory request that
-version 1 cannot express; such a change bumps `RJISA_EXEC_WIRE_VERSION` on both sides.
+```lean
+abbrev Body := RjIsa.Operand.Prog (Option String)        -- result: none = executed, some why = model gap
+abbrev Handler := RjIsa.WaveConfig → RjIsa.Decode.DecodedInst → Body
+def Body.ofEff : RjIsa.Operand.Eff → Body                 -- Eff = Rd (List Write), reads see the pre-state
+def Body.gap (why : String) : Body
+```
+
+It models the class's execution callback, which rocjitsu runs inside
+`execute_instruction_locked` (the error clear, `discards_valu_result` and the protected-TTMP SCC
+restore happen outside it; `compute_unit.h:1680-1723`). It gets the request's wave
+configuration and the Lean decode of the words (`srcOperands`/`dstOperands` with the class's
+`Setters`, docs/operands.md) and returns its program over the operand slice model: usually
+`Body.ofEff` of an `Eff` built from `readLane32P`, `readScalar32P`, `writeLanes32P`,
+`writeScalar32P`, `writeSccW`, ...; a native-order `Prog` when the body reads a location it
+wrote; `Body.gap why` (or a `.done (some why)` leaf) for a form or input it does not model.
+
+`RjIsaFfi.Exec.execute` runs the body on the request (`runBody`: reads from the request,
+earlier writes of the same body win, a location the request does not hold is a model gap),
+folds the writes into final cell values and builds the reply (`toReply`: one write per written
+scalar cell, EXEC/VCC/FLAT_SCRATCH/PC as pairs, one vector write per VGPR or AccVGPR with the
+written lanes as its mask, the last reported execution error).
+
+Steps:
+
+1. Write the handler in a module `RjIsaFfi/Cdna4.lean` imports (its semantics can live in
+   `RjIsa/`; only the registration is in `RjIsaFfi`).
+2. Register it in `RjIsaFfi.Cdna4.handlers : List (String × Handler)` under the class name of
+   `RjIsaFfi.Gen.Cdna4Classes.names` (the order of `G/cdna4/execution_backend_exec.cpp`; a
+   `#guard` checks every name). The pilot classes are `SAddU32Sop2` (id 127), `VMovB32Vop1`
+   (265), `VAddF32Vop2` (551) and `VAddF32Vop3` (805). `coverage` follows.
+3. `scripts/ci_ffi.sh`, then `RJISA_FFI_SKIP_BUILD=1 scripts/run_ffi_rocjitsu.sh` (the adapter is
+   generic, so rocjitsu is not rebuilt), plus a shadow and a lean launch whose report shows
+   `served > 0` for the class, `shadow_mismatched == 0`, and the native baseline reproduced.
+
+No C++ change is needed unless the class reads a location version 1 does not carry or needs an
+effect it cannot express (events, a memory request); such a change bumps
+`RJISA_EXEC_WIRE_VERSION` on both sides.
 
 ## Building and running
 
@@ -415,7 +466,10 @@ truncated request rejected), ten malformed replies (bad magic, wire version 2, e
 `served`, writes outside the wave, kind 0, short value count, trailing and missing bytes,
 another class) each committing no write to a mock wave, and 2 × 8 worker threads × 300 calls
 agreeing with the main thread, each thread entered and finalized once; then the same under
-each `RJISA_STUB_INJECT` mode, and an unparsable `RJISA_STUB_INJECT` failing start-up.
+each `RJISA_STUB_INJECT` mode (the served modes: the operand-layer body reads v0 from the
+request and writes v1 in exactly its lanes, a mock wave commits only those lanes, a request
+without v0 is a model gap naming the missing cell, and a reserved semantics field is a
+configuration model gap), and an unparsable `RJISA_STUB_INJECT` failing start-up.
 
 `scripts/run_ffi_rocjitsu.sh` builds the harnesses (`tools/ffi/build_ffi_harness.py`), runs the
 gfx950 baseline launch (`matmul_tiled`, CPU baseline tier, observers on) for each
@@ -438,8 +492,11 @@ configuration and compares all check values of `native_baseline.reduce_run` with
 ## Limits of version 1
 
 - No class is covered; served replies come only from the test hook.
-- Events, memory requests and FLAT_SCRATCH writes are not applied (`lean` falls back,
-  `shadow` compares presence only); PC is not writable, so branches cannot be served.
+- Events, memory requests, FLAT_SCRATCH and PC writes are not applied in `lean` mode (it
+  falls back); `shadow` compares FLAT_SCRATCH and PC writes, and the presence of a memory
+  request only.
+- The request carries no aperture, LDS window or wave identity values; a body that reads them is
+  a model gap.
 - Operand values are those of the decoded registers; GPR_IDX redirection, SDWA/DPP selection
   and source modifiers are left to the Lean function (the encoding words are in the request).
 - Level A returns the mirror's representative for NaN-free elements of loose-mode calls; a

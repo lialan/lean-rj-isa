@@ -142,7 +142,7 @@ inline bool is_vector(uint8_t k) { return k == kVgpr || k == kAccVgpr; }
 
 enum Status : uint8_t { kServed = 0, kNotCovered = 1, kModelGap = 2, kRejected = 3 };
 
-constexpr uint16_t kRequestHeaderBytes = 80;
+constexpr uint16_t kRequestHeaderBytes = 96;
 constexpr uint16_t kReplyHeaderBytes = 32;
 constexpr uint32_t kMaxWrites = 64;
 constexpr uint32_t kMaxWidth = 32;
@@ -156,8 +156,10 @@ struct RequestHeader {
   uint32_t flags = 0;
   uint8_t wave_size = 64;
   uint8_t nwords = 0;
-  uint64_t exec = 0, vcc = 0, vgpr_write_mask = 0, arithmetic_flags = 0, pc = 0;
+  bool in_trap_handler = false;
+  uint64_t exec = 0, vcc = 0, vgpr_write_mask = 0, arithmetic_flags = 0, pc = 0, flat_scratch = 0;
   uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0;
+  uint16_t num_sgprs = 0, num_vgprs = 0, accum_offset = 0;
 };
 
 struct OperandRecord {
@@ -182,16 +184,21 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   w.u8(h.wave_size);
   w.u8(static_cast<uint8_t>(ops.size()));
   w.u8(h.nwords);
-  w.u8(0);
+  w.u8(h.in_trap_handler ? 1 : 0);
   w.u64(h.exec);
   w.u64(h.vcc);
   w.u64(h.vgpr_write_mask);
   w.u64(h.arithmetic_flags);
   w.u64(h.pc);
+  w.u64(h.flat_scratch);
   w.u32(h.m0);
   w.u32(h.status);
   w.u32(h.mode);
   w.u32(h.trapsts);
+  w.u16(h.num_sgprs);
+  w.u16(h.num_vgprs);
+  w.u16(h.accum_offset);
+  w.u16(0);
   for (const auto &o : ops) {
     w.u8(o.dir);
     w.u8(o.position);
@@ -227,7 +234,7 @@ struct Reply {
 inline bool writable_kind(uint8_t k) {
   switch (k) {
   case kSgpr: case kVgpr: case kAccVgpr: case kExec: case kVcc: case kScc: case kM0:
-  case kFlatScratch: case kTtmp: case kMode: case kTrapsts: case kStatus:
+  case kFlatScratch: case kTtmp: case kPc: case kMode: case kTrapsts: case kStatus:
     return true;
   default:
     return false;
@@ -332,7 +339,7 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
 // Limits of the issuing wave a served reply's writes must respect.
 struct WaveLimits {
   uint32_t wave_size = 64;
-  uint32_t num_sgprs = 0; // SGPRs of the wave
+  uint32_t num_sgprs = 0; // addressable SGPRs of the wave (the 16-rounded allocation)
   uint32_t num_vgprs = 0; // architectural VGPRs of the wave
   uint32_t num_agprs = 0; // AccVGPRs of the wave
 };
@@ -347,7 +354,7 @@ inline bool check_writes(const Reply &reply, const WaveLimits &l, std::string &w
     case kVgpr: ok = end <= l.num_vgprs; break;
     case kAccVgpr: ok = end <= l.num_agprs; break;
     case kTtmp: ok = end <= 16; break;
-    case kExec: case kVcc: case kFlatScratch: ok = w.index == 0 && w.width <= 2; break;
+    case kExec: case kVcc: case kFlatScratch: case kPc: ok = w.index == 0 && w.width <= 2; break;
     case kScc: case kM0: case kMode: case kTrapsts: case kStatus:
       ok = w.index == 0 && w.width == 1;
       break;
