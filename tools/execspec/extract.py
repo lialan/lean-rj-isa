@@ -3,7 +3,8 @@
 """Extract ExecSpec records from rocjitsu's generated executors (plan section 2.6).
 
 For every class of the per-ISA callback table in `G/<arch>/execution_backend_exec.cpp` (class id
-= 0-based index in that table, the key p0-inventory's forms.jsonl uses too) and every body it
+= 0-based index in that table, the key of p0-inventory's forms.jsonl; when that file exists, the
+extractor checks that ids, class names and body line ranges agree with it) and every body it
 defines (`execute_impl`, `execute_modifier_impl`), this writes one record to
 `inventory/isa/<arch>/execspec.jsonl`:
 
@@ -186,6 +187,34 @@ def run(arch, rj, rjb, jobs, cache_dir):
     return table, recs, commands, missing
 
 
+def check_forms(arch, root, recs):
+    """Compare the records with p0-inventory's forms.jsonl (when present): the same class id,
+    class name and upstream line range for every body, and no body missing. Returns the
+    problems, or None without forms.jsonl."""
+    path = os.path.join(root, 'inventory', 'isa', arch, 'forms.jsonl')
+    if not os.path.exists(path):
+        return None
+    forms = {}
+    with open(path) as f:
+        for line in f:
+            d = json.loads(line)
+            forms[d['id']] = d
+    problems = []
+    have = set()
+    for r in recs:
+        d = forms.get(r['id'])
+        key = 'execute_impl' if r['body'] == 'impl' else 'execute_modifier_impl'
+        if d is None or d['class'] != r['class'] or d[key] != r['upstream']:
+            problems.append(f'{r["id"]} {r["class"]} {r["body"]}: forms.jsonl has '
+                            f'{d and d["class"]} {d and d[key]}')
+        have.add((r['id'], r['body']))
+    for i, d in sorted(forms.items()):
+        for body, key in (('impl', 'execute_impl'), ('modifier', 'execute_modifier_impl')):
+            if d[key] and (i, body) not in have:
+                problems.append(f'{i} {d["class"]} {body}: in forms.jsonl, no record')
+    return problems
+
+
 def write_jsonl(path, recs):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
@@ -207,6 +236,11 @@ def main(argv=None):
         print(f'extract: {len(missing)} classes without execute_impl: {missing[:10]}',
               file=sys.stderr)
         return 1
+    forms = check_forms(a.arch, ROOT, recs)
+    if forms:
+        print(f'extract: {len(forms)} records disagree with forms.jsonl: {forms[:5]}',
+              file=sys.stderr)
+        return 1
     out = os.path.join(a.out, 'inventory', 'isa', a.arch, 'execspec.jsonl')
     write_jsonl(out, recs)
     n_exact = sum(r['roundtrip'] == 'exact' for r in recs)
@@ -215,7 +249,8 @@ def main(argv=None):
           f'{len(recs) - n_exact} hand -> {os.path.relpath(out, a.out)}')
     if not a.no_report:
         first = sorted(commands)[0]
-        render_cpp.write_report(a.arch, recs, len(table), {first: commands[first]}, rj, a.out)
+        render_cpp.write_report(a.arch, recs, len(table), {first: commands[first]}, rj, a.out,
+                                forms_checked=forms is not None)
     return 0
 
 

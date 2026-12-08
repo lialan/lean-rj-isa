@@ -345,7 +345,12 @@ _ASSIGN_OPS = {'=', '|=', '&=', '+=', '-=', '*=', '<<=', '>>=', '^=', '/=', '%='
 
 
 def parse_stmts(toks, ctx):
-    return [parse_stmt(st, ctx) for st in split_stmts(toks)]
+    try:
+        stmts = split_stmts(toks)
+    except (ParseError, ValueError) as e:
+        # keep the block verbatim as one raw part (the body becomes `hand`)
+        return [_raw(toks, ctx, f'statements not split: {e}')]
+    return [parse_stmt(st, ctx) for st in stmts]
 
 
 def _raw(st, ctx, why):

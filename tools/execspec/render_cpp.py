@@ -94,7 +94,7 @@ def _kind(shape):
     return s.split(':', 1)[0]
 
 
-def write_report(arch, recs, n_classes, commands, rj, root, path=None):
+def write_report(arch, recs, n_classes, commands, rj, root, path=None, forms_checked=False):
     path = path or os.path.join(root, 'reports', 'isa', f'{arch}_shapes.md')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     impl = [r for r in recs if r['body'] == 'impl']
@@ -123,6 +123,9 @@ def write_report(arch, recs, n_classes, commands, rj, root, path=None):
     w('')
     w('Every class of the callback table has an execute_impl record, and every modifier path a '
       'record; each record is round-trip exact or `hand` with its reasons.')
+    if forms_checked:
+        w(f'Class ids, class names and body line ranges agree with `inventory/isa/{arch}/forms.jsonl` '
+          'for every record, and every body listed there has a record.')
     w('')
     w('## Kinds by encoding (execute_impl, one row per class)')
     w('')
@@ -268,7 +271,12 @@ def main(argv=None):
         src = extract.exec_files(gdir)[0]
         cmd = clang_ast.clang_command(os.path.join(rjb, 'compile_commands.json'), src)
         n_classes = len(extract.dispatch_table(os.path.join(gdir, 'execution_backend_exec.cpp')))
-        write_report(a.arch, recs, n_classes, {os.path.basename(src): cmd}, rj, a.root)
+        forms = extract.check_forms(a.arch, a.root, recs)
+        for p in forms or ():
+            print(f'forms.jsonl: {p}')
+            bad += 1
+        write_report(a.arch, recs, n_classes, {os.path.basename(src): cmd}, rj, a.root,
+                     forms_checked=forms is not None)
     print(f'render_cpp: {a.arch}: {len(recs)} records, {n_exact} exact (rendered and compared '
           f'token by token with the pinned source), {len(recs) - n_exact} hand; '
           f'{bad} problem(s)')

@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# ExecSpec checks (run on nod): regenerate every committed ExecSpec output into a temporary
-# directory and require byte-identical files, re-check every record against the pinned source
-# (render_cpp.py), and run the seeded-fault round-trip test.
+# ExecSpec checks (run on nod): regenerate every committed ExecSpec output (records, shape
+# census, arithmetic routing matrix) into a temporary directory and require byte-identical files,
+# re-check every record against the pinned source (render_cpp.py), and run the seeded-fault
+# round-trip test.
 #
 #   RJ     emulation/rocjitsu of the pinned rocm-systems checkout
 #   RJB    the full pinned rocjitsu build (compile_commands.json); read-only
@@ -34,12 +35,14 @@ for dir in inventory/isa/*/; do
   python3 -I tools/execspec/render_cpp.py --arch "$arch"
 done
 
-if [ -f inventory/isa/cdna4/arith_routes.jsonl ]; then
-  step "arith routes cdna4: regenerate and compare"
-  python3 -I tools/execspec/routes.py --arch cdna4 --out "$tmp"
-  same inventory/isa/cdna4/arith_routes.jsonl "$tmp/inventory/isa/cdna4/arith_routes.jsonl"
-  same reports/isa/cdna4_arith_routes.md "$tmp/reports/isa/cdna4_arith_routes.md"
-fi
+for dir in inventory/isa/*/; do
+  arch=$(basename "$dir")
+  [ -f "inventory/isa/$arch/arith_routes.jsonl" ] || continue
+  step "arith routes $arch: regenerate and compare"
+  python3 -I tools/execspec/routes.py --arch "$arch" --out "$tmp"
+  same "inventory/isa/$arch/arith_routes.jsonl" "$tmp/inventory/isa/$arch/arith_routes.jsonl"
+  same "reports/isa/${arch}_arith_routes.md" "$tmp/reports/isa/${arch}_arith_routes.md"
+done
 
 step "execspec round trip: seeded faults"
 python3 -I tools/execspec/test_roundtrip.py --arch cdna4
