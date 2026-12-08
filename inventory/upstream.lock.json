@@ -1,0 +1,11 @@
+{
+  "rocm_systems": {
+    "commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+    "rocjitsu": "emulation/rocjitsu"
+  },
+  "lean_rj_arith": {
+    "commit": "afb4a5be4ae515041daaa4c82c920bd57910aabb",
+    "url": "git@github.com:lialan/lean-rj-arith.git"
+  },
+  "lean_toolchain": "leanprover/lean4:v4.36.0"
+}

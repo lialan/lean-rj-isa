@@ -1,0 +1,19 @@
+name = "lean-rj-isa"
+version = "0.1.0"
+defaultTargets = ["RjIsa", "isalint"]
+
+[[require]]
+name = "lean-rj-arith"
+git = "git@github.com:lialan/lean-rj-arith.git"
+rev = "afb4a5be4ae515041daaa4c82c920bd57910aabb"
+
+[[lean_lib]]
+name = "RjIsa"
+
+[[lean_lib]]
+name = "RjIsaLint"
+
+[[lean_exe]]
+name = "isalint"
+root = "RjIsaLint.Main"
+supportInterpreter = true

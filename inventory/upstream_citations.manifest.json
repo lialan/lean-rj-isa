@@ -1,0 +1,6 @@
+{
+ "comment": "The text of every line range an `Upstream:` citation in RjIsa/ cites. Written by `python3 tools/check_lean_citations.py \"$RJ\" --update`, checked by tools/check_lean_citations.py.",
+ "normalisation": "sha256 of the cited lines joined with newlines, every run of white space replaced by one space, stripped",
+ "upstream_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+ "ranges": {}
+}
