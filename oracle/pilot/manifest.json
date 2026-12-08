@@ -1,0 +1,992 @@
+{
+ "schema": "lean-rj-isa/native-pilot/v1",
+ "fixture_id": "gfx950:oracle/pilot:pilot_alu:n80-grid192-wg64",
+ "pins": {
+  "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+  "rocjitsu": "emulation/rocjitsu",
+  "rjb": "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436",
+  "rj": "/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu"
+ },
+ "code_object": {
+  "source": "oracle/pilot/pilot_alu.hip",
+  "source_sha256": "a98db921a8df9b41219a3487e5d347b61389ab131894146cd5f7a34d5b8cff0a",
+  "compile": "/opt/rocm/lib/llvm/bin/amdclang++ -x hip --offload-arch=gfx950 --rocm-path=/opt/rocm -fno-exceptions -fPIC -c -O2 -cuid=pilot_alu -o $RJISA_PILOT_BUILD/kernel/pilot_alu.o oracle/pilot/pilot_alu.hip",
+  "compile_cwd": "repository root",
+  "compile_note": "cmake/rj_add_device_kernel.cmake flags plus -cuid=pilot_alu: the default CUID hashes the absolute source path into __hip_cuid_*, so the code object would depend on the checkout location",
+  "host_object": "$RJISA_PILOT_BUILD/kernel/pilot_alu.o",
+  "host_object_sha256": "674eb22c263dd61dd27abcc1f7fc92a44a8b3651891a173867e15de5fcff8ca7",
+  "device_elf": "oracle/pilot/gfx950/pilot_alu/code_object.gfx950.elf",
+  "device_elf_sha256": "e3c05c5e934382cc001b4fea106683cff5520d9b2d3f1c54573a743944ae93c4",
+  "loader": "rocjitsu::Executable(host .o) -> code_object(ROCJITSU_CODE_TARGET_GFX950, 0) -> load_to_memory(base); PT_LOAD segments at base + p_vaddr; the special operand table kSpecial is .rodata in the first PT_LOAD, next to the kernel descriptor",
+  "symbol": "pilot_alu",
+  "kd_symbol": "pilot_alu.kd"
+ },
+ "kernel_descriptor": {
+  "address": "0x0000000000010640",
+  "bytes": "00000000000000001c00000000000000c0100000000000000000000000000000000000000000000000000000040000008200af00840000000800000000000000",
+  "fields": {
+   "group_segment_fixed_size": 0,
+   "private_segment_fixed_size": 0,
+   "kernarg_size": 28,
+   "kernel_code_entry_byte_offset": 4288,
+   "compute_pgm_rsrc1": "0x00af0082",
+   "compute_pgm_rsrc2": "0x00000084",
+   "compute_pgm_rsrc3": "0x00000004",
+   "kernel_code_properties": "0x0008",
+   "kernarg_preload": "0x0000",
+   "rsrc1.granulated_workitem_vgpr_count": 2,
+   "rsrc1.granulated_wavefront_sgpr_count": 2,
+   "rsrc1.float_round_mode_32": 0,
+   "rsrc1.float_round_mode_16_64": 0,
+   "rsrc1.float_denorm_mode_32": 3,
+   "rsrc1.float_denorm_mode_16_64": 3,
+   "rsrc1.enable_dx10_clamp": 1,
+   "rsrc1.enable_ieee_mode": 1,
+   "rsrc2.user_sgpr_count": 2,
+   "rsrc2.enable_sgpr_workgroup_id_x": 1,
+   "rsrc2.enable_vgpr_workitem_id": 0,
+   "rsrc3.accum_offset": 20
+  }
+ },
+ "launch": {
+  "harness": "oracle/baseline/harness/native_launch.cpp (unchanged), built by tools/baseline/build_harness.py into $RJISA_PILOT_BUILD/harness",
+  "harness_args": [
+   "$RJISA_PILOT_BUILD/harness/native_launch",
+   "--kernel-object",
+   "$RJISA_PILOT_BUILD/kernel/pilot_alu.o",
+   "--kernel",
+   "pilot_alu",
+   "--config",
+   "$RJ/configs/gfx950_mi350x.json",
+   "--n",
+   "80",
+   "--grid",
+   "192",
+   "--block",
+   "64",
+   "--cpu-limit",
+   "baseline",
+   "--observers",
+   "on",
+   "--out",
+   "OUT"
+  ],
+  "harness_env": "RJ_FORCE_SCALAR and GLIBC_TUNABLES removed",
+  "runs": {
+   "baseline": "--cpu-limit baseline --observers on (acceptance launch, artifacts)",
+   "baseline_unobserved": "--cpu-limit baseline --observers off (final memory must equal the observed run's)",
+   "detected": "--cpu-limit detected --observers on (separately labelled)"
+  },
+  "config": "$RJ/configs/gfx950_mi350x.json",
+  "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
+  "code_object_base": "0x0000000000010000",
+  "text_vaddr": "0x0000000000001700",
+  "grid": [
+   192,
+   1,
+   1
+  ],
+  "workgroup": [
+   64,
+   1,
+   1
+  ],
+  "workgroups": 3,
+  "n": 80,
+  "results_per_thread": 80,
+  "kernarg_address": "0x0000000000400000",
+  "kernarg": "0000100000000000000020000000000000003000000000005000000000000000",
+  "kernarg_layout": "u64 A, u64 B, u64 C, u32 N, 4 zero bytes",
+  "aql_packet": "021401004000010001000000c0000000010000000100000000000000000000004006010000000000000040000000000000000000000000000000500000000000",
+  "queue": {
+   "xcd": 0,
+   "ring": "0x00000000f0000000",
+   "ring_size": 4096,
+   "read_ptr": "0x00000000f0010000",
+   "write_ptr": "0x00000000f0010008",
+   "doorbell": "0x00000000f0010010"
+  },
+  "signal": {
+   "address": "0x0000000000500000",
+   "initial": 1
+  },
+  "regions": {
+   "A": {
+    "address": "0x0000000000100000",
+    "bytes": 25600
+   },
+   "B": {
+    "address": "0x0000000000200000",
+    "bytes": 25600
+   },
+   "C": {
+    "address": "0x0000000000300000",
+    "bytes": 25856,
+    "output_bytes": 25600,
+    "canary": "0xa5a5a5a5"
+   }
+  },
+  "engine_threads": 1,
+  "dispatch_threads": 1,
+  "load_config_host_threads": 1,
+  "inputs": "harness generator: A[i] = float(i % 17) * 0.1f, B[i] = float(i % 13) * 0.1f; C and its 64 guard words = 0xa5a5a5a5. Designed operands come from the kernel's 16-entry kSpecial table (+-0, denormals, smallest normal, largest finite, +-inf, quiet/negative-payload/signaling NaN, 1.0, -(1-2^-24), 2^-24): x = kSpecial[gid & 15], yJ = kSpecial[((gid >> 4) + 4J) & 15]"
+ },
+ "output_layout": {
+  "address": "C[gid * 80 + slot] for gid < N; gid >= N writes nothing",
+  "waves": "wave 0 (gid 0-63) full EXEC; wave 1 (gid 64-127) EXEC 0x000000000000ffff in the in-bounds region; wave 2 (gid 128-191) leaves through s_cbranch_execz",
+  "slots": {
+   "0-9": "v_add_f32_e32: a+b, x+y0, x+y1, x+y2, x+y3, 0x40490fdb (literal)+a, -4.0 (inline)+x, sf (SGPR)+x, x+a, 0.15915494 (inline 1/(2pi))+y1",
+   "10-28": "v_add_f32_e64: x+y0, -x+y1, x+-y2, |x|+y3, x+|y0|, -|x|+|y1|, |x|+-|y2|, -x+-y3, x+y0 clamp, -x+|y1| clamp, a+b mul:2, x+y2 mul:4, x+y3 div:2, -a+b clamp mul:2, 0.5+-x, sf (SGPR)+|x|, x+-x (one register), a+x clamp div:2, -|x|+a mul:2",
+   "29-33": "MODE.FP_ROUND f32 = 3 (toward zero): e32 a+b, e32 x+y0, e64 a+-b, e64 x+y1 clamp, e64 x+y2 mul:2",
+   "34-36": "MODE.FP_ROUND f32 = 1 (toward +inf): e32 a+b, e32 x+y3, e64 x+-y0",
+   "37-40": "MODE.FP_ROUND f32 = 2 (toward -inf): e32 a+b, e32 x+y1, e64 x+-x, e64 -|a|+|b|",
+   "41-44": "MODE.FP_DENORM f32 = 0 (flush in and out): e32 x+y0, e32 x+y2, e64 x+y3 mul:2, e64 |x|+-y1",
+   "45-46": "MODE.FP_DENORM f32 = 1 (keep inputs, flush outputs): e32 x+y1, e64 x+-y2",
+   "47-48": "MODE.FP_DENORM f32 = 2 (flush inputs, keep outputs): e32 x+y3, e64 -x+y0",
+   "49-50": "MODE.DX10_CLAMP = 0: e64 x+y0 clamp, e64 x+y1 clamp mul:2",
+   "51-52": "MODE.IEEE = 0: e32 x+y2, e64 x+y3",
+   "53-55": "MODE[5:0] = 0x03 (f32 toward zero, f32 denormals flushed): e32 x+y0, e64 -x+y1 div:2, e32 a+b",
+   "56": "v_mov_b32_e32 of MODE[9:0] as dispatched (s_getreg_b32)",
+   "57-62": "v_mov_b32_e32: copy of slot 39, literal 0x7fc0dead, inline 0.15915494, inline -16, exec_lo, exec_hi",
+   "63-73": "s_add_u32 through v_mov_b32_e32 (SGPR source): wg+0xffffffff and carry, N+0xffffffb0 and carry, N+0x7fffffff and carry, slot63+slot67 and carry, N+-16 and carry, wg+64",
+   "74": "x, then v_add_f32_e64 x+-y0 only if wg+0xffffffff carries (s_cbranch_scc0)",
+   "75": "divergent if/else on (gid & 3) == 1: e64 x+-a, else e32 y0+b",
+   "76-78": "EXEC = 0: v_add_f32_e32, v_add_f32_e64 clamp, v_mov_b32_e32 leave x, y0, a",
+   "79": "e32 x+x (one register)"
+  }
+ },
+ "arithmetic_policy": {
+  "semantics": {
+   "value": "0x0000000000070000",
+   "cpu_level": "baseline (scalar)",
+   "cpu_features": "0x0",
+   "semantics_mode": 7,
+   "semantics_name": "compatibility"
+  },
+  "cpu_limit": "ComputeUnitCore::limit_arithmetic_cpu_level(RJ_CPU_BASELINE) on all 288 CUs (as oracle/baseline)",
+  "cu_flags": {
+   "0x0000000000070000": 288
+  },
+  "cu_force_scalar": {
+   "true": 288
+  },
+  "per_instruction_check": "every executed instruction saw wf.cu().arithmetic_flags() & 0xffff == 0 (violations: 0)",
+  "detected_flags": "0x0000000000000003"
+ },
+ "host_probe": {
+  "glibc": "glibc 2.35",
+  "glibc_tunables": null,
+  "cpuid": {
+   "fma": true,
+   "fma4": false,
+   "avx2": true,
+   "avx512f": true
+  },
+  "rj_cpu_name": "x86-64-zen4",
+  "libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "libm_probe_matches_lean_rj_arith_lock": true,
+  "mxcsr": "0x00001fa1",
+  "round_to_nearest": true,
+  "RJ_FORCE_SCALAR": null
+ },
+ "toolchain": {
+  "rocjitsu_version": "rocjitsu 0.3.0\ngit revision: e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3\ngit commit: 2026-12-07T09:33:30-05:00 docs(rocprofiler-systems): Update VERSION file and CHANGELOGS (#17543)",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "rocjitsu_cmake_cache": {
+   "AMDCXX": "/opt/rocm/lib/llvm/bin/amdclang++",
+   "CLANG_OFFLOAD_BUNDLER": "/opt/rocm/lib/llvm/bin/clang-offload-bundler",
+   "CMAKE_BUILD_TYPE": "Release",
+   "CMAKE_CXX_COMPILER": "/usr/bin/g++-13",
+   "CMAKE_CXX_FLAGS": "-I/home/nod/drmshim",
+   "CMAKE_C_COMPILER": "/usr/bin/gcc-13",
+   "ROCJITSU_HOST_CPU_BASELINE": "x86-64-v3",
+   "ROCM_PATH": "/opt/rocm"
+  },
+  "harness_build": {
+   "compiler": "/usr/bin/g++-13",
+   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
+   "compile_template": "tests/vector_add_test.cpp",
+   "compile_flags": [
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/tests",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/rocjitsu/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/rocjitsu/src",
+    "-I/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/generated",
+    "-I/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/tests/rocjitsu_tests_build_paths",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/util/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/arith/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/cpu/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/simdojo/include",
+    "-I/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/flatbuffers-src/include",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googlemock/include",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googlemock",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googletest/include",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googletest",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/rocm-systems/runtimes/api-headers/include",
+    "-I/home/nod/drmshim",
+    "-O3",
+    "-DNDEBUG",
+    "-fPIE",
+    "-fvisibility=hidden",
+    "-fvisibility-inlines-hidden",
+    "-fno-exceptions",
+    "-march=x86-64-v3",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Werror",
+    "-include",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/tests/rocjitsu_tests_build_paths/test_build_paths.h",
+    "-std=gnu++20"
+   ],
+   "link_template": "tests/rocjitsu_tests",
+   "link_flags": [
+    "-I/home/nod/drmshim",
+    "-O3",
+    "-DNDEBUG",
+    "-march=x86-64-v3",
+    "-Wl,--export-dynamic-symbol=_ZN8rocjitsu21ScopedOperandDelegate12active_countEv"
+   ],
+   "link_flags_dropped": [
+    "-Wl,--wrap=mkdtemp"
+   ],
+   "link_libraries": [
+    "lib/rocjitsu/src/rocjitsu/isa/CMakeFiles/rocjitsu_wait_counter_policy.dir/./arch/amdgpu/shared/wait_counter_policy.cpp.o",
+    "lib/rocjitsu/src/rocjitsu/code/analysis/CMakeFiles/rocjitsu_waitcheck_target.dir/./waitcheck/target.cpp.o",
+    "_deps/flatbuffers-build/libflatbuffers.a",
+    "lib/libgmock.a",
+    "lib/libgtest_main.a",
+    "lib/rocjitsu/src/rocjitsu/code/librocjitsu_kernarg_extension.a",
+    "lib/rocjitsu/src/rocjitsu/code/librocjitsu_amdhsa_metadata.a",
+    "lib/rocjitsu/src/rocjitsu/code/librocjitsu_kernel_descriptor_scan.a",
+    "lib/rocjitsu/librocjitsu_statistics.a",
+    "lib/rocjitsu/librocjitsu_version.a",
+    "lib/arith/src/librj_arith.a",
+    "lib/cpu/librj_cpu.a",
+    "-lm",
+    "-ldl",
+    "lib/libgtest.a"
+   ],
+   "linked_inputs": 655
+  },
+  "device": {
+   "amdclang++": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "rocm_version": "7.2.3",
+   "fixture_compile": "/opt/rocm/lib/llvm/bin/amdclang++ -x hip --offload-arch=gfx950 --rocm-path=/opt/rocm -fno-exceptions -fPIC -c -O2 -cuid=pilot_alu -o $RJISA_PILOT_BUILD/kernel/pilot_alu.o oracle/pilot/pilot_alu.hip"
+  }
+ },
+ "expected_outcome": {
+  "exit": "every wave reaches s_endpgm; completion signal 1 -> 0; no CU active; no trap, cancellation or instruction execution error",
+  "waves": "3 dispatched, 3 halted, 0 cancelled, 0 traps",
+  "output": "output_C.bin (output_C_sha256); the 64 guard words keep the canary; A and B are unchanged; the integer, move, EXEC and IEEE-determined slots equal an exact Python reference (reference_values_checked, reference_mismatch_count)",
+  "mode": "every wave halts with the MODE it was dispatched with (0x000003f0)",
+  "final_trapsts": {
+   "0.0": "0x00000000",
+   "1.0": "0x00000000",
+   "2.0": "0x00000000"
+  }
+ },
+ "forms": {
+  "count_rule": "dynamic_count sums instructions.json counts (every wave) over the PCs whose first dword decodes to the class: SOP2 op 0; VOP1 op 1; VOP2 op 1; VOP3 op 0x101. rocjitsu_mnemonics and disassembly_prefixes are the strings instructions.json shows for those PCs; v_add_f32_e32 (VOP2, class 551) and v_add_f32_e64 (VOP3, class 805) are told apart by the encoding, never by the mnemonic",
+  "classes": {
+   "127": {
+    "class": "SAddU32Sop2",
+    "mnemonic": "s_add_u32",
+    "encoding": "SOP2",
+    "opcode": 0,
+    "dynamic_count": 20,
+    "static_pcs": 9,
+    "sdwa_or_dpp_pcs": 0,
+    "rocjitsu_mnemonics": [
+     "s_add_u32"
+    ],
+    "disassembly_prefixes": [
+     "s_add_u32"
+    ],
+    "pcs": [
+     [
+      "0x0000000000001718",
+      3
+     ],
+     [
+      "0x0000000000001720",
+      3
+     ],
+     [
+      "0x0000000000001790",
+      2
+     ],
+     [
+      "0x0000000000001bcc",
+      2
+     ],
+     [
+      "0x0000000000001bd8",
+      2
+     ],
+     [
+      "0x0000000000001be4",
+      2
+     ],
+     [
+      "0x0000000000001bec",
+      2
+     ],
+     [
+      "0x0000000000001bf4",
+      2
+     ],
+     [
+      "0x0000000000001c80",
+      2
+     ]
+    ]
+   },
+   "265": {
+    "class": "VMovB32Vop1",
+    "mnemonic": "v_mov_b32_e32",
+    "encoding": "VOP1",
+    "opcode": 1,
+    "dynamic_count": 46,
+    "static_pcs": 23,
+    "sdwa_or_dpp_pcs": 0,
+    "rocjitsu_mnemonics": [
+     "v_mov_b32_e32"
+    ],
+    "disassembly_prefixes": [
+     "v_mov_b32_e32"
+    ],
+    "pcs": [
+     [
+      "0x0000000000001744",
+      2
+     ],
+     [
+      "0x0000000000001748",
+      2
+     ],
+     [
+      "0x0000000000001b90",
+      2
+     ],
+     [
+      "0x0000000000001ba0",
+      2
+     ],
+     [
+      "0x0000000000001ba4",
+      2
+     ],
+     [
+      "0x0000000000001bac",
+      2
+     ],
+     [
+      "0x0000000000001bb0",
+      2
+     ],
+     [
+      "0x0000000000001bb4",
+      2
+     ],
+     [
+      "0x0000000000001bb8",
+      2
+     ],
+     [
+      "0x0000000000001bf8",
+      2
+     ],
+     [
+      "0x0000000000001c04",
+      2
+     ],
+     [
+      "0x0000000000001c10",
+      2
+     ],
+     [
+      "0x0000000000001c1c",
+      2
+     ],
+     [
+      "0x0000000000001c28",
+      2
+     ],
+     [
+      "0x0000000000001c34",
+      2
+     ],
+     [
+      "0x0000000000001c40",
+      2
+     ],
+     [
+      "0x0000000000001c4c",
+      2
+     ],
+     [
+      "0x0000000000001c58",
+      2
+     ],
+     [
+      "0x0000000000001c64",
+      2
+     ],
+     [
+      "0x0000000000001c70",
+      2
+     ],
+     [
+      "0x0000000000001c7c",
+      2
+     ],
+     [
+      "0x0000000000001cc4",
+      2
+     ],
+     [
+      "0x0000000000001cdc",
+      2
+     ]
+    ]
+   },
+   "551": {
+    "class": "VAddF32Vop2",
+    "mnemonic": "v_add_f32_e32",
+    "encoding": "VOP2",
+    "opcode": 1,
+    "dynamic_count": 52,
+    "static_pcs": 26,
+    "sdwa_or_dpp_pcs": 0,
+    "rocjitsu_mnemonics": [
+     "v_add_f32_e32"
+    ],
+    "disassembly_prefixes": [
+     "v_add_f32_e32"
+    ],
+    "pcs": [
+     [
+      "0x0000000000001800",
+      2
+     ],
+     [
+      "0x0000000000001818",
+      2
+     ],
+     [
+      "0x0000000000001828",
+      2
+     ],
+     [
+      "0x0000000000001838",
+      2
+     ],
+     [
+      "0x0000000000001854",
+      2
+     ],
+     [
+      "0x0000000000001860",
+      2
+     ],
+     [
+      "0x0000000000001868",
+      2
+     ],
+     [
+      "0x000000000000186c",
+      2
+     ],
+     [
+      "0x0000000000001870",
+      2
+     ],
+     [
+      "0x0000000000001888",
+      2
+     ],
+     [
+      "0x00000000000019c8",
+      2
+     ],
+     [
+      "0x00000000000019cc",
+      2
+     ],
+     [
+      "0x0000000000001a14",
+      2
+     ],
+     [
+      "0x0000000000001a18",
+      2
+     ],
+     [
+      "0x0000000000001a48",
+      2
+     ],
+     [
+      "0x0000000000001a4c",
+      2
+     ],
+     [
+      "0x0000000000001a80",
+      2
+     ],
+     [
+      "0x0000000000001a84",
+      2
+     ],
+     [
+      "0x0000000000001abc",
+      2
+     ],
+     [
+      "0x0000000000001ae8",
+      2
+     ],
+     [
+      "0x0000000000001b44",
+      2
+     ],
+     [
+      "0x0000000000001b70",
+      2
+     ],
+     [
+      "0x0000000000001b7c",
+      2
+     ],
+     [
+      "0x0000000000001ca4",
+      2
+     ],
+     [
+      "0x0000000000001cd0",
+      2
+     ],
+     [
+      "0x0000000000001cf0",
+      2
+     ]
+    ]
+   },
+   "805": {
+    "class": "VAddF32Vop3",
+    "mnemonic": "v_add_f32_e64",
+    "encoding": "VOP3",
+    "opcode": 257,
+    "dynamic_count": 71,
+    "static_pcs": 36,
+    "sdwa_or_dpp_pcs": 0,
+    "rocjitsu_mnemonics": [
+     "v_add_f32"
+    ],
+    "disassembly_prefixes": [
+     "v_add_f32"
+    ],
+    "pcs": [
+     [
+      "0x0000000000001894",
+      2
+     ],
+     [
+      "0x00000000000018a4",
+      2
+     ],
+     [
+      "0x00000000000018b4",
+      2
+     ],
+     [
+      "0x00000000000018c4",
+      2
+     ],
+     [
+      "0x00000000000018d4",
+      2
+     ],
+     [
+      "0x00000000000018e4",
+      2
+     ],
+     [
+      "0x00000000000018f4",
+      2
+     ],
+     [
+      "0x0000000000001904",
+      2
+     ],
+     [
+      "0x0000000000001914",
+      2
+     ],
+     [
+      "0x0000000000001924",
+      2
+     ],
+     [
+      "0x0000000000001934",
+      2
+     ],
+     [
+      "0x0000000000001944",
+      2
+     ],
+     [
+      "0x0000000000001954",
+      2
+     ],
+     [
+      "0x0000000000001964",
+      2
+     ],
+     [
+      "0x0000000000001974",
+      2
+     ],
+     [
+      "0x000000000000197c",
+      2
+     ],
+     [
+      "0x0000000000001984",
+      2
+     ],
+     [
+      "0x0000000000001998",
+      2
+     ],
+     [
+      "0x00000000000019a8",
+      2
+     ],
+     [
+      "0x00000000000019d0",
+      2
+     ],
+     [
+      "0x00000000000019d8",
+      2
+     ],
+     [
+      "0x00000000000019e0",
+      2
+     ],
+     [
+      "0x0000000000001a1c",
+      2
+     ],
+     [
+      "0x0000000000001a50",
+      2
+     ],
+     [
+      "0x0000000000001a58",
+      2
+     ],
+     [
+      "0x0000000000001a88",
+      2
+     ],
+     [
+      "0x0000000000001a90",
+      2
+     ],
+     [
+      "0x0000000000001ac0",
+      2
+     ],
+     [
+      "0x0000000000001aec",
+      2
+     ],
+     [
+      "0x0000000000001b14",
+      2
+     ],
+     [
+      "0x0000000000001b1c",
+      2
+     ],
+     [
+      "0x0000000000001b48",
+      2
+     ],
+     [
+      "0x0000000000001b74",
+      2
+     ],
+     [
+      "0x0000000000001c88",
+      1
+     ],
+     [
+      "0x0000000000001cb0",
+      2
+     ],
+     [
+      "0x0000000000001cd4",
+      2
+     ]
+    ]
+   }
+  }
+ },
+ "observation_boundary": "as oracle/baseline/manifest.json observation_boundary (same harness): memory after engine->run() and flush_all() with the signal timestamps zeroed, wave state at the dispatch and halt hooks, every executed instruction",
+ "dynamic_mnemonics": [
+  "global_load_dword",
+  "global_store_dword",
+  "global_store_dwordx2",
+  "global_store_dwordx3",
+  "global_store_dwordx4",
+  "s_add_u32",
+  "s_addc_u32",
+  "s_and_saveexec_b64",
+  "s_andn2_saveexec_b64",
+  "s_cbranch_execz",
+  "s_cbranch_scc0",
+  "s_cselect_b32",
+  "s_endpgm",
+  "s_getpc_b64",
+  "s_getreg_b32",
+  "s_load_dword",
+  "s_load_dwordx2",
+  "s_load_dwordx4",
+  "s_mov_b64",
+  "s_movk_i32",
+  "s_nop",
+  "s_or_b64",
+  "s_setreg_b32",
+  "s_setreg_imm32_b32",
+  "s_waitcnt",
+  "s_xor_b64",
+  "v_add_f32",
+  "v_add_f32_e32",
+  "v_add_u32_e32",
+  "v_and_b32_e32",
+  "v_bfe_u32",
+  "v_bitop3_b32",
+  "v_cmp_gt_u32_e32",
+  "v_cmp_ne_u32_e32",
+  "v_lshl_add_u32",
+  "v_lshl_add_u64",
+  "v_lshlrev_b32_e32",
+  "v_lshlrev_b64",
+  "v_lshrrev_b32_e32",
+  "v_max_u32_e32",
+  "v_mov_b32_e32",
+  "v_mul_lo_u32"
+ ],
+ "halt_order": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "checks": {
+  "rocm_systems_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "harness_source_sha256": "dfd20c2474283d1223dfe4190dc35d22477430b98567d263a39d3af22f6db4a0",
+  "harness_binary_sha256": "844ddb082c1d8a5c48bd6545ae9b8661b9a7a5463091b2f398634b47b4e15592",
+  "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
+  "kernel_source_sha256": "a98db921a8df9b41219a3487e5d347b61389ab131894146cd5f7a34d5b8cff0a",
+  "kernel_object_sha256": "674eb22c263dd61dd27abcc1f7fc92a44a8b3651891a173867e15de5fcff8ca7",
+  "code_object_sha256": "e3c05c5e934382cc001b4fea106683cff5520d9b2d3f1c54573a743944ae93c4",
+  "kernel_descriptor": "00000000000000001c00000000000000c0100000000000000000000000000000000000000000000000000000040000008200af00840000000800000000000000",
+  "kernel_object_address": "0x0000000000010640",
+  "kernarg": "0000100000000000000020000000000000003000000000005000000000000000",
+  "aql_packet": "021401004000010001000000c0000000010000000100000000000000000000004006010000000000000040000000000000000000000000000000500000000000",
+  "memory_initial_sha256": "d90124aabd67ebd0af61ff0e790417036fd5a64e26199e9aae8f5ce02df25d87",
+  "memory_initial_pages": {
+   "0x10000": "3264ba207c09e0a1aa4359db48663fef2816973a8a198c630848d0b2c36c1924",
+   "0x11000": "9dd36ef386b103064f003bd604273bca3cf44309d84611cc9e094e279a99c16d",
+   "0x12000": "41fdd0a52ad96422816c0fbf8b954b75aa75876b098b3eccd5b7fb8287749ad0",
+   "0x13000": "63b1821270b5b901b409d7647017c1a76cc5abe70d968986b0d14a1513bd8598",
+   "0x100000": "e66087fbe65da435220e6b26e7149d210693d8b6254d16c3aa206c21acc58cec",
+   "0x101000": "7fb345f8609e26bd4fef80bd7f2560a5e103e9118bd90d5fa410b12776413169",
+   "0x102000": "a9c10528918c8de0eb64b3abd5e2e7beaa2cd0dde148a912b1a5111540fd6a79",
+   "0x103000": "fcf87a9f19289a54ec9be0fa0c9296800f7027829eaefb42d2c164230ea5aa5c",
+   "0x104000": "2d7625f552b3253a2ad625b7545fca43038a70eb1df9a8ce3f6eed013e418f16",
+   "0x105000": "86adc0fac588564f52471f59f990ab173f103f9bece79c4d1ec7ed4d8bcdd1c0",
+   "0x106000": "eead50efe73b850bb49c5be687306f4c2a922240637c46112a774e17c8a8c4b9",
+   "0x200000": "1cedee9acf52a453f2e77b3748da87bcb69c301aa5d9dd28b5cdc653bf3335a3",
+   "0x201000": "8824e9ff6ac988d7e89b97c5cc9345dee8357714ed2c54e91ebe81d4133709e9",
+   "0x202000": "9eac16fe09c45cf3a047e8ea5295ef83f748bc18828998f1c42a0cdb9fd007db",
+   "0x203000": "de4c6b308238dec39fa782d88bd1d22298e551ef1e94dbeb7531a1070b3f0a45",
+   "0x204000": "5948cdd94302f8e20b2f1f036a648f597b10fa02721b2847dcfccd56754b40ef",
+   "0x205000": "c54e1c9f61c103efa946152052d9c1e8ca153018cabc3cf6fd3a50a62d70c785",
+   "0x206000": "06c1cde607ea501e4ea9907d0c6a9093e5ffc7dd7f2bad005eed05851aeaeeb3",
+   "0x300000": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8",
+   "0x301000": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8",
+   "0x302000": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8",
+   "0x303000": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8",
+   "0x304000": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8",
+   "0x305000": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8",
+   "0x306000": "be6a5074b004d826f2f4ecb892cf73f91668fac767ccfef719ed011767916685",
+   "0x400000": "b5c45037d5cb3be1f845b9532e06c9f50a915bfa739f8810bfb622c142402256",
+   "0x500000": "86b3c89a9f640cc82477f12627d571d0977c408ac1a8cc8234e64520cf95474a",
+   "0xf0000000": "5a3b54460132eee8e97e2b6740405a7215eaf74ea632f3f3675c22887aecd3f7",
+   "0xf0010000": "debc7b2569002a59d875c090e1285b1d3965762e68c49a6af0b4cd5ae234cb41"
+  },
+  "input_A_sha256": "69916b6ce48c2d66f8f5806d03fd582159f07ee5021a65bec61ad2355cb1b886",
+  "input_B_sha256": "be1f4fa8e7368eaf300a0bae4e831379c17cf0b2e3da27c0c5344a541edbc594",
+  "forms_match_inventory": true,
+  "arithmetic_cu_flags": {
+   "0x0000000000070000": 288
+  },
+  "arithmetic_cu_force_scalar": {
+   "true": 288
+  },
+  "host_detected_cpu_flags": "0x0000000000000003",
+  "host_glibc": "glibc 2.35",
+  "host_glibc_tunables": null,
+  "host_cpuid_fma_fma4": [
+   true,
+   false
+  ],
+  "host_libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "host_libm_probe_matches_lean_rj_arith_lock": true,
+  "host_mxcsr": "0x00001fa1",
+  "host_round_to_nearest": true,
+  "host_RJ_FORCE_SCALAR": null,
+  "output_C_sha256": "896331b0d5d87cdc1b34688261f5b431344d6549a54f6c312790792428723adc",
+  "memory_final_sha256": "4ef94362924d98df2dfe37de17ff8da83194415519b1aa8fabca2f99849cfe3e",
+  "signal_timestamps_ordered": true,
+  "memory_final_pages": {
+   "0x10000": "3264ba207c09e0a1aa4359db48663fef2816973a8a198c630848d0b2c36c1924",
+   "0x11000": "9dd36ef386b103064f003bd604273bca3cf44309d84611cc9e094e279a99c16d",
+   "0x12000": "41fdd0a52ad96422816c0fbf8b954b75aa75876b098b3eccd5b7fb8287749ad0",
+   "0x13000": "63b1821270b5b901b409d7647017c1a76cc5abe70d968986b0d14a1513bd8598",
+   "0x100000": "e66087fbe65da435220e6b26e7149d210693d8b6254d16c3aa206c21acc58cec",
+   "0x101000": "7fb345f8609e26bd4fef80bd7f2560a5e103e9118bd90d5fa410b12776413169",
+   "0x102000": "a9c10528918c8de0eb64b3abd5e2e7beaa2cd0dde148a912b1a5111540fd6a79",
+   "0x103000": "fcf87a9f19289a54ec9be0fa0c9296800f7027829eaefb42d2c164230ea5aa5c",
+   "0x104000": "2d7625f552b3253a2ad625b7545fca43038a70eb1df9a8ce3f6eed013e418f16",
+   "0x105000": "86adc0fac588564f52471f59f990ab173f103f9bece79c4d1ec7ed4d8bcdd1c0",
+   "0x106000": "eead50efe73b850bb49c5be687306f4c2a922240637c46112a774e17c8a8c4b9",
+   "0x200000": "1cedee9acf52a453f2e77b3748da87bcb69c301aa5d9dd28b5cdc653bf3335a3",
+   "0x201000": "8824e9ff6ac988d7e89b97c5cc9345dee8357714ed2c54e91ebe81d4133709e9",
+   "0x202000": "9eac16fe09c45cf3a047e8ea5295ef83f748bc18828998f1c42a0cdb9fd007db",
+   "0x203000": "de4c6b308238dec39fa782d88bd1d22298e551ef1e94dbeb7531a1070b3f0a45",
+   "0x204000": "5948cdd94302f8e20b2f1f036a648f597b10fa02721b2847dcfccd56754b40ef",
+   "0x205000": "c54e1c9f61c103efa946152052d9c1e8ca153018cabc3cf6fd3a50a62d70c785",
+   "0x206000": "06c1cde607ea501e4ea9907d0c6a9093e5ffc7dd7f2bad005eed05851aeaeeb3",
+   "0x300000": "beddf2d78152fd77e45974c2b9fe4d8286b98e624a82d114b22fc422e2db2350",
+   "0x301000": "0a4917f6cfc907bdd19dad46f89d23027a28649ed8e097d09412490fd9ed9b88",
+   "0x302000": "69af38c15efddff942569a69f563625697f57fb394d8dd3ba01e8e8a5ccfbfd5",
+   "0x303000": "b6f60239ff833118b0c8355370a382f3caee1f2273d03ba033a25076a3f1e4d1",
+   "0x304000": "2b39b02cfd183c93ad229ee5cdbda7941beb5a2caf81e039e7cd79dfd32efea8",
+   "0x305000": "0775a2a6058b681898598e7e15c67e5bcfeb1d46b8893cdfc140c106c40fcb4f",
+   "0x306000": "f0bf0e5d26cbfa77b8887ee5b708660f8909a690f8b9c399480e764154db2dc8",
+   "0x400000": "b5c45037d5cb3be1f845b9532e06c9f50a915bfa739f8810bfb622c142402256",
+   "0x500000": "f0c500e2401e1aee33d11ae25ae14e574820fbdb1731670af1888f88f3c17794",
+   "0xf0000000": "92205e48d07f099241b22d2238efe8b5a056e25da7bf8b3a10f91317a770847d",
+   "0xf0010000": "90506aad32e4cdb37aa32a14f915f6e7cc16e522519d05a6388d21690840406c"
+  },
+  "memory_changed_pages": [
+   "0x300000",
+   "0x301000",
+   "0x302000",
+   "0x303000",
+   "0x304000",
+   "0x305000",
+   "0x306000",
+   "0x500000",
+   "0xf0000000",
+   "0xf0010000"
+  ],
+  "guard_words_intact": true,
+  "inputs_unchanged": true,
+  "signal_value_after": 0,
+  "outcome": {
+   "engine_run_returned": true,
+   "signal_value_after": 0,
+   "any_cu_active_after": false
+  },
+  "waves_dispatched": 3,
+  "waves_halted": 3,
+  "waves_cancelled": 0,
+  "traps": 0,
+  "dynamic_instructions": 532,
+  "cpu_flag_violations": 0,
+  "instruction_execution_errors": [
+   0
+  ],
+  "per_wave_instructions": [
+   [
+    0,
+    0,
+    260
+   ],
+   [
+    1,
+    0,
+    261
+   ],
+   [
+    2,
+    0,
+    11
+   ]
+  ],
+  "wave_arithmetic_flags": [
+   "0x0000000000070000"
+  ],
+  "instructions_sha256": "c17b1724eca6be47df4ef6a4b11724a49cc94e03aaa64cc02308a46a171944e4",
+  "initial_waves_sha256": "810d86c1f08cb40ebd62caccf1fb4210570098b91aa6724769085a1624948212",
+  "final_waves_sha256": "21b2570b3d9f43f84c6a975f1f1ba4b699c3e2bb024afeb25243ad311157420a",
+  "placement_sha256": "068fbf87053398ddd5976be1dcf587c30e0b48b19fd9406ce35cd9f5a914cf53",
+  "form_counts": {
+   "127": 20,
+   "265": 46,
+   "551": 52,
+   "805": 71
+  },
+  "form_sdwa_or_dpp_pcs": 0,
+  "mode_restored_in_every_wave": true,
+  "reference_values_checked": 3911,
+  "reference_mismatches": [],
+  "reference_mismatch_count": 0,
+  "initial_modes": [
+   "0x000003f0"
+  ],
+  "unobserved_memory_final_sha256": "4ef94362924d98df2dfe37de17ff8da83194415519b1aa8fabca2f99849cfe3e",
+  "unobserved_matches_observed": true,
+  "detected_tier_cu_flags": {
+   "0x0000000000070003": 288
+  },
+  "detected_tier_output_C_sha256": "896331b0d5d87cdc1b34688261f5b431344d6549a54f6c312790792428723adc",
+  "detected_tier_final_waves_sha256": "21b2570b3d9f43f84c6a975f1f1ba4b699c3e2bb024afeb25243ad311157420a",
+  "detected_tier_matches_baseline": true,
+  "artifacts": {
+   "code_object.gfx950.elf": "e3c05c5e934382cc001b4fea106683cff5520d9b2d3f1c54573a743944ae93c4",
+   "instructions.json": "ad03260b64d2aa788784fe69955446bfbc1562073d6d0d980a18e926618a9e53",
+   "memory_final.bin": "4ef94362924d98df2dfe37de17ff8da83194415519b1aa8fabca2f99849cfe3e",
+   "memory_initial.bin": "d90124aabd67ebd0af61ff0e790417036fd5a64e26199e9aae8f5ce02df25d87",
+   "output_C.bin": "896331b0d5d87cdc1b34688261f5b431344d6549a54f6c312790792428723adc",
+   "waves_final.json": "e1cf1377d820f6c9666960520c1888caaae4e6645288b816f70078a329dcc290",
+   "waves_initial.json": "b8adf6f5f7d940a55a27c8d9eb479246c4eb062d60d05f8257902d288072702a"
+  }
+ }
+}

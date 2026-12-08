@@ -22,3 +22,10 @@ import RjIsa.Verify.Decode
 import RjIsa.Verify.Operand
 import RjIsa.Verify.OperandSmoke
 import RjIsa.Verify.OperandFromDecoded
+import RjIsa.Exec.Types
+import RjIsa.Exec.Mirror
+import RjIsa.Glue.Vector
+import RjIsa.Exec.Hand.Cdna4.Pilot
+import RjIsa.Exec.Cdna4
+import RjIsa.Step
+import RjIsa.Verify.ExecPilot

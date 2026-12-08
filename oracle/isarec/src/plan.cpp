@@ -4,7 +4,7 @@
 // Plan format (tools/isarec/gen.py writes it; tab-separated, one class per C line followed by
 // its operand O lines):
 //   C id class mnemonic encoding ir_encoding opcode kind other_kind modifier family fp
-//     rejected_modes(csv or -) implicit(csv or -)
+//     rejected_modes(csv or -) implicit(csv or -) budget(csv or -)
 //   O name dir type size format implicit(0|1)
 #include "isarec.h"
 
@@ -54,7 +54,7 @@ std::vector<PlanClass> read_plan(const std::string &path, std::string &error) {
     if (line.empty())
       continue;
     auto f = split(line, '\t');
-    if (f[0] == "C" && f.size() == 14) {
+    if (f[0] == "C" && f.size() == 15) {
       PlanClass c;
       c.id = static_cast<unsigned>(std::stoul(f[1]));
       c.cls = f[2];
@@ -72,6 +72,8 @@ std::vector<PlanClass> read_plan(const std::string &path, std::string &error) {
           c.rejected_modes.push_back(std::stoi(m));
       if (f[13] != "-")
         c.implicit = split(f[13], ',');
+      if (f[14] != "-")
+        c.budget = split(f[14], ',');
       out.push_back(std::move(c));
     } else if (f[0] == "O" && f.size() == 7 && !out.empty()) {
       PlanOperand o;

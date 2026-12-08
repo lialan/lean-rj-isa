@@ -46,7 +46,12 @@ patterns (zero, alternating, single lane, random); SGPR, inline-constant, litera
 register sources; VOP3/VOP3P/MFMA modifiers (abs/neg/omod/clamp/op_sel, cbsz/abid/blgp); aliasing,
 M0 GPR indexing, unallocated destinations; SALU special and TTMP destinations (PRIV and in-trap);
 DPP and SDWA controls on modifier paths; random cases; issue-boundary cases. Modes the routes
-matrix rejects for a class (`arith_routes.jsonl`) keep two witnesses. The per-record seed is
+matrix rejects for a class (`arith_routes.jsonl`) keep two witnesses. Classes with an extra
+budget (`BUDGETS` in `tools/isarec/gen.py`, the plan's `budget` column) get more cases after that
+thinning: `pilot` (the unit-1e pilot classes 127, 265, 551, 805; `docs/pilot.md`) adds, per mode
+0-3, EXEC = 0, sweeps, random sources, VOP3 modifiers, a random VGPR write mask
+(`pilot_wmask/...`; every other case keeps all lanes) and an issue case, plus MODE variants in
+modes 0 and 2. Every record of a budgeted class is also a fixture. The per-record seed is
 `splitmix64(SEED ^ splitmix64(class << 20 | index))`.
 
 ## Record format (one JSON object per line)

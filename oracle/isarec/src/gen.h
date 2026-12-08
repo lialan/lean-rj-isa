@@ -37,6 +37,7 @@ struct Control {
   bool in_trap = false;
   uint32_t trapsts = 0;
   unsigned src_k = 0; ///< selects among inline constants / special registers / DPP controls
+  bool wmask = false; ///< random VGPR write mask (otherwise all lanes)
 };
 
 /// The control cases of one class, in record order.
