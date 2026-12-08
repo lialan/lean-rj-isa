@@ -1,0 +1,2639 @@
+{
+ "schema": "lean-rj-isa/launch-manifest/v1",
+ "target": "gfx950",
+ "generator": "tools/baseline/gen_launch_manifest.py",
+ "pins": {
+  "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+  "rj": "/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu",
+  "rjb": "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436"
+ },
+ "inputs": {
+  "kernels_cmake_sha256": "15ca22b29bbaa6e538e93dc6128b2a097dee8ccbba551e94c44cf55ae3caa600",
+  "tests_cmake_sha256": "958c43a4c2750179b77e0317020df84946a761be6f988611a2b074d5a8ddcb18",
+  "cmake_cache": {
+   "CMAKE_BUILD_TYPE": "Release",
+   "AMDCXX": "/opt/rocm/lib/llvm/bin/amdclang++",
+   "CLANG_OFFLOAD_BUNDLER": "/opt/rocm/lib/llvm/bin/clang-offload-bundler",
+   "ROCM_PATH": "/opt/rocm",
+   "ROCJITSU_ENABLE_INTERPOSER": "ON",
+   "RJ_INSTALL_TESTS": "OFF",
+   "ROCJITSU_HOST_CPU_BASELINE": "x86-64-v3"
+  },
+  "ctest_registered": 19638,
+  "host_gpu": "none (no /dev/kfd): HAS_CDNA3_GPU, HAS_CDNA4_GPU, HAS_RDNA4_GPU, HAS_GFX1201_GPU are FALSE (tests/CMakeLists.txt:4824-4860)",
+  "rocjitsu_cli": {
+   "path": "$RJB/tools/rocjitsu/rocjitsu",
+   "sha256": "a31a46f9ba22e1ed69c531e05d869d98cd8795abcd2861d6444793389ff77715"
+  }
+ },
+ "summary": {
+  "gfx950_fixtures": 22,
+  "gfx950_fixtures_built": 22,
+  "fixtures_by_status": {
+   "native": [
+    "matmul_mfma",
+    "matmul_tiled",
+    "vector_add",
+    "scratch_spill_probe",
+    "vector_add_probe_gfx950",
+    "rj_nop_probe_gfx950"
+   ],
+   "translated-only": [
+    "dynamic_copy_loop",
+    "virtual_lds_smoke",
+    "cvt_pk_bf16_f32",
+    "triton_cdna4_matmul_dynamic_32x32x64",
+    "triton_cdna4_matmul_buffer_async_1024",
+    "triton_cdna4_flash_attention_no_async_1024",
+    "triton_cdna4_flash_attention_buffer_async_1024"
+   ],
+   "host-gpu-only": [
+    "matmul_mfma_16x16",
+    "hipkittens_bf16fp32_256_256_64_32_with16x32",
+    "hipkittens_bf16fp32_256_256_64_32_with32x16"
+   ],
+   "never-executed": [
+    "matmul_naive",
+    "multikernel_indirect_branch",
+    "multikernel_indirect_branch_part0",
+    "multikernel_indirect_branch_part1",
+    "fault_injection_pc_global",
+    "callable_sgpr_probe_gfx950"
+   ]
+  },
+  "launches": 49,
+  "eligible_launches": 19,
+  "launches_by_class": {
+   "native": 15,
+   "native-patched": 4,
+   "translated": 13,
+   "host-gpu": 17
+  },
+  "not_eligible": {
+   "dynamic_copy_loop@Cdna4ToCdna3SimulatedDispatchTest.DynamicCopyLoopDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "dynamic_copy_loop@Cdna4ToCdna3DbtGuestTest.DynamicCopyLoopDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "cvt_pk_bf16_f32@Cdna4ToCdna3SimulatedDispatchTest.VCvtPkBf16F32DispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "virtual_lds_smoke@Cdna4ToCdna3SimulatedDispatchTest.VirtualLdsSmokeDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3SimulatedDispatchTest.TritonDynamicMatmulDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3DbtGuestTest.TritonDynamicMatmulDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DbtGuestTest.TritonBufferAsyncMatmulDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionNoAsyncDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionBufferAsyncDispatchAndRun": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "vector_add@HsaTranslateTest.TranslateAndDispatchVectorAdd": "needs a physical GPU (HAS_RDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "vector_add@HsaDbiNopAsmCdna4Hardware.PatchedKernelDispatchMatchesOriginal": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "vector_add@HsaDbiNopAsmCdna4Hardware.TrampolineIsActuallyExecutedByGpu": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Hardware.PatchedKernelDispatchMatchesOriginal": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Hardware.ProbeBodyIsActuallyCalledByGpu": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "matmul_mfma_16x16@HsaTranslateTest.TranslateAndDispatchMfma16x16": "needs a physical GPU (HAS_RDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "matmul_mfma_16x16@HsaHooksTest.TranslateGfx950Mfma16x16ThroughToolsLib": "needs a physical GPU (HAS_GFX1201_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "hipkittens_bf16fp32_256_256_64_32_with16x32@HipKittensBf16MatmulDbtTest.With16x32DispatchesAndMatchesReference": "needs a physical GPU (HAS_CDNA3_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "hipkittens_bf16fp32_256_256_64_32_with32x16@HipKittensBf16MatmulDbtTest.With32x16DispatchesAndMatchesReference": "needs a physical GPU (HAS_CDNA3_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "dynamic_copy_loop@Cdna4ToCdna3DispatchTest.DynamicCopyLoopDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "cvt_pk_bf16_f32@Cdna4ToCdna3DispatchTest.VCvtPkBf16F32DispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "virtual_lds_smoke@Cdna4ToCdna3DispatchTest.VirtualLdsSmokeDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3DispatchTest.TritonDynamicMatmulDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3DispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  }
+ },
+ "directory": [
+  {
+   "entry": "CMakeLists.txt",
+   "disposition": "build input: fixture rules"
+  },
+  {
+   "entry": "callable_sgpr_probe.hip",
+   "disposition": "gfx950 probe-object source"
+  },
+  {
+   "entry": "cvt_pk_bf16_f32.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "dynamic_copy_loop.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "fault_injection_pc_global.hip",
+   "disposition": "gfx950 probe-object source"
+  },
+  {
+   "entry": "hipkittens_bf16fp32_256_256_64_32_with16x32.s",
+   "disposition": "gfx950 assembly fixture source"
+  },
+  {
+   "entry": "hipkittens_bf16fp32_256_256_64_32_with32x16.s",
+   "disposition": "gfx950 assembly fixture source"
+  },
+  {
+   "entry": "matmul_mfma.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "matmul_mfma_16x16.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "matmul_naive.hip",
+   "disposition": "gfx950 fixture source (also built for gfx1251)"
+  },
+  {
+   "entry": "matmul_tiled.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "mfma_broadcast.hip",
+   "disposition": "unreferenced: no CMake rule builds it; a standalone hipcc hardware-capture program cited only in lib/arith/tests/mfma/broadcast_test.h:15"
+  },
+  {
+   "entry": "multikernel_indirect_branch.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "multikernel_indirect_branch_common.h",
+   "disposition": "build input: header of the three multikernel_indirect_branch*.hip"
+  },
+  {
+   "entry": "multikernel_indirect_branch_part0.hip",
+   "disposition": "gfx950 fixture source (linked multi-file fixture, part 0)"
+  },
+  {
+   "entry": "multikernel_indirect_branch_part1.hip",
+   "disposition": "gfx950 fixture source (linked multi-file fixture, part 1)"
+  },
+  {
+   "entry": "relocation_function_table_dispatch.hip",
+   "disposition": "other target: gfx1250"
+  },
+  {
+   "entry": "rj_arg_probe.hip",
+   "disposition": "other target: gfx90a probe object"
+  },
+  {
+   "entry": "rj_nop_probe.hip",
+   "disposition": "gfx950 probe-object source (also gfx90a, gfx1201)"
+  },
+  {
+   "entry": "scratch_spill_probe.hip",
+   "disposition": "gfx950 fixture source"
+  },
+  {
+   "entry": "triton_cdna3_flash_attention_buffer_async_1024.s",
+   "disposition": "other target: gfx942"
+  },
+  {
+   "entry": "triton_cdna3_flash_attention_no_async_1024.s",
+   "disposition": "other target: gfx942"
+  },
+  {
+   "entry": "triton_cdna3_matmul_buffer_async_1024.s",
+   "disposition": "other target: gfx942"
+  },
+  {
+   "entry": "triton_cdna3_matmul_dynamic_32x32x64.s",
+   "disposition": "other target: gfx942"
+  },
+  {
+   "entry": "triton_cdna4_flash_attention_buffer_async_1024.s",
+   "disposition": "gfx950 assembly fixture source"
+  },
+  {
+   "entry": "triton_cdna4_flash_attention_no_async_1024.s",
+   "disposition": "gfx950 assembly fixture source"
+  },
+  {
+   "entry": "triton_cdna4_matmul_buffer_async_1024.s",
+   "disposition": "gfx950 assembly fixture source"
+  },
+  {
+   "entry": "triton_cdna4_matmul_dynamic_32x32x64.s",
+   "disposition": "gfx950 assembly fixture source"
+  },
+  {
+   "entry": "vector_add.hip",
+   "disposition": "gfx950 fixture source (also gfx90a, gfx1201, gfx1251)"
+  },
+  {
+   "entry": "vector_add_probe.hip",
+   "disposition": "gfx950 fixture source (also gfx90a, gfx1201)"
+  },
+  {
+   "entry": "virtual_lds_smoke.hip",
+   "disposition": "gfx950 fixture source"
+  }
+ ],
+ "build_gates": [
+  {
+   "gate": "AMDCXX found (amdclang++)",
+   "where": "$RJ/tests/kernels/CMakeLists.txt:14",
+   "cache_value": "/opt/rocm/lib/llvm/bin/amdclang++",
+   "state": "open: every fixture behind it is built"
+  },
+  {
+   "gate": "SKIP_DEVICE_KERNELS unset",
+   "where": "$RJ/tests/kernels/CMakeLists.txt:22",
+   "cache_value": null,
+   "state": "open: every fixture behind it is built"
+  },
+  {
+   "gate": "RJ_HAS_HIP_KERNEL_TOOLCHAIN",
+   "where": "$RJ/tests/kernels/CMakeLists.txt:30",
+   "cache_value": null,
+   "state": "open: every fixture behind it is built"
+  },
+  {
+   "gate": "clang-offload-bundler found (probe objects)",
+   "where": "$RJ/tests/kernels/CMakeLists.txt:228",
+   "cache_value": "/opt/rocm/lib/llvm/bin/clang-offload-bundler",
+   "state": "open: every fixture behind it is built"
+  }
+ ],
+ "fixtures": [
+  {
+   "id": "gfx950:tests/kernels:matmul_naive",
+   "fixture": "matmul_naive",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/matmul_naive.hip",
+     "sha256": "c46e6399cfaefb48faaaefec03313433764ec3bb3479ea53d7a08d522d7686f8"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:41",
+   "artifact": "$RJB/kernels/matmul_naive.o",
+   "built": true,
+   "artifact_sha256": "bdda564b77a814482816fc08645bbae0e3f8d3dbe6c2fc11d5c9e6bfffe27f97",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "b04945f8778716417e54bb935a139c9d92c88a3cfe454dd2238b48aa3c20a11e",
+   "target": "gfx950",
+   "kernels": [
+    "matmul_naive"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:matmul_mfma",
+   "fixture": "matmul_mfma",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/matmul_mfma.hip",
+     "sha256": "4365794aab931e2d9824f186553b014162434f12a87ad307a937caa9fc0beefd"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:42",
+   "artifact": "$RJB/kernels/matmul_mfma.o",
+   "built": true,
+   "artifact_sha256": "67abecc9bbc80a82300fb064ebadb65343cce38e77cd453f97dcacfb3e20d294",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "07dd1d882479941c64b371efcb3ac2e6ee98e84c8c22a84d8848c29a14c4d834",
+   "target": "gfx950",
+   "kernels": [
+    "matmul_mfma"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:matmul_mfma_16x16",
+   "fixture": "matmul_mfma_16x16",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/matmul_mfma_16x16.hip",
+     "sha256": "af6b56f93f232ec09b64a510b6f4da911d3a669a969a8d5dad2f3a42fe5799b6"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:43",
+   "artifact": "$RJB/kernels/matmul_mfma_16x16.o",
+   "built": true,
+   "artifact_sha256": "61b0cd059fdeea29de40a97fa4367d9cd7e059b31a1ef59fd5a8c6a3a0722bc9",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "42132a32e8b3cdf6b2ce68263db35d931e36f61ef3046a598ca20edc865bc6db",
+   "target": "gfx950",
+   "kernels": [
+    "matmul_mfma_16x16"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:matmul_tiled",
+   "fixture": "matmul_tiled",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/matmul_tiled.hip",
+     "sha256": "352f188d6959292b48fa4863b8071c2ef8e064fdeb84d2254df95e478d1bf10b"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:44",
+   "artifact": "$RJB/kernels/matmul_tiled.o",
+   "built": true,
+   "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+   "target": "gfx950",
+   "kernels": [
+    "matmul_tiled"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:vector_add",
+   "fixture": "vector_add",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/vector_add.hip",
+     "sha256": "842815ea0e8e3a87986d9668166a46c43a7312c67b82bf14ecc5df615df1c36d"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:45",
+   "artifact": "$RJB/kernels/vector_add.o",
+   "built": true,
+   "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+   "target": "gfx950",
+   "kernels": [
+    "vector_add"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:dynamic_copy_loop",
+   "fixture": "dynamic_copy_loop",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/dynamic_copy_loop.hip",
+     "sha256": "c1529ac1d4678d65937c8cc090fea31af1ab12b7a61e18d92e807f5664132892"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:46",
+   "artifact": "$RJB/kernels/dynamic_copy_loop.o",
+   "built": true,
+   "artifact_sha256": "e6f6ddcd770254dc6afb5c24c0704e16abe2f6c4e77c8ff7a307963655cd22f0",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "6682b174c9cf2620c12c6e5d3278efbc7fa6df363b174c81c1280fc401616c42",
+   "target": "gfx950",
+   "kernels": [
+    "dynamic_copy_loop"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:scratch_spill_probe",
+   "fixture": "scratch_spill_probe",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/scratch_spill_probe.hip",
+     "sha256": "dfa454aa53c64e3aea9a67134516522444432829bff2aa4505f4889bc650b454"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:47",
+   "artifact": "$RJB/kernels/scratch_spill_probe.o",
+   "built": true,
+   "artifact_sha256": "e8a4e677fe8997e43b7f0264ea57740a869b0d333742fab6e548daca3d329ed3",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "6c4106d70968097136ebcf08b042f55d1ed07398765946ec95f9f5ad03bf6eb1",
+   "target": "gfx950",
+   "kernels": [
+    "scratch_spill_probe"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:virtual_lds_smoke",
+   "fixture": "virtual_lds_smoke",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/virtual_lds_smoke.hip",
+     "sha256": "2bb6c58b8adfe0d42b2face3dc0787295254deb3e6f8b3949c02ea4bf6491d1a"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:48",
+   "artifact": "$RJB/kernels/virtual_lds_smoke.o",
+   "built": true,
+   "artifact_sha256": "ee46157c4b205494a3c6e0863c74d9b02c4abee98be52145be8e348f8f2b48b0",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "34becc9dbb5374e2491572a7242a1354957d696f222657970d9345c7246b4f29",
+   "target": "gfx950",
+   "kernels": [
+    "virtual_lds_smoke"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:cvt_pk_bf16_f32",
+   "fixture": "cvt_pk_bf16_f32",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/cvt_pk_bf16_f32.hip",
+     "sha256": "94498830a6030a5624e75401b966848131450826126acf06cd4e30d0a454d919"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:49",
+   "artifact": "$RJB/kernels/cvt_pk_bf16_f32.o",
+   "built": true,
+   "artifact_sha256": "c150ea405c98872b3973b6904091d8cb5d718f135183ee1b5c18b34cdccd4377",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "887f0de677e4800efc9c348c8b3aef62c344d39b3d0048f7bae82fb3201321b0",
+   "target": "gfx950",
+   "kernels": [
+    "cvt_pk_bf16_f32_kernel"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:multikernel_indirect_branch",
+   "fixture": "multikernel_indirect_branch",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/multikernel_indirect_branch.hip",
+     "sha256": "b923da92ffe2dee751d9e7b5be953deee88bd671e150a5198111963abca689ed"
+    },
+    {
+     "path": "$RJ/tests/kernels/multikernel_indirect_branch_common.h",
+     "sha256": "bae644f85af3a7b341da38cd63a5fe91c40972ee70b2298a46ce124c521a8c2d"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:50",
+   "artifact": "$RJB/kernels/multikernel_indirect_branch.o",
+   "built": true,
+   "artifact_sha256": "b2b0fe39e5d1a28c4a8826fbaab90a8e9eb511eac45a12472f156b2e409eda28",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "80489bddc0703ee5a9ee5bbe3b9740a1ec00055847046a44e4614d646c660cd3",
+   "target": "gfx950",
+   "kernels": [
+    "multikernel_indirect_branch_a",
+    "multikernel_indirect_branch_b",
+    "multikernel_indirect_branch_c",
+    "multikernel_indirect_branch_d",
+    "multikernel_indirect_branch_e",
+    "multikernel_indirect_branch_scall",
+    "multikernel_indirect_branch_setpc"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:multikernel_indirect_branch_part0",
+   "fixture": "multikernel_indirect_branch_part0",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/multikernel_indirect_branch_part0.hip",
+     "sha256": "56a6674076af82e161ce8ec30825b29e1b33b175e76646fbe593cce75e6f3b42"
+    },
+    {
+     "path": "$RJ/tests/kernels/multikernel_indirect_branch_common.h",
+     "sha256": "bae644f85af3a7b341da38cd63a5fe91c40972ee70b2298a46ce124c521a8c2d"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:51",
+   "artifact": "$RJB/kernels/multikernel_indirect_branch_part0.o",
+   "built": true,
+   "artifact_sha256": "38583678532894920be0a1cdb482a46d0f159c88e4a86bc8a1f367684f1fda83",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "b9568cf7301f103d1f8b1f7dc73c8598160ea00e889a771c5a1fe84fd0d9d71c",
+   "target": "gfx950",
+   "kernels": [
+    "multikernel_indirect_branch_a",
+    "multikernel_indirect_branch_b",
+    "multikernel_indirect_branch_c"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:multikernel_indirect_branch_part1",
+   "fixture": "multikernel_indirect_branch_part1",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/multikernel_indirect_branch_part1.hip",
+     "sha256": "b723b58043e806025f1c8a9fd107b78bc43b692cbb18831fea57be7329c20796"
+    },
+    {
+     "path": "$RJ/tests/kernels/multikernel_indirect_branch_common.h",
+     "sha256": "bae644f85af3a7b341da38cd63a5fe91c40972ee70b2298a46ce124c521a8c2d"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:52",
+   "artifact": "$RJB/kernels/multikernel_indirect_branch_part1.o",
+   "built": true,
+   "artifact_sha256": "1b24866f0f538f4df3ea89cd2112e099407e46cfb35ca4397081a1b5e4d3069a",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "6c28b0a4183aed38d37a408cb900c8c9fec0e52865a07e4e5a29394077a21172",
+   "target": "gfx950",
+   "kernels": [
+    "multikernel_indirect_branch_d",
+    "multikernel_indirect_branch_e",
+    "multikernel_indirect_branch_scall",
+    "multikernel_indirect_branch_setpc"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:triton_cdna4_matmul_dynamic_32x32x64",
+   "fixture": "triton_cdna4_matmul_dynamic_32x32x64",
+   "kind": "asm",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/triton_cdna4_matmul_dynamic_32x32x64.s",
+     "sha256": "2eec6a13b25e8ad1879ab0a1dfb4bed1f65ed721b4eee291ca4b9a3f8edbe374"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:133",
+   "artifact": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+   "built": true,
+   "artifact_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+   "device_elf_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+   "target": "gfx950",
+   "kernels": [
+    "triton_cdna4_matmul_kernel"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:triton_cdna4_matmul_buffer_async_1024",
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "kind": "asm",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/triton_cdna4_matmul_buffer_async_1024.s",
+     "sha256": "b90aad778de75c906f45ad8b595e200bc5a73b070164a45ac3f53ad019d43235"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:134",
+   "artifact": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+   "built": true,
+   "artifact_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+   "device_elf_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+   "target": "gfx950",
+   "kernels": [
+    "matmul_async_buffer_load_lds"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_no_async_1024",
+   "fixture": "triton_cdna4_flash_attention_no_async_1024",
+   "kind": "asm",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/triton_cdna4_flash_attention_no_async_1024.s",
+     "sha256": "e19e79a7f2920a1da663d07022d91f4dbfa544e892f476deff46357823af6b22"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:135",
+   "artifact": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.hsaco",
+   "built": true,
+   "artifact_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+   "device_elf_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+   "target": "gfx950",
+   "kernels": [
+    "flash_attention_fwd_no_async_kernel"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_buffer_async_1024",
+   "fixture": "triton_cdna4_flash_attention_buffer_async_1024",
+   "kind": "asm",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/triton_cdna4_flash_attention_buffer_async_1024.s",
+     "sha256": "84ab3fb6b90564bb3b6ed43bb3f91783725cc5db1d7afb2c453853d84afac215"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:136",
+   "artifact": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+   "built": true,
+   "artifact_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+   "device_elf_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+   "target": "gfx950",
+   "kernels": [
+    "flash_attention_fwd_async_buffer_kernel"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:hipkittens_bf16fp32_256_256_64_32_with16x32",
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with16x32",
+   "kind": "asm",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.s",
+     "sha256": "62c15c59908412da399af04e939eb9af79476a532db57c0e038ef13c5cd75692"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:146",
+   "artifact": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco",
+   "built": true,
+   "artifact_sha256": "4d091f07b2a44f333b0c96092b4f64439ad44f8c4329f8f1cc94b98b5e830244",
+   "device_elf_sha256": "4d091f07b2a44f333b0c96092b4f64439ad44f8c4329f8f1cc94b98b5e830244",
+   "target": "gfx950",
+   "kernels": [
+    "_Z8micro_tk13micro_globalsiii"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:hipkittens_bf16fp32_256_256_64_32_with32x16",
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with32x16",
+   "kind": "asm",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.s",
+     "sha256": "b2cc9ac7bc80ed2f9e06ed5cf71b8066ce61d223e486f06c4d738fbb4875aa73"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:147",
+   "artifact": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco",
+   "built": true,
+   "artifact_sha256": "0f54833b2a23d9fdf22ddd08a88b54a8fab3127808aeb697ec92811b54a253f9",
+   "device_elf_sha256": "0f54833b2a23d9fdf22ddd08a88b54a8fab3127808aeb697ec92811b54a253f9",
+   "target": "gfx950",
+   "kernels": [
+    "_Z8micro_tk13micro_globals"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:vector_add_probe_gfx950",
+   "fixture": "vector_add_probe_gfx950",
+   "kind": "hip",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/vector_add_probe.hip",
+     "sha256": "25db17fa4c10793925ba7795fbf62f018daf4b7e6c2915aa61dfaf1c605d17c5"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:163",
+   "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+   "built": true,
+   "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+   "offload_bundle_entries": [
+    "hipv4-amdgcn-amd-amdhsa--gfx950",
+    "host-x86_64-unknown-linux-gnu-"
+   ],
+   "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+   "target": "gfx950",
+   "kernels": [
+    "vector_add"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:fault_injection_pc_global",
+   "fixture": "fault_injection_pc_global",
+   "kind": "probe",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/fault_injection_pc_global.hip",
+     "sha256": "c6454f9b31edc4b7d299dd5957fd36855f70a3fa83a9b92643ded113dc004ffd"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:229",
+   "artifact": "$RJB/kernels/fault_injection_pc_global.hsaco",
+   "built": true,
+   "artifact_sha256": "c7dc68a8e6c3d8b464af71e6472e268ce70d0f218e2a0bbb56493d5ec0db81c5",
+   "device_elf_sha256": "c7dc68a8e6c3d8b464af71e6472e268ce70d0f218e2a0bbb56493d5ec0db81c5",
+   "target": "gfx950",
+   "kernels": [
+    "selected",
+    "sibling"
+   ]
+  },
+  {
+   "id": "gfx950:tests/kernels:rj_nop_probe_gfx950",
+   "fixture": "rj_nop_probe_gfx950",
+   "kind": "probe",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/rj_nop_probe.hip",
+     "sha256": "f203f5a0339a45e11ef96e4f672401f917e8befe73bf7f7dbaca3fc22b50ba28"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:231",
+   "artifact": "$RJB/kernels/rj_nop_probe_gfx950.hsaco",
+   "built": true,
+   "artifact_sha256": "402e9c2e1c4114686443ce112601a2dafd997704042707cc1ea0ab5cca5ce20e",
+   "device_elf_sha256": "402e9c2e1c4114686443ce112601a2dafd997704042707cc1ea0ab5cca5ce20e",
+   "target": "gfx950",
+   "kernels": []
+  },
+  {
+   "id": "gfx950:tests/kernels:callable_sgpr_probe_gfx950",
+   "fixture": "callable_sgpr_probe_gfx950",
+   "kind": "probe",
+   "sources": [
+    {
+     "path": "$RJ/tests/kernels/callable_sgpr_probe.hip",
+     "sha256": "92c88bed78b8f2148a741fc9609ba67ebb1f81ddd6711e98fa05e32ac0fee587"
+    }
+   ],
+   "rule": "$RJ/tests/kernels/CMakeLists.txt:237",
+   "artifact": "$RJB/kernels/callable_sgpr_probe_gfx950.hsaco",
+   "built": true,
+   "artifact_sha256": "6b993479d1cd5cf6041e86ddfc29dddc94517bea7256246a24f571d2b439c4d5",
+   "device_elf_sha256": "6b993479d1cd5cf6041e86ddfc29dddc94517bea7256246a24f571d2b439c4d5",
+   "target": "gfx950",
+   "kernels": [
+    "kernel_calls_s40"
+   ]
+  }
+ ],
+ "fixture_rollup": [
+  {
+   "fixture": "matmul_naive",
+   "status": "never-executed",
+   "eligible_launches": 0,
+   "other_launches": 0,
+   "other_uses": 3
+  },
+  {
+   "fixture": "matmul_mfma",
+   "status": "native",
+   "eligible_launches": 2,
+   "other_launches": 0,
+   "other_uses": 2
+  },
+  {
+   "fixture": "matmul_mfma_16x16",
+   "status": "host-gpu-only",
+   "eligible_launches": 0,
+   "other_launches": 2,
+   "other_uses": 0
+  },
+  {
+   "fixture": "matmul_tiled",
+   "status": "native",
+   "eligible_launches": 3,
+   "other_launches": 0,
+   "other_uses": 2
+  },
+  {
+   "fixture": "vector_add",
+   "status": "native",
+   "eligible_launches": 11,
+   "other_launches": 3,
+   "other_uses": 24
+  },
+  {
+   "fixture": "dynamic_copy_loop",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 3,
+   "other_uses": 1
+  },
+  {
+   "fixture": "scratch_spill_probe",
+   "status": "native",
+   "eligible_launches": 1,
+   "other_launches": 0,
+   "other_uses": 0
+  },
+  {
+   "fixture": "virtual_lds_smoke",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 2,
+   "other_uses": 1
+  },
+  {
+   "fixture": "cvt_pk_bf16_f32",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 2,
+   "other_uses": 1
+  },
+  {
+   "fixture": "multikernel_indirect_branch",
+   "status": "never-executed",
+   "eligible_launches": 0,
+   "other_launches": 0,
+   "other_uses": 4
+  },
+  {
+   "fixture": "multikernel_indirect_branch_part0",
+   "status": "never-executed",
+   "eligible_launches": 0,
+   "other_launches": 0,
+   "other_uses": 1
+  },
+  {
+   "fixture": "multikernel_indirect_branch_part1",
+   "status": "never-executed",
+   "eligible_launches": 0,
+   "other_launches": 0,
+   "other_uses": 1
+  },
+  {
+   "fixture": "triton_cdna4_matmul_dynamic_32x32x64",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 3,
+   "other_uses": 1
+  },
+  {
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 5,
+   "other_uses": 1
+  },
+  {
+   "fixture": "triton_cdna4_flash_attention_no_async_1024",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 3,
+   "other_uses": 1
+  },
+  {
+   "fixture": "triton_cdna4_flash_attention_buffer_async_1024",
+   "status": "translated-only",
+   "eligible_launches": 0,
+   "other_launches": 3,
+   "other_uses": 1
+  },
+  {
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with16x32",
+   "status": "host-gpu-only",
+   "eligible_launches": 0,
+   "other_launches": 1,
+   "other_uses": 1
+  },
+  {
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with32x16",
+   "status": "host-gpu-only",
+   "eligible_launches": 0,
+   "other_launches": 1,
+   "other_uses": 1
+  },
+  {
+   "fixture": "vector_add_probe_gfx950",
+   "status": "native",
+   "eligible_launches": 2,
+   "other_launches": 2,
+   "other_uses": 2
+  },
+  {
+   "fixture": "fault_injection_pc_global",
+   "status": "never-executed",
+   "eligible_launches": 0,
+   "other_launches": 0,
+   "other_uses": 1
+  },
+  {
+   "fixture": "rj_nop_probe_gfx950",
+   "status": "native",
+   "eligible_launches": 2,
+   "other_launches": 0,
+   "other_uses": 2
+  },
+  {
+   "fixture": "callable_sgpr_probe_gfx950",
+   "status": "never-executed",
+   "eligible_launches": 0,
+   "other_launches": 0,
+   "other_uses": 1
+  }
+ ],
+ "launches": [
+  {
+   "id": "vector_add@VectorAddStressTest.AllCUsGoldenReference",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:197",
+   "ctest": "VectorAddStressTest.AllCUsGoldenReference",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "8 AQL queues, one per XCD CP (workgroup id offset 36*xcd), each grid 2304 / workgroup 64: 288 workgroups; 1 engine thread, dispatch_threads 1",
+   "expected": "C[i] == A[i] + B[i] within 1e-6 for all 18432 elements",
+   "observations": [
+    "C via GpuMemory::read32 after flush_all()"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5503,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:203",
+   "ctest": "VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "the AllCUsGoldenReference dispatch run twice, dispatch_threads 1 and 8",
+   "expected": "both runs golden and their output words bit-identical",
+   "observations": [
+    "C words of both runs"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5504,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:217",
+   "ctest": "VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "as AllCUsGoldenReference with 8 engine threads partitioned by XCD",
+   "expected": "golden C",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "notes": "host-thread interleaving is nondeterministic; final memory is not",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5505,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:495",
+   "ctest": "VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "stale -1.0f inputs primed into every XCD L2, then real inputs; one fan-out queue, grid 18432 / workgroup 64, acquire AGENT",
+   "expected": "0 mismatches",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "notes": "outcome depends on the L2 cache model (acquire invalidation)",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5506,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:506",
+   "ctest": "VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "as FanoutAgentAcquire... with acquire NONE",
+   "expected": "mismatches > 0 (negative control: stale cached inputs survive)",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "notes": "outcome depends on the L2 cache model; a cache-free machine computes the golden C instead",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5507,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:690",
+   "ctest": "VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "one fan-out queue, grid 18432 / workgroup 64, acquire AGENT, completion signal at 0x500000 starting at 5; SignalOrderPlugin installed",
+   "expected": "36 workgroups per XCD, 288 workgroup completions, signal 5 -> 4 only after the last workgroup with all results visible, golden C",
+   "observations": [
+    "onAmdgpuWorkgroupCompleted samples of the signal and C",
+    "Soc::dispatched_workgroups_per_xcd",
+    "signal value",
+    "C"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5508,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:694",
+   "ctest": "VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "as above with 8 engine threads",
+   "expected": "as above",
+   "observations": [
+    "as above"
+   ],
+   "notes": "host-thread interleaving is nondeterministic",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5509,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:698",
+   "ctest": "VectorAddStressTest.FanoutSingleQueueGoldenReference",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "one fan-out queue (assign_queue_owner_cp(0)), grid 18432 / workgroup 64",
+   "expected": "36 workgroups per XCD, golden C",
+   "observations": [
+    "Soc::dispatched_workgroups_per_xcd",
+    "C after flush_all()"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5510,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+   "fixture": "vector_add",
+   "class": "native",
+   "anchor": "$RJ/tests/vector_add_test.cpp:706",
+   "ctest": "VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "vector_add",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "inputs": "N = 18432; A[i] = (i % 97) * 0.1f, B[i] = (i % 61) * 0.2f, C zero-filled (vector_add_test.cpp:60,119-129)",
+   "dispatch": "as above with 8 engine threads",
+   "expected": "as above",
+   "observations": [
+    "as above"
+   ],
+   "notes": "host-thread interleaving is nondeterministic",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 5511,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "matmul_tiled@MatmulStressTest.TiledAllCUs",
+   "fixture": "matmul_tiled",
+   "class": "native",
+   "anchor": "$RJ/tests/matmul_test.cpp:356",
+   "ctest": "MatmulStressTest.TiledAllCUs",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "kernel": "matmul_tiled",
+   "inputs": "N = 128; A[i] = (i % 17) * 0.1f, B[i] = (i % 13) * 0.1f (matmul_test.cpp:303,318-320)",
+   "dispatch": "8 per-XCD AQL queues, grid 2304 / workgroup 64 each: 288 workgroups, the last 32 exit through the gid bounds check; 1 engine thread",
+   "expected": "C within 1e-3*|ref| + 1e-6 of cpu_matmul (matmul_test.cpp:339-351)",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_tiled",
+    "artifact": "$RJB/kernels/matmul_tiled.o",
+    "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+    "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_tiled.hip"
+    ]
+   },
+   "ctest_number": 5497,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded",
+   "fixture": "matmul_tiled",
+   "class": "native",
+   "anchor": "$RJ/tests/matmul_test.cpp:365",
+   "ctest": "MatmulStressTest.TiledAllCUs_MultiThreaded",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "kernel": "matmul_tiled",
+   "inputs": "as TiledAllCUs",
+   "dispatch": "as TiledAllCUs with 8 engine threads partitioned by XCD",
+   "expected": "as TiledAllCUs",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "notes": "host-thread interleaving is nondeterministic",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_tiled",
+    "artifact": "$RJB/kernels/matmul_tiled.o",
+    "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+    "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_tiled.hip"
+    ]
+   },
+   "ctest_number": 5499,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "matmul_mfma@MatmulStressTest.MfmaAllCUs",
+   "fixture": "matmul_mfma",
+   "class": "native",
+   "anchor": "$RJ/tests/matmul_test.cpp:360",
+   "ctest": "MatmulStressTest.MfmaAllCUs",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "kernel": "matmul_mfma",
+   "inputs": "N = 64 (matmul_test.cpp:359); A[i] = (i % 17) * 0.1f, B[i] = (i % 13) * 0.1f",
+   "dispatch": "8 per-XCD AQL queues, grid 2304 / workgroup 64 each: 288 workgroups, 256 useful 4x4 tiles",
+   "expected": "C within 1e-3*|ref| + 1e-6 of cpu_matmul",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_mfma",
+    "artifact": "$RJB/kernels/matmul_mfma.o",
+    "artifact_sha256": "67abecc9bbc80a82300fb064ebadb65343cce38e77cd453f97dcacfb3e20d294",
+    "device_elf_sha256": "07dd1d882479941c64b371efcb3ac2e6ee98e84c8c22a84d8848c29a14c4d834",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_mfma.hip"
+    ]
+   },
+   "ctest_number": 5498,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded",
+   "fixture": "matmul_mfma",
+   "class": "native",
+   "anchor": "$RJ/tests/matmul_test.cpp:369",
+   "ctest": "MatmulStressTest.MfmaAllCUs_MultiThreaded",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "driver": "in-process: config::load_config(gfx950_mi350x.json) -> simdojo::SimulationEngine; code object at 0x10000, A@0x100000 B@0x200000 C@0x300000 kernarg@0x400000; engine->run(), soc->flush_all()",
+   "config": "configs/gfx950_mi350x.json",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N}",
+   "kernel": "matmul_mfma",
+   "inputs": "as MfmaAllCUs",
+   "dispatch": "as MfmaAllCUs with 8 engine threads",
+   "expected": "as MfmaAllCUs",
+   "observations": [
+    "C after flush_all()"
+   ],
+   "notes": "host-thread interleaving is nondeterministic",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_mfma",
+    "artifact": "$RJB/kernels/matmul_mfma.o",
+    "artifact_sha256": "67abecc9bbc80a82300fb064ebadb65343cce38e77cd453f97dcacfb3e20d294",
+    "device_elf_sha256": "07dd1d882479941c64b371efcb3ac2e6ee98e84c8c22a84d8848c29a14c4d834",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_mfma.hip"
+    ]
+   },
+   "ctest_number": 5500,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "fixture": "scratch_spill_probe",
+   "class": "native",
+   "anchor": "$RJ/tests/xcd_fanout_kfd_test.cpp:222",
+   "ctest": "XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "binary": "$RJB/tests/rocjitsu_tests",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "scratch_spill_probe",
+   "driver": "in-process SimulatedKfd ioctls: USERPTR arenas, SET_SCRATCH_BACKING_VA (8 MiB), CREATE_QUEUE COMPUTE_AQL fanned out to the 8 XCD CPs, doorbell page from the driver; 1 engine thread",
+   "kernarg": "{u64 out, u32 n = 512, u32 workgroup_size = 64} (xcd_fanout_kfd_test.cpp:71-75,288)",
+   "inputs": "none besides kernarg; descriptor private_segment_fixed_size > 0 asserted",
+   "dispatch": "grid 512 / workgroup 64 (8 workgroups, one per XCD), private_segment_size from the descriptor, completion signal 1",
+   "expected": "signal decremented to 0 within 60 s; one workgroup per XCD; out[gid] == 4096*gid + 2016 (the sum of its 64 private slots) for all 512 (xcd_fanout_kfd_test.cpp:357-396)",
+   "observations": [
+    "signal",
+    "per-XCD workgroup counts",
+    "out buffer"
+   ],
+   "notes": "exercises scratch (private segment) through the KFD path",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:scratch_spill_probe",
+    "artifact": "$RJB/kernels/scratch_spill_probe.o",
+    "artifact_sha256": "e8a4e677fe8997e43b7f0264ea57740a869b0d333742fab6e548daca3d329ed3",
+    "device_elf_sha256": "6c4106d70968097136ebcf08b042f55d1ed07398765946ec95f9f5ad03bf6eb1",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/scratch_spill_probe.hip"
+    ]
+   },
+   "ctest_number": 5559,
+   "binary_sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@HsaDbiNopAsmCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "fixture": "vector_add",
+   "class": "native-patched",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_asm_test.cpp:474",
+   "ctest": "HsaDbiNopAsmCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "binary": "$RJB/tests/hsa_dbi_nop_asm_test",
+   "driver": "rocjitsu CLI --config configs/gfx950_mi350x_kmd.json -- hsa_dbi_nop_asm_test --gtest_filter=HsaDbiNopAsmCdna4Hardware.PatchedKernelDispatchMatchesOriginal (cmake/rj_run_filtered_gtest.cmake, FAIL_ON_SKIP; registered at tests/CMakeLists.txt:5372)",
+   "runs_original": true,
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "kernel": "vector_add",
+   "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+   "kernarg": "256-byte buffer zeroed, then {u64 A, u64 B, u64 C, u32 N = 1024} at its start (dbi/hsa_dispatch_util.h:198,280-291)",
+   "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch",
+   "observations": [
+    "C buffer read back through HSA after the completion signal (5 s timeout, dbi/hsa_dispatch_util.h:333)"
+   ],
+   "notes": "launch addresses come from ROCR at run time; capture at the dispatch boundary to replay",
+   "expected": "original kernel golden for 1024/1024 within 1e-5; DBI-patched kernel output equals the original",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 19614,
+   "binary_sha256": "454f390705d20d0fcbdc8a5a5a18be733ed2211e972c188c06677860812c971c",
+   "eligible": true
+  },
+  {
+   "id": "vector_add@HsaDbiNopAsmCdna4Sim.TrampolineIsActuallyExecutedByGpu",
+   "fixture": "vector_add",
+   "class": "native-patched",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_asm_test.cpp:478",
+   "ctest": "HsaDbiNopAsmCdna4Sim.TrampolineIsActuallyExecutedByGpu",
+   "binary": "$RJB/tests/hsa_dbi_nop_asm_test",
+   "driver": "rocjitsu CLI --config configs/gfx950_mi350x_kmd.json (FAIL_ON_SKIP)",
+   "runs_original": false,
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "kernel": "vector_add",
+   "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+   "kernarg": "256-byte buffer zeroed, then {u64 A, u64 B, u64 C, u32 N = 1024} at its start (dbi/hsa_dispatch_util.h:198,280-291)",
+   "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch",
+   "observations": [
+    "C buffer read back through HSA after the completion signal (5 s timeout, dbi/hsa_dispatch_util.h:333)"
+   ],
+   "notes": "launch addresses come from ROCR at run time; capture at the dispatch boundary to replay",
+   "expected": "3 patched dispatches: cave 0 s_endpgm -> C all zero; restored -> golden; cave 1 s_endpgm -> C all zero (hsa_dbi_nop_asm_test.cpp:196-249)",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "ctest_number": 19615,
+   "binary_sha256": "454f390705d20d0fcbdc8a5a5a18be733ed2211e972c188c06677860812c971c",
+   "eligible": true
+  },
+  {
+   "id": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "fixture": "vector_add_probe_gfx950",
+   "class": "native-patched",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_probe_test.cpp:398",
+   "ctest": "HsaDbiNopProbeCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "binary": "$RJB/tests/hsa_dbi_nop_probe_test",
+   "also_uses": [
+    "rj_nop_probe_gfx950"
+   ],
+   "driver": "rocjitsu CLI --config configs/gfx950_mi350x_kmd.json (FAIL_ON_SKIP)",
+   "runs_original": true,
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "kernel": "vector_add",
+   "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+   "kernarg": "256-byte buffer zeroed, then {u64 A, u64 B, u64 C, u32 N = 1024} at its start (dbi/hsa_dispatch_util.h:198,280-291)",
+   "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch",
+   "observations": [
+    "C buffer read back through HSA after the completion signal (5 s timeout, dbi/hsa_dispatch_util.h:333)"
+   ],
+   "notes": "launch addresses come from ROCR at run time; capture at the dispatch boundary to replay",
+   "expected": "original golden; kernel with an s_swappc_b64 call into rj_nop_probe equals the original",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add_probe_gfx950",
+    "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+    "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+    "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add_probe.hip"
+    ]
+   },
+   "ctest_number": 19627,
+   "binary_sha256": "48a2c0fd127f4e99ee8b6798c1efd418efb516f1eee1aacbcbe1c2746bfe9ad5",
+   "eligible": true
+  },
+  {
+   "id": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Sim.ProbeBodyIsActuallyCalledByGpu",
+   "fixture": "vector_add_probe_gfx950",
+   "class": "native-patched",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_probe_test.cpp:402",
+   "ctest": "HsaDbiNopProbeCdna4Sim.ProbeBodyIsActuallyCalledByGpu",
+   "binary": "$RJB/tests/hsa_dbi_nop_probe_test",
+   "also_uses": [
+    "rj_nop_probe_gfx950"
+   ],
+   "driver": "rocjitsu CLI --config configs/gfx950_mi350x_kmd.json (FAIL_ON_SKIP)",
+   "runs_original": false,
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "kernel": "vector_add",
+   "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+   "kernarg": "256-byte buffer zeroed, then {u64 A, u64 B, u64 C, u32 N = 1024} at its start (dbi/hsa_dispatch_util.h:198,280-291)",
+   "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch",
+   "observations": [
+    "C buffer read back through HSA after the completion signal (5 s timeout, dbi/hsa_dispatch_util.h:333)"
+   ],
+   "notes": "launch addresses come from ROCR at run time; capture at the dispatch boundary to replay",
+   "expected": "probe body's first word replaced by s_endpgm -> C all zero; reverted -> golden",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add_probe_gfx950",
+    "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+    "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+    "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add_probe.hip"
+    ]
+   },
+   "ctest_number": 19628,
+   "binary_sha256": "48a2c0fd127f4e99ee8b6798c1efd418efb516f1eee1aacbcbe1c2746bfe9ad5",
+   "eligible": true
+  },
+  {
+   "id": "matmul_tiled@lean-rj-isa/native_baseline",
+   "fixture": "matmul_tiled",
+   "class": "native",
+   "anchor": "oracle/baseline/manifest.json",
+   "ctest": null,
+   "binary": "tools/baseline/build_harness.py -> native_launch",
+   "driver": "scripts/run_native_baseline.sh (oracle/baseline/README.md)",
+   "config": "configs/gfx950_mi350x.json",
+   "kernel": "matmul_tiled",
+   "kernarg": "{u64 A, u64 B, u64 C, u32 N = 12, 4 zero bytes}",
+   "inputs": "A[i] = (i % 17) * 0.1f, B[i] = (i % 13) * 0.1f, C and 64 guard words 0xa5a5a5a5",
+   "dispatch": "one AQL packet on XCD 0: grid 256 / workgroup 64 (workgroup 2 partial, 3 out of bounds), system-scope fences, completion signal 1; 1 engine thread; CPU level 0 on every CU",
+   "expected": "see oracle/baseline/manifest.json expected_outcome",
+   "observations": [
+    "all resident memory pages before and after",
+    "wave state at dispatch and halt",
+    "per-PC instruction counts"
+   ],
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_tiled",
+    "artifact": "$RJB/kernels/matmul_tiled.o",
+    "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+    "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_tiled.hip"
+    ]
+   },
+   "launch_record_id": "gfx950:tests/kernels:matmul_tiled:n12-grid256-wg64",
+   "eligible": true
+  },
+  {
+   "id": "dynamic_copy_loop@Cdna4ToCdna3SimulatedDispatchTest.DynamicCopyLoopDispatchAndRun",
+   "fixture": "dynamic_copy_loop",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:1988",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.DynamicCopyLoopDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:dynamic_copy_loop",
+    "artifact": "$RJB/kernels/dynamic_copy_loop.o",
+    "artifact_sha256": "e6f6ddcd770254dc6afb5c24c0704e16abe2f6c4e77c8ff7a307963655cd22f0",
+    "device_elf_sha256": "6682b174c9cf2620c12c6e5d3278efbc7fa6df363b174c81c1280fc401616c42",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/dynamic_copy_loop.hip"
+    ]
+   },
+   "ctest_number": 19593,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "dynamic_copy_loop@Cdna4ToCdna3DbtGuestTest.DynamicCopyLoopDispatchAndRun",
+   "fixture": "dynamic_copy_loop",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2017",
+   "ctest": "Cdna4ToCdna3DbtGuestTest.DynamicCopyLoopDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/guest_gfx950_on_simulated_gfx942.json",
+   "driver": "rocjitsu CLI --config configs/guest_gfx950_on_simulated_gfx942.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:dynamic_copy_loop",
+    "artifact": "$RJB/kernels/dynamic_copy_loop.o",
+    "artifact_sha256": "e6f6ddcd770254dc6afb5c24c0704e16abe2f6c4e77c8ff7a307963655cd22f0",
+    "device_elf_sha256": "6682b174c9cf2620c12c6e5d3278efbc7fa6df363b174c81c1280fc401616c42",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/dynamic_copy_loop.hip"
+    ]
+   },
+   "ctest_number": 19601,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "cvt_pk_bf16_f32@Cdna4ToCdna3SimulatedDispatchTest.VCvtPkBf16F32DispatchAndRun",
+   "fixture": "cvt_pk_bf16_f32",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2127",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.VCvtPkBf16F32DispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:cvt_pk_bf16_f32",
+    "artifact": "$RJB/kernels/cvt_pk_bf16_f32.o",
+    "artifact_sha256": "c150ea405c98872b3973b6904091d8cb5d718f135183ee1b5c18b34cdccd4377",
+    "device_elf_sha256": "887f0de677e4800efc9c348c8b3aef62c344d39b3d0048f7bae82fb3201321b0",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/cvt_pk_bf16_f32.hip"
+    ]
+   },
+   "ctest_number": 19594,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "virtual_lds_smoke@Cdna4ToCdna3SimulatedDispatchTest.VirtualLdsSmokeDispatchAndRun",
+   "fixture": "virtual_lds_smoke",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2146",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.VirtualLdsSmokeDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:virtual_lds_smoke",
+    "artifact": "$RJB/kernels/virtual_lds_smoke.o",
+    "artifact_sha256": "ee46157c4b205494a3c6e0863c74d9b02c4abee98be52145be8e348f8f2b48b0",
+    "device_elf_sha256": "34becc9dbb5374e2491572a7242a1354957d696f222657970d9345c7246b4f29",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/virtual_lds_smoke.hip"
+    ]
+   },
+   "ctest_number": 19595,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3SimulatedDispatchTest.TritonDynamicMatmulDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_dynamic_32x32x64",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2165",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.TritonDynamicMatmulDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_dynamic_32x32x64",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+    "artifact_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+    "device_elf_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_dynamic_32x32x64.s"
+    ]
+   },
+   "ctest_number": 19596,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3DbtGuestTest.TritonDynamicMatmulDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_dynamic_32x32x64",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2040",
+   "ctest": "Cdna4ToCdna3DbtGuestTest.TritonDynamicMatmulDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/guest_gfx950_on_simulated_gfx942.json",
+   "driver": "rocjitsu CLI --config configs/guest_gfx950_on_simulated_gfx942.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_dynamic_32x32x64",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+    "artifact_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+    "device_elf_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_dynamic_32x32x64.s"
+    ]
+   },
+   "ctest_number": 19602,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2190",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+    "artifact_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "device_elf_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_buffer_async_1024.s"
+    ]
+   },
+   "ctest_number": 19597,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2219",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+    "artifact_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "device_elf_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_buffer_async_1024.s"
+    ]
+   },
+   "ctest_number": 19598,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DbtGuestTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2065",
+   "ctest": "Cdna4ToCdna3DbtGuestTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/guest_gfx950_on_simulated_gfx942.json",
+   "driver": "rocjitsu CLI --config configs/guest_gfx950_on_simulated_gfx942.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+    "artifact_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "device_elf_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_buffer_async_1024.s"
+    ]
+   },
+   "ctest_number": 19603,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "fixture": "triton_cdna4_flash_attention_no_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2255",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_no_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.hsaco",
+    "artifact_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+    "device_elf_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_flash_attention_no_async_1024.s"
+    ]
+   },
+   "ctest_number": 19599,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "fixture": "triton_cdna4_flash_attention_no_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2085",
+   "ctest": "Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/guest_gfx950_on_simulated_gfx942.json",
+   "driver": "rocjitsu CLI --config configs/guest_gfx950_on_simulated_gfx942.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_no_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.hsaco",
+    "artifact_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+    "device_elf_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_flash_attention_no_async_1024.s"
+    ]
+   },
+   "ctest_number": 19604,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "fixture": "triton_cdna4_flash_attention_buffer_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2286",
+   "ctest": "Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/gfx942_cdna3_kmd.json",
+   "driver": "rocjitsu CLI --config configs/gfx942_cdna3_kmd.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+    "artifact_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+    "device_elf_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_flash_attention_buffer_async_1024.s"
+    ]
+   },
+   "ctest_number": 19600,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "fixture": "triton_cdna4_flash_attention_buffer_async_1024",
+   "class": "translated",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2106",
+   "ctest": "Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "binary": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "config": "configs/guest_gfx950_on_simulated_gfx942.json",
+   "driver": "rocjitsu CLI --config configs/guest_gfx950_on_simulated_gfx942.json (tests/CMakeLists.txt:5043-5108)",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+    "artifact_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+    "device_elf_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_flash_attention_buffer_async_1024.s"
+    ]
+   },
+   "ctest_number": 19605,
+   "binary_sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1",
+   "eligible": false
+  },
+  {
+   "id": "vector_add@HsaTranslateTest.TranslateAndDispatchVectorAdd",
+   "fixture": "vector_add",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/hsa_translate_test.cpp:151",
+   "ctest": null,
+   "gtest": "HsaTranslateTest.TranslateAndDispatchVectorAdd",
+   "gate": "$RJ/tests/CMakeLists.txt:4924",
+   "driver": "translate to the host ISA, dispatch on the physical GPU",
+   "reason": "needs a physical GPU (HAS_RDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "vector_add@HsaDbiNopAsmCdna4Hardware.PatchedKernelDispatchMatchesOriginal",
+   "fixture": "vector_add",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_asm_test.cpp:474",
+   "ctest": null,
+   "gtest": "HsaDbiNopAsmCdna4Hardware.PatchedKernelDispatchMatchesOriginal",
+   "gate": "$RJ/tests/CMakeLists.txt:5391",
+   "driver": "bare-hardware gfx950",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "vector_add@HsaDbiNopAsmCdna4Hardware.TrampolineIsActuallyExecutedByGpu",
+   "fixture": "vector_add",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_asm_test.cpp:478",
+   "ctest": null,
+   "gtest": "HsaDbiNopAsmCdna4Hardware.TrampolineIsActuallyExecutedByGpu",
+   "gate": "$RJ/tests/CMakeLists.txt:5391",
+   "driver": "bare-hardware gfx950",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add",
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Hardware.PatchedKernelDispatchMatchesOriginal",
+   "fixture": "vector_add_probe_gfx950",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_probe_test.cpp:398",
+   "ctest": null,
+   "gtest": "HsaDbiNopProbeCdna4Hardware.PatchedKernelDispatchMatchesOriginal",
+   "gate": "$RJ/tests/CMakeLists.txt:5744",
+   "driver": "bare-hardware gfx950",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add_probe_gfx950",
+    "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+    "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+    "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add_probe.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Hardware.ProbeBodyIsActuallyCalledByGpu",
+   "fixture": "vector_add_probe_gfx950",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_probe_test.cpp:402",
+   "ctest": null,
+   "gtest": "HsaDbiNopProbeCdna4Hardware.ProbeBodyIsActuallyCalledByGpu",
+   "gate": "$RJ/tests/CMakeLists.txt:5744",
+   "driver": "bare-hardware gfx950",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:vector_add_probe_gfx950",
+    "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+    "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+    "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/vector_add_probe.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "matmul_mfma_16x16@HsaTranslateTest.TranslateAndDispatchMfma16x16",
+   "fixture": "matmul_mfma_16x16",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/hsa_translate_test.cpp:315",
+   "ctest": null,
+   "gtest": "HsaTranslateTest.TranslateAndDispatchMfma16x16",
+   "gate": "$RJ/tests/CMakeLists.txt:4960",
+   "driver": "translate to the host ISA (RDNA4), dispatch on the physical GPU",
+   "reason": "needs a physical GPU (HAS_RDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_mfma_16x16",
+    "artifact": "$RJB/kernels/matmul_mfma_16x16.o",
+    "artifact_sha256": "61b0cd059fdeea29de40a97fa4367d9cd7e059b31a1ef59fd5a8c6a3a0722bc9",
+    "device_elf_sha256": "42132a32e8b3cdf6b2ce68263db35d931e36f61ef3046a598ca20edc865bc6db",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_mfma_16x16.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "matmul_mfma_16x16@HsaHooksTest.TranslateGfx950Mfma16x16ThroughToolsLib",
+   "fixture": "matmul_mfma_16x16",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/hsa_hooks_test.cpp:155",
+   "ctest": null,
+   "gtest": "HsaHooksTest.TranslateGfx950Mfma16x16ThroughToolsLib",
+   "gate": "$RJ/tests/CMakeLists.txt:4935",
+   "driver": "rocjitsu --config guest_gfx950_on_gfx1201.json on a physical gfx1201",
+   "reason": "needs a physical GPU (HAS_GFX1201_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:matmul_mfma_16x16",
+    "artifact": "$RJB/kernels/matmul_mfma_16x16.o",
+    "artifact_sha256": "61b0cd059fdeea29de40a97fa4367d9cd7e059b31a1ef59fd5a8c6a3a0722bc9",
+    "device_elf_sha256": "42132a32e8b3cdf6b2ce68263db35d931e36f61ef3046a598ca20edc865bc6db",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/matmul_mfma_16x16.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "hipkittens_bf16fp32_256_256_64_32_with16x32@HipKittensBf16MatmulDbtTest.With16x32DispatchesAndMatchesReference",
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with16x32",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_hipkittens_test.cpp:128",
+   "ctest": null,
+   "gtest": "HipKittensBf16MatmulDbtTest.With16x32DispatchesAndMatchesReference",
+   "gate": "$RJ/tests/CMakeLists.txt:6581",
+   "driver": "guest_gfx950_on_gfx942.json on a physical gfx942",
+   "reason": "needs a physical GPU (HAS_CDNA3_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:hipkittens_bf16fp32_256_256_64_32_with16x32",
+    "artifact": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco",
+    "artifact_sha256": "4d091f07b2a44f333b0c96092b4f64439ad44f8c4329f8f1cc94b98b5e830244",
+    "device_elf_sha256": "4d091f07b2a44f333b0c96092b4f64439ad44f8c4329f8f1cc94b98b5e830244",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.s"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "hipkittens_bf16fp32_256_256_64_32_with32x16@HipKittensBf16MatmulDbtTest.With32x16DispatchesAndMatchesReference",
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with32x16",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_hipkittens_test.cpp:182",
+   "ctest": null,
+   "gtest": "HipKittensBf16MatmulDbtTest.With32x16DispatchesAndMatchesReference",
+   "gate": "$RJ/tests/CMakeLists.txt:6581",
+   "driver": "guest_gfx950_on_gfx942.json on a physical gfx942",
+   "reason": "needs a physical GPU (HAS_CDNA3_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:hipkittens_bf16fp32_256_256_64_32_with32x16",
+    "artifact": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco",
+    "artifact_sha256": "0f54833b2a23d9fdf22ddd08a88b54a8fab3127808aeb697ec92811b54a253f9",
+    "device_elf_sha256": "0f54833b2a23d9fdf22ddd08a88b54a8fab3127808aeb697ec92811b54a253f9",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.s"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "dynamic_copy_loop@Cdna4ToCdna3DispatchTest.DynamicCopyLoopDispatchAndRun",
+   "fixture": "dynamic_copy_loop",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:1988",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.DynamicCopyLoopDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:dynamic_copy_loop",
+    "artifact": "$RJB/kernels/dynamic_copy_loop.o",
+    "artifact_sha256": "e6f6ddcd770254dc6afb5c24c0704e16abe2f6c4e77c8ff7a307963655cd22f0",
+    "device_elf_sha256": "6682b174c9cf2620c12c6e5d3278efbc7fa6df363b174c81c1280fc401616c42",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/dynamic_copy_loop.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "cvt_pk_bf16_f32@Cdna4ToCdna3DispatchTest.VCvtPkBf16F32DispatchAndRun",
+   "fixture": "cvt_pk_bf16_f32",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2127",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.VCvtPkBf16F32DispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:cvt_pk_bf16_f32",
+    "artifact": "$RJB/kernels/cvt_pk_bf16_f32.o",
+    "artifact_sha256": "c150ea405c98872b3973b6904091d8cb5d718f135183ee1b5c18b34cdccd4377",
+    "device_elf_sha256": "887f0de677e4800efc9c348c8b3aef62c344d39b3d0048f7bae82fb3201321b0",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/cvt_pk_bf16_f32.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "virtual_lds_smoke@Cdna4ToCdna3DispatchTest.VirtualLdsSmokeDispatchAndRun",
+   "fixture": "virtual_lds_smoke",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2146",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.VirtualLdsSmokeDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:virtual_lds_smoke",
+    "artifact": "$RJB/kernels/virtual_lds_smoke.o",
+    "artifact_sha256": "ee46157c4b205494a3c6e0863c74d9b02c4abee98be52145be8e348f8f2b48b0",
+    "device_elf_sha256": "34becc9dbb5374e2491572a7242a1354957d696f222657970d9345c7246b4f29",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/virtual_lds_smoke.hip"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3DispatchTest.TritonDynamicMatmulDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_dynamic_32x32x64",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2165",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.TritonDynamicMatmulDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_dynamic_32x32x64",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+    "artifact_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+    "device_elf_sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_dynamic_32x32x64.s"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2190",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+    "artifact_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "device_elf_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_buffer_async_1024.s"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun",
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2219",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_matmul_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+    "artifact_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "device_elf_sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_matmul_buffer_async_1024.s"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3DispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "fixture": "triton_cdna4_flash_attention_no_async_1024",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2255",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_no_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.hsaco",
+    "artifact_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+    "device_elf_sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_flash_attention_no_async_1024.s"
+    ]
+   },
+   "eligible": false
+  },
+  {
+   "id": "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "fixture": "triton_cdna4_flash_attention_buffer_async_1024",
+   "class": "host-gpu",
+   "anchor": "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:2286",
+   "ctest": null,
+   "gtest": "Cdna4ToCdna3DispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "gate": "$RJ/tests/CMakeLists.txt:5112",
+   "driver": "translated to gfx942 and dispatched on a physical gfx942",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered",
+   "fixture_record": {
+    "id": "gfx950:tests/kernels:triton_cdna4_flash_attention_buffer_async_1024",
+    "artifact": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+    "artifact_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+    "device_elf_sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7",
+    "target": "gfx950",
+    "sources": [
+     "$RJ/tests/kernels/triton_cdna4_flash_attention_buffer_async_1024.s"
+    ]
+   },
+   "eligible": false
+  }
+ ],
+ "other_uses": {
+  "vector_add": {
+   "inspect": [
+    {
+     "ctest": "VectorAddCodeObjectTest.LoadsAndDecodes",
+     "ctest_number": 5512
+    },
+    {
+     "ctest": "HsaDbiNopAsmCdna4Static.PatchedElfActuallyContainsInstrumentation",
+     "ctest_number": 19612
+    },
+    {
+     "ctest": "HsaDbiNopAsmCdna4Sim.PatchedElfLoadsAndValidatesInHsaExecutable",
+     "ctest_number": 19613
+    }
+   ],
+   "translate-only": [
+    {
+     "ctest": "BinaryTranslatorE2E.TranslateVectorAddCdna4ToRdna4",
+     "ctest_number": 9226
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.TranslateVectorAddCdna4ToCdna3",
+     "ctest_number": 9227
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4MaterializesWorkgroupIdsFromTtmpGridPayload",
+     "ctest_number": 9255
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4MaterializesXOnlyWorkgroupId",
+     "ctest_number": 9256
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4RejectsGuestWorkgroupInfo",
+     "ctest_number": 9257
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.RejectsMissingGuestPrivateSegmentWaveOffsetSgpr",
+     "ctest_number": 9258
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4SkipsPrologueWhenNoWorkgroupIdsAreEnabled",
+     "ctest_number": 9259
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaAccVgprExpansionGrowsUnifiedVgprAllocationForRdna4",
+     "ctest_number": 9260
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaToCdnaMovesAccVgprBaseAboveSemanticScratch",
+     "ctest_number": 9261
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaToCdnaMovesAccVgprBaseWithoutReportedAccVgprs",
+     "ctest_number": 9262
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaToCdnaAllowsFullVgprAndAccVgprDescriptorAllocation",
+     "ctest_number": 9263
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna1KeepsVgprAndAccumulatorAllocationsSeparate",
+     "ctest_number": 9264
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaDescriptorAllowsReservedSgprAllocationRounding",
+     "ctest_number": 9265
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.RdnaWave64UsesAmdhsaDescriptorVgprEncoding",
+     "ctest_number": 9266
+    },
+    {
+     "ctest": "CodeObjectPatcher.RejectsOutOfRangeKernelDescriptorUpdates",
+     "ctest_number": 9294
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.OutputDecodesAsValidRdna4",
+     "ctest_number": 9229
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.NoGfx9WaitcntInOutput",
+     "ctest_number": 9230
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.RelocatedTextIsAtLeastOriginalSize",
+     "ctest_number": 9231
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.WriteTranslatedElfToFile",
+     "ctest_number": 9232
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.DumpTranslation",
+     "ctest_number": 9233
+    }
+   ],
+   "disabled": [
+    {
+     "ctest": "BinaryTranslatorE2E.DescriptorPrologueRedirectsEntryWithoutOverwritingOriginalEntry",
+     "ctest_number": 9228
+    }
+   ],
+   "disabled-note": "gtest BinaryTranslatorE2E.DISABLED_DescriptorPrologueRedirectsEntryWithoutOverwritingOriginalEntry (tests/dbt/device_kernels_translate_tests.cpp:664); ctest lists it as (Disabled) and never runs it; translation only"
+  },
+  "matmul_naive": {
+   "inspect": [
+    {
+     "ctest": "MatmulCodeObjectTest.NaiveLoadsAndDecodes",
+     "ctest_number": 5490
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.NaiveUsesVALU",
+     "ctest_number": 5492
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.KernelDescriptorParsesCorrectly",
+     "ctest_number": 5494
+    }
+   ]
+  },
+  "matmul_tiled": {
+   "inspect": [
+    {
+     "ctest": "MatmulCodeObjectTest.TiledLoadsAndDecodes",
+     "ctest_number": 5495
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.TiledKernelDescriptor",
+     "ctest_number": 5496
+    }
+   ]
+  },
+  "matmul_mfma": {
+   "inspect": [
+    {
+     "ctest": "MatmulCodeObjectTest.MfmaLoadsAndDecodes",
+     "ctest_number": 5491
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.MfmaHasMultipleMfmaInstructions",
+     "ctest_number": 5493
+    }
+   ]
+  },
+  "multikernel_indirect_branch": {
+   "translate-only": [
+    {
+     "ctest": "BinaryTranslatorE2E.TranslatesRealMultiKernelSharedSwappcCodeObject",
+     "ctest_number": 9234
+    }
+   ],
+   "inspect": [
+    {
+     "ctest": "BinaryTranslatorE2E.BuildsCfgForRealMultiKernelIndirectBranches",
+     "ctest_number": 9235
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.CountsRealMultiKernelIndirectBranchCfgBlocksPerKernel",
+     "ctest_number": 9236
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.SplitFixturesMatchFullFixtureCfgBlockCounts",
+     "ctest_number": 9237
+    }
+   ]
+  },
+  "multikernel_indirect_branch_part0": {
+   "inspect": [
+    {
+     "ctest": "BinaryTranslatorE2E.SplitFixturesMatchFullFixtureCfgBlockCounts",
+     "ctest_number": 9237
+    }
+   ]
+  },
+  "multikernel_indirect_branch_part1": {
+   "inspect": [
+    {
+     "ctest": "BinaryTranslatorE2E.SplitFixturesMatchFullFixtureCfgBlockCounts",
+     "ctest_number": 9237
+    }
+   ]
+  },
+  "dynamic_copy_loop": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.DynamicCopyLoopTranslates",
+     "ctest_number": 19584
+    }
+   ]
+  },
+  "cvt_pk_bf16_f32": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.VCvtPkBf16F32Translates",
+     "ctest_number": 19585
+    }
+   ]
+  },
+  "virtual_lds_smoke": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.VirtualLdsSmokeTranslatesWithSidecarMetadata",
+     "ctest_number": 19586
+    }
+   ]
+  },
+  "triton_cdna4_matmul_dynamic_32x32x64": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonDynamicMatmulTranslates",
+     "ctest_number": 19587
+    }
+   ]
+  },
+  "triton_cdna4_matmul_buffer_async_1024": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulTranslates",
+     "ctest_number": 19588
+    }
+   ]
+  },
+  "triton_cdna4_flash_attention_no_async_1024": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonFlashAttentionNoAsyncTranslates",
+     "ctest_number": 19589
+    }
+   ]
+  },
+  "triton_cdna4_flash_attention_buffer_async_1024": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonFlashAttentionBufferAsyncTranslates",
+     "ctest_number": 19590
+    }
+   ]
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with16x32": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.HipKittensBf16Matmul16x32TranslatesWithVirtualLdsMetadata",
+     "ctest_number": 19591
+    }
+   ]
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with32x16": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.HipKittensBf16Matmul32x16TranslatesWithVirtualLdsMetadata",
+     "ctest_number": 19592
+    }
+   ]
+  },
+  "vector_add_probe_gfx950": {
+   "inspect": [
+    {
+     "ctest": "HsaDbiNopProbeCdna4Static.PatchedElfContainsProbeCallInstrumentation",
+     "ctest_number": 19625
+    },
+    {
+     "ctest": "HsaDbiNopProbeCdna4Sim.PatchedElfLoadsAndValidatesInHsaExecutable",
+     "ctest_number": 19626
+    }
+   ]
+  },
+  "rj_nop_probe_gfx950": {
+   "inspect": [
+    {
+     "ctest": "HsaDbiNopProbeCdna4Static.PatchedElfContainsProbeCallInstrumentation",
+     "ctest_number": 19625
+    },
+    {
+     "ctest": "HsaDbiNopProbeCdna4Sim.PatchedElfLoadsAndValidatesInHsaExecutable",
+     "ctest_number": 19626
+    }
+   ]
+  },
+  "callable_sgpr_probe_gfx950": {
+   "inspect": [
+    {
+     "ctest": "ProbeFixture.CallableSgprUseExceedsKernelDescriptor",
+     "ctest_number": 18636
+    }
+   ]
+  },
+  "fault_injection_pc_global": {
+   "not-built": [
+    {
+     "gtest": "FaultDropBarrier.CompiledGlobalLoadRejectsDropBeforePublishingMutation",
+     "ctest": null
+    }
+   ],
+   "not-built-note": "gtest in tests/rocjitsu_fault_injection_tests (tests/patch/fault_injection/drop_barrier_test.cpp:2318, object path from tests/CMakeLists.txt:2635); the binary failed to compile in $RJB (atomic_ds_test.cpp, -Werror=stringop-overflow), ctest has the placeholder rocjitsu_fault_injection_tests_NOT_BUILT; the test only mutates the image, it never executes it"
+  }
+ },
+ "test_binaries": [
+  {
+   "path": "$RJB/tests/cdna4_to_cdna3_dispatch_test",
+   "built": true,
+   "sha256": "3ff123cf9ab4e7e4065bdcbf04403f4d6e164adebe647204849076bc3fc157b1"
+  },
+  {
+   "path": "$RJB/tests/hsa_dbi_nop_asm_test",
+   "built": true,
+   "sha256": "454f390705d20d0fcbdc8a5a5a18be733ed2211e972c188c06677860812c971c"
+  },
+  {
+   "path": "$RJB/tests/hsa_dbi_nop_probe_test",
+   "built": true,
+   "sha256": "48a2c0fd127f4e99ee8b6798c1efd418efb516f1eee1aacbcbe1c2746bfe9ad5"
+  },
+  {
+   "path": "$RJB/tests/rocjitsu_tests",
+   "built": true,
+   "sha256": "28c27f989a7a419ade479b2f481adaccb329800cc53fe9baf4f620401d3a7289"
+  }
+ ],
+ "test_binaries_not_built": [
+  {
+   "target": "rocjitsu_fault_injection_tests",
+   "evidence": "12 of 13 objects built; patch/fault_injection/atomic_ds_test.cpp.o missing, so the link never ran; ctest registers the placeholder rocjitsu_fault_injection_tests_NOT_BUILT",
+   "fixture_use": "fault_injection_pc_global.hsaco (mutation only, never executed)"
+  },
+  {
+   "target": "hsa_init_test",
+   "evidence": "hsa_init_test.cpp.o built, executable missing (link failed or never ran)",
+   "fixture_use": "none"
+  },
+  {
+   "target": "interposer_dup_test",
+   "evidence": "interposer_dup_test.cpp.o missing",
+   "fixture_use": "none"
+  },
+  {
+   "target": "daemon_test",
+   "evidence": "daemon_test.cpp.o missing",
+   "fixture_use": "none"
+  }
+ ],
+ "other_target_artifacts": [
+  {
+   "artifact": "$RJB/kernels/matmul_naive_gfx1251.o",
+   "target": "gfx1251"
+  },
+  {
+   "artifact": "$RJB/kernels/relocation_function_table_dispatch.o",
+   "target": "gfx1250"
+  },
+  {
+   "artifact": "$RJB/kernels/relocation_function_table_dispatch_gfx1250.hsaco",
+   "target": "gfx1250"
+  },
+  {
+   "artifact": "$RJB/kernels/rj_arg_probe_gfx90a.hsaco",
+   "target": "gfx90a"
+  },
+  {
+   "artifact": "$RJB/kernels/rj_nop_probe_gfx1201.hsaco",
+   "target": "gfx1201"
+  },
+  {
+   "artifact": "$RJB/kernels/rj_nop_probe_gfx90a.hsaco",
+   "target": "gfx90a"
+  },
+  {
+   "artifact": "$RJB/kernels/triton_cdna3_flash_attention_buffer_async_1024.hsaco",
+   "target": "gfx942"
+  },
+  {
+   "artifact": "$RJB/kernels/triton_cdna3_flash_attention_no_async_1024.hsaco",
+   "target": "gfx942"
+  },
+  {
+   "artifact": "$RJB/kernels/triton_cdna3_matmul_buffer_async_1024.hsaco",
+   "target": "gfx942"
+  },
+  {
+   "artifact": "$RJB/kernels/triton_cdna3_matmul_dynamic_32x32x64.hsaco",
+   "target": "gfx942"
+  },
+  {
+   "artifact": "$RJB/kernels/vector_add_gfx1201.o",
+   "target": "gfx1201"
+  },
+  {
+   "artifact": "$RJB/kernels/vector_add_gfx1251.o",
+   "target": "gfx1251"
+  },
+  {
+   "artifact": "$RJB/kernels/vector_add_gfx90a.o",
+   "target": "gfx90a"
+  },
+  {
+   "artifact": "$RJB/kernels/vector_add_probe_gfx1201.o",
+   "target": "gfx1201"
+  },
+  {
+   "artifact": "$RJB/kernels/vector_add_probe_gfx90a.o",
+   "target": "gfx90a"
+  }
+ ]
+}
