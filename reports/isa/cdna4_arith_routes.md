@@ -21,8 +21,8 @@ Classes without an arithmetic route, by execute_impl shape: hand 32, mem 284, no
 ## Reachable (entry, mode) pairs that are notTranslated
 
 A pair is notTranslated when lean-rj-arith decided it (gaps.jsonl G1/G3: host libm dependence; the Lean mirror returns `RjError.notTranslated`). Reachable: some path to the entry runs in the mode (`runs` or `conditional`).
-- G1 (glibc `tanhf` is the semantics): 3. Host-libm-dependent loose/compatibility behavior (G1, G3): the affected (entry, mode) pairs return `RjError.notTranslated`; exact-mode semantics are provided where upstream has an integer model. Translating glibc algorithms is not planned. (docs/SPEC.md:655)
-- G3 (glibc `exp2f`/`log2f`): 3. Host-libm-dependent loose/compatibility behavior (G1, G3): the affected (entry, mode) pairs return `RjError.notTranslated`; exact-mode semantics are provided where upstream has an integer model. Translating glibc algorithms is not planned. (docs/SPEC.md:655)
+- G1 (glibc `tanhf` is the semantics): Host-libm-dependent loose/compatibility behavior (G1, G3): the affected (entry, mode) pairs return `RjError.notTranslated`; exact-mode semantics are provided where upstream has an integer model. Translating glibc algorithms is not planned. (docs/SPEC.md:655)
+- G3 (glibc `exp2f`/`log2f`): Host-libm-dependent loose/compatibility behavior (G1, G3): the affected (entry, mode) pairs return `RjError.notTranslated`; exact-mode semantics are provided where upstream has an integer model. Translating glibc algorithms is not planned. (docs/SPEC.md:655)
 
 | entry | mode | gap | path | instructions (bodies) |
 |---|---|---|---|---|

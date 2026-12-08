@@ -375,8 +375,9 @@ class Arith:
                     self.decided.setdefault((d['entry'], str(d['mode'])), set()).add(
                         f'{d["gap"]} {d.get("function", "")}'.strip())
                 elif d.get('decision'):
-                    self.decisions[d['gap']] = (d['title'], d['decision']['text'],
-                                                d['decision']['source'])
+                    # the text is a numbered SPEC.md list item; drop its number
+                    text = re.sub(r'^\d+\.\s+', '', d['decision']['text'])
+                    self.decisions[d['gap']] = (d['title'], text, d['decision']['source'])
         partial = {e for e, v in self.status.items() if v['status'] == 'partial'}
         undecided = sorted(e for e in partial if not any(k[0] == e for k in self.decided))
         if undecided:
