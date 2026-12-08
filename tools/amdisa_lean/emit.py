@@ -8,8 +8,16 @@ Inputs, all read-only at the pin:
     required FLAT segments, the operand types and their selector name patterns;
   * rocjitsu's generated cdna4 sources (lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4),
     which hold amdisa's per-class lowering: constructors (operand members, list wiring,
-    literal/DPP/SDWA rewiring), decode factories (rejections), the encoding classes (size rule and
-    opcode predicates), the operand selector validation and the dispatch table (class ids).
+    literal/DPP/SDWA rewiring, the per-operand setters), decode factories (rejections), the
+    encoding classes (size rule, opcode predicates, SDWA/DPP members and `dpp_modifiers_`), the
+    operand selector validation and decoded VGPR references, and the dispatch table (class ids).
+
+Per-operand constructor state (P18): `set_vgpr_msb_role`, `set_lane_inline_float_format`,
+`set_register_byte_mask` (whose value may depend on the operand's own `decoded_vgpr()`) and
+`set_preserve_unwritten_bytes` become actions on the operand slot; `apply_fieldless_caps` must be
+`(false, false, false)`. The self-check (`check_setters`) matches every `slot.set_*(...)` /
+`slot.apply_*(...)` statement of each constructor's C++ text against the lowered actions, and the
+total against all such calls in the family sources; any other setter fails the run.
 
 Hand-ported special cases (not in the IR's decode tables), each checked against the sources:
   * VOP3P opcode 44 is the VOP3PX2 prefix (always invalid on its own) and opcodes 45/46 decode
@@ -32,8 +40,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from cxx import FAM_STRUCT, ParseError  # noqa: E402
-from lowering import TRUE, Lowering  # noqa: E402
+from cxx import FAM_STRUCT, ParseError, find_matching  # noqa: E402
+from lowering import LANE_FMTS, ROLES, TRUE, Lowering  # noqa: E402
 
 GEN_REL = 'lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4'
 SHARED_REL = 'lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared'
@@ -123,6 +131,92 @@ def parse_validation(rj):
             iv = [(int(a), int(b)) for a, b in re.findall(r'encoding_value >= (\d+) && encoding_value <= (\d+)', v.group(1))]
             out[m.group(1)] = (iv, v.group(2))
     return out
+
+
+def parse_vgpr_refs(rj, consts):
+    """Per operand type, the `initialize_vgpr_reference` ranges of the generated Operand
+    constructor: (lo, hi, base) with decoded VGPR `encoding_value - lo + base`; and the types
+    `is_vgpr_operand_type` accepts (operand_types.h)."""
+    text = read(os.path.join(rj, GEN_REL, 'operand.cpp'))
+    ctor = text[text.index('Operand::Operand(int size_bits, OperandType opr_type, int encoding_value)'):]
+    ctor = re.sub(r'\s+', ' ', ctor[:ctor.index('\n}\n')])
+    refs = {}
+    for m in re.finditer(r'case OperandType::(\w+):(.*?)break;', ctor):
+        body = m.group(2)
+        hits = re.findall(r'if \(encoding_value >= (\w+::\w+) && encoding_value <= (\w+::\w+)\) \{ '
+                          r'initialize_vgpr_reference\( ?encoding_value - (\w+::\w+) \+ (\d+)\); \}', body)
+        if len(hits) != body.count('initialize_vgpr_reference'):
+            raise SystemExit(f'emit: {m.group(1)}: unrecognised initialize_vgpr_reference')
+        rs = []
+        for lo, hi, sub, base in hits:
+            if sub != lo:
+                raise SystemExit(f'emit: {m.group(1)}: VGPR reference offset {sub} is not {lo}')
+            rs.append((consts[lo], consts[hi], int(base)))
+        for (a, b, _), (c, d, _) in zip(sorted(rs), sorted(rs)[1:]):
+            if c <= b:
+                raise SystemExit(f'emit: {m.group(1)}: overlapping VGPR reference ranges')
+        if rs:
+            refs[m.group(1)] = rs
+    if 'is_vgpr_ = is_vgpr_operand_type(opr_type);' not in ctor:
+        raise SystemExit('emit: Operand constructor does not set is_vgpr_ from is_vgpr_operand_type')
+    types_h = read(os.path.join(rj, GEN_REL, 'operand_types.h'))
+    m = re.search(r'constexpr bool is_vgpr_operand_type\(OperandType t\) \{\s*switch \(t\) \{(.*?)return true;\s*default:\s*return false;', types_h, re.S)
+    if not m:
+        raise SystemExit('emit: is_vgpr_operand_type not found')
+    vgpr_types = re.findall(r'case OperandType::(\w+):', m.group(1))
+    return refs, set(vgpr_types)
+
+
+SOURCE_MODIFIERS_DECODE = (
+    'template <typename Encoding> static SourceModifiers decode(const Encoding &encoding) { '
+    'return {.absolute = uint32_t{encoding.src0_abs} | (uint32_t{encoding.src1_abs} << 1), '
+    '.negate = uint32_t{encoding.src0_neg} | (uint32_t{encoding.src1_neg} << 1)}; }')
+
+
+def check_setters(cls, ctor, slots):
+    """Self-check against the C++ text: every `slot.method(...)` statement of the constructor
+    is one parsed action, with the same enumerator argument."""
+    text = ctor['text']
+    want = []
+    for m in re.finditer(r'\b(\w+)\.((?:set|apply)_\w+)\(', text):
+        if m.group(1) not in slots:
+            raise SystemExit(f'emit: {cls}: {m.group(1)}.{m.group(2)} on a non-operand')
+        end = find_matching(text, m.end() - 1, '(', ')')
+        arg = re.sub(r'\s+', '', text[m.end():end - 1])
+        want.append((m.group(1), m.group(2), arg if m.group(2) != 'set_register_byte_mask' else ''))
+    got = []
+    for _g, a in ctor['acts']:
+        if a[0] == 'fieldless':
+            got.append((a[1], 'apply_fieldless_caps', 'false,false,false'))
+        elif a[0] == 'role':
+            got.append((a[1], 'set_vgpr_msb_role', f'amdgpu::VgprMsbRole::{a[2]}'))
+        elif a[0] == 'lanefmt':
+            got.append((a[1], 'set_lane_inline_float_format', f'Operand::LaneInlineFloatFormat::{a[2]}'))
+        elif a[0] == 'bmask':
+            got.append((a[1], 'set_register_byte_mask', ''))
+        elif a[0] == 'preserve':
+            got.append((a[1], 'set_preserve_unwritten_bytes', ''))
+    if sorted(want) != sorted(got):
+        raise SystemExit(f'emit: {cls}: operand setters differ from the C++: {sorted(set(want) ^ set(got))}')
+    # Setters never target a fieldless (inert) operand, and byte masks stay within 4 bits.
+    fieldless = {a[1] for _g, a in ctor['acts'] if a[0] == 'fieldless'}
+    for _g, a in ctor['acts']:
+        if a[0] in ('role', 'lanefmt', 'bmask', 'preserve') and a[1] in fieldless:
+            raise SystemExit(f'emit: {cls}: {a[0]} on the fieldless operand {a[1]}')
+        if a[0] == 'bmask':
+            for v in (a[2], a[3]):
+                if not all(0 <= x <= 0xF for x in mask_values(v)):
+                    raise SystemExit(f'emit: {cls}: byte mask {v} outside 0..15')
+    return len(want)
+
+
+def mask_values(e):
+    """The possible results of a byte-mask expression (constants under conditionals)."""
+    if e[0] == 'c':
+        return [e[1]]
+    if e[0] == 'ite':
+        return mask_values(e[2]) + mask_values(e[3])
+    raise SystemExit(f'emit: byte mask expression {e} is not a conditional constant')
 
 
 def ir_intervals(sel, profile):
@@ -339,6 +433,16 @@ def lean_act(a, slot):
         return f'(.mset .{a[1]} {lean_e(simplify(a[2]))})'
     if k == 'metaSlot':
         return f'(.metaSlot .{a[1]} {slot[a[2]]})'
+    if k == 'role':
+        return f'(.role {slot[a[1]]} .{a[2].lower()})'
+    if k == 'lanefmt':
+        return f'(.laneFmt {slot[a[1]]} .{a[2].lower()})'
+    if k == 'bmask':
+        if a[2] == a[3]:
+            return f'(.bmask {slot[a[1]]} {lean_e(simplify(a[2]))} none)'
+        return f'(.bmask {slot[a[1]]} {lean_e(simplify(a[3]))} (some {lean_e(simplify(a[2]))}))'
+    if k == 'preserve':
+        return f'(.preserve {slot[a[1]]})'
     raise ValueError(a)
 
 
@@ -350,6 +454,17 @@ def lean_mn(mn):
 
 def guard_e(g):
     return '(.c 1)' if g == TRUE else lean_e(simplify(g))
+
+
+def dpp_mods_lean(info):
+    """`dpp_modifiers_`: none when the class does not declare it, else (absolute, negate)."""
+    declared = info['mods'][1]
+    if not declared:
+        if info['dpp_mods'] is not None:
+            raise SystemExit('emit: dpp_modifiers_ set but not declared')
+        return 'none'
+    ab, ng = info['dpp_mods'] or (('c', 0), ('c', 0))
+    return f'some ({lean_e(simplify(ab))}, {lean_e(simplify(ng))})'
 
 
 # ------------------------------------------------------------------------------------ main
@@ -367,6 +482,10 @@ def main(argv):
     structs = parse_structs(rj)
     consts, opr_types = parse_consts(rj)
     validation = parse_validation(rj)
+    vgpr_refs, vgpr_types = parse_vgpr_refs(rj, consts)
+    enc_shared = re.sub(r'\s+', ' ', read(os.path.join(rj, SHARED_REL, 'instruction_encoding.h')))
+    if SOURCE_MODIFIERS_DECODE not in enc_shared:
+        raise SystemExit('emit: amdgpu::dpp::SourceModifiers::decode changed')
     gen = os.path.join(rj, GEN_REL)
     texts = {f: read(os.path.join(gen, f + '.cpp')) for f in FAMILY_FILES}
     alltext = '\n'.join(texts[f] for f in FAMILY_FILES)
@@ -424,6 +543,7 @@ def main(argv):
 
     # Per-class lowering.
     cls_rows, progs, prog_ids, checks, check_ids = [], [], {}, [], {}
+    nsetters = 0
     for c in classes:
         m = re.search(rf'^{c}::{c}\(const MachineInst \*inst\)\s*:\s*(\w+)\(', alltext, re.M)
         if not m:
@@ -434,6 +554,7 @@ def main(argv):
             chk = low.parse_factory(alltext, c, fam, ctor['inst_off']) or []
         except ParseError as e:
             raise SystemExit(f'emit: {c}: {e}')
+        nsetters += check_setters(c, ctor, set(ctor['slots']))
         # The decoder sizes an instruction before running its constructor: a size override
         # must be unconditional, and only the overriding (VOP3PX2) classes may place the
         # encoding struct after word 0.
@@ -464,6 +585,15 @@ def main(argv):
         cls_rows.append(dict(name=c, ir=inst.name if inst else low.mnemonic_text(ctor['mn']).upper(), fam=FAM_LEAN[fam], mn=lean_mn(ctor['mn']),
                              off=ctor['inst_off'], nslots=len(ctor['slots']), prog=prog_ids[key],
                              chk=check_ids[ckey], hasfactory=bool(chk), sizeov=size_ov))
+
+    # Every operand setter call of the family sources sits in a constructor and was lowered.
+    total = len(re.findall(r'\.(?:set_vgpr_msb_role|set_lane_inline_float_format|set_register_byte_mask|'
+                           r'set_preserve_unwritten_bytes|apply_fieldless_caps)\(', alltext))
+    if total != nsetters:
+        raise SystemExit(f'emit: {total} operand setter calls in the sources, {nsetters} lowered')
+    if re.search(r'\.set_(?!vgpr_msb_role\(|lane_inline_float_format\(|register_byte_mask\(|'
+                 r'preserve_unwritten_bytes\()\w+\(', alltext):
+        raise SystemExit('emit: an operand setter outside the modelled set')
 
     if len(argv) > 3:
         check_forms(argv[3], cls_rows, ir_insts)
@@ -547,6 +677,18 @@ def main(argv):
                     pats.append(f'(.named {vals[p.enum_name]} "literal" "literal")')
                 else:
                     raise SystemExit(f'emit: selector pattern kind {kind}')
+        refs = vgpr_refs.get(t, [])
+        if sel is not None:
+            # The decoded VGPR ranges are the IR's VGPR (v, base 0) and AccVGPR (acc, base 256)
+            # register ranges.
+            ir_refs = sorted((min(vals[p.min_enum], vals[p.max_enum]), max(vals[p.min_enum], vals[p.max_enum]),
+                              {'v': 0, 'acc': 256}[p.prefix])
+                             for p in sel.name_patterns
+                             if kind_name(p.kind) == 'reg_range' and p.prefix in ('v', 'acc'))
+            if sorted(refs) != ir_refs:
+                raise SystemExit(f'emit: {t} VGPR references {refs} differ from the IR {ir_refs}')
+        elif refs:
+            raise SystemExit(f'emit: {t} has VGPR references but no IR selector')
         if t in validation:
             iv, err = validation[t]
             if t != 'OPR_SIMM8' and iv != iv_ir:
@@ -554,7 +696,9 @@ def main(argv):
             valid = f'some (⟨[{", ".join(f"({a}, {b})" for a, b in iv)}], .{ERRORS[err]}⟩)'
         else:
             valid = 'none'
-        sel_rows.append(f'  | .{t} => ⟨[{", ".join(pats)}], {valid}⟩')
+        vref = ', '.join(f'({a}, {b}, {k})' for a, b, k in refs)
+        isv = 'true' if t in vgpr_types else 'false'
+        sel_rows.append(f'  | .{t} => ⟨[{", ".join(pats)}], {valid}, [{vref}], {isv}⟩')
 
     # Family info.
     fam_rows = []
@@ -576,7 +720,9 @@ def main(argv):
             f'      omitMods := {get("omits_vop3p_source_modifiers")},\n'
             f'      packed := {lean_e(simplify(info["packed"])) if "packed" in info else "(.c 0)"},\n'
             f'      ldsOk := {lean_e(simplify(info["lds_ok"])) if "lds_ok" in info else "(.c 1)"},\n'
-            f'      segMasks := #[{", ".join(str(x) for x in info.get("seg_masks", []))}] }}')
+            f'      segMasks := #[{", ".join(str(x) for x in info.get("seg_masks", []))}],\n'
+            f'      mods := [{", ".join("." + x for x in info["mods"][0])}],\n'
+            f'      dppMods := {dpp_mods_lean(info)} }}')
 
     # Layouts (forms) for the encoder / field view.
     lay_rows = []
@@ -588,7 +734,8 @@ def main(argv):
     inputs = []
     for path in xml + [os.path.join(rj, GEN_REL, f + '.cpp') for f in FAMILY_FILES] + [
             os.path.join(gen, n) for n in ('encodings.cpp', 'encodings.h', 'operand.cpp', 'operand_types.h',
-                                           'machine_insts.h', 'execution_backend_exec.cpp')]:
+                                           'machine_insts.h', 'execution_backend_exec.cpp')] + [
+            os.path.join(rj, SHARED_REL, 'instruction_encoding.h')]:
         inputs.append(hashlib.sha256(open(path, 'rb').read()).hexdigest()[:16])
     in_digest = hashlib.sha256(' '.join(inputs).encode()).hexdigest()[:16]
     pin = 'e74d2436'

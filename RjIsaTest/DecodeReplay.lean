@@ -9,7 +9,9 @@ Each record holds the input words, the window length `n` and three native observ
 `pub` (public C API on the zero-padded 4-word buffer: status, size, mnemonic, disassembly),
 `win` (length-aware `decode_window` over the first `n` words: status, size or error message)
 and `int` (the native probe's internal view of the padded decode: class id, encoding id,
-opcode, raw words, operands, source/destination aliasing, encoding fields, or the error).
+opcode, raw words, operands with their construction-time state (GPR-index role, lane
+inline-float format, register byte mask, byte preservation, capability flags, decoded VGPR),
+source/destination aliasing, encoding fields, the SDWA/DPP members, or the error).
 Every observation is compared; mismatches are listed per category. Exit status 1 on any
 mismatch.
 
@@ -37,10 +39,49 @@ def hex8 (n : Nat) : String :=
   let d := Nat.toDigits 16 n
   "0x" ++ String.ofList (List.replicate (8 - d.length) '0' ++ d)
 
-/-- The operand observation `[type, size, encoding, fieldless, literal64, name]`. -/
+/-- `amdgpu::VgprMsbRole` enumerator name. -/
+def roleName : Role → String
+  | .none => "None" | .src0 => "Src0" | .src1 => "Src1" | .src2 => "Src2" | .dst => "Dst"
+
+/-- `Operand::LaneInlineFloatFormat` enumerator name. -/
+def laneFmtName : LaneFmt → String
+  | .f16 => "F16" | .f32 => "F32" | .bf16 => "BF16"
+
+/-- The capability flags `is_vgpr | reads_value << 1 | is_writable << 2 | is_wave_mask << 3 |
+is_vopd_source << 4`. A cdna4 fieldless operand is inert (`(false, false, false)`); no cdna4
+operand is a wave mask or a VOPD source. -/
+def capsOf (o : Opnd) : Nat :=
+  (if o.isVgpr then 1 else 0) + (if o.fieldless then 0 else 2 + 4)
+
+/-- The operand observation `[type, size, encoding, fieldless, literal64, name, role,
+lane format, byte mask, preserve, caps, decoded VGPR]`. -/
 def opJson (o : Opnd) : Json :=
   Json.arr #[Json.str o.ty.cname, Json.num o.size, Json.num o.val,
-    Json.num (if o.fieldless then 1 else 0), Json.null, Json.str o.name]
+    Json.num (if o.fieldless then 1 else 0), Json.null, Json.str o.name, Json.str (roleName o.role),
+    Json.str (laneFmtName o.laneFmt), Json.num o.bmask, Json.num (if o.preserve then 1 else 0),
+    Json.num (capsOf o),
+    match o.decodedVgpr with
+    | some (r, w) => Json.arr #[Json.num r, Json.num w]
+    | none => Json.null]
+
+/-- The SDWA/DPP members the class declares (`null` for classes without any): values, operand
+pointers as source positions (-1 for `nullptr`, -2 outside the list), `dpp_modifiers_` as
+`[absolute, negate]`. -/
+def modsJson (i : DecodedInst) : Json :=
+  let fi := famInfo (clsOf i.cls).fam
+  if fi.mods.isEmpty && fi.dppMods.isNone then Json.null
+  else
+    let vals := fi.mods.map fun m =>
+      (m.cname, match m with
+        | .sdwaSrc0Opnd | .sdwaSrc1Opnd =>
+          match i.metaSrc m with
+          | none => Json.num (-1 : Int)
+          | some none => Json.num (-2 : Int)
+          | some (some k) => Json.num k
+        | _ => Json.num (i.meta m))
+    let dm := if fi.dppMods.isSome then
+      [("dpp_modifiers_", Json.arr #[Json.num i.dppMods.1, Json.num i.dppMods.2])] else []
+    Json.mkObj (vals ++ dm)
 
 /-- Lean's `int` observation of a decoded instruction. -/
 def intJson (i : DecodedInst) : Json :=
@@ -58,7 +99,8 @@ def intJson (i : DecodedInst) : Json :=
     ("dst", Json.arr (i.dsts.map opJson).toArray), ("src", Json.arr (i.srcs.map opJson).toArray),
     ("alias", Json.arr (alias.map fun a => Json.num a).toArray),
     ("fields", Json.mkObj [("struct", Json.str fi.struct),
-      ("f", Json.mkObj (i.fields.map fun (n, v) => (n, Json.num v)))])]
+      ("f", Json.mkObj (i.fields.map fun (n, v) => (n, Json.num v)))]),
+    ("mods", modsJson i)]
 
 /-- JSON equality: both values rendered by the same printer (objects in key order). -/
 def jeq (a b : Json) : Bool := a.compress == b.compress
@@ -107,7 +149,7 @@ def check (r : Json) : Except String (String × List String) := do
     match int.getObjVal? "cls" with
     | .ok _ =>
       let mine := intJson i
-      for k in ["cls", "pubcls", "enc", "op", "raw", "dst", "src", "alias", "fields"] do
+      for k in ["cls", "pubcls", "enc", "op", "raw", "dst", "src", "alias", "fields", "mods"] do
         unless jeq (int.getObjValD k) (mine.getObjValD k) do
           diffs := diffs ++ [s!"int.{k}: {(int.getObjValD k).compress} vs {(mine.getObjValD k).compress}"]
     | .error _ => diffs := diffs ++ [s!"int: native error {int.getObjValD "err"}, Lean decodes"]
