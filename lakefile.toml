@@ -29,3 +29,14 @@ globs = ["RjIsaTest.O1.+"]
 [[lean_exe]]
 name = "isatest_o1"
 root = "RjIsaTest.O1.Main"
+
+[[lean_lib]]
+name = "RjIsaFfi"
+# libRjIsaFfi.so (`lake build RjIsaFfi:shared`): this library, the RjIsa and RjArith objects it
+# imports and the C glue, against libleanshared.so (docs/ffi.md). RjIsa never imports it.
+moreLinkObjs = ["RjIsa:static.export", "lean-rj-arith/RjArith:static.export", "rjisa_ffi_glue"]
+moreLinkArgs = ["-fPIC", "-O2", "-nostdinc", "-isystem=/include/clang", "-I=/include", "-L=/lib/lean", "-lleanshared"]
+
+[[input_file]]
+name = "rjisa_ffi_glue"
+path = "ffi/glue/rjisa_ffi_glue.c"

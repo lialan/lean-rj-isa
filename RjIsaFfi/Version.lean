@@ -1,0 +1,34 @@
+-- SPDX-License-Identifier: MIT
+
+/-!
+# Versions and magic numbers of the FFI contract
+
+Kept in step with `ffi/include/rjisa_ffi.h` (`RJISA_*`); `docs/ffi.md` is the specification.
+A change to any byte layout bumps the wire version of that format; a change to the exported
+function set or their signatures bumps the ABI version.
+-/
+
+namespace RjIsaFfi
+
+/-- ABI of the exported functions (`rjisa_lean_*`) and of the C glue (`rjisa_ffi_*`). -/
+def abiVersion : UInt32 := 1
+
+/-- Level A frame and reply format. -/
+def arithWireVersion : UInt16 := 1
+
+/-- Level B request (slice) and reply format. -/
+def execWireVersion : UInt16 := 1
+
+/-- `"RJAF"`: Level A frame. -/
+def arithFrameMagic : UInt32 := 0x46414A52
+/-- `"RJAR"`: Level A reply. -/
+def arithReplyMagic : UInt32 := 0x52414A52
+/-- `"RJSL"`: Level B request (operand slice). -/
+def sliceMagic : UInt32 := 0x4C534A52
+/-- `"RJRP"`: Level B reply. -/
+def replyMagic : UInt32 := 0x50524A52
+
+/-- `rj_code_target_id_t` of gfx950 (`rocjitsu/code/rj_code.h:43`). -/
+def targetGfx950 : UInt32 := 2
+
+end RjIsaFfi
