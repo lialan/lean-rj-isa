@@ -1,0 +1,15 @@
+diff --git a/emulation/rocjitsu/tools/CMakeLists.txt b/emulation/rocjitsu/tools/CMakeLists.txt
+index 8b46ffa2..527fb652 100644
+--- a/emulation/rocjitsu/tools/CMakeLists.txt
++++ b/emulation/rocjitsu/tools/CMakeLists.txt
+@@ -38,6 +38,10 @@ add_executable(rj_dbt_translate rj_dbt_translate_main.cpp)
+ target_link_libraries(rj_dbt_translate PRIVATE rocjitsu_translate_cli)
+ rj_configure_target(rj_dbt_translate TOOL)
+ 
++# lean-rj-isa oracle O2: the RegionExecutor (rj_kernel_equiv) ported from fork commit
++# 9734ccdef79; sources are linked in by lean-rj-isa oracle/region/build.sh.
++add_subdirectory(kernel_equiv)
++
+ add_executable(rj_code_mutate rj_code_mutate.cpp)
+ target_link_libraries(
+     rj_code_mutate

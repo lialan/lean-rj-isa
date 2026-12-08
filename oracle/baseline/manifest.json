@@ -1,0 +1,429 @@
+{
+ "schema": "lean-rj-isa/native-baseline/v1",
+ "fixture_id": "gfx950:tests/kernels:matmul_tiled:n12-grid256-wg64",
+ "pins": {
+  "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+  "rocjitsu": "emulation/rocjitsu",
+  "rjb": "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436",
+  "rj": "/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu"
+ },
+ "code_object": {
+  "source": "$RJ/tests/kernels/matmul_tiled.hip",
+  "host_object": "$RJB/kernels/matmul_tiled.o",
+  "host_object_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+  "device_elf": "oracle/baseline/gfx950/matmul_tiled/code_object.gfx950.elf",
+  "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+  "loader": "rocjitsu::Executable(host .o) -> code_object(ROCJITSU_CODE_TARGET_GFX950, 0) -> load_to_memory(base); PT_LOAD segments at base + p_vaddr",
+  "symbol": "matmul_tiled",
+  "kd_symbol": "matmul_tiled.kd"
+ },
+ "kernel_descriptor": {
+  "address": "0x0000000000010640",
+  "bytes": "00000000000000001c00000000000000c0100000000000000000000000000000000000000000000000000000020000004100af00840000000800000000000000",
+  "fields": {
+   "group_segment_fixed_size": 0,
+   "private_segment_fixed_size": 0,
+   "kernarg_size": 28,
+   "kernel_code_entry_byte_offset": 4288,
+   "compute_pgm_rsrc1": "0x00af0041",
+   "compute_pgm_rsrc2": "0x00000084",
+   "compute_pgm_rsrc3": "0x00000002",
+   "kernel_code_properties": "0x0008",
+   "kernarg_preload": "0x0000",
+   "rsrc1.granulated_workitem_vgpr_count": 1,
+   "rsrc1.granulated_wavefront_sgpr_count": 1,
+   "rsrc1.float_round_mode_32": 0,
+   "rsrc1.float_round_mode_16_64": 0,
+   "rsrc1.float_denorm_mode_32": 3,
+   "rsrc1.float_denorm_mode_16_64": 3,
+   "rsrc1.enable_dx10_clamp": 1,
+   "rsrc1.enable_ieee_mode": 1,
+   "rsrc2.user_sgpr_count": 2,
+   "rsrc2.enable_sgpr_workgroup_id_x": 1,
+   "rsrc2.enable_vgpr_workitem_id": 0,
+   "rsrc3.accum_offset": 12
+  }
+ },
+ "launch": {
+  "config": "$RJ/configs/gfx950_mi350x.json",
+  "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
+  "code_object_base": "0x0000000000010000",
+  "text_vaddr": "0x0000000000001700",
+  "grid": [
+   256,
+   1,
+   1
+  ],
+  "workgroup": [
+   64,
+   1,
+   1
+  ],
+  "workgroups": 4,
+  "n": 12,
+  "kernarg_address": "0x0000000000400000",
+  "kernarg": "0000100000000000000020000000000000003000000000000c00000000000000",
+  "kernarg_layout": "u64 A, u64 B, u64 C, u32 N, 4 zero bytes",
+  "aql_packet": "02140100400001000100000000010000010000000100000000000000000000004006010000000000000040000000000000000000000000000000500000000000",
+  "aql_packet_fields": "KERNEL_DISPATCH, acquire+release SYSTEM, setup dims=1, completion_signal = signal address",
+  "queue": {
+   "xcd": 0,
+   "ring": "0x00000000f0000000",
+   "ring_size": 4096,
+   "read_ptr": "0x00000000f0010000",
+   "write_ptr": "0x00000000f0010008",
+   "doorbell": "0x00000000f0010010"
+  },
+  "signal": {
+   "address": "0x0000000000500000",
+   "initial": 1
+  },
+  "regions": {
+   "A": {
+    "address": "0x0000000000100000",
+    "bytes": 576
+   },
+   "B": {
+    "address": "0x0000000000200000",
+    "bytes": 576
+   },
+   "C": {
+    "address": "0x0000000000300000",
+    "bytes": 832,
+    "output_bytes": 576,
+    "canary": "0xa5a5a5a5"
+   }
+  },
+  "engine_threads": 1,
+  "dispatch_threads": 1,
+  "load_config_host_threads": 1,
+  "inputs": "A[i] = float(i % 17) * 0.1f, B[i] = float(i % 13) * 0.1f (tests/matmul_test.cpp:318-321); C and its 64 guard words = 0xa5a5a5a5"
+ },
+ "arithmetic_policy": {
+  "semantics": {
+   "value": "0x0000000000070000",
+   "cpu_level": "baseline (scalar)",
+   "cpu_features": "0x0",
+   "semantics_mode": 7,
+   "semantics_name": "compatibility"
+  },
+  "cpu_limit": "ComputeUnitCore::limit_arithmetic_cpu_level(RJ_CPU_BASELINE) on all 288 CUs after engine->create() (compute_unit.h:928 -> arithmetic_policy.cpp:68-71)",
+  "cu_flags": {
+   "0x0000000000070000": 288
+  },
+  "cu_force_scalar": {
+   "true": 288
+  },
+  "per_instruction_check": "every executed instruction saw wf.cu().arithmetic_flags() & 0xffff == 0 (violations: 0)",
+  "detected_flags": "0x0000000000000003"
+ },
+ "host_probe": {
+  "glibc": "glibc 2.35",
+  "glibc_tunables": null,
+  "cpuid": {
+   "fma": true,
+   "fma4": false,
+   "avx2": true,
+   "avx512f": true
+  },
+  "rj_cpu_name": "x86-64-zen4",
+  "libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "libm_probe_matches_lean_rj_arith_lock": true,
+  "mxcsr": "0x00001fa1",
+  "round_to_nearest": true,
+  "RJ_FORCE_SCALAR": null
+ },
+ "toolchain": {
+  "rocjitsu_version": "rocjitsu 0.3.0\ngit revision: e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3\ngit commit: 2026-12-07T09:33:30-05:00 docs(rocprofiler-systems): Update VERSION file and CHANGELOGS (#17543)",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "rocjitsu_cmake_cache": {
+   "AMDCXX": "/opt/rocm/lib/llvm/bin/amdclang++",
+   "CLANG_OFFLOAD_BUNDLER": "/opt/rocm/lib/llvm/bin/clang-offload-bundler",
+   "CMAKE_BUILD_TYPE": "Release",
+   "CMAKE_CXX_COMPILER": "/usr/bin/g++-13",
+   "CMAKE_CXX_FLAGS": "-I/home/nod/drmshim",
+   "CMAKE_C_COMPILER": "/usr/bin/gcc-13",
+   "ROCJITSU_HOST_CPU_BASELINE": "x86-64-v3",
+   "ROCM_PATH": "/opt/rocm"
+  },
+  "harness_build": {
+   "compiler": "/usr/bin/g++-13",
+   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
+   "compile_template": "tests/vector_add_test.cpp",
+   "compile_flags": [
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/tests",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/rocjitsu/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/rocjitsu/src",
+    "-I/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/generated",
+    "-I/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/tests/rocjitsu_tests_build_paths",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/util/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/arith/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/cpu/include",
+    "-I/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu/lib/simdojo/include",
+    "-I/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/flatbuffers-src/include",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googlemock/include",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googlemock",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googletest/include",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/_deps/googletest-src/googletest",
+    "-isystem",
+    "/home/nod/rj-arith-upstream/rocm-systems/runtimes/api-headers/include",
+    "-I/home/nod/drmshim",
+    "-O3",
+    "-DNDEBUG",
+    "-fPIE",
+    "-fvisibility=hidden",
+    "-fvisibility-inlines-hidden",
+    "-fno-exceptions",
+    "-march=x86-64-v3",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Werror",
+    "-include",
+    "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436/tests/rocjitsu_tests_build_paths/test_build_paths.h",
+    "-std=gnu++20"
+   ],
+   "link_template": "tests/rocjitsu_tests",
+   "link_flags": [
+    "-I/home/nod/drmshim",
+    "-O3",
+    "-DNDEBUG",
+    "-march=x86-64-v3",
+    "-Wl,--export-dynamic-symbol=_ZN8rocjitsu21ScopedOperandDelegate12active_countEv"
+   ],
+   "link_flags_dropped": [
+    "-Wl,--wrap=mkdtemp"
+   ],
+   "link_libraries": [
+    "lib/rocjitsu/src/rocjitsu/isa/CMakeFiles/rocjitsu_wait_counter_policy.dir/./arch/amdgpu/shared/wait_counter_policy.cpp.o",
+    "lib/rocjitsu/src/rocjitsu/code/analysis/CMakeFiles/rocjitsu_waitcheck_target.dir/./waitcheck/target.cpp.o",
+    "_deps/flatbuffers-build/libflatbuffers.a",
+    "lib/libgmock.a",
+    "lib/libgtest_main.a",
+    "lib/rocjitsu/src/rocjitsu/code/librocjitsu_kernarg_extension.a",
+    "lib/rocjitsu/src/rocjitsu/code/librocjitsu_amdhsa_metadata.a",
+    "lib/rocjitsu/src/rocjitsu/code/librocjitsu_kernel_descriptor_scan.a",
+    "lib/rocjitsu/librocjitsu_statistics.a",
+    "lib/rocjitsu/librocjitsu_version.a",
+    "lib/arith/src/librj_arith.a",
+    "lib/cpu/librj_cpu.a",
+    "-lm",
+    "-ldl",
+    "lib/libgtest.a"
+   ],
+   "linked_inputs": 655
+  },
+  "device": {
+   "amdclang++": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "rocm_version": "7.2.3",
+   "fixture_compile": "amdclang++ -x hip --offload-arch=gfx950 --rocm-path=/opt/rocm -fno-exceptions -fPIC -c -O2 (cmake/rj_add_device_kernel.cmake)"
+  }
+ },
+ "expected_outcome": {
+  "exit": "every wave reaches s_endpgm; completion signal 1 -> 0; no CU active; no trap, cancellation or instruction execution error",
+  "output": "C[0:N*N] equals the sequential fmaf reference bit for bit and the upstream tolerance check (matmul_test.cpp:339-351); the 64 guard words keep the canary; A and B are unchanged",
+  "waves": "4 workgroups x 1 wave: workgroups 0-1 full, workgroup 2 has 16 lanes in bounds, workgroup 3 exits through s_cbranch_execz"
+ },
+ "observation_boundary": {
+  "memory": "every resident page of GpuMemory (SparseMemory::for_each_page) after engine->run() returns and soc->flush_all() has written back the caches, with the completion signal's start_ts/end_ts (signal + 0x20, 16 bytes) zeroed: the CP writes them from the host steady clock (hsa_clock.h:20-47, completion_tracker.cpp:511-555)",
+  "wave_live_outs": "BaselineObserver::onAmdgpuWavefrontHalted, called from Wavefront::halt() (wavefront.cpp:390) after s_endpgm executes and before free_wavefront_resources; keyed by (dispatch_id, wg_id, wave_in_group); EXEC, VCC, M0, STATUS, MODE, TRAPSTS, TTMP0-15, SGPRs [0, num_sgprs), VGPRs [0, num_vgprs) x 64 lanes (includes the AccVGPR range from accum_vgpr_base), PC offset from the code object base",
+  "launch_state": "onAmdgpuWavefrontDispatched (command_processor.cpp:2941-2943), after init_wavefront_regs and before the wave's first instruction, same fields",
+  "instructions": "onAmdgpuBeforeExecuteInstruction(pc, inst, wf, fetch_window) for every synchronously executed instruction: per PC words, mnemonic, disassembly and count",
+  "not_observed": "caches, LDS (none allocated), scratch (none), CP internal state, timing; placement and halt order are recorded and checked but are scheduler artifacts, not semantic state"
+ },
+ "dynamic_mnemonics": [
+  "global_load_dword",
+  "global_store_dword",
+  "s_add_i32",
+  "s_and_saveexec_b64",
+  "s_cbranch_execz",
+  "s_cbranch_scc0",
+  "s_cmp_eq_u32",
+  "s_endpgm",
+  "s_load_dword",
+  "s_load_dwordx2",
+  "s_load_dwordx4",
+  "s_mov_b32",
+  "s_mul_i32",
+  "s_nop",
+  "s_sub_i32",
+  "s_waitcnt",
+  "v_add_u32_e32",
+  "v_cmp_gt_u32_e32",
+  "v_cmp_le_u32_e32",
+  "v_cndmask_b32_e32",
+  "v_cvt_f32_u32_e32",
+  "v_cvt_u32_f32_e32",
+  "v_fmac_f32_e32",
+  "v_lshl_add_u32",
+  "v_lshl_add_u64",
+  "v_mov_b32_e32",
+  "v_mul_f32_e32",
+  "v_mul_hi_u32",
+  "v_mul_lo_u32",
+  "v_rcp_iflag_f32_e32",
+  "v_sub_u32_e32",
+  "v_subrev_u32_e32"
+ ],
+ "halt_order": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   3,
+   0
+  ]
+ ],
+ "checks": {
+  "rocm_systems_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "harness_source_sha256": "dfd20c2474283d1223dfe4190dc35d22477430b98567d263a39d3af22f6db4a0",
+  "harness_binary_sha256": "844ddb082c1d8a5c48bd6545ae9b8661b9a7a5463091b2f398634b47b4e15592",
+  "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
+  "kernel_source_sha256": "352f188d6959292b48fa4863b8071c2ef8e064fdeb84d2254df95e478d1bf10b",
+  "kernel_object_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+  "code_object_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+  "kernel_descriptor": "00000000000000001c00000000000000c0100000000000000000000000000000000000000000000000000000020000004100af00840000000800000000000000",
+  "kernel_object_address": "0x0000000000010640",
+  "kernarg": "0000100000000000000020000000000000003000000000000c00000000000000",
+  "aql_packet": "02140100400001000100000000010000010000000100000000000000000000004006010000000000000040000000000000000000000000000000500000000000",
+  "memory_initial_sha256": "fc124b5b5d31a8089438899eac6944136cedb53c90a0cae2b63eb776f64f7628",
+  "memory_initial_pages": {
+   "0x10000": "e9fa24ae60f0b22a0e88794e90e51c25401bb3d43beb116413f50c5a4137c4a4",
+   "0x11000": "9c987ee50f5cf248fbe091045ac3ad012f6624596c91aebcf783782a1f5641fe",
+   "0x12000": "b0c2a5d1bfa621485a4dce8f8f3b8ca8f88d0dffb8f910d9d0b4af84ea937e07",
+   "0x100000": "8fbfcf326df0e993f50f85a85c7af63eb81d8b221856167e02a09171dd015288",
+   "0x200000": "3a94fc2a4242c732f658ad98202ec7a2e3afd9add16287063b1e330c5b759bb5",
+   "0x300000": "c259eaa938716b56a00a55053ed0dd318da6732ecf855fd7b09181617092fead",
+   "0x400000": "82e65e32aa3aa3611c916916c1bece8eed2b63e62a439bd82ffe9568205ee9b9",
+   "0x500000": "86b3c89a9f640cc82477f12627d571d0977c408ac1a8cc8234e64520cf95474a",
+   "0xf0000000": "2b7f657ad15f7c942d8b9b3027e94413cd85551d15f75d94c6f6f8526ace818f",
+   "0xf0010000": "debc7b2569002a59d875c090e1285b1d3965762e68c49a6af0b4cd5ae234cb41"
+  },
+  "input_A_sha256": "bd2ca86c2d29e2662445f03acb412edd516d8eec1731e54be6c56bebed87f52f",
+  "input_B_sha256": "3b83e7c3cc0d60803beb5523782d7c9a698ceb9e379abcfe4984d07299d91b3a",
+  "arithmetic_cu_flags": {
+   "0x0000000000070000": 288
+  },
+  "arithmetic_cu_force_scalar": {
+   "true": 288
+  },
+  "host_detected_cpu_flags": "0x0000000000000003",
+  "host_glibc": "glibc 2.35",
+  "host_glibc_tunables": null,
+  "host_cpuid_fma_fma4": [
+   true,
+   false
+  ],
+  "host_libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "host_libm_probe_matches_lean_rj_arith_lock": true,
+  "host_mxcsr": "0x00001fa1",
+  "host_round_to_nearest": true,
+  "host_RJ_FORCE_SCALAR": null,
+  "output_C_sha256": "0029e4d4755cae0e93db4068a115b6886346c4114e60a1876d36bbfb1a45647c",
+  "memory_final_sha256": "cdd23d95da130252ac2f51a35f38ae6bf05aa1f4c4f3f04024b3bfc6fbf8a89d",
+  "signal_timestamps_ordered": true,
+  "memory_final_pages": {
+   "0x10000": "e9fa24ae60f0b22a0e88794e90e51c25401bb3d43beb116413f50c5a4137c4a4",
+   "0x11000": "9c987ee50f5cf248fbe091045ac3ad012f6624596c91aebcf783782a1f5641fe",
+   "0x12000": "b0c2a5d1bfa621485a4dce8f8f3b8ca8f88d0dffb8f910d9d0b4af84ea937e07",
+   "0x100000": "8fbfcf326df0e993f50f85a85c7af63eb81d8b221856167e02a09171dd015288",
+   "0x200000": "3a94fc2a4242c732f658ad98202ec7a2e3afd9add16287063b1e330c5b759bb5",
+   "0x300000": "fcc61bccfc2de4857b43835d30bfe06fb7566eb57a0c377ac2dc130559ba85d2",
+   "0x400000": "82e65e32aa3aa3611c916916c1bece8eed2b63e62a439bd82ffe9568205ee9b9",
+   "0x500000": "f0c500e2401e1aee33d11ae25ae14e574820fbdb1731670af1888f88f3c17794",
+   "0xf0000000": "9dee46580372017abcfacbf8a573ab8bc7bffc792016c3b1e276e12484a0cf88",
+   "0xf0010000": "90506aad32e4cdb37aa32a14f915f6e7cc16e522519d05a6388d21690840406c"
+  },
+  "memory_changed_pages": [
+   "0x300000",
+   "0x500000",
+   "0xf0000000",
+   "0xf0010000"
+  ],
+  "guard_words_intact": true,
+  "inputs_unchanged": true,
+  "signal_value_after": 0,
+  "outcome": {
+   "engine_run_returned": true,
+   "signal_value_after": 0,
+   "any_cu_active_after": false
+  },
+  "waves_dispatched": 4,
+  "waves_halted": 4,
+  "waves_cancelled": 0,
+  "traps": 0,
+  "dynamic_instructions": 584,
+  "cpu_flag_violations": 0,
+  "instruction_execution_errors": [
+   0
+  ],
+  "per_wave_instructions": [
+   [
+    0,
+    0,
+    192
+   ],
+   [
+    1,
+    0,
+    192
+   ],
+   [
+    2,
+    0,
+    192
+   ],
+   [
+    3,
+    0,
+    8
+   ]
+  ],
+  "wave_arithmetic_flags": [
+   "0x0000000000070000"
+  ],
+  "instructions_sha256": "91bdb5c4d3ab74c5b21ef548f24bf33582586f2c41dcd25fdd17fef4ac9fe678",
+  "initial_waves_sha256": "0a89b4c4ca97e4c86a925993a7063f704b98b863cfb29c399a6834c563bde247",
+  "final_waves_sha256": "658e86e135e3c51486add80ae7d2875120f9d780d189ec04e41a4c2c46d969b0",
+  "placement_sha256": "2cf945ec326e147060d7e70935cf55dea3653a268549b5d33254aac74022ddee",
+  "output_matches_fused_reference": true,
+  "output_within_upstream_tolerance": true,
+  "unobserved_memory_final_sha256": "cdd23d95da130252ac2f51a35f38ae6bf05aa1f4c4f3f04024b3bfc6fbf8a89d",
+  "unobserved_matches_observed": true,
+  "detected_tier_cu_flags": {
+   "0x0000000000070003": 288
+  },
+  "detected_tier_output_C_sha256": "0029e4d4755cae0e93db4068a115b6886346c4114e60a1876d36bbfb1a45647c",
+  "detected_tier_final_waves_sha256": "658e86e135e3c51486add80ae7d2875120f9d780d189ec04e41a4c2c46d969b0",
+  "detected_tier_matches_baseline": true,
+  "artifacts": {
+   "code_object.gfx950.elf": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+   "instructions.json": "11746b02b3465aff23ea57b22f4a9dcb718d3e1572f95f09685fbdb7243f811c",
+   "memory_final.bin": "cdd23d95da130252ac2f51a35f38ae6bf05aa1f4c4f3f04024b3bfc6fbf8a89d",
+   "memory_initial.bin": "fc124b5b5d31a8089438899eac6944136cedb53c90a0cae2b63eb776f64f7628",
+   "output_C.bin": "0029e4d4755cae0e93db4068a115b6886346c4114e60a1876d36bbfb1a45647c",
+   "waves_final.json": "674eab5e89c5e6deb837431d0ea85ff399429a41a3e6150aa929af67099f7616",
+   "waves_initial.json": "c90106db060340372e7a4b976fc8980effccff4c8a2168a8a21e6fd5d0a463ad"
+  }
+ }
+}
