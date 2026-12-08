@@ -23,6 +23,14 @@ name = "decode_replay"
 root = "RjIsaTest.DecodeReplay"
 
 [[lean_lib]]
+name = "RjIsaTestO1"
+globs = ["RjIsaTest.O1.+"]
+
+[[lean_exe]]
+name = "isatest_o1"
+root = "RjIsaTest.O1.Main"
+
+[[lean_lib]]
 name = "RjIsaFfi"
 # libRjIsaFfi.so (`lake build RjIsaFfi:shared`): this library, the RjIsa and RjArith objects it
 # imports and the C glue, against libleanshared.so (docs/ffi.md). RjIsa never imports it.

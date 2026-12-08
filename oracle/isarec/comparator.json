@@ -1,0 +1,8 @@
+{
+ "schema": 1,
+ "compare": ["frame", "misc", "s", "t", "v", "effects.result", "effects.exec_error", "effects.halted", "effects.trap_entries", "effects.sendmsg"],
+ "exact_modes": [2, 3],
+ "nan_allowance_modes": [0, 1, 7],
+ "nan_allowance": "hook: in modes 0, 1 and 7 a destination word whose recorded and replayed values are both NaNs of the class's declared output format may compare equal; the hook is off until a unit enables it per class",
+ "masked": []
+}
