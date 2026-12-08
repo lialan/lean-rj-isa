@@ -4,7 +4,8 @@
 
 The field dumper reads the C++ bitfield structs through the compiler (`p->inst_.<field>`), so the
 recorded field values come from rocjitsu's own layouts, independently of the Lean emitter (which
-works from the amdisa IR).
+works from the amdisa IR). The modifier dumper reads the SDWA/DPP members of the decoded
+instruction object (`p->sdwa_src0_sel_`, ...) the same way.
 
 Usage: gen_fields.py RJ OUT
 """
@@ -51,9 +52,36 @@ def main(argv):
         lines.append(f'  if (auto *p = dynamic_cast<const cdna4::{cls} *>(&inst)) return dump_{s}(p->inst_);')
     lines.append('  return "null";')
     lines.append('}')
+    # The SDWA/DPP members each encoding class declares (read through the compiler): integers
+    # and flags as numbers, operand pointers as their source-list position (src_index, defined
+    # by the probe), dpp_modifiers_ as [absolute, negate].
+    lines.append('std::string dump_mods(const Instruction &inst) {')
+    nmods = 0
+    for m in re.finditer(r'class (\w+) : public IsaInstruction<Isa> \{(.*?)\n\};', enc_h, re.S):
+        decls = re.findall(r'^  (?=[A-Za-z])([^;(){}=.]*?\b((?:sdwa|dpp)_\w+_))\b[^;(]*;', m.group(2), re.M)
+        if not decls:
+            continue
+        nmods += 1
+        parts = []
+        for decl, name in decls:
+            if '*' in decl:
+                val = f'src_index(inst, p->{name})'
+            elif 'SourceModifiers ' in decl:
+                parts.append(f'"\\"{name}\\":[" << p->{name}.absolute << "," << p->{name}.negate << "]"')
+                continue
+            else:
+                val = f'static_cast<int64_t>(static_cast<uint32_t>(p->{name}))'
+            parts.append(f'"\\"{name}\\":" << {val}')
+        lines.append(f'  if (auto *p = dynamic_cast<const cdna4::{m.group(1)} *>(&inst)) {{')
+        lines.append('    std::ostringstream o; o << "{" << ' + ' << "," << '.join(parts) + ' << "}";')
+        lines.append('    return o.str();')
+        lines.append('  }')
+    lines.append('  return "null";')
+    lines.append('}')
     with open(out, 'w') as f:
         f.write('\n'.join(lines) + '\n')
-    print(f'gen_fields: {len(types)} operand types, {len(classes)} encoding classes, {len(used)} structs')
+    print(f'gen_fields: {len(types)} operand types, {len(classes)} encoding classes, {len(used)} structs, '
+          f'{nmods} classes with SDWA/DPP members')
 
 
 if __name__ == '__main__':

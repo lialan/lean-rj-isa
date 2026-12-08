@@ -19,12 +19,14 @@ META = {
     'sdwa_dst_sel_': 'sdwaDstSel', 'sdwa_dst_unused_': 'sdwaDstUnused',
     'sdwa_clamp_': 'sdwaClamp', 'sdwa_omod_': 'sdwaOmod', 'sdwa_sdst_': 'sdwaSdst',
     'sdwa_sd_': 'sdwaSd', 'dpp_ctrl_': 'dppCtrl', 'dpp_row_mask_': 'dppRowMask',
-    'dpp_bank_mask_': 'dppBankMask', 'dpp_bound_ctrl_': 'dppBoundCtrl',
+    'dpp_bank_mask_': 'dppBankMask', 'dpp_bound_ctrl_': 'dppBoundCtrl', 'dpp_fi_': 'dppFi',
 }
-IGNORED_MEMBERS = {'raw_encoding_', 'dpp_modifiers_', 'flags_', 'required_isa_features_'}
+IGNORED_MEMBERS = {'raw_encoding_', 'flags_', 'required_isa_features_'}
 SRC_FMT = ['NONE', 'F16', 'BF16', 'F32']   # amdgpu::sdwa::SourceModifierFormat order
 WIDENING = ['ZeroExtend', 'SignExtend', 'Replicate32', 'F64HighBits']
 TRUE = ('c', 1)
+ROLES = ['None', 'Src0', 'Src1', 'Src2', 'Dst']   # amdgpu::VgprMsbRole order
+LANE_FMTS = ['F16', 'F32', 'BF16']                # Operand::LaneInlineFloatFormat order
 
 
 def conj(a, b):
@@ -152,7 +154,8 @@ class Lowering:
         acts = [(TRUE, ('init', n, oc)) for n, oc in members]
         bp = Parser(body_toks, ctx)
         self.block(bp, TRUE, acts, slots)
-        return dict(mn=self.mnemonic(mn), inst_off=ctx.inst_off, slots=slots, acts=acts)
+        return dict(mn=self.mnemonic(mn), inst_off=ctx.inst_off, slots=slots, acts=acts,
+                    text=text[m.start():end])
 
     @staticmethod
     def mnemonic_text(mn):
@@ -307,11 +310,7 @@ class Lowering:
             if p.at('.'):
                 p.next()
                 method = p.next()[1]
-                if method == 'apply_fieldless_caps':
-                    acts.append((guard, ('fieldless', val)))
-                elif not method.startswith('set_'):
-                    raise ParseError(f'{val}.{method}')
-                self.skip_stmt(p)
+                acts.append((guard, self.operand_setter(p, val, method, slots)))
                 return
             p.expect('=')
             e = p.expr()
@@ -319,6 +318,44 @@ class Lowering:
             acts.append((guard, ('set', val, self.operand_ctor(p, e))))
             return
         raise ParseError(f'unrecognised statement: {p.context()}')
+
+    def operand_setter(self, p, slot, method, slots):
+        """`slot.method(args);`: the construction-time operand setters (isa/operand.h).
+
+        Every method other than these raises, so a new per-operand setter cannot be dropped."""
+        p.expect('(')
+        if method == 'apply_fieldless_caps':
+            args = [p.expr()]
+            while p.at(','):
+                p.next()
+                args.append(p.expr())
+            # The Lean decoder models every cdna4 fieldless operand as inert.
+            if args != [('c', 0)] * 3:
+                raise ParseError(f'{slot}.apply_fieldless_caps{args}: not (false, false, false)')
+            out = ('fieldless', slot)
+        elif method == 'set_vgpr_msb_role':
+            parts = p.qualified().split('::')
+            if parts[:-1] != ['amdgpu', 'VgprMsbRole'] or parts[-1] not in ROLES:
+                raise ParseError(f'{slot}.set_vgpr_msb_role({"::".join(parts)})')
+            out = ('role', slot, parts[-1])
+        elif method == 'set_lane_inline_float_format':
+            parts = p.qualified().split('::')
+            if parts[:-1] != ['Operand', 'LaneInlineFloatFormat'] or parts[-1] not in LANE_FMTS:
+                raise ParseError(f'{slot}.set_lane_inline_float_format({"::".join(parts)})')
+            out = ('lanefmt', slot, parts[-1])
+        elif method == 'set_register_byte_mask':
+            p.ctx.slots = tuple(slots)
+            e = p.expr()
+            p.ctx.slots = ()
+            # The value as a function of the operand's own decoded_vgpr(): (VGPR, otherwise).
+            out = ('bmask', slot, subst_dvgpr(e, slot, 1), subst_dvgpr(e, slot, 0))
+        elif method == 'set_preserve_unwritten_bytes':
+            out = ('preserve', slot)
+        else:
+            raise ParseError(f'unknown operand setter {slot}.{method}')
+        p.expect(')')
+        p.expect(';')
+        return out
 
     # ---------------------------------------------------------------- factories
     def parse_factory(self, text, cls, fam, inst_off):
@@ -505,7 +542,8 @@ class Lowering:
                 p.call = self._member_call(p.call, fns)
                 ext = p.expr()
             fams[fam] = dict(struct=struct, fns=fns, extra=ext,
-                             has_lit_word=bool(re.search(r'literal_ = reinterpret_cast', ctor)))
+                             has_lit_word=bool(re.search(r'literal_ = reinterpret_cast', ctor)),
+                             mods=self.class_mods(fam, h), dpp_mods=self.dpp_mods(fam, ctor))
         # header-inline encoding rules
         m = re.search(r'if \(inst_\.lds && !\((.*?)\)\) \[\[unlikely\]\]', h, re.S)
         ctx = Ctx(self.structs, self.consts, FAM_STRUCT['Mubuf'], 0)
@@ -517,12 +555,58 @@ class Lowering:
         fams['Vop3p']['packed'] = Parser(tokenize(m.group(1)), ctx).expr()
         return fams
 
+    @staticmethod
+    def class_mods(fam, h):
+        """The SDWA/DPP members the encoding class declares (encodings.h), in declaration order,
+        and whether it declares `dpp_modifiers_`."""
+        m = re.search(rf'^class {fam} : public IsaInstruction<Isa> \{{(.*?)\n\}};', h, re.M | re.S)
+        if not m:
+            raise ParseError(f'{fam}: encoding class not found')
+        out, has_dpp_mods = [], False
+        for decl in re.findall(r'^  (?=[A-Za-z])([^;(){}=.]*?\b(?:sdwa|dpp)_\w+_)\b[^;(]*;', m.group(1), re.M):
+            name = decl.split()[-1].lstrip('*')
+            if name == 'dpp_modifiers_':
+                has_dpp_mods = True
+            elif name in META:
+                out.append(META[name])
+            else:
+                raise ParseError(f'{fam}: member {name} is not modelled')
+        return out, has_dpp_mods
+
+    def dpp_mods(self, fam, ctor):
+        """`dpp_modifiers_ = SourceModifiers::decode(*reinterpret_cast<const S *>(inst))` under
+        `has_encoded_dpp()` in the encoding constructor: (absolute, negate) over S's fields."""
+        hits = re.findall(r'(if \(has_encoded_dpp\(\)\) \{\s*)?dpp_modifiers_ = amdgpu::dpp::SourceModifiers::decode\(\s*'
+                          r'\*reinterpret_cast<const (\w+) \*>\(inst\)\);', ctor)
+        if len(hits) != ctor.count('dpp_modifiers_'):
+            raise ParseError(f'{fam}: unrecognised dpp_modifiers_ assignment')
+        if not hits:
+            return None
+        if len(hits) != 1 or not hits[0][0]:
+            raise ParseError(f'{fam}: dpp_modifiers_ not set once under has_encoded_dpp()')
+        st = self.structs[hits[0][1]]
+
+        def pair(a, b):
+            return ('bin', '|', ('f', *st[a]), ('bin', '<<', ('f', *st[b]), ('c', 1)))
+        return pair('src0_abs', 'src1_abs'), pair('src0_neg', 'src1_neg')
+
     def _member_call(self, orig, fns):
         def call(name, args):
             if name in fns and not args:
                 return fns[name]
             return orig(name, args)
         return call
+
+
+def subst_dvgpr(e, slot, v):
+    """Replace `slot.decoded_vgpr()` by the constant v; any other operand's raises."""
+    if not isinstance(e, tuple):
+        return e
+    if e and e[0] == 'dvgpr':
+        if e[1] != slot:
+            raise ParseError(f'{slot}: byte mask reads {e[1]}.decoded_vgpr()')
+        return ('c', v)
+    return tuple(subst_dvgpr(x, slot, v) if isinstance(x, tuple) else x for x in e)
 
 
 def ranges(vals):

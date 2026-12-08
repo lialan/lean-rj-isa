@@ -4,10 +4,12 @@ import RjIsa.Decode.Gen.Cdna4
 /-!
 # Interpreting the generated decoder tables
 
-`E.eval` evaluates a generated expression on a 128-bit window; `run` executes a class's
-constructor program and yields the operand objects, the destination/source lists, the
-encoding-class members disassembly reads (`Meta`) and the size; `factoryCheck` runs a decode
-factory's rejections; `Opnd.name` prints an operand as rocjitsu's generated `Operand::name()`.
+`E.eval` evaluates a generated expression on a 128-bit window; `runProg` executes a class's
+constructor program and yields the operand objects with their construction-time setters (GPR
+index role, lane inline-float format, register byte mask, byte preservation), the
+destination/source lists and the encoding-class SDWA/DPP members (`Meta`); `factoryCheck` runs a
+decode factory's rejections; `Opnd.name` prints an operand as rocjitsu's generated
+`Operand::name()`.
 -/
 
 namespace RjIsa.Decode
@@ -93,15 +95,41 @@ def E.eval (win : Nat) : E → Int
 /-- A guard holds. -/
 def E.holds (e : E) (win : Nat) : Bool := e.eval win != 0
 
-/-- An operand object: type, `size_bits`, `encoding_value`, the fieldless flag and the
-literal widening of `make_literal32`. -/
+/-- An operand object: type, `size_bits`, `encoding_value`, the fieldless flag, the literal
+widening of `make_literal32`, and the construction-time setters: `vgpr_msb_role_`,
+`lane_inline_float_format_`, `register_byte_mask_` (a `uint8_t`) and
+`preserve_unwritten_bytes_`. A new operand object has the defaults; every cdna4 fieldless
+operand has the capability triple `(false, false, false)`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:513-516,552-558 @ e74d2436 -/
 structure Opnd where
   ty : OprType
   size : Int
   val : Int
   fieldless : Bool := false
   widen : Option Widen := none
-  deriving Inhabited
+  role : Role := .none
+  laneFmt : LaneFmt := .f16
+  bmask : Nat := 0xF
+  preserve : Bool := false
+  deriving Inhabited, DecidableEq, Repr
+
+/-- `decoded_vgpr()`: the VGPR (index, width) a field-bearing operand's selector names, from the
+type's `initialize_vgpr_reference` ranges (AccVGPRs from 256); the width is
+`max(1, size_bits / 32)`. `apply_fieldless_caps` clears it.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:375-380,535-539 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp:27-253 @ e74d2436 -/
+def Opnd.decodedVgpr (o : Opnd) : Option (Nat × Nat) :=
+  if o.fieldless then none
+  else match (selector o.ty).vref.find? (fun r => (r.1 : Int) ≤ o.val && o.val ≤ (r.2.1 : Int)) with
+    | some (lo, _, base) => some ((o.val - lo).toNat + base, (max 1 (o.size.toNat / 32)) % 256)
+    | none => none
+
+/-- `is_vgpr()`: a field-bearing operand of a VGPR-capable type.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp:252 @ e74d2436 -/
+def Opnd.isVgpr (o : Opnd) : Bool := !o.fieldless && (selector o.ty).vgpr
 
 /-- The operand built by a constructor call.
 
@@ -183,7 +211,7 @@ def Opnd.name (o : Opnd) : String :=
   | t => (patName o.val o.size (selector t).pats).getD (toString o.val)
 
 /-- Default values of the encoding-class members (`encodings.h` member initialisers):
-SDWA selections `DWORD` (6), DPP row/bank masks 0xF, `sdwa_sdst_` 106.
+SDWA selections `DWORD` (6), DPP row/bank masks 0xF, `sdwa_sdst_` 106, every other member 0.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.h:600-620 @ e74d2436 -/
 def Meta.default : Meta → Int
@@ -199,14 +227,27 @@ def Meta.idx : Meta → Nat
   | .sdwaSrc0Opnd => 8 | .sdwaSrc1Opnd => 9 | .sdwaSrc0Fmt => 10 | .sdwaSrc1Fmt => 11
   | .sdwaDstSel => 12 | .sdwaDstUnused => 13 | .sdwaClamp => 14 | .sdwaOmod => 15
   | .sdwaSdst => 16 | .sdwaSd => 17 | .dppCtrl => 18 | .dppRowMask => 19 | .dppBankMask => 20
-  | .dppBoundCtrl => 21
+  | .dppBoundCtrl => 21 | .dppFi => 22
 
 /-- All members, in index order. -/
 def Meta.all : List Meta :=
   [.sdwaSrc0Sel, .sdwaSrc0Sext, .sdwaSrc0Neg, .sdwaSrc0Abs, .sdwaSrc1Sel, .sdwaSrc1Sext,
    .sdwaSrc1Neg, .sdwaSrc1Abs, .sdwaSrc0Opnd, .sdwaSrc1Opnd, .sdwaSrc0Fmt, .sdwaSrc1Fmt,
    .sdwaDstSel, .sdwaDstUnused, .sdwaClamp, .sdwaOmod, .sdwaSdst, .sdwaSd, .dppCtrl,
-   .dppRowMask, .dppBankMask, .dppBoundCtrl]
+   .dppRowMask, .dppBankMask, .dppBoundCtrl, .dppFi]
+
+/-- The C++ member name. -/
+def Meta.cname : Meta → String
+  | .sdwaSrc0Sel => "sdwa_src0_sel_" | .sdwaSrc0Sext => "sdwa_src0_sext_"
+  | .sdwaSrc0Neg => "sdwa_src0_neg_" | .sdwaSrc0Abs => "sdwa_src0_abs_"
+  | .sdwaSrc1Sel => "sdwa_src1_sel_" | .sdwaSrc1Sext => "sdwa_src1_sext_"
+  | .sdwaSrc1Neg => "sdwa_src1_neg_" | .sdwaSrc1Abs => "sdwa_src1_abs_"
+  | .sdwaSrc0Opnd => "sdwa_src0_operand_" | .sdwaSrc1Opnd => "sdwa_src1_operand_"
+  | .sdwaSrc0Fmt => "sdwa_src0_format_" | .sdwaSrc1Fmt => "sdwa_src1_format_"
+  | .sdwaDstSel => "sdwa_dst_sel_" | .sdwaDstUnused => "sdwa_dst_unused_"
+  | .sdwaClamp => "sdwa_clamp_" | .sdwaOmod => "sdwa_omod_" | .sdwaSdst => "sdwa_sdst_"
+  | .sdwaSd => "sdwa_sd_" | .dppCtrl => "dpp_ctrl_" | .dppRowMask => "dpp_row_mask_"
+  | .dppBankMask => "dpp_bank_mask_" | .dppBoundCtrl => "dpp_bound_ctrl_" | .dppFi => "dpp_fi_"
 
 /-- Constructor state: operand slots, operand lists (slot indices) and members.
 An SDWA operand pointer member holds its slot index plus one (0 is `nullptr`). -/
@@ -230,9 +271,11 @@ def removeFirst (l : List Nat) (n s : Nat) : Option (List Nat) :=
   | none => none
 
 /-- One constructor action. `rmSrc` is the source-list removal loop of the generated
-constructors (the FLAT scratch address, for example).
+constructors (the FLAT scratch address, for example). The operand setters act on the slot's
+current operand object; a later reassignment of the slot replaces the object and resets them.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat.cpp:39-49 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat.cpp:39-49 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:264,273-275,280,350 @ e74d2436 -/
 def St.step (win : Nat) (st : St) : Act → St
   | .init s oc | .set s oc => { st with slots := st.slots.setIfInBounds s (oc.build win) }
   | .dst i s => { st with dst := put st.dst i s }
@@ -249,6 +292,15 @@ def St.step (win : Nat) (st : St) : Act → St
     { st with slots := st.slots.modify s fun o => { o with fieldless := true } }
   | .mset m v => { st with metas := st.metas.setIfInBounds m.idx (v.eval win) }
   | .metaSlot m s => { st with metas := st.metas.setIfInBounds m.idx (s + 1 : Nat) }
+  | .role s r => { st with slots := st.slots.modify s fun o => { o with role := r } }
+  | .laneFmt s f => { st with slots := st.slots.modify s fun o => { o with laneFmt := f } }
+  | .bmask s v vg =>
+    { st with slots := st.slots.modify s fun o =>
+        let e := match vg with
+          | some e => if o.decodedVgpr.isSome then e else v
+          | none => v
+        { o with bmask := toU64 (e.eval win) % 256 } }
+  | .preserve s => { st with slots := st.slots.modify s fun o => { o with preserve := true } }
 
 /-- Run a constructor program. -/
 def runProg (win : Nat) (nslots : Nat) (prog : Array Stmt) : St :=

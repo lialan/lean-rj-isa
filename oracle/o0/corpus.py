@@ -292,8 +292,11 @@ def selftest(corpus, repo, rj, exe):
 
         # Each native observation the replay compares, perturbed in one record.
         ok = next(json.loads(ln) for ln in lines if b'"pub":{"ok":1' in ln and b'"win":{"ok":1' in ln
-                  and b'"int":{"cls"' in ln and b'"src":[[' in ln)
+                  and b'"int":{"cls"' in ln and b'"src":[[' in ln and b'"dst":[[' in ln)
         bad = next(json.loads(ln) for ln in lines if b'"pub":{"ok":0' in ln and b'"int":{"err"' in ln)
+        # A decoded record with SDWA/DPP members and one without.
+        okm = next(json.loads(ln) for ln in lines if b'"int":{"cls"' in ln and b'"mods":{' in ln)
+        okn = next(json.loads(ln) for ln in lines if b'"int":{"cls"' in ln and b'"mods":null' in ln)
 
         def setp(path, f):
             def go(r):
@@ -321,6 +324,22 @@ def selftest(corpus, repo, rj, exe):
             ('int.src.fieldless', ok, setp(['int', 'src', 0, 3], lambda v: 1 - v)),
             ('int.src.literal', ok, setp(['int', 'src', 0, 4], lambda v: '0x1')),
             ('int.src.name', ok, setp(['int', 'src', 0, 5], lambda v: v + 'x')),
+            ('int.src.role', ok, setp(['int', 'src', 0, 6], lambda v: 'Src2' if v != 'Src2' else 'None')),
+            ('int.dst.role', ok, setp(['int', 'dst', 0, 6], lambda v: 'Src1' if v != 'Src1' else 'Dst')),
+            ('int.src.lane_format', ok, setp(['int', 'src', 0, 7], lambda v: 'BF16' if v != 'BF16' else 'F16')),
+            ('int.src.byte_mask', ok, setp(['int', 'src', 0, 8], lambda v: v ^ 1)),
+            ('int.dst.byte_mask', ok, setp(['int', 'dst', 0, 8], lambda v: v ^ 4)),
+            ('int.dst.preserve', ok, setp(['int', 'dst', 0, 9], lambda v: 1 - v)),
+            ('int.src.caps', ok, setp(['int', 'src', 0, 10], lambda v: v ^ 8)),
+            ('int.src.decoded_vgpr', ok, setp(['int', 'src', 0, 11], lambda v: [0, 1] if v is None else None)),
+            ('int.dst.decoded_vgpr width', ok, setp(['int', 'dst', 0, 11], lambda v: [0, 2] if v is None else [v[0], v[1] + 1])),
+            ('int.mods.value', okm, setp(['int', 'mods', 'sdwa_src0_sel_'], lambda v: v + 1)),
+            ('int.mods.dpp', okm, setp(['int', 'mods', 'dpp_row_mask_'], lambda v: v ^ 1)),
+            ('int.mods.operand', okm, setp(['int', 'mods', 'sdwa_src0_operand_'], lambda v: v + 1)),
+            ('int.mods.dpp_modifiers', okm, setp(['int', 'mods', 'dpp_modifiers_'], lambda v: [v[0] ^ 1, v[1]])),
+            ('int.mods.member', okm, setp(['int', 'mods'], lambda v: dict(v, sdwa_extra_=0))),
+            ('int.mods.dropped', okm, setp(['int', 'mods'], lambda v: None)),
+            ('int.mods.added', okn, setp(['int', 'mods'], lambda v: {})),
             ('int.alias', ok, setp(['int', 'alias', 0], lambda v: v + 1)),
             ('int.fields.struct', ok, setp(['int', 'fields', 'struct'], lambda v: v + 'x')),
             ('int.fields.value', ok, setp(['int', 'fields', 'f', 'op'], lambda v: v + 1)),
