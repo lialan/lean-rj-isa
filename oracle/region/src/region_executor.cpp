@@ -20,7 +20,6 @@
 #include <array>
 #include <bit>
 #include <bitset>
-#include <exception>
 #include <map>
 #include <span>
 #include <unordered_set>
@@ -67,6 +66,7 @@ RunStatus map_error(amdgpu::InstructionExecutionError e) {
   case E::IllegalInstruction:
     return RunStatus::IllegalInstruction;
   case E::PluginFailure:
+  case E::GwsFailure:
     return RunStatus::ExecutionError;
   }
   return RunStatus::ExecutionError;
@@ -1366,13 +1366,9 @@ RunOutcome RegionExecutor::run(size_t budget, std::vector<TraceStep> *trace) {
       }
       const uint64_t ub_before = cu_->isa_diagnostic_count();
       const bool trap_before = wf.in_trap_handler();
-      // Translation boundary: RocJITsu reports unrecoverable execution failures as exceptions;
-      // here they are a classified outcome of the case, never a crash of the tester.
-      try {
-        (void)cu_->step();
-      } catch (const std::exception &e) {
-        return fail(RunStatus::HostException, i, e.what());
-      }
+      // RocJITsu at the pin builds without exceptions and reports execution failures through
+      // results and the wave's error state (HostException is never produced).
+      (void)cu_->step();
       ++out.executed;
       if (wf.instruction_execution_failed())
         return fail(map_error(wf.instruction_execution_error()), i, "memory instruction failed");
@@ -1420,14 +1416,7 @@ RunOutcome RegionExecutor::run(size_t budget, std::vector<TraceStep> *trace) {
     wf.pc = step.pc;
     const uint64_t ub_before = cu_->isa_diagnostic_count();
     std::string detail;
-    util::Result result = util::Result::failure();
-    try { // translation boundary, as for step() above
-      result = cu_->execute_instruction(inst, wf, &detail);
-    } catch (const std::exception &e) {
-      return fail(RunStatus::HostException, i, e.what());
-    } catch (...) {
-      return fail(RunStatus::HostException, i, "unknown exception");
-    }
+    const util::Result result = cu_->execute_instruction(inst, wf, &detail);
     ++out.executed;
     if (result.failed())
       return fail(map_error(wf.instruction_execution_error()), i, std::move(detail));

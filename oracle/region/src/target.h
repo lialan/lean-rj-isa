@@ -12,6 +12,7 @@
 #pragma once
 
 #include "rocjitsu/code/rj_code.h"
+#include "rocjitsu/isa/isa_family.h"
 
 #include <cstdint>
 #include <memory>
@@ -27,7 +28,7 @@ namespace rocjitsu::kernel_equiv {
 
 struct Target {
   std::string name = "gfx950";
-  rj_code_arch_t arch = ROCJITSU_CODE_ARCH_CDNA4;
+  IsaFamily arch = IsaFamily::Cdna4;
   /// Concrete GPU binding in the ISA target registry, or ROCJITSU_CODE_TARGET_INVALID when
   /// the family provider has none for this processor.
   rj_code_target_id_t gpu = ROCJITSU_CODE_TARGET_GFX950;

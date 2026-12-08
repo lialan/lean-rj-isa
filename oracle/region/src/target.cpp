@@ -14,7 +14,7 @@ namespace {
 
 /// Architectural traits of an ISA family that the registry does not describe.
 struct FamilyTraits {
-  rj_code_arch_t arch;
+  IsaFamily arch;
   unsigned major;
   bool unified_vgprs;
   unsigned default_wave_size;
@@ -23,19 +23,19 @@ struct FamilyTraits {
 };
 
 constexpr std::array kFamilies = std::to_array<FamilyTraits>({
-    {ROCJITSU_CODE_ARCH_CDNA1, 9, false, 64, false, true},
-    {ROCJITSU_CODE_ARCH_CDNA2, 9, true, 64, false, true},
-    {ROCJITSU_CODE_ARCH_CDNA3, 9, true, 64, false, true},
-    {ROCJITSU_CODE_ARCH_CDNA4, 9, true, 64, false, true},
-    {ROCJITSU_CODE_ARCH_RDNA1, 10, false, 32, true, true},
-    {ROCJITSU_CODE_ARCH_RDNA2, 10, false, 32, true, true},
-    {ROCJITSU_CODE_ARCH_RDNA3, 11, false, 32, true, true},
-    {ROCJITSU_CODE_ARCH_RDNA3_5, 11, false, 32, true, true},
-    {ROCJITSU_CODE_ARCH_RDNA4, 12, false, 32, true, true},
-    {ROCJITSU_CODE_ARCH_CDNA5, 12, false, 32, true, false},
+    {IsaFamily::Cdna1, 9, false, 64, false, true},
+    {IsaFamily::Cdna2, 9, true, 64, false, true},
+    {IsaFamily::Cdna3, 9, true, 64, false, true},
+    {IsaFamily::Cdna4, 9, true, 64, false, true},
+    {IsaFamily::Rdna1, 10, false, 32, true, true},
+    {IsaFamily::Rdna2, 10, false, 32, true, true},
+    {IsaFamily::Rdna3, 11, false, 32, true, true},
+    {IsaFamily::Rdna3_5, 11, false, 32, true, true},
+    {IsaFamily::Rdna4, 12, false, 32, true, true},
+    {IsaFamily::Cdna5, 12, false, 32, true, false},
 });
 
-const FamilyTraits *family(rj_code_arch_t arch) {
+const FamilyTraits *family(IsaFamily arch) {
   for (const FamilyTraits &traits : kFamilies)
     if (traits.arch == arch)
       return &traits;
@@ -43,7 +43,7 @@ const FamilyTraits *family(rj_code_arch_t arch) {
 }
 
 /// The family has an executable provider in this image's registry.
-bool executable(rj_code_arch_t arch) {
+bool executable(IsaFamily arch) {
   const IsaTargetDescriptor *descriptor = default_isa_target_registry().find(arch);
   return descriptor && descriptor->supports_execution;
 }
@@ -54,15 +54,14 @@ constexpr uint32_t kMaxMachine = EF_AMDGPU_MACH;
 
 std::optional<Target> target_by_elf_mach(uint32_t mach) {
   mach &= EF_AMDGPU_MACH;
-  const rj_code_arch_t arch = arch_for_elf_mach(mach);
+  const IsaFamily arch = arch_for_elf_mach(mach);
   const FamilyTraits *traits = family(arch);
   if (!traits || !executable(arch))
     return std::nullopt;
   Target target;
   target.name = elf_mach_name(mach);
   target.arch = arch;
-  const IsaGpuTargetDescription *gpu =
-      default_isa_target_registry().find_gpu_target_by_elf_machine(mach);
+  const IsaTargetBinding *gpu = default_isa_target_registry().find_target_by_elf_machine(mach);
   target.gpu = gpu ? gpu->public_id : ROCJITSU_CODE_TARGET_INVALID;
   target.wave_size = traits->default_wave_size;
   target.major = traits->major;
@@ -72,11 +71,11 @@ std::optional<Target> target_by_elf_mach(uint32_t mach) {
 
 std::optional<Target> target_by_name(std::string_view name) {
   for (uint32_t mach = 1; mach <= kMaxMachine; ++mach)
-    if (arch_for_elf_mach(mach) != ROCJITSU_CODE_ARCH_INVALID && name == elf_mach_name(mach))
+    if (arch_for_elf_mach(mach) != IsaFamily::Invalid && name == elf_mach_name(mach))
       return target_by_elf_mach(mach);
   // An ISA family ID or alias of the registry: the family's representative processor.
   if (const IsaTargetDescriptor *descriptor = default_isa_target_registry().find(name))
-    return target_by_elf_mach(elf_mach_for_arch(descriptor->architecture_id));
+    return target_by_elf_mach(elf_mach_for_arch(descriptor->family));
   return std::nullopt;
 }
 

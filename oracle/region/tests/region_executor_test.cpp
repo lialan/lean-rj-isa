@@ -128,21 +128,27 @@ uint32_t f32_bits(float value) { return std::bit_cast<uint32_t>(value); }
 TEST(KernelEquivTarget, ResolvesProcessorsThroughTheRegistry) {
   const Target gfx950 = target_named("gfx950");
   EXPECT_EQ(gfx950, Target{});
-  EXPECT_EQ(gfx950.arch, ROCJITSU_CODE_ARCH_CDNA4);
+  EXPECT_EQ(gfx950.arch, IsaFamily::Cdna4);
   EXPECT_EQ(gfx950.gpu, ROCJITSU_CODE_TARGET_GFX950);
   EXPECT_EQ(gfx950.wave_size, 64u);
 
   const Target gfx1251 = target_named("gfx1251");
-  EXPECT_EQ(gfx1251.arch, ROCJITSU_CODE_ARCH_CDNA5);
+  EXPECT_EQ(gfx1251.arch, IsaFamily::Cdna5);
   EXPECT_EQ(gfx1251.gpu, ROCJITSU_CODE_TARGET_GFX1251);
   EXPECT_EQ(gfx1251.wave_size, 32u);
   EXPECT_EQ(gfx1251.major, 12u);
 
-  // An executable family without a concrete registry binding for this processor.
+  // e74d2436 binds gfx908 to a concrete target (9734ccdef79's tree had no binding for it).
   const Target gfx908 = target_named("gfx908");
-  EXPECT_EQ(gfx908.arch, ROCJITSU_CODE_ARCH_CDNA1);
-  EXPECT_EQ(gfx908.gpu, ROCJITSU_CODE_TARGET_INVALID);
+  EXPECT_EQ(gfx908.arch, IsaFamily::Cdna1);
+  EXPECT_EQ(gfx908.gpu, ROCJITSU_CODE_TARGET_GFX908);
   EXPECT_FALSE(gfx908.unified_vgprs);
+
+  // An executable family without a concrete registry binding for this processor.
+  const Target gfx940 = target_named("gfx940");
+  EXPECT_EQ(gfx940.arch, IsaFamily::Cdna3);
+  EXPECT_EQ(gfx940.gpu, ROCJITSU_CODE_TARGET_INVALID);
+  EXPECT_TRUE(gfx940.unified_vgprs);
 
   EXPECT_EQ(target_named("cdna4").name, "gfx950"); // a registry family ID
   ASSERT_TRUE(target_by_elf_mach(0x4f));
