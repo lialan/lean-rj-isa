@@ -20,7 +20,8 @@ Hand-ported special cases (not in the IR's decode tables), each checked against 
     come from the dispatch table;
   * `_lo` selector names print without the suffix at 64 bits (generated Operand::name()).
 
-Every Lean file written is deterministic for fixed inputs.  Usage: emit.py RJ OUTDIR
+Every Lean file written is deterministic for fixed inputs.  Usage: emit.py RJ OUTDIR [FORMS]
+(FORMS: inventory/isa/cdna4/forms.jsonl, cross-checked for class identity).
 """
 import hashlib
 import json
@@ -160,6 +161,21 @@ def max_bit(e):
         return e[1] + e[2]
     return max([max_bit(x) for x in e if isinstance(x, (tuple, list))] +
                [max_bit(y) for x in e if isinstance(x, list) for y in x if isinstance(y, tuple)] + [0])
+
+
+def check_forms(path, rows, ir_insts):
+    """Cross-check class identity with the p0 inventory (inventory/isa/cdna4/forms.jsonl)."""
+    with open(path) as f:
+        forms = [json.loads(line) for line in f if line.strip()]
+    if sorted(r['id'] for r in forms) != list(range(len(rows))):
+        raise SystemExit(f'emit: {path} has {len(forms)} classes, emitted {len(rows)}')
+    for r in forms:
+        row = rows[r['id']]
+        inst = ir_insts.get(row['name'])
+        if r['class'] != row['name'] or r['mnemonic'] != row['ir'] or \
+                (inst is not None and r['opcode'] is not None and r['opcode'] != inst.opcode):
+            raise SystemExit(f"emit: class {r['id']}: inventory {r['class']} {r['mnemonic']} {r['opcode']}, "
+                             f"emitted {row['name']} {row['ir']}")
 
 
 def check_tables(inc, want):
@@ -445,9 +461,12 @@ def main(argv):
             check_ids[ckey] = len(checks)
             checks.append(ckey)
         inst = ir_insts.get(c)
-        cls_rows.append(dict(name=c, ir=inst.name if inst else c, fam=FAM_LEAN[fam], mn=lean_mn(ctor['mn']),
+        cls_rows.append(dict(name=c, ir=inst.name if inst else low.mnemonic_text(ctor['mn']).upper(), fam=FAM_LEAN[fam], mn=lean_mn(ctor['mn']),
                              off=ctor['inst_off'], nslots=len(ctor['slots']), prog=prog_ids[key],
                              chk=check_ids[ckey], hasfactory=bool(chk), sizeov=size_ov))
+
+    if len(argv) > 3:
+        check_forms(argv[3], cls_rows, ir_insts)
 
     # Decode tables (IR), with the hand-ported VOP3P/FLAT special entries.
     seg_cls = {}

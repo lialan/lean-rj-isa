@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: MIT
+import RjIsa.Arch
 import RjIsa.Decode.Eval
 
 /-!
@@ -25,6 +26,9 @@ fields, mnemonic, disassembly) is a function of it.
 namespace RjIsa.Decode
 
 open Gen.Cdna4
+
+/-- The target this decoder models (rocjitsu's `cdna4` family). -/
+def target : RjIsa.Arch := .gfx950
 
 /-- rocjitsu's `kMaxInstructionWords` for cdna4.
 
@@ -75,11 +79,22 @@ def f8Suffix (w0 w1 : Nat) : Except String Nat :=
   else if field w0 16 7 == 46 then .ok cls_f8_32
   else .error (invalidOpcode w0)
 
-/-- A sub-table entry. FLAT LDS loads select the global (segment 2) or scratch (segment 1)
-class (`decodeFlatSegmentNN`).
+/-- The decode-table entry of word 0: the primary-table entry by word 0's top nine bits, or,
+for a family with a sub table, the sub-table entry by its opcode field.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decoder.cpp:123-128,136-144 @ e74d2436 -/
+def tableEntry (w0 : Nat) : DEnt :=
+  match primary.getD (field w0 23 9) .inv with
+  | .sub t =>
+    let st := subTables.getD t default
+    st.ents.getD (field w0 st.off st.width) .inv
+  | e => e
+
+/-- The class of a table entry. FLAT LDS loads select the global (segment 2) or scratch
+(segment 1) class (`decodeFlatSegmentNN`); the VOP3PX2 prefix opcode alone is invalid.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decoder.cpp:216-219,256-265 @ e74d2436 -/
-def subEntry (w0 w1 : Nat) : DEnt → Except String Nat
+def entryResult (w0 w1 : Nat) : DEnt → Except String Nat
   | .cls k => .ok k
   | .seg c2 c1 =>
     if field w0 14 2 == 2 then .ok c2 else if field w0 14 2 == 1 then .ok c1
@@ -87,22 +102,21 @@ def subEntry (w0 w1 : Nat) : DEnt → Except String Nat
   | .f8suffix => f8Suffix w0 w1
   | _ => .error (invalidOpcode w0)
 
-/-- `DecoderImpl::decode`: the VOP3PX2 pair first, then the primary table by word 0's top
-nine bits and the family's sub table by its opcode field.
+/-- The VOP3PX2 MFMA-scale pair: invalid unless `isValidMfmaScaleF8f6f4`, else the class of
+the suffix opcode.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decoder.cpp:110-121 @ e74d2436 -/
+def classifyX2 (w0 w1 w2 w3 : Nat) : Except String Nat :=
+  if !validX2 w1 w2 w3 then .error (invalidOpcode w0)
+  else if field w2 16 7 == 45 then .ok cls_x2_16
+  else if field w2 16 7 == 46 then .ok cls_x2_32
+  else .error (invalidOpcode w0)
+
+/-- `DecoderImpl::decode`: the VOP3PX2 pair first, then the decode tables.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decoder.cpp:109-129 @ e74d2436 -/
 def classify (w0 w1 w2 w3 : Nat) : Except String Nat :=
-  if isX2 w0 w2 then
-    if !validX2 w1 w2 w3 then .error (invalidOpcode w0)
-    else if field w2 16 7 == 45 then .ok cls_x2_16
-    else .ok cls_x2_32
-  else
-    match primary.getD (field w0 23 9) .inv with
-    | .cls k => .ok k
-    | .sub t =>
-      let st := subTables.getD t default
-      subEntry w0 w1 (st.ents.getD (field w0 st.off st.width) .inv)
-    | _ => .error (invalidOpcode w0)
+  if isX2 w0 w2 then classifyX2 w0 w1 w2 w3 else entryResult w0 w1 (tableEntry w0)
 
 /-- The class record. -/
 def clsOf (k : Nat) : Cls := classes.getD k default

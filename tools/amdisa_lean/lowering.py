@@ -154,6 +154,13 @@ class Lowering:
         self.block(bp, TRUE, acts, slots)
         return dict(mn=self.mnemonic(mn), inst_off=ctx.inst_off, slots=slots, acts=acts)
 
+    @staticmethod
+    def mnemonic_text(mn):
+        """The mnemonic of a class whose mnemonic does not depend on the encoding."""
+        if mn[0] != 's':
+            raise ParseError(f'mnemonic {mn} depends on the encoding')
+        return mn[1]
+
     def mnemonic(self, e):
         if e[0] == 'str':
             return ('s', e[1])

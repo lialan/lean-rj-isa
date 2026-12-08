@@ -16,7 +16,7 @@ mismatch.
 Usage: decode_replay FILE.jsonl...
 -/
 
-open Lean RjIsa.Decode
+open Lean RjIsa.Decode RjIsa.Decode.Gen.Cdna4
 
 namespace DecodeReplay
 
@@ -129,7 +129,7 @@ def main (args : List String) : IO UInt32 := do
     for line in ← IO.FS.lines path do
       if line.isEmpty then continue
       total := total + 1
-      let res := match Json.parse line with
+      let res : Except String (String × List String × String) := match Json.parse line with
         | .ok j => (check j).map fun (cat, d) => (cat, d, (j.getObjValAs? String "seed").toOption.getD "?")
         | .error e => .error e
       match res with
