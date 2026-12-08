@@ -5,7 +5,7 @@
 //                 [--summary FILE] [--isolate]
 //       Record every scheduled case of the listed classes as JSON lines. --isolate runs each
 //       case in a forked child so a crash costs only that case (reported in the summary).
-//   isarec schedule --plan FILE --classes ID[,ID...]   control labels per class
+//   isarec schedule --plan FILE --classes ID[,ID...] [--seed N]   cases and words per class
 //   isarec decode WORD...                               class id, size and disassembly
 //   isarec probe                                        host probe and effective flags (JSON)
 #include "gen.h"
@@ -51,7 +51,7 @@ bool run_one(const Harness &h, const PlanClass &pc, const Case &c, unsigned inde
   if (!isolate) {
     RunResult r = h.run(c);
     if (!r.dec.ok) {
-      why = "decode failed";
+      why = "decode failed: " + r.dec.error.substr(0, 120);
       return false;
     }
     if (r.dec.id != static_cast<int>(pc.id)) {
@@ -211,12 +211,15 @@ int cmd_record(int argc, char **argv) {
 
 int cmd_schedule(int argc, char **argv) {
   std::string plan_path, classes;
+  uint64_t seed = 0;
   for (int i = 2; i + 1 < argc; i += 2) {
     std::string k = argv[i];
     if (k == "--plan")
       plan_path = argv[i + 1];
     else if (k == "--classes")
       classes = argv[i + 1];
+    else if (k == "--seed")
+      seed = std::stoull(argv[i + 1], nullptr, 0);
   }
   std::string err;
   auto plan = read_plan(plan_path, err);
@@ -234,9 +237,13 @@ int cmd_schedule(int argc, char **argv) {
     std::printf("%u %s %zu\n", pc.id, pc.mnemonic.c_str(), s.size());
     for (size_t i = 0; i < s.size(); ++i) {
       std::string why;
-      auto c = build_case(pc, s[i], record_seed(0, pc.id, static_cast<unsigned>(i)), why);
-      std::printf("  %zu %s %s m%d %s\n", i, s[i].label.c_str(), s[i].boundary.c_str(), s[i].mode,
-                  c ? "" : why.c_str());
+      auto c = build_case(pc, s[i], record_seed(seed, pc.id, static_cast<unsigned>(i)), why);
+      std::string words;
+      if (c)
+        for (uint32_t w : c->words)
+          words += " " + hex32(w);
+      std::printf("  %zu %s %s m%d %s%s\n", i, s[i].label.c_str(), s[i].boundary.c_str(),
+                  s[i].mode, c ? "" : why.c_str(), words.c_str());
     }
   }
   return 0;

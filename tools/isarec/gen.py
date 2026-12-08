@@ -493,12 +493,18 @@ def check(root, manifest_path, records_dir, regen=False, manifest_only=False, jo
     return bad
 
 
-def check_results(manifest_path, results_path):
+def check_results(root, manifest_path, results_path):
+    """Results are reusable only under the identity of the current comparator options and the
+    manifest's corpus and shard list."""
     m = json.load(open(manifest_path))
     r = json.load(open(results_path))
-    if r.get("results_identity") != m.get("results_identity"):
-        return [f"results identity {r.get('results_identity')} != manifest {m.get('results_identity')}"]
-    return []
+    current = results_identity(m.get("corpus_identity"), comparator_digest(root), m.get("shards", []))
+    bad = []
+    if m.get("results_identity") != current:
+        bad.append("manifest results identity is stale (comparator options or shards changed)")
+    if r.get("results_identity") != current:
+        bad.append(f"results identity {r.get('results_identity')} != current {current}")
+    return bad
 
 
 # ---- fixtures ----
@@ -539,7 +545,7 @@ def main():
             f.write(plan_text(plan_classes(root)))
         return
     if a.cmd == "check-results":
-        bad = check_results(a.manifest or os.path.join(root, MANIFEST), a.results)
+        bad = check_results(root, a.manifest or os.path.join(root, MANIFEST), a.results)
         for b in bad:
             print(f"check-results: {b}")
         sys.exit(1 if bad else 0)

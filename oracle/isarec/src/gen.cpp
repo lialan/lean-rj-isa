@@ -455,7 +455,7 @@ std::optional<Case> Builder::build() {
     } else if (enc == "VOP3P_MFMA" || enc == "-") {
       const bool f8f6f4 = pc.mnemonic.find("F8F6F4") != std::string::npos;
       fields["cbsz"] = rng.below(5);
-      fields["abid"] = enc == "-" ? 1 : rng.below(16);
+      fields["abid"] = enc == "-" ? 1 : f8f6f4 ? 0 : rng.below(16);
       fields["blgp"] = f8f6f4 ? rng.below(5) : rng.below(8);
     } else {
       return fail("no modifier fields"), std::nullopt;
@@ -553,6 +553,8 @@ std::optional<Case> Builder::build() {
           if (first_vsrc < 0)
             first_vsrc = static_cast<int>(*b);
           ctrl = {*b};
+          if (dwords_of(o) > 1)
+            ctrl.push_back(*b + 1);
         }
       } else {
         ok = source(o, 9, true, true, literal_allowed(t) && !literal_used, d);
@@ -646,10 +648,8 @@ std::optional<Case> Builder::build() {
     pf["src0"] = fields["scale_src0"];
     pf["src1"] = fields["scale_src1"];
     pf["op_sel_hi"] = 0;
-    if (ctl.mods) {
+    if (ctl.mods) // op_sel picks the scale byte; the decoder requires op_sel_hi = 0
       pf["op_sel"] = rng.below(4);
-      pf["op_sel_hi"] = rng.below(4);
-    }
     auto p = encode("ENC_VOP3P", 44, pf, {});
     if (!p)
       return fail("prefix"), std::nullopt;
@@ -664,7 +664,11 @@ std::optional<Case> Builder::build() {
     static constexpr uint16_t ctls[] = {0x0e4, 0x01b, 0x000, 0x0ff, 0x101, 0x108, 0x10f, 0x111,
                                         0x118, 0x11f, 0x121, 0x12f, 0x130, 0x134, 0x138, 0x13c,
                                         0x140, 0x141, 0x142, 0x143, 0x100, 0x110, 0x1ff};
-    const uint32_t dpp = rng.chance(20) ? rng.below(256) : ctls[(ctl.phase + ctl.src_k) % std::size(ctls)];
+    // 64-bit DPP (v_mov_b64, v_fmac_f64, ...) only takes row_newbcast (0x150-0x15f).
+    const bool dpp64 = ctrl.size() > 1;
+    const uint32_t dpp = dpp64            ? 0x150 + rng.below(16)
+                         : rng.chance(20) ? rng.below(256)
+                                          : ctls[(ctl.phase + ctl.src_k) % std::size(ctls)];
     const uint32_t bound = rng.below(2);
     const uint32_t mods = rng.chance(40) ? rng.below(16) : 0;
     const uint32_t bank = rng.chance(70) ? 0xf : rng.below(16);
