@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Cdna4
+import RjIsa.Exec.FamilyAssign
 import RjIsa.Exec.Families.Salu
 import RjIsa.Exec.Families.Sctrl
 import RjIsa.Exec.Families.Vint
@@ -29,6 +30,9 @@ def families : List ((Nat → Option Cdna4.Form) × List Nat) :=
    (Families.DppSdwa.table, Families.DppSdwa.classes),
    (Families.Mfma.table, Families.Mfma.classes)]
 
+/-- The owning unit of each family table, in `families` order (`RjIsa.Exec.FamilyAssign`). -/
+def familyNames : List String := ["SALU", "SCTRL", "VINT", "VFP", "DPPSDWA", "MFMA"]
+
 /-- The table, with the pilot's seeded write mask (`Cdna4.formsWith`); only the O1 test executor
 and the FFI test hook pass `some`. -/
 def formsWith (wrongMask : Option (BitVec 64 → BitVec 64)) (cls : Nat) : Option Cdna4.Form :=
@@ -45,6 +49,10 @@ def coveredClasses : List Nat := Cdna4.coveredClasses ++ families.flatMap (·.2)
 /-- cdna4 class ids are 0-1509 (rocjitsu's dispatch table). -/
 def classCount : Nat := 1510
 
+-- Each family covers only the classes assigned to it (`inventory/isa/cdna4/families.json`).
+#guard (families.zip familyNames).all fun ((_, cs), n) =>
+  cs.all fun c => FamilyAssign.assigned c == some n
+#guard Cdna4.coveredClasses.all fun c => FamilyAssign.assigned c == some "PILOT"
 -- No class is listed twice.
 #guard coveredClasses.eraseDups.length == coveredClasses.length
 -- Exactly the listed classes have a form.
