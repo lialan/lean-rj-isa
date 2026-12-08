@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Decode.Core
 import RjIsa.Exec.Cdna4
+import RjIsa.Exec.Table
 import RjIsaFfi.Exec
 import RjIsaFfi.Gen.Cdna4Classes
 
@@ -97,12 +98,11 @@ def formHandler (table : Nat → Option Exec.Cdna4.Form) (cls : Nat) : Handler :
   | some f => ofExec (f.callback c i)
   | none => Body.gap s!"class {cls} has no Lean form"
 
-/-- Lean-covered cdna4 classes, by class name: the pilot forms. -/
+/-- Lean-covered cdna4 classes, by class name: every class of `RjIsa.Exec.Table.coveredClasses`
+(the pilot forms and the Phase 2 family tables), each running `Exec.Table.forms`. -/
 def handlers : List (String × Handler) :=
-  [("SAddU32Sop2", formHandler Exec.Cdna4.forms 127),
-   ("VMovB32Vop1", formHandler Exec.Cdna4.forms 265),
-   ("VAddF32Vop2", formHandler Exec.Cdna4.forms 551),
-   ("VAddF32Vop3", formHandler Exec.Cdna4.forms 805)]
+  Exec.Table.coveredClasses.filterMap fun cls =>
+    (Gen.Cdna4Classes.names[cls]?).map fun n => (n, formHandler Exec.Table.forms cls)
 
 /-- The class id of a class name. -/
 def classId? (name : String) : Option Nat := Gen.Cdna4Classes.names.findIdx? (· == name)
@@ -118,7 +118,7 @@ def handlerTable : Array (Option Handler) := Id.run do
 #guard handlers.all fun (n, _) => (classId? n).isSome
 
 -- The handlers are the covered forms, each under its own class id.
-#guard handlers.map (classId? ·.1) == Exec.Cdna4.coveredClasses.map some
+#guard handlers.map (classId? ·.1) == Exec.Table.coveredClasses.map some
 
 /-- Injection modes of the test hook. -/
 inductive Inject where
@@ -243,7 +243,7 @@ def exec (classId : UInt32) (wordBytes : ByteArray) (literal : UInt64) (slice : 
               if classId.toNat != 551 then
                 { status := .modelGap, detail := "RJISA_STUB_INJECT wmask: class 551 only" }
               else run req fun c => execute req c
-                (formHandler (Exec.Cdna4.formsWith (some fun _ => BitVec.allOnes 64)) 551 c d)
+                (formHandler (Exec.Table.formsWith (some fun _ => BitVec.allOnes 64)) 551 c d)
                 "RJISA_STUB_INJECT wmask"
           | some (.inr .malformed) =>
             let full := encodeReply classId
