@@ -28,3 +28,4 @@ import RjIsa.Glue.Vector
 import RjIsa.Exec.Hand.Cdna4.Pilot
 import RjIsa.Exec.Cdna4
 import RjIsa.Step
+import RjIsa.Verify.ExecPilot
