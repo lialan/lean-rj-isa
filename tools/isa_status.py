@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Per-class status of the Lean ISA model: inventory/isa/ARCH/isa_status.json and reports/isa/status.md.
+
+Every class of inventory/isa/ARCH/forms.jsonl gets one status, `not-started | partial | passing |
+gap` (plan §3 "Status tooling"), derived from its paths:
+
+  path     `execute_impl`, plus `modifier:dpp`, `modifier:sdwa`, `modifier:dpp8` for each source kind
+           with which execute_impl dispatches to execute_modifier_impl
+  evidence rows keyed by (pin, arch, class id, path, mode, control case, oracle boundary), read from
+           inventory/isa/ARCH/evidence.jsonl when that file exists. A row carries four separate
+           results: native_outcome (success or the modeled InstructionExecutionError kind),
+           coverage, comparison_policy (exact | allowed-nan-payload | ...) and proof_status, plus
+           `status` (passing | failing) and record counts per oracle.
+  gaps     inventory/isa/ARCH/decided_gaps.json when it exists: {"<class id>": {"reason": ...,
+           "paths": [...] or null for the whole class}} and unreachable paths
+           {"<class id>": {"unreachable": {"<path>": "justification"}}}.
+
+A path is passing when it has evidence and every row is passing, and gap when decided; a class is
+passing when every required (reachable, undecided) path is passing, gap when all of them are
+decided, partial when some path has evidence, not-started otherwise. A family rolls up to passing
+only when all its rows are passing or decided.
+
+Usage: isa_status.py [--out DIR] [--check]   (always both arches: cdna4, cdna5)
+"""
+import argparse
+import collections
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+ARCHES = ('cdna4', 'cdna5')
+STATUSES = ('not-started', 'partial', 'passing', 'gap')
+MODES = (0, 1, 2, 3, 7)
+ORACLES = ('O0', 'O1', 'O2', 'O3', 'O4', 'O5')
+EVIDENCE_KEY = ('pin', 'arch', 'class_id', 'path', 'mode', 'control_case', 'oracle_boundary')
+EVIDENCE_FIELDS = {
+    'native_outcome': 'success, or the InstructionExecutionError kind the native run reported',
+    'coverage': 'which inputs/controls the rows cover (boundary sweep, EXEC patterns, modifiers)',
+    'comparison_policy': 'exact, or the allowed difference (e.g. allowed NaN payload per mirror)',
+    'proof_status': 'Lean theorems covering the path (V1 frame/lane, V2 decoder, ...)',
+}
+VALU = ('VOP1', 'VOP2', 'VOPC', 'VOP3', 'VOP3P', 'VOPD')
+SALU = ('SOP1', 'SOP2', 'SOPC', 'SOPK', 'SOPP')
+FLOAT_TYPE = re.compile(r'(?:^|_)(?:f|bf)\d|fp8|bf8|fp6|bf6|fp4|f8|f6|f4')
+FP_ATOMICS = ('FADD', 'FMIN', 'FMAX', 'FCMPSWAP', 'PK_ADD_F16', 'PK_ADD_BF16')
+FAMILY_TEXT = {
+    'U-SALU': 'scalar ALU reaching rj-arith',
+    'U-SCTRL': 'control, program state, cache and no-op bodies',
+    'U-VINT': 'VALU integer/bit/move/lane and compares',
+    'U-VFP': 'VALU floating point',
+    'U-MFMA': 'matrix (MFMA/SMFMAC/WMMA)',
+    'U-DPPSDWA': 'execute_modifier_impl paths (DPP/SDWA/DPP8)',
+    'U-ADDR': 'memory address calculation (every memory class)',
+    'U-MEMSYS': 'functional memory (every memory class)',
+    'U-ATOM': 'atomics',
+    'U-BUFFMT': 'buffer-format conversion',
+}
+
+
+def family(r):
+    """Primary plan unit (plan §4 Phase 2/3) of a class; the assignment rules are heuristic."""
+    if r['kind'] == 'other':
+        return 'U-SCTRL'
+    if r['kind'] == 'memory':
+        return 'U-MEMSYS'
+    if r['encoding'] in SALU:
+        return 'U-SALU'
+    sc = r['semantic_class'] or ''
+    if (r['base'] == 'Vop3pMfma' or r['class'].endswith('Vop3px2')
+            or re.search(r'mfma|wmma|swmmac|smfmac', sc)):
+        return 'U-MFMA'
+    if sc in ('vector_cmp', 'vector_cmpx') or r['encoding'] == 'VOPC':
+        return 'U-VINT'
+    if FLOAT_TYPE.search(r['data_type'] or '') or re.search(r'float|fma|dot|cvt|div|trig|exp|log',
+                                                           sc):
+        return 'U-VFP'
+    return 'U-VINT'
+
+
+def units(r):
+    out = [family(r)]
+    if r['kind'] == 'memory':
+        out = ['U-ADDR', 'U-MEMSYS']
+        if r['memory']['atomic_ops']:
+            out.append('U-ATOM')
+        if 'FORMAT' in r['mnemonic']:
+            out.append('U-BUFFMT')
+    return out
+
+
+def paths_of(r):
+    out = ['execute_impl']
+    if r['modifier_path']:
+        out += [f'modifier:{k}' for k in r['modifier_path']['path'].split('+')]
+    return out
+
+
+def sha256(path):
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def load_optional(path, default):
+    if not os.path.exists(path):
+        return default
+    with open(path) as f:
+        if path.endswith('.jsonl'):
+            return [json.loads(line) for line in f if line.strip()]
+        return json.load(f)
+
+
+def path_status(rows, decided, unreachable):
+    if unreachable is not None:
+        return 'gap'
+    if decided:
+        return 'gap'
+    if not rows:
+        return 'not-started'
+    return 'passing' if all(e.get('status') == 'passing' for e in rows) else 'partial'
+
+
+def build(arch, lock, src):
+    inv = os.path.join(src, 'inventory', 'isa', arch)
+    forms_path = os.path.join(inv, 'forms.jsonl')
+    with open(forms_path) as f:
+        forms = [json.loads(line) for line in f]
+    evidence = load_optional(os.path.join(inv, 'evidence.jsonl'), [])
+    gaps = load_optional(os.path.join(inv, 'decided_gaps.json'), {})
+    pin = lock['rocm_systems']['commit']
+    by_path = collections.defaultdict(list)
+    for e in evidence:
+        missing = [k for k in EVIDENCE_KEY if k not in e]
+        if missing or e['arch'] != arch:
+            raise SystemExit(f'isa_status: evidence row {e} lacks {missing} or names another arch')
+        if e['pin'] != pin:
+            continue  # results from another pin do not count
+        by_path[(e['class_id'], e['path'])].append(e)
+    classes = []
+    for r in forms:
+        g = gaps.get(str(r['id']), {})
+        decided_paths = g.get('paths') if 'reason' in g else []
+        unreach = g.get('unreachable', {})
+        prow = []
+        for p in paths_of(r):
+            rows = sorted(by_path.get((r['id'], p), []),
+                          key=lambda e: tuple(str(e[k]) for k in EVIDENCE_KEY))
+            decided = 'reason' in g and (decided_paths is None or p in decided_paths)
+            prow.append({
+                'path': p,
+                'required': p not in unreach and not decided,
+                'status': path_status(rows, decided, unreach.get(p)),
+                'unreachable': unreach.get(p),
+                'native_outcomes': sorted({e['native_outcome'] for e in rows
+                                           if e.get('native_outcome')}),
+                'coverage': sorted({json.dumps(e['coverage'], sort_keys=True) for e in rows
+                                    if e.get('coverage')}),
+                'comparison_policy': sorted({e['comparison_policy'] for e in rows
+                                             if e.get('comparison_policy')}),
+                'proof_status': sorted({e['proof_status'] for e in rows if e.get('proof_status')}),
+                'evidence': rows,
+            })
+        req = [p for p in prow if p['required']]
+        if not req:
+            status = 'gap'
+        elif all(p['status'] == 'passing' for p in req):
+            status = 'passing'
+        elif any(p['evidence'] for p in prow):
+            status = 'partial'
+        else:
+            status = 'not-started'
+        records = collections.Counter()
+        for p in prow:
+            for e in p['evidence']:
+                records[e['oracle_boundary'].split(':')[0]] += e.get('records', 1)
+        classes.append({
+            'id': r['id'],
+            'class': r['class'],
+            'mnemonic': r['mnemonic'],
+            'encoding': r['encoding'],
+            'kind': r['kind'],
+            'family': family(r),
+            'units': units(r),
+            'status': status,
+            'records': {o: records.get(o, 0) for o in ORACLES},
+            'decided_gap': g.get('reason'),
+            'paths': prow,
+        })
+    fam = collections.OrderedDict((k, {'text': v, 'classes': 0, 'paths': 0,
+                                       'by_status': {s: 0 for s in STATUSES}})
+                                  for k, v in FAMILY_TEXT.items())
+    for c in classes:
+        for u in c['units']:
+            fam[u]['classes'] += 1
+            for p in c['paths']:
+                if p['path'] == 'execute_impl':
+                    fam[u]['paths'] += 1
+                    fam[u]['by_status'][p['status']] += 1
+        for p in c['paths']:
+            if p['path'].startswith('modifier:'):
+                fam['U-DPPSDWA']['paths'] += 1
+                fam['U-DPPSDWA']['by_status'][p['status']] += 1
+        if any(p['path'].startswith('modifier:') for p in c['paths']):
+            fam['U-DPPSDWA']['classes'] += 1
+    for f in fam.values():
+        b = f['by_status']
+        if f['paths'] == 0:
+            f['status'] = 'empty'
+        elif b['passing'] + b['gap'] == f['paths']:
+            f['status'] = 'passing' if b['passing'] else 'gap'
+        elif b['not-started'] == f['paths']:
+            f['status'] = 'not-started'
+        else:
+            f['status'] = 'partial'
+    return {
+        'format': 1,
+        'generated_by': 'tools/isa_status.py',
+        'arch': arch,
+        'pin': {'rocm_systems': pin, 'lean_rj_arith': lock['lean_rj_arith']['commit']},
+        'inputs': {'forms.jsonl': sha256(forms_path),
+                   'evidence.jsonl': len(evidence),
+                   'decided_gaps.json': len(gaps)},
+        'statuses': list(STATUSES),
+        'modes': list(MODES),
+        'oracles': list(ORACLES),
+        'evidence_key': list(EVIDENCE_KEY),
+        'evidence_fields': EVIDENCE_FIELDS,
+        'summary': {
+            'classes': len(classes),
+            'paths': sum(len(c['paths']) for c in classes),
+            'by_status': {s: sum(1 for c in classes if c['status'] == s) for s in STATUSES},
+        },
+        'families': fam,
+        'classes': classes,
+    }
+
+
+def render(docs):
+    L = ['# Lean ISA model status', '',
+         'Generated by `tools/isa_status.py` from `inventory/isa/<arch>/forms.jsonl` and, when '
+         'present, `evidence.jsonl` / `decided_gaps.json`; do not edit. Per-class detail: '
+         '`inventory/isa/<arch>/isa_status.json`.', '',
+         'Evidence is keyed by (' + ', '.join(EVIDENCE_KEY) + '); each row keeps '
+         + ', '.join(f'`{k}`' for k in EVIDENCE_FIELDS) + ' as separate results. A class is '
+         '`passing` only when every required path passes; a family only when all its rows pass '
+         'or are decided gaps.', '']
+    for d in docs:
+        s = d['summary']
+        L += [f'## {d["arch"]}', '',
+              f'{s["classes"]} classes, {s["paths"]} paths (execute_impl plus modifier source '
+              f'kinds); pin rocm-systems `{d["pin"]["rocm_systems"][:8]}`, lean-rj-arith '
+              f'`{d["pin"]["lean_rj_arith"][:7]}`; evidence rows: {d["inputs"]["evidence.jsonl"]}, '
+              f'decided gaps: {d["inputs"]["decided_gaps.json"]}.', '',
+              '| status | classes |', '|---|---|']
+        L += [f'| {k} | {v} |' for k, v in s['by_status'].items()]
+        L += ['', '| family | scope | classes | rows | ' + ' | '.join(STATUSES) + ' | rollup |',
+              '|---|---|---|---|' + '---|' * len(STATUSES) + '---|']
+        for k, f in d['families'].items():
+            L.append(f'| {k} | {f["text"]} | {f["classes"]} | {f["paths"]} | '
+                     + ' | '.join(str(f['by_status'][st]) for st in STATUSES)
+                     + f' | {f["status"]} |')
+        enc = collections.OrderedDict()
+        for c in d['classes']:
+            enc.setdefault(c['encoding'], collections.Counter())[c['status']] += 1
+        L += ['', '| encoding | ' + ' | '.join(STATUSES) + ' |', '|---|' + '---|' * len(STATUSES)]
+        for e, cnt in enc.items():
+            L.append(f'| {e} | ' + ' | '.join(str(cnt[st]) for st in STATUSES) + ' |')
+        L.append('')
+    return '\n'.join(L) + '\n'
+
+
+def generate(src, out, arches):
+    with open(os.path.join(src, 'inventory', 'upstream.lock.json')) as f:
+        lock = json.load(f)
+    docs = [build(a, lock, src) for a in arches]
+    written = []
+    for d in docs:
+        p = os.path.join('inventory', 'isa', d['arch'], 'isa_status.json')
+        os.makedirs(os.path.dirname(os.path.join(out, p)), exist_ok=True)
+        head = json.dumps({k: v for k, v in d.items() if k != 'classes'}, indent=1)
+        assert head.endswith('\n}')
+        body = ',\n'.join('  ' + json.dumps(c, separators=(',', ':')) for c in d['classes'])
+        with open(os.path.join(out, p), 'w') as f:
+            f.write(head[:-2] + ',\n "classes": [\n' + body + '\n ]\n}\n')
+        written.append(p)
+    p = os.path.join('reports', 'isa', 'status.md')
+    os.makedirs(os.path.dirname(os.path.join(out, p)), exist_ok=True)
+    with open(os.path.join(out, p), 'w') as f:
+        f.write(render(docs))
+    written.append(p)
+    return written
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--out')
+    ap.add_argument('--check', action='store_true')
+    args = ap.parse_args()
+    arches = list(ARCHES)
+    if args.check:
+        with tempfile.TemporaryDirectory() as tmp:
+            written = generate(REPO, tmp, arches)
+            bad = []
+            for p in written:
+                with open(os.path.join(tmp, p), 'rb') as a:
+                    new = a.read()
+                try:
+                    with open(os.path.join(REPO, p), 'rb') as b:
+                        old = b.read()
+                except OSError:
+                    old = None
+                if new != old:
+                    bad.append(p)
+            if bad:
+                print('isa_status.py --check: regenerated files differ: ' + ', '.join(bad))
+                print('run: python3 -I tools/isa_status.py')
+                return 1
+            print(f'isa_status.py --check: {len(written)} files up to date')
+            return 0
+    for p in generate(REPO, args.out or REPO, arches):
+        print('wrote', p)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
