@@ -221,6 +221,10 @@ struct Builder {
       m = SrcMode::Default;
     if (m == SrcMode::Literal && !(lit_ok && is_32bit_enc(pc)))
       return fail("literal not encodable");
+    // OPR_VGPR_OR_LDS (v_readlane/v_readfirstlane src0): a VGPR or src_lds_direct only.
+    const bool vgpr_or_lds = o.type == "OPR_VGPR_OR_LDS";
+    if (vgpr_or_lds && (m == SrcMode::Sgpr || m == SrcMode::Inline))
+      return fail("operand takes a VGPR or LDS direct only");
     if (m == SrcMode::Default)
       m = vector_ok ? SrcMode::Default : SrcMode::Sgpr;
     if (m == SrcMode::Default) { // VGPR
@@ -275,7 +279,8 @@ struct Builder {
     std::vector<Special> ok;
     for (const Special &s : kSpecialSrc)
       if ((n == 1 || s.pair_ok) && (bits == 9 || s.sel < 256) &&
-          !(s.sel == 254 && o.type != "OPR_SRC" && o.type != "OPR_VGPR_OR_LDS"))
+          !(s.sel == 254 && o.type != "OPR_SRC" && !vgpr_or_lds) &&
+          !(vgpr_or_lds && s.sel != 254))
         ok.push_back(s);
     const Special &s = ok[(ctl.src_k + ctl.phase) % ok.size()];
     d.kind = "special";
@@ -622,8 +627,11 @@ std::optional<Case> Builder::build() {
     } else {
       return fail("operand type " + t), std::nullopt;
     }
-    if (!ok)
+    if (!ok) {
+      if (reason.empty())
+        fail("no register range for " + o.name);
       return std::nullopt;
+    }
     c.decl.push_back(d);
   }
 
