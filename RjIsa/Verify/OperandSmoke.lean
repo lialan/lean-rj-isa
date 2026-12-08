@@ -216,6 +216,8 @@ def sS16 : WaveState cfgS16.1 := seed (WaveState.dispatch cfgS16 ident 0x1000)
 #guard rl s1 (.reg .vgprOrAccvgpr 32 (encVgprOrAcc 3 true) .src0) 7 == 259007
 #guard rl s1 (.reg .accvgpr 32 (encAccvgpr 6) .src0) 1 == 262001
 #guard rl s1 (.reg .srcAccvgpr 32 (encSrcAccvgpr 259) .src0) 2 == 259002
+-- An `OPR_SRC_ACCVGPR` field below 256 is kept, and still names a[field].
+#guard rl s1 (.reg .srcAccvgpr 32 (encSrcAccvgpr 3) .src0) 2 == 259002
 #guard rl s1 (.reg .srcVgprOrAccvgpr 32 (encSrcVgprOrAcc 259 true) .src0) 2 == 259002
 #guard rl s1 (.reg .srcVgprOrAccvgprOrConst 32 (encMfmaSrc2 259 true) .src2) 2 == 259002
 #guard rl s1 (.reg .srcVgprOrAccvgprOrConst 32 (encMfmaSrc2 259 false) .src2) 2 == 3002

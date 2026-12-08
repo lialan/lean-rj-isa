@@ -17,6 +17,8 @@ import RjIsa.Verify.State
 import RjIsa.Verify.StateHwreg
 import RjIsa.Verify.StateSmoke
 import RjIsa.Decode.Disasm
+import RjIsa.Operand.FromDecoded
 import RjIsa.Verify.Decode
 import RjIsa.Verify.Operand
 import RjIsa.Verify.OperandSmoke
+import RjIsa.Verify.OperandFromDecoded

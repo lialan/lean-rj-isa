@@ -127,13 +127,13 @@ def ownsSgpr (c : WaveConfig) (reg words : Nat) : Bool :=
 
 /-- `RegisterAccess::read_sgpr` of a wave-relative register: 0 outside the block.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1880-1895 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1884-1891,1893-1895 @ e74d2436 -/
 def readSgprP (c : WaveConfig) (reg : Nat) : Rd (BitVec 32) :=
   if ownsSgpr c reg 1 then getCell (.sgpr reg) else pure 0
 
 /-- `RegisterAccess::read_sgpr64`: both words, or 0 when the pair leaves the block.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1880-1891,1897-1899 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1884-1891,1897-1899 @ e74d2436 -/
 def readSgpr64P (c : WaveConfig) (reg : Nat) : Rd (BitVec 64) :=
   if ownsSgpr c reg 2 then do
     let lo ← getCell (.sgpr reg)

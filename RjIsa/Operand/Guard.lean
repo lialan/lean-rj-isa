@@ -66,7 +66,7 @@ where
 CDNA1/3/4 with an unallocated destination. (The RDNA arms use a different allocation check and
 RDNA operands; they are not part of this layer.)
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.cpp:197-214 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.cpp:197-213 @ e74d2436 -/
 def discardsValuResultP (c : WaveConfig) (isValu : Bool) (dsts : List Opnd) : Rd Bool :=
   if isValu && (c.family == .cdna1 || c.family == .cdna3 || c.family == .cdna4) then
     (fun ok => !ok) <$> valuDestinationsAllocatedP c dsts

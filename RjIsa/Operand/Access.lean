@@ -89,7 +89,7 @@ def validOperandVgprRange (c : WaveConfig) (reg words : Nat) : Bool :=
 
 /-- `read_unowned_word`: 0, or on RDNA1/2 the wave's v0 for a register outside the allocation.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:2130-2147 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:2130-2145 @ e74d2436 -/
 def readUnownedWordP (c : WaveConfig) (reg lane : Nat) : Rd (BitVec 32) :=
   if (c.family == .rdna1 || c.family == .rdna2) && c.numVgprs != 0 then
     let src := if (RegAllocation.mk 0 c.numVgprs).contains reg 1 then reg else 0
@@ -285,7 +285,7 @@ def readScalar64P (c : WaveConfig) (o : Opnd) : Rd (BitVec 64 × List Write) := 
 /-- `RegisterAccess::read_lane` (both overloads agree).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1267-1293 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:2159-2166 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:2159-2167 @ e74d2436 -/
 def readLane32P (c : WaveConfig) (o : Opnd) (lane : Nat) : Rd (BitVec 32 × List Write) := do
   let base ← simdVgprBaseP c o false
   match base with

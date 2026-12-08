@@ -210,7 +210,7 @@ def imm (type : OprType) (size : Nat) (v : BitVec 32) : Opnd := { type, size, ev
 
 /-- The role a write resolves GPR indexing with: `Dst` when the operand has none.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_operand_simd_inl.h:42-45 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_operand_simd_inl.h:43-46 @ e74d2436 -/
 def writeRole (o : Opnd) : VgprMsbRole := if o.role == .none then .dst else o.role
 
 /-- `operand_write_byte_mask`: the bytes a lane write stores.
@@ -229,7 +229,7 @@ end Opnd
 
 /-- `OPR_VGPR_OR_ACCVGPR` field with the `acc` (or `acc_cd`) bit: AccVGPR selectors start at 512.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds.cpp:20-24 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds.cpp:21-25 @ e74d2436 -/
 def encVgprOrAcc (field : Nat) (acc : Bool) : Nat := field + if acc then 512 else 0
 
 /-- `OPR_ACCVGPR` destination of `V_ACCVGPR_MOV/WRITE`: always the AccVGPR range.
@@ -239,17 +239,17 @@ def encAccvgpr (field : Nat) : Nat := field + 512
 
 /-- `OPR_SRC_ACCVGPR` source of `V_ACCVGPR_MOV/READ`: a VGPR-range field moves to 768.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3.cpp:2302-2305 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3.cpp:2302-2306 @ e74d2436 -/
 def encSrcAccvgpr (field : Nat) : Nat := if 256 ≤ field then field + 512 else field
 
 /-- MFMA `src0`/`src1` (`OPR_SRC_VGPR_OR_ACCVGPR`) with the per-source `acc` bit.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p.cpp:1270-1275 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p.cpp:1223-1230 @ e74d2436 -/
 def encSrcVgprOrAcc (field : Nat) (acc : Bool) : Nat := field + if acc then 512 else 0
 
 /-- `mfma_src2_encoding`: a VGPR `src2` moves to the AccVGPR range under `acc_cd`; constants stay.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p.cpp:34-42 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p.cpp:35-43 @ e74d2436 -/
 def encMfmaSrc2 (field : Nat) (accCd : Bool) : Nat :=
   field + if accCd && 256 ≤ field && field ≤ 511 then 512 else 0
 
@@ -277,7 +277,7 @@ def literal32Widening (size : Nat) (fmt : String) : Option Literal32Widening :=
 `OPR_SIMM32` operand carrying the literal word, masked to 16 bits for a 16-bit operand (except
 `S_CVT_HI_F32_F16`, which reads the high half), with the widening policy of an input operand.
 
-Upstream: emulation/rocjitsu/lib/python/amdisa/codegen/_generator.py:1818-1888 @ e74d2436
+Upstream: emulation/rocjitsu/lib/python/amdisa/codegen/_generator.py:1816-1891 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp:270-274 @ e74d2436 -/
 def Opnd.literal32 (size : Nat) (fmt : String) (lit : BitVec 32) (isInput : Bool := true)
     (readsHighHalf : Bool := false) : Opnd :=
