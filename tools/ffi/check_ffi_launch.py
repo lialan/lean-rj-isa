@@ -10,11 +10,12 @@ state, the executed instruction stream, per-wave counts, wave arithmetic flags, 
 outcome, placement) and the initial memory image must equal the manifest's checks.
 
   check_ffi_launch.py --root REPO --exe HARNESS --out DIR [--label L] [--env K=V ...]
-                      [--repeat N] [--json FILE]
+                      [--repeat N] [--json FILE] [--config FILE]
 
---env sets variables for the harness (RJ_EXECUTION_BACKEND, RJ_LEAN_BACKEND_LIB, ...); --repeat
-runs it N times and reports the fastest wall time (every run is compared). Exit status 1 on any
-difference. Environment: RJ, RJB (pinned source and build, as for native_baseline.py).
+--env sets variables for the harness (RJ_EXECUTION_BACKEND, RJ_LEAN_BACKEND_LIB, ...; K= unsets
+K); --repeat runs it N times and reports the fastest wall time (every run is compared);
+--config launches with another config (the manifest's config plus FFI keys). Exit status 1 on
+any difference. Environment: RJ, RJB (pinned source and build, as for native_baseline.py).
 """
 
 import argparse
@@ -37,10 +38,13 @@ def main():
     ap.add_argument("--env", action="append", default=[])
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--json")
+    ap.add_argument("--config", help="launch with this config instead of $RJ/" + nb.CONFIG)
     a = ap.parse_args()
     rj, rjb = os.environ.get("RJ"), os.environ.get("RJB")
     if not rj or not rjb:
         sys.exit("check_ffi_launch: RJ and RJB must be set")
+    if a.config:
+        nb.CONFIG = os.path.realpath(a.config)  # run_harness joins it to $RJ; absolute wins
     for kv in a.env:
         k, _, v = kv.partition("=")
         if v:
