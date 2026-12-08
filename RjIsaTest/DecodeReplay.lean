@@ -52,7 +52,8 @@ def intJson (i : DecodedInst) : Json :=
     | none => -1
   let fi := famInfo (clsOf i.cls).fam
   Json.mkObj [
-    ("cls", Json.num i.cls), ("enc", Json.num i.encodingId), ("op", Json.num i.opcode),
+    ("cls", Json.num i.cls), ("pubcls", Json.num i.cls), ("enc", Json.num i.encodingId),
+    ("op", Json.num i.opcode),
     ("raw", Json.arr (i.words.map fun w => Json.str (hex8 w.toNat))),
     ("dst", Json.arr (i.dsts.map opJson).toArray), ("src", Json.arr (i.srcs.map opJson).toArray),
     ("alias", Json.arr (alias.map fun a => Json.num a).toArray),
@@ -106,7 +107,7 @@ def check (r : Json) : Except String (String × List String) := do
     match int.getObjVal? "cls" with
     | .ok _ =>
       let mine := intJson i
-      for k in ["cls", "enc", "op", "raw", "dst", "src", "alias", "fields"] do
+      for k in ["cls", "pubcls", "enc", "op", "raw", "dst", "src", "alias", "fields"] do
         unless jeq (int.getObjValD k) (mine.getObjValD k) do
           diffs := diffs ++ [s!"int.{k}: {(int.getObjValD k).compress} vs {(mine.getObjValD k).compress}"]
     | .error _ => diffs := diffs ++ [s!"int: native error {int.getObjValD "err"}, Lean decodes"]

@@ -1,0 +1,234 @@
+{
+ "decoder": "rocjitsu cdna4 (Decoder::decode_window, rj_code_decoder_decode)",
+ "identity": "5083f958bf718d275393403c4b17bde57f047ba5a1f87dc39f7ba4187313da8c",
+ "kernels": [
+  {
+   "text": "0e3cc6118a7b4812",
+   "words": 336
+  },
+  {
+   "text": "0f2b8435ae2c8505",
+   "words": 320
+  },
+  {
+   "text": "216c9186492c2911",
+   "words": 368
+  },
+  {
+   "text": "25065c575e1b6b34",
+   "words": 496
+  },
+  {
+   "text": "2d4aeb7dbae5d8d1",
+   "words": 848
+  },
+  {
+   "text": "2db86cb18d9db8d3",
+   "words": 1840
+  },
+  {
+   "text": "36f83aa6a5afb6a7",
+   "words": 336
+  },
+  {
+   "text": "54f9ea0524497500",
+   "words": 272
+  },
+  {
+   "text": "55c87c4d76bb1022",
+   "words": 336
+  },
+  {
+   "text": "5a19cc73b6b34913",
+   "words": 1982
+  },
+  {
+   "text": "705428c34075aed8",
+   "words": 1241
+  },
+  {
+   "text": "90c9cf501067c08f",
+   "words": 1616
+  },
+  {
+   "text": "94dbdafba04353c6",
+   "words": 2352
+  },
+  {
+   "text": "9ddbf26ad73abfe1",
+   "words": 1472
+  },
+  {
+   "text": "b55299fbcdcda4bd",
+   "words": 320
+  },
+  {
+   "text": "b6d62a83bf400b06",
+   "words": 384
+  },
+  {
+   "text": "b9c4dbbbcc0612e4",
+   "words": 848
+  },
+  {
+   "text": "cb0a85f1754423ab",
+   "words": 272
+  },
+  {
+   "text": "da8446d4b9c9dea9",
+   "words": 1040
+  },
+  {
+   "text": "ec9d0426c473a165",
+   "words": 288
+  },
+  {
+   "text": "fc1438305d2cd121",
+   "words": 288
+  }
+ ],
+ "pin": {
+  "rocjitsu_build": "build-rocjitsu-e74d2436",
+  "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3"
+ },
+ "probe_binary": "1b9e5a5b470820b7766dc65340d7b37fc88b41640da72d69f19a19148576eebe",
+ "records": 52335,
+ "schema": "lean-rj-isa/o0-decoder-corpus/1",
+ "shards": [
+  {
+   "name": "cls.jsonl.gz",
+   "records": 9048,
+   "sha256": "8c660235b5b8d4f704cd056fbe1c43e7cecd301098d8b9285ced37c7b615c3de"
+  },
+  {
+   "name": "dpp.jsonl.gz",
+   "records": 826,
+   "sha256": "4c70399c06eace247affa705822c15f23b6ccd1c7749d8436a178cc102e0d6f3"
+  },
+  {
+   "name": "flat.jsonl.gz",
+   "records": 528,
+   "sha256": "e47dfb5aa26b9981dac12dd9fb8f3255a451ad6a3d8668d1ead8db4b75458bc3"
+  },
+  {
+   "name": "impl.jsonl.gz",
+   "records": 40,
+   "sha256": "5cddb7758515fb65d44b57faca3961dbe33034e26d0b94356db1d492f8a5aab4"
+  },
+  {
+   "name": "kernel.jsonl.gz",
+   "records": 9329,
+   "sha256": "698dc800729d3e7bfc7c10ced95bc2adfc5fd2a10be40675015d516b7bcc5fa3"
+  },
+  {
+   "name": "lit.jsonl.gz",
+   "records": 1825,
+   "sha256": "a70a664a6373fb81a4606b2ca3f97a7dd30232105c1d988bba5147e5f3d74775"
+  },
+  {
+   "name": "mfma8.jsonl.gz",
+   "records": 80,
+   "sha256": "d2c1c70e0860b6f4810c697dbf63a5854904e372a51bfa9a445868089de66efc"
+  },
+  {
+   "name": "mubuf.jsonl.gz",
+   "records": 148,
+   "sha256": "3b02d073c42f79426a7c94b4e4238e20c8561d32c1a15f49dce71b54abdb092a"
+  },
+  {
+   "name": "opsweep.jsonl.gz",
+   "records": 6368,
+   "sha256": "2347c627ff198da76b5cefcf1820f77f0d79e003340dc2261891f0ffd383df48"
+  },
+  {
+   "name": "prim.jsonl.gz",
+   "records": 2048,
+   "sha256": "c586f753a04e2f4fcfe8d7f87b0ed07d9e779ce7bb28c835d2ca3327440e41b2"
+  },
+  {
+   "name": "rand.jsonl.gz",
+   "records": 8000,
+   "sha256": "d795dee8adead0d2a586dff88ec90992c20e53690510068909a693f8c4e4526f"
+  },
+  {
+   "name": "rfield.jsonl.gz",
+   "records": 6000,
+   "sha256": "d74779e840c9ef3199e4d6c18dcbe163405c7da7a0a0788ffbf326498d0a1745"
+  },
+  {
+   "name": "sdwa.jsonl.gz",
+   "records": 1584,
+   "sha256": "119e6a57dae319012575f13c866ef7d93bd0ba41c7682a8a849714c733973371"
+  },
+  {
+   "name": "trunc.jsonl.gz",
+   "records": 6351,
+   "sha256": "78a669461c9f726722333e06602c9ac8e09f5a051fa9bee2fa43301014d3d2e4"
+  },
+  {
+   "name": "x2.jsonl.gz",
+   "records": 160,
+   "sha256": "8e4dfc6508a23c01a5972de9ab467fc4c29ad319d2bcc9a81143a5762aa34b4f"
+  }
+ ],
+ "sources": {
+  "RjIsa/Decode/Core.lean": "38aded563f85f713c24e7d7c6bd512453c8ffe447d20ebdcc524ace7172d87db",
+  "RjIsa/Decode/Disasm.lean": "3aa8f61d92429b15b48c91eea5a173b9c4ba62f26d9cdb884354d614d948e2bf",
+  "RjIsa/Decode/Eval.lean": "49f8982225105db76259bd4c3af03db25676469280dc42199494d5e3bb4a0db7",
+  "RjIsa/Decode/Gen/Cdna4.lean": "38d0c2f3db7d497fc5367b5f5af219b26ccf55095e9cda1b4059c9f6400ee4cd",
+  "RjIsa/Decode/Gen/Cdna4Checks.lean": "b64e3eb4e6ce7c552a3e495facbae9768c6f5cc62b3a837112d6ca300bda7072",
+  "RjIsa/Decode/Gen/Cdna4Oprs.lean": "8c12ae605c474f87344f160f37beb8a2f702ef3aa0ea3bd4953d11b42079795d",
+  "RjIsa/Decode/Gen/Cdna4Progs0.lean": "0546b092bfb5cb8b76b28524278aac00f887b5891cd677a8ce5c3d155ced6d73",
+  "RjIsa/Decode/Gen/Cdna4Progs1.lean": "d7e5d727d8df4b21e1535be1cacd998c0a37dab30b5f7edf0d95de0257ff8df3",
+  "RjIsa/Decode/Gen/Cdna4Tables.lean": "0b7436fb9173bac11baf83a2d10e8ec5251f4e314c45809cb985be588a230151",
+  "RjIsa/Decode/Types.lean": "0923afd0a6fd02aaadb6b65d6734fbfca0c8aa1d4267d37ea1f6d62ccc5ffb97",
+  "RjIsaTest/DecodeReplay.lean": "57458e32c899689cdb353f0481cfd14e08ff053004612c6cb24fcaa748f8bb7b",
+  "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+  "oracle/o0/build.sh": "afb20b0d6b8f2480c6046bbdb266e426880f074f4f41ed35d5f5a864437b85a1",
+  "oracle/o0/build_args.py": "7ac0e34388e428611cf2476bb07deac16da8d12d95397c36485cd11bf86f70a2",
+  "oracle/o0/corpus.py": "63da7b9bdf3f08c262dcb2bda2f1717e38bc8f33768d083884538395948b7dc6",
+  "oracle/o0/gen_fields.py": "9d08a84338dc42e75cf08260bfa2ddb225b90371e18dd07ddc3addb1041f54b6",
+  "oracle/o0/gen_inputs.py": "bd5ab63a22b127ed138db92a0bcc4aa4d85d0f282ce53669e4a180fc1185b6c0",
+  "oracle/o0/make_corpus.sh": "7e6aa1c6bf357cf4c0c4b781488532b7f1f1332e6a3ef7e3818954aba1eef46b",
+  "oracle/o0/probe.cpp": "f479ef8543805626a326ff7add916f4d311742d175ff558092aa8e5bde61f2e9",
+  "tools/amdisa_lean/cxx.py": "00a6bcc5a73e2dbf948e120bc8806c54054796c619bf5dc0fe6cdeff93188110",
+  "tools/amdisa_lean/emit.py": "67c866fceb50a2198078173abb3c303d828e5163c38b58fe2f15d0c67f7a65e9",
+  "tools/amdisa_lean/lowering.py": "3867e9b8a7f0505d8d53b440da69c0c1a8bd5ab8cc082c9bd39556ae8481acf5"
+ },
+ "target": "gfx950",
+ "toolchain": {
+  "cxx": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
+  "lean": "leanprover/lean4:v4.36.0",
+  "python": "3.10.12"
+ },
+ "upstream": {
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decode_tables.inc": "bd0734744d87331e6ba3bc01038c3f0eec5610fe2d413b0e70b3ebcc92cb611f",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/decoder.cpp": "db0b4a2f23b0fa54cb2610ecbf6e9f927d9db750561bd5687731943f81fab72d",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds.cpp": "5063b01aa28895199371cf28a0fd809436c5e2cc68c33e5de85d4d8e7cfd77e5",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.cpp": "897c60c930f1f2b2d1820bc54497d655e80e502634a619630e28505e0b423a23",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/encodings.h": "742894e46ab95aa48a4d84b72875a1fcdef3d904ad227c4a34a319eb63caec92",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/execution_backend_exec.cpp": "dac9f3eaef57985ff19f3d8a3cfeb47ce7b517e87d96fc4f59f222af56fa5eb1",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat.cpp": "f4ab35b86a008d8d100ca4c16277ea6ee54e54b0d17b5bde089772e907cc000e",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/machine_insts.h": "d2712a77308047ab238dcca145bd3b2e8d21feb7c525fd06626c4e285d3fb5c1",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mtbuf.cpp": "d4a8107d0c5e629d0d0a4fd350f87e25d050478b00ae68cd772c1e53519f5110",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf.cpp": "efc999a050c0a38710351bfbc1a6268a6f2a996f6960d03df590c50f22d4a0f0",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.cpp": "68820caed01156924558bda8a419cfed20f8da969467c7ce4591c5456f97fa97",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_types.h": "a7c8388271dfa953e5999bf4615901f1280acc87996fd330d24ae7e0edd68596",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem.cpp": "0ad213dd06ec702a26085d79d7dbb87eb6386d7ca059dee8cf218e581db0a3bf",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sop1.cpp": "e25bba82aab1a5c4d4fa79d9a1477a9d177f99e8dfe75d764c1b69fe413c8a0f",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sop2.cpp": "6e01ddd0b2fd946c0990002f441ac040ef91f146411ef2096319effd68cc48dc",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sopc.cpp": "4ed1abc5fe9a1d5583f5bfee6a340b1d2bec01f670ec86afbe49b5c5871a3f86",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sopk.cpp": "9d6891107199f42041981a2b5d3de4e54e3ffa3426199968a17b5f99ae307013",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sopp.cpp": "6a083ce57f016bfa30bc7402823c612f3185fad2ebdc9d6af2f8bcd1dddc4396",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1.cpp": "995077347c50f7e9be35fd3e713e38583c9158c4541a6b2b2268191c737f9023",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2.cpp": "587d6e14e929e7d3c2416f05d16d102e1f70bbc375414d257738327d89466f7c",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3.cpp": "839ad8d85586679d37538f3b5460938c02aa13e49b114b0e427b39c9a6f25928",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p.cpp": "14dba06f4e15b1ccca2ae38550ab0de84fe9b47366dc254e5765744b058a807b",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vopc.cpp": "dbdbda6ff6c693169113267cb905fa40563a135a2514729dd1659be40b2d8692",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h": "36539b91ae8037a64516cbd7ee213afa511a6b3b8a2a317b9d9ca6291e12c31e",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/machine_insts_cdna.h": "9ccc5e188216bb0ceef68ad8859abd7ce09cfc57679d7f052f6d96e76958f35c",
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/machine_insts_scalar.h": "bd3bb9c65458eac72c82098756735da905d8366afef6e2b0131d3c8e38fd0c9c",
+  "shared/machine-readable-isa/isa/amdgpu_isa_cdna4.xml": "bb2a96f3db5c67d7c9b90e34559045c272f3536acdb03d16bc455f2f5b0a1597",
+  "shared/machine-readable-isa/isa/amdgpu_isa_cdna4_legacy_math.xml": "e3542e66f451580ae5cf63194fcebbc7bd59a7d4232f5c6cbbd037fbdee947b0"
+ }
+}
