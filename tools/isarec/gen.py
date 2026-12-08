@@ -58,6 +58,18 @@ MANIFEST = "inventory/isa/cdna4/o1_manifest.json"
 RECORDS = "oracle/isarec/records"
 FIXTURES = "oracle/isarec/fixtures"
 FIXTURE_MANIFEST = "oracle/isarec/fixtures/manifest.json"
+
+# Extra case budgets by class id, beyond the common schedule (the recorder's `schedule`):
+#   pilot  every semantics mode on the paths the Lean pilot bodies (docs/pilot.md) distinguish:
+#          EXEC = 0 ahead of the mode-3 rejection, sweeps and random sources per mode, VOP3
+#          modifiers, MODE variants, a narrowed VGPR write mask, the issue boundary per mode.
+# Every record of a class with an extra budget is also a fixture.
+BUDGETS = {
+    127: ["pilot"],  # SAddU32Sop2
+    265: ["pilot"],  # VMovB32Vop1
+    551: ["pilot"],  # VAddF32Vop2
+    805: ["pilot"],  # VAddF32Vop3
+}
 SEED = 0x01A5EC0D2026
 SCHEMA = 1
 CLASSES_PER_SHARD = 40
@@ -176,6 +188,7 @@ def plan_classes(root):
             "fp": fp,
             "rejected_modes": sorted(rejected[f["id"]]),
             "implicit": sorted(implicit),
+            "budget": BUDGETS.get(f["id"], []),
             "operands": ops,
         })
     return out
@@ -190,6 +203,7 @@ def plan_text(classes):
             "1" if c["fp"] else "0",
             ",".join(map(str, c["rejected_modes"])) or "-",
             ",".join(c["implicit"]) or "-",
+            ",".join(c["budget"]) or "-",
         ]))
         for o in c["operands"]:
             lines.append("\t".join([
@@ -513,8 +527,11 @@ FIXTURE_CONTROLS = ("sweep/0", "issue", "mods/0", "dpp/0", "sdwa/0", "src_litera
 
 
 def fixture_select(cid, line):
-    """A few hundred records: one sweep record for every 8th class, and for every 24th class
-    the issue, modifier, DPP/SDWA, literal and EXEC=0 records."""
+    """A few hundred records: one sweep record for every 8th class, for every 24th class the
+    issue, modifier, DPP/SDWA, literal and EXEC=0 records, and every record of the classes with
+    an extra budget (BUDGETS)."""
+    if cid in BUDGETS:
+        return True
     m = re.search(r'"control":"([^"]*)","boundary":"([^"]*)","mode":(\d+)', line)
     control, mode = m.group(1), int(m.group(3))
     if mode != 7:

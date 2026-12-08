@@ -78,6 +78,7 @@ struct PlanClass {
   std::vector<std::string> implicit; ///< frame locations the body reads or writes (execspec scan)
   std::vector<int> rejected_modes;   ///< modes the routes matrix marks rejected for this class
   bool fp = false;                   ///< has an FP operand format
+  std::vector<std::string> budget;   ///< extra case budgets (tools/isarec/gen.py BUDGETS)
 };
 
 std::vector<PlanClass> read_plan(const std::string &path, std::string &error);

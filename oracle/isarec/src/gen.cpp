@@ -415,7 +415,7 @@ std::optional<Case> Builder::build() {
   s.f.mode = ctl.mode_reg;
   s.f.trapsts = ctl.trapsts;
   s.f.flat_scratch = rng.next();
-  s.f.vgpr_write_mask = ~uint64_t{0};
+  s.f.vgpr_write_mask = ctl.wmask ? rng.next() : ~uint64_t{0};
   s.w = WaveMisc{};
   s.w.in_trap_handler = ctl.in_trap;
   if (ctl.gpr_idx && is_valu(pc)) {
@@ -741,6 +741,42 @@ std::optional<Case> build_case(const PlanClass &pc, const Control &ctl, uint64_t
   return c;
 }
 
+// The pilot budget (plan unit 1e): every semantics mode on the paths the Lean pilot bodies
+// distinguish. Per mode 0, 1, 2, 3: EXEC = 0 (ordered before the mode-3 rejection), boundary
+// sweeps (NaN-heavy tables for the loose modes), random sources, VOP3 modifiers, a random VGPR
+// write mask under random EXEC, and the issue boundary; MODE variants in modes 0 and 2; the write
+// mask also in mode 7.
+static void add_pilot_budget(const PlanClass &pc, unsigned S7, std::vector<Control> &out) {
+  auto lab = [](std::string a, int m, unsigned i) {
+    return a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  for (int m : {0, 1, 2, 3}) {
+    out.push_back({.label = lab("pilot_exec_zero", m, 0), .mode = m, .exec = 1});
+    const unsigned np = std::min(S7, m == 3 ? 4u : 12u);
+    for (unsigned p = 0; p < np; ++p)
+      out.push_back({.label = lab("pilot_sweep", m, p), .mode = m, .mode_reg = kModeBase, .phase = p});
+    for (unsigned i = 0; i < 4; ++i)
+      out.push_back({.label = lab("pilot_random", m, i), .mode = m, .exec = i % 2 ? 4 : 0,
+                     .random = true});
+    if (is_vop3(pc))
+      for (unsigned i = 0; i < 6; ++i)
+        out.push_back({.label = lab("pilot_mods", m, i), .mode = m, .phase = i, .mods = true});
+    for (unsigned i = 0; i < 2; ++i)
+      out.push_back({.label = lab("pilot_wmask", m, i), .mode = m, .exec = i == 0 ? 4 : 0,
+                     .random = true, .wmask = true});
+    out.push_back({.label = lab("pilot_issue", m, 0), .boundary = "issue", .mode = m,
+                   .random = true});
+  }
+  if (pc.fp)
+    for (int m : {0, 2})
+      for (const ModeVariant &v : kModeVariants)
+        out.push_back({.label = lab(std::string("pilot_mode_") + v.name, m, 0), .mode = m,
+                       .mode_reg = v.mode, .random = true});
+  for (unsigned i = 0; i < 2; ++i)
+    out.push_back({.label = lab("pilot_wmask", 7, i), .mode = 7, .exec = i == 0 ? 4 : 0,
+                   .random = true, .wmask = true});
+}
+
 std::vector<Control> schedule(const PlanClass &pc) {
   std::vector<Control> out;
   auto add = [&](Control c) { out.push_back(std::move(c)); };
@@ -855,6 +891,9 @@ std::vector<Control> schedule(const PlanClass &pc) {
     }
     out = std::move(kept);
   }
+  // 11. Extra budgets (tools/isarec/gen.py BUDGETS), after the rejected-mode thinning.
+  if (std::find(pc.budget.begin(), pc.budget.end(), "pilot") != pc.budget.end())
+    add_pilot_budget(pc, S7, out);
   return out;
 }
 

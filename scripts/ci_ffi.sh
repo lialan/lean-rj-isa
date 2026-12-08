@@ -6,11 +6,12 @@
 #      fresh generator run;
 #   2. `lake build RjIsaFfi:shared` builds libRjIsaFfi.so, linked against libleanshared.so;
 #   3. the contract tests (ffi/test/ffi_contract_test.cpp, g++-13, dlopen of the library):
-#      start-up and table identity, a Level A call, Level B "not covered" and request checks,
+#      start-up and table identity (the pilot classes covered), a Level A call, Level B: the
+#      pilot v_mov_b32 handler served, "not covered" for another class, request checks,
 #      malformed replies committing nothing, worker thread reuse and teardown, ABI and wire
 #      version mismatches;
 #   4. the same tests under each stub injection (RJISA_STUB_INJECT=265:copy|value|mask|gap|
-#      malformed),
+#      malformed, and 551:wmask, the pilot's seeded wrong write mask),
 #      and a malformed request from the C side being rejected rather than served.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -41,6 +42,8 @@ for mode in copy value mask gap malformed; do
   step "contract tests: RJISA_STUB_INJECT=265:$mode"
   RJISA_STUB_INJECT=265:$mode "$out/ffi_contract_test" "$lib"
 done
+step "contract tests: RJISA_STUB_INJECT=551:wmask"
+RJISA_STUB_INJECT=551:wmask "$out/ffi_contract_test" "$lib"
 
 step "contract tests: an unparsable RJISA_STUB_INJECT fails start-up"
 if RJISA_STUB_INJECT=bogus "$out/ffi_contract_test" "$lib" > "$out/bad_inject.log" 2>&1; then
