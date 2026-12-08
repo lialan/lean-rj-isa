@@ -27,5 +27,7 @@ import RjIsa.Exec.Mirror
 import RjIsa.Glue.Vector
 import RjIsa.Exec.Hand.Cdna4.Pilot
 import RjIsa.Exec.Cdna4
+import RjIsa.Exec.FamilyAssign
+import RjIsa.Exec.Table
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
