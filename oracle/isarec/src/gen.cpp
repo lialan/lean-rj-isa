@@ -1,0 +1,849 @@
+// SPDX-License-Identifier: MIT
+#include "gen.h"
+
+#include "encode.h"
+#include "values.h"
+
+#include <algorithm>
+#include <map>
+#include <set>
+
+namespace isarec {
+namespace {
+
+// ---- class categories ----
+
+bool is_valu(const PlanClass &pc) {
+  return pc.encoding == "VOP1" || pc.encoding == "VOP2" || pc.encoding == "VOPC" ||
+         pc.encoding == "VOP3" || (pc.encoding == "VOP3P" && pc.ir_encoding == "ENC_VOP3P");
+}
+bool is_mfma(const PlanClass &pc) {
+  return pc.ir_encoding == "VOP3P_MFMA" || pc.ir_encoding == "-";
+}
+bool is_salu(const PlanClass &pc) {
+  return pc.encoding == "SOP1" || pc.encoding == "SOP2" || pc.encoding == "SOPC" ||
+         pc.encoding == "SOPK";
+}
+bool is_vop3(const PlanClass &pc) {
+  return pc.ir_encoding == "ENC_VOP3" || pc.ir_encoding == "VOP3_SDST_ENC";
+}
+bool is_32bit_enc(const PlanClass &pc) {
+  return pc.ir_encoding == "ENC_VOP1" || pc.ir_encoding == "ENC_VOP2" ||
+         pc.ir_encoding == "ENC_VOPC" || pc.ir_encoding == "ENC_SOP1" ||
+         pc.ir_encoding == "ENC_SOP2" || pc.ir_encoding == "ENC_SOPC" ||
+         pc.ir_encoding == "ENC_SOPK";
+}
+bool is_vector_src(const std::string &t) {
+  return t == "OPR_SRC" || t == "OPR_SRC_NOLDS" || t == "OPR_SRC_NOLIT" || t == "OPR_SRC_SIMPLE" ||
+         t == "OPR_VGPR_OR_LDS";
+}
+bool is_scalar_src(const std::string &t) {
+  return t == "OPR_SSRC" || t == "OPR_SSRC_NOLIT" || t == "OPR_SSRC_LANESEL";
+}
+bool literal_allowed(const std::string &t) {
+  return t == "OPR_SRC" || t == "OPR_SRC_NOLDS" || t == "OPR_SSRC";
+}
+
+// MODE variants (FP_ROUND [3:0], FP_DENORM [7:4], DX10_CLAMP 8, IEEE 9, FP16_OVFL 23).
+struct ModeVariant {
+  const char *name;
+  uint32_t mode;
+};
+constexpr uint32_t kModeBase = 0x3f0; // RNE, all denormals kept, DX10_CLAMP, IEEE
+constexpr ModeVariant kModeVariants[] = {
+    {"asm_default", 0x3c0},            // f32 denormals flushed, f16/f64 kept
+    {"flush_all", 0x300},              // every denormal flushed
+    {"denorm_in_only", 0x350},         // inputs kept, outputs flushed (f32 and f16/f64 1)
+    {"denorm_out_only", 0x3a0},        // inputs flushed, outputs kept (f32 and f16/f64 2)
+    {"rtp", kModeBase | 0x5},          // round toward +inf (f32 and f16/f64)
+    {"rtn", kModeBase | 0xa},          // round toward -inf
+    {"rtz", kModeBase | 0xf},          // round toward zero
+    {"round_split", kModeBase | 0xd},  // f32 RTP, f16/f64 RTZ
+    {"ieee_off", kModeBase & ~0x200u}, // IEEE off
+    {"dx10_off", kModeBase & ~0x100u}, // DX10_CLAMP off
+    {"fp16_ovfl", kModeBase | (1u << 23)},
+};
+
+constexpr uint16_t kInline[] = {128, 129, 130, 136, 192, 193, 200, 208,
+                                240, 241, 242, 243, 244, 245, 246, 247, 248};
+
+struct Special {
+  uint16_t sel;
+  const char *name;
+  bool pair_ok; ///< usable as a 64-bit source
+};
+constexpr Special kSpecialSrc[] = {
+    {106, "vcc", true},          {107, "vcc_hi", false},       {124, "m0", false},
+    {126, "exec", true},         {127, "exec_hi", false},      {102, "flat_scratch", true},
+    {104, "xnack_mask", true},   {110, "ttmp2", true},         {113, "ttmp5", false},
+    {235, "src_shared_base", true}, {236, "src_shared_limit", true},
+    {237, "src_private_base", true}, {238, "src_private_limit", true},
+    {239, "src_pops_exiting_wave_id", false}, {251, "src_vccz", false},
+    {252, "src_execz", false},   {253, "src_scc", false},      {254, "src_lds_direct", false},
+};
+constexpr Special kSpecialDst[] = {
+    {106, "vcc", true}, {126, "exec", true}, {124, "m0", false},
+    {102, "flat_scratch", true}, {108, "ttmp0", true}, {111, "ttmp3", false},
+};
+
+unsigned dwords_of(const PlanOperand &o) { return std::max(1u, (o.size + 31) / 32); }
+
+std::string hex(uint64_t v) {
+  char b[24];
+  std::snprintf(b, sizeof b, "0x%llx", static_cast<unsigned long long>(v));
+  return b;
+}
+
+/// Builds one case.
+struct Builder {
+  const PlanClass &pc;
+  const Control &ctl;
+  Case c;
+  Rng rng;
+  Fields fields;
+  std::vector<uint32_t> literal; ///< at most one literal dword
+  std::vector<uint32_t> ctrl;    ///< DPP/SDWA control dword
+  std::set<unsigned> used_v, used_s;
+  unsigned vlimit = 256; ///< VGPRs v0..vlimit-1 usable for sources
+  unsigned role = 0;     ///< next value role
+  std::string reason;
+  int first_vsrc = -1;   ///< first VGPR source register (alias control)
+  bool literal_used = false;
+  // M0 GPR indexing: index and enable bits (12 src0, 13 src1, 14 src2, 15 dst).
+  uint32_t idx = 0, idx_en = 0;
+
+  Builder(const PlanClass &p, const Control &k, uint64_t seed) : pc(p), ctl(k), rng(seed) {
+    c.seed = seed;
+  }
+
+  bool overlaps(const std::set<unsigned> &u, unsigned b, unsigned n) const {
+    for (unsigned i = b; i < b + n; ++i)
+      if (u.count(i))
+        return true;
+    return false;
+  }
+  /// A free VGPR range [b, b+n) inside [lo, hi), even-aligned for n >= 2.
+  std::optional<unsigned> pick_v(unsigned n, unsigned lo, unsigned hi) {
+    const unsigned align = n >= 2 ? 2 : 1;
+    if (hi < lo + n)
+      return std::nullopt;
+    for (int tries = 0; tries < 64; ++tries) {
+      unsigned b = lo + rng.below(hi - lo - n + 1);
+      b -= (b - lo) % align;
+      if (!overlaps(used_v, b, n)) {
+        for (unsigned i = b; i < b + n; ++i)
+          used_v.insert(i);
+        return b;
+      }
+    }
+    return std::nullopt;
+  }
+  std::optional<unsigned> pick_s(unsigned n) {
+    const unsigned align = n >= 4 ? 4 : (n == 2 ? 2 : 1);
+    for (int tries = 0; tries < 64; ++tries) {
+      unsigned b = rng.below(102 - n + 1);
+      b -= b % align;
+      if (!overlaps(used_s, b, n)) {
+        for (unsigned i = b; i < b + n; ++i)
+          used_s.insert(i);
+        return b;
+      }
+    }
+    return std::nullopt;
+  }
+
+  void fill_vector(const std::vector<SliceLoc> &locs, const ValueFormat &f, unsigned r) {
+    std::vector<uint32_t> buf(f.dwords);
+    for (unsigned lane = 0; lane < kLanes; ++lane) {
+      lane_value(f, uint64_t{ctl.phase} * kLanes + lane, r, ctl.random, rng, buf.data());
+      for (size_t d = 0; d < locs.size(); ++d)
+        c.pre.v(locs[d].index, lane) = buf[d % f.dwords];
+    }
+  }
+  void fill_scalar(const std::vector<SliceLoc> &locs, const ValueFormat &f, unsigned r) {
+    std::vector<uint32_t> buf(f.dwords);
+    lane_value(f, ctl.phase, r, ctl.random, rng, buf.data());
+    for (size_t d = 0; d < locs.size(); ++d) {
+      const uint32_t v = buf[d % f.dwords];
+      if (locs[d].cls == 's')
+        c.pre.sgpr[locs[d].index] = v;
+      else if (locs[d].cls == 't')
+        c.pre.ttmp[locs[d].index] = v;
+    }
+  }
+  static std::vector<SliceLoc> vlocs(unsigned b, unsigned n) {
+    std::vector<SliceLoc> l;
+    for (unsigned i = 0; i < n; ++i)
+      l.push_back({'v', b + i, ""});
+    return l;
+  }
+  static std::vector<SliceLoc> slocs(unsigned b, unsigned n) {
+    std::vector<SliceLoc> l;
+    for (unsigned i = 0; i < n; ++i)
+      l.push_back({'s', b + i, ""});
+    return l;
+  }
+  static SliceLoc frame(const char *k) { return {'f', 0, k}; }
+
+  /// Locations of a scalar selector (SGPR, TTMP or special); empty for constants.
+  std::vector<SliceLoc> sel_locs(unsigned sel, unsigned n) {
+    if (sel < 102)
+      return slocs(sel, std::min(n, 102 - sel));
+    if (sel >= 108 && sel <= 123) {
+      std::vector<SliceLoc> l;
+      for (unsigned i = 0; i < n && sel - 108 + i < 16; ++i)
+        l.push_back({'t', sel - 108 + i, ""});
+      return l;
+    }
+    if (sel == 106 || sel == 107)
+      return {frame("vcc")};
+    if (sel == 126 || sel == 127)
+      return {frame("exec")};
+    if (sel == 124)
+      return {frame("m0")};
+    if (sel == 102 || sel == 103)
+      return {frame("flat_scratch")};
+    if (sel == 251 || sel == 252 || sel == 253)
+      return {frame(sel == 251 ? "vcc" : sel == 252 ? "exec" : "status")};
+    return {};
+  }
+
+  /// A source operand: choose its selector and fill its value.
+  bool source(const PlanOperand &o, unsigned bits, bool vector_ok, bool scalar_ok, bool lit_ok,
+              DeclOperand &d) {
+    const ValueFormat f = parse_format(o.format, o.size);
+    const unsigned n = dwords_of(o);
+    const unsigned r = role++;
+    SrcMode m = ctl.src;
+    // Apply a non-default source kind to the first eligible source only (later sources keep
+    // the default), so each record varies one thing.
+    if (m != SrcMode::Default && r != 0)
+      m = SrcMode::Default;
+    if (m == SrcMode::Literal && !(lit_ok && is_32bit_enc(pc)))
+      return fail("literal not encodable");
+    if (m == SrcMode::Default)
+      m = vector_ok ? SrcMode::Default : SrcMode::Sgpr;
+    if (m == SrcMode::Default) { // VGPR
+      auto b = pick_v(n, 0, vlimit);
+      if (!b)
+        return fail("no VGPR range");
+      d.kind = "vgpr";
+      d.locs = vlocs(*b, n);
+      fields[o.name] = 256 + *b;
+      if (first_vsrc < 0)
+        first_vsrc = static_cast<int>(*b);
+      fill_vector(d.locs, f, r);
+      add_indexed(d, *b, n, r == 0 ? 12 : r == 1 ? 13 : 14, f, r, true);
+      return true;
+    }
+    if (m == SrcMode::Sgpr) {
+      if (!scalar_ok)
+        return fail("operand takes no SGPR");
+      auto b = pick_s(n);
+      if (!b)
+        return fail("no SGPR range");
+      d.kind = "sgpr";
+      d.locs = slocs(*b, n);
+      fields[o.name] = *b;
+      fill_scalar(d.locs, f, r);
+      return true;
+    }
+    if (m == SrcMode::Inline) {
+      const uint16_t sel = kInline[(ctl.src_k + ctl.phase) % std::size(kInline)];
+      d.kind = "const";
+      d.value = hex(sel);
+      fields[o.name] = sel;
+      return true;
+    }
+    if (m == SrcMode::Literal) {
+      std::vector<uint32_t> buf(f.dwords);
+      lane_value(f, ctl.phase + ctl.src_k, r, ctl.random, rng, buf.data());
+      // A 64-bit operand takes its literal as the high dword (FP) or the sign/zero extended
+      // low dword; record the dword as encoded.
+      // A literal shared with an earlier simm32 keeps that value.
+      const uint32_t lit = literal.empty()
+                               ? (buf.size() == 2 && f.elem == Elem::F64 ? buf[1] : buf[0])
+                               : literal[0];
+      literal = {lit};
+      literal_used = true;
+      d.kind = "literal";
+      d.value = hex(lit);
+      fields[o.name] = 255;
+      return true;
+    }
+    // Special register selector.
+    std::vector<Special> ok;
+    for (const Special &s : kSpecialSrc)
+      if ((n == 1 || s.pair_ok) && (bits == 9 || s.sel < 256) &&
+          !(s.sel == 254 && o.type != "OPR_SRC" && o.type != "OPR_VGPR_OR_LDS"))
+        ok.push_back(s);
+    const Special &s = ok[(ctl.src_k + ctl.phase) % ok.size()];
+    d.kind = "special";
+    d.value = s.name;
+    d.locs = sel_locs(s.sel, n);
+    fields[o.name] = s.sel;
+    if (s.sel >= 108 && s.sel <= 123)
+      fill_scalar(d.locs, f, r);
+    return true;
+  }
+
+  /// M0 GPR indexing: the VGPR an enabled role really accesses is also declared and filled.
+  void add_indexed(DeclOperand &d, unsigned b, unsigned n, unsigned bit, const ValueFormat &f,
+                   unsigned r, bool src) {
+    if (!(idx_en >> bit & 1) || idx == 0)
+      return;
+    if (b + idx + n > 256)
+      return;
+    auto extra = vlocs(b + idx, n);
+    for (unsigned i = b + idx; i < b + idx + n; ++i)
+      used_v.insert(i);
+    if (src)
+      fill_vector(extra, f, r);
+    d.locs.insert(d.locs.end(), extra.begin(), extra.end());
+  }
+
+  bool fail(std::string why) {
+    reason = std::move(why);
+    return false;
+  }
+
+  bool vgpr_dst(const PlanOperand &o, DeclOperand &d, bool agpr) {
+    const unsigned n = dwords_of(o);
+    std::optional<unsigned> b;
+    if (ctl.discard && !agpr)
+      b = pick_v(n, 64, 256); // outside the 32-VGPR allocation
+    else if (ctl.alias && first_vsrc >= 0 && !agpr)
+      b = static_cast<unsigned>(first_vsrc);
+    else
+      b = agpr ? pick_v(n, kAgprBase, kAgprBase + vlimit) : pick_v(n, 0, vlimit);
+    if (!b)
+      return fail("no destination range");
+    d.kind = "vgpr";
+    d.locs = vlocs(*b, n);
+    fields[o.name] = agpr ? *b - kAgprBase : *b;
+    if (!agpr)
+      add_indexed(d, *b, n, 15, ValueFormat{}, 0, false);
+    return true;
+  }
+
+  bool scalar_dst(const PlanOperand &o, DeclOperand &d, bool specials_ok) {
+    const unsigned n = dwords_of(o);
+    if (ctl.special_dst && specials_ok) {
+      std::vector<Special> ok;
+      for (const Special &s : kSpecialDst)
+        if (n == 1 || s.pair_ok)
+          ok.push_back(s);
+      const Special &s = ok[(ctl.src_k + ctl.phase) % ok.size()];
+      d.kind = "special";
+      d.value = s.name;
+      d.locs = sel_locs(s.sel, n);
+      fields[o.name] = s.sel;
+      return true;
+    }
+    auto b = pick_s(n);
+    if (!b)
+      return fail("no SGPR range");
+    d.kind = "sgpr";
+    d.locs = slocs(*b, n);
+    fields[o.name] = *b;
+    return true;
+  }
+
+  uint32_t imm16(const PlanOperand &o) {
+    const std::string &mn = pc.mnemonic;
+    if (o.type == "OPR_HWREG") {
+      static constexpr unsigned ids[] = {1, 2, 3, 4, 5, 6, 7, 15, 16, 17, 18, 19, 20, 21, 22, 23};
+      const unsigned id = rng.chance(85) ? ids[rng.below(std::size(ids))] : rng.below(64);
+      const unsigned off = rng.chance(50) ? 0 : rng.below(32);
+      const unsigned size = rng.chance(50) ? 31 - off : rng.below(32 - off);
+      return id | off << 6 | size << 11;
+    }
+    if (o.type == "OPR_SENDMSG") {
+      static constexpr unsigned ids[] = {1, 2, 3, 4, 9, 10, 15};
+      return rng.chance(80) ? ids[rng.below(std::size(ids))] | rng.below(4) << 4 | rng.below(4) << 8
+                            : rng.u32() & 0xffff;
+    }
+    if (o.type == "OPR_LABEL")
+      return static_cast<uint16_t>(static_cast<int16_t>(rng.below(129)) - 64);
+    if (o.type == "OPR_SIMM16" && pc.encoding == "SOPK" && mn != "S_CBRANCH_I_FORK") {
+      const auto &t = sweep_table(Elem::I16);
+      return ctl.random ? rng.u32() & 0xffff : static_cast<uint32_t>(t[ctl.phase % t.size()]);
+    }
+    return rng.chance(50) ? rng.below(16) : rng.u32() & 0xffff;
+  }
+
+  std::optional<Case> build();
+};
+
+std::optional<Case> Builder::build() {
+  FullState &s = c.pre;
+  fill_background(s, c.seed);
+  c.boundary = ctl.boundary;
+  c.mode = ctl.mode;
+  c.control = ctl.label;
+  c.trap_handler = ctl.trap_handler;
+  if (ctl.discard) {
+    c.cfg = {102, 32, 0};
+    vlimit = 32;
+  }
+  // Frame.
+  s.f.pc = kCodePc;
+  switch (ctl.exec) {
+  case 0:
+    s.f.exec = ~uint64_t{0};
+    break;
+  case 1:
+    s.f.exec = 0;
+    break;
+  case 2:
+    s.f.exec = 0x5555555555555555ull;
+    break;
+  case 3:
+    s.f.exec = uint64_t{1} << rng.below(64);
+    break;
+  default:
+    s.f.exec = rng.next();
+  }
+  s.f.vcc = rng.next();
+  s.f.m0 = rng.u32();
+  s.f.status = (rng.u32() & 1u) | (ctl.priv ? 1u << 5 : 0u);
+  s.f.mode = ctl.mode_reg;
+  s.f.trapsts = ctl.trapsts;
+  s.f.flat_scratch = rng.next();
+  s.f.vgpr_write_mask = ~uint64_t{0};
+  s.w = WaveMisc{};
+  s.w.in_trap_handler = ctl.in_trap;
+  if (ctl.gpr_idx && is_valu(pc)) {
+    idx = 1 + rng.below(15);
+    idx_en = (1u + rng.below(15)) << 12;
+    s.f.mode |= 1u << 27;
+    s.f.m0 = (s.f.m0 & ~0xf0ffu) | idx | idx_en;
+  }
+
+  const std::string &enc = pc.ir_encoding;
+  // Default VOP3P op_sel_hi: all ones (the assembler default).
+  if (enc == "ENC_VOP3P") {
+    fields["op_sel_hi"] = 3;
+    fields["op_sel_hi_2"] = 1;
+  }
+  if (pc.encoding == "SMEM")
+    fields["imm"] = 1;
+  if (pc.encoding == "DS") { // swizzle pattern / permute offset, AGPR data
+    fields["offset0"] = rng.below(256);
+    fields["offset1"] = rng.below(256);
+    fields["acc"] = rng.chance(25) ? 1 : 0;
+  }
+  // Modifiers.
+  if (ctl.mods) {
+    if (enc == "ENC_VOP3") {
+      fields["abs"] = rng.below(8);
+      fields["neg"] = rng.below(8);
+      fields["omod"] = rng.below(4);
+      fields["clamp"] = rng.below(2);
+      fields["op_sel"] = rng.below(16);
+    } else if (enc == "VOP3_SDST_ENC") {
+      fields["neg"] = rng.below(8);
+      fields["omod"] = rng.below(4);
+      fields["clamp"] = rng.below(2);
+    } else if (enc == "ENC_VOP3P") {
+      fields["op_sel"] = rng.below(8);
+      fields["op_sel_hi"] = rng.below(4);
+      fields["op_sel_hi_2"] = rng.below(2);
+      fields["neg"] = rng.below(8);
+      fields["neg_hi"] = rng.below(8);
+      fields["clamp"] = rng.below(2);
+    } else if (enc == "VOP3P_MFMA" || enc == "-") {
+      const bool f8f6f4 = pc.mnemonic.find("F8F6F4") != std::string::npos;
+      fields["cbsz"] = rng.below(5);
+      fields["abid"] = enc == "-" ? 1 : rng.below(16);
+      fields["blgp"] = f8f6f4 ? rng.below(5) : rng.below(8);
+    } else {
+      return fail("no modifier fields"), std::nullopt;
+    }
+  }
+  if (is_mfma(pc)) {
+    if (!ctl.mods)
+      fields["abid"] = enc == "-" ? 1 : 0;
+    fields["acc"] = rng.below(4);
+    fields["acc_cd"] = rng.below(2);
+  }
+
+  // Operands.
+  for (const PlanOperand &o : pc.operands) {
+    DeclOperand d;
+    d.name = o.name;
+    d.dir = o.dir;
+    const std::string &t = o.type;
+    const std::string fld = field_of(enc, o.name);
+    if (o.implicit || t == "OPR_VCC" || t == "OPR_SDST_EXEC" || t == "OPR_SSRC_SPECIAL_SCC" ||
+        t == "OPR_SDST_M0" || t == "OPR_PC") {
+      d.kind = "implicit";
+      const char *k = t == "OPR_VCC"        ? "vcc"
+                      : t == "OPR_SDST_EXEC" ? "exec"
+                      : t == "OPR_SDST_M0"   ? "m0"
+                      : t == "OPR_PC"        ? "pc"
+                                             : "status";
+      d.locs = {frame(k)};
+      c.decl.push_back(d);
+      continue;
+    }
+    const bool in = o.dir != "out";
+    bool ok = true;
+    if (o.name == "simm32") {
+      const ValueFormat f = parse_format(o.format, o.size);
+      std::vector<uint32_t> buf(1);
+      lane_value(f, ctl.phase, role++, ctl.random, rng, buf.data());
+      if (literal.empty())
+        literal = {buf[0]};
+      literal_used = true;
+      d.kind = "literal";
+      d.value = hex(literal[0]);
+    } else if (t == "OPR_SIMM16" || t == "OPR_LABEL" || t == "OPR_HWREG" || t == "OPR_SENDMSG" ||
+               t == "OPR_WAITCNT") {
+      if (t == "OPR_HWREG" && enc == "ENC_SOPK" && !in) {
+        // s_getreg_b32: simm16 names the register read; its sdst is the result.
+      }
+      const uint32_t v = imm16(o);
+      fields[fld] = v;
+      d.kind = "imm";
+      d.value = hex(v);
+    } else if (t == "OPR_SIMM4" || t == "OPR_SIMM8") {
+      const uint32_t v = rng.below(t == "OPR_SIMM4" ? 16 : 128);
+      fields[fld] = v;
+      d.kind = "imm";
+      d.value = hex(v);
+    } else if (t == "OPR_SMEM_OFFSET") {
+      const uint32_t v = rng.below(1u << 20) & ~3u;
+      fields["offset"] = v;
+      d.kind = "imm";
+      d.value = hex(v);
+    } else if (is_scalar_src(t) || ((t == "OPR_SDST" || t == "OPR_SREG") && in)) {
+      const bool plain = t == "OPR_SDST" || t == "OPR_SREG";
+      if (pc.encoding == "SMEM" && o.name == "sbase") {
+        auto b = pick_s(std::max(2u, dwords_of(o)));
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "sgpr";
+          d.locs = slocs(*b, dwords_of(o));
+          fields["sbase"] = *b / 2;
+          fill_scalar(d.locs, parse_format(o.format, o.size), role++);
+        }
+      } else if (plain) {
+        auto b = pick_s(dwords_of(o));
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "sgpr";
+          d.locs = slocs(*b, dwords_of(o));
+          fields[fld] = *b;
+          fill_scalar(d.locs, parse_format(o.format, o.size), role++);
+        }
+      } else {
+        ok = source(o, 8, false, true, literal_allowed(t) && !literal_used, d);
+      }
+    } else if (is_vector_src(t)) {
+      const bool modpath = ctl.modpath != 0 && o.name == "src0";
+      if (modpath) {
+        auto b = pick_v(dwords_of(o), 0, vlimit);
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "vgpr";
+          d.locs = vlocs(*b, dwords_of(o));
+          fields["src0"] = ctl.modpath == 1 ? 250 : 249;
+          fill_vector(d.locs, parse_format(o.format, o.size), role++);
+          if (first_vsrc < 0)
+            first_vsrc = static_cast<int>(*b);
+          ctrl = {*b};
+        }
+      } else {
+        ok = source(o, 9, true, true, literal_allowed(t) && !literal_used, d);
+      }
+    } else if (t == "OPR_SRC_VGPR" || t == "OPR_SRC_ACCVGPR" || t == "OPR_SRC_VGPR_OR_ACCVGPR" ||
+               t == "OPR_SRC_VGPR_OR_ACCVGPR_OR_CONST" || (t == "OPR_VGPR" && in)) {
+      bool agpr = t == "OPR_SRC_ACCVGPR";
+      if (t == "OPR_SRC_VGPR_OR_ACCVGPR")
+        agpr = fields["acc"] >> (o.name == "src0" ? 0 : 1) & 1;
+      if (t == "OPR_SRC_VGPR_OR_ACCVGPR_OR_CONST")
+        agpr = fields["acc_cd"] & 1;
+      if (t == "OPR_SRC_VGPR_OR_ACCVGPR_OR_CONST" && ctl.src == SrcMode::Inline) {
+        const uint16_t sel = kInline[(ctl.src_k + ctl.phase) % std::size(kInline)];
+        fields[fld] = sel;
+        d.kind = "const";
+        d.value = hex(sel);
+      } else {
+        const unsigned n = dwords_of(o);
+        auto b = agpr ? pick_v(n, kAgprBase, kAgprBase + vlimit) : pick_v(n, 0, vlimit);
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "vgpr";
+          d.locs = vlocs(*b, n);
+          const unsigned enc_reg = agpr ? *b - kAgprBase : *b;
+          fields[fld] = t == "OPR_VGPR" ? enc_reg : 256 + enc_reg;
+          const unsigned r = role++;
+          fill_vector(d.locs, parse_format(o.format, o.size), r);
+          if (!agpr && first_vsrc < 0)
+            first_vsrc = static_cast<int>(*b);
+          if (!agpr)
+            add_indexed(d, *b, n, o.name == "vsrc1" || o.name == "src1" ? 13 : 12,
+                        parse_format(o.format, o.size), r, true);
+          if (t == "OPR_SRC_VGPR" && !in) // v_swap: the source is also written
+            d.dir = "inout";
+        }
+      }
+    } else if (t == "OPR_VGPR" || t == "OPR_ACCVGPR" || t == "OPR_VGPR_OR_ACCVGPR") {
+      bool agpr = t == "OPR_ACCVGPR";
+      if (t == "OPR_VGPR_OR_ACCVGPR")
+        agpr = enc == "ENC_DS" ? fields["acc"] & 1 : fields["acc_cd"] & 1;
+      if (enc == "ENC_DS" && in) { // ds data0
+        auto b = agpr ? pick_v(1, kAgprBase, kAgprBase + vlimit) : pick_v(1, 0, vlimit);
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "vgpr";
+          d.locs = vlocs(*b, 1);
+          fields[fld] = agpr ? *b - kAgprBase : *b;
+          fill_vector(d.locs, parse_format(o.format, o.size), role++);
+        }
+      } else {
+        ok = vgpr_dst(o, d, agpr);
+      }
+    } else if (t == "OPR_SDST" || t == "OPR_SREG" || t == "OPR_SREG_NOVCC") {
+      if (pc.encoding == "SMEM" && o.name == "sdata") {
+        auto b = pick_s(dwords_of(o));
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "sgpr";
+          d.locs = slocs(*b, dwords_of(o));
+          fields["sdata"] = *b;
+        }
+      } else {
+        ok = scalar_dst(o, d, t == "OPR_SDST" && is_salu(pc));
+      }
+    } else {
+      return fail("operand type " + t), std::nullopt;
+    }
+    if (!ok)
+      return std::nullopt;
+    c.decl.push_back(d);
+  }
+
+  // VOP3PX2 MFMA scale pair: A and B matrices (not in the inventory operand list) and the
+  // v_mfma_ld_scale_b32 prefix.
+  std::vector<uint32_t> prefix;
+  if (enc == "-") {
+    for (const char *nm : {"src0", "src1"}) {
+      const bool agpr = fields["acc"] >> (nm[3] == '0' ? 0 : 1) & 1;
+      auto b = agpr ? pick_v(8, kAgprBase, kAgprBase + vlimit) : pick_v(8, 0, vlimit);
+      if (!b)
+        return fail("no MFMA source range"), std::nullopt;
+      DeclOperand d{nm, "in", "vgpr", vlocs(*b, 8), ""};
+      fields[nm] = 256 + (agpr ? *b - kAgprBase : *b);
+      fill_vector(d.locs, parse_format("FMT_NUM_B32", 256), role++);
+      c.decl.push_back(d);
+    }
+    for (DeclOperand &d : c.decl)
+      if (d.dir == "-")
+        d.dir = d.name == "vdst" ? "out" : "in";
+    Fields pf;
+    pf["src0"] = fields["scale_src0"];
+    pf["src1"] = fields["scale_src1"];
+    pf["op_sel_hi"] = 0;
+    if (ctl.mods) {
+      pf["op_sel"] = rng.below(4);
+      pf["op_sel_hi"] = rng.below(4);
+    }
+    auto p = encode("ENC_VOP3P", 44, pf, {});
+    if (!p)
+      return fail("prefix"), std::nullopt;
+    prefix = *p;
+  }
+
+  // Control dword of a DPP or SDWA modifier path.
+  std::vector<uint32_t> extra;
+  if (ctl.modpath == 1) {
+    if (ctrl.empty())
+      return fail("DPP needs a VGPR src0"), std::nullopt;
+    static constexpr uint16_t ctls[] = {0x0e4, 0x01b, 0x000, 0x0ff, 0x101, 0x108, 0x10f, 0x111,
+                                        0x118, 0x11f, 0x121, 0x12f, 0x130, 0x134, 0x138, 0x13c,
+                                        0x140, 0x141, 0x142, 0x143, 0x100, 0x110, 0x1ff};
+    const uint32_t dpp = rng.chance(20) ? rng.below(256) : ctls[(ctl.phase + ctl.src_k) % std::size(ctls)];
+    const uint32_t bound = rng.below(2);
+    const uint32_t mods = rng.chance(40) ? rng.below(16) : 0;
+    const uint32_t bank = rng.chance(70) ? 0xf : rng.below(16);
+    const uint32_t row = rng.chance(70) ? 0xf : rng.below(16);
+    extra = {(ctrl[0] & 0xff) | dpp << 8 | bound << 19 | mods << 20 | bank << 24 | row << 28};
+  } else if (ctl.modpath == 2) {
+    if (ctrl.empty())
+      return fail("SDWA needs a VGPR src0"), std::nullopt;
+    uint32_t w = ctrl[0] & 0xff;
+    const uint32_t src0_sel = rng.below(7), src1_sel = rng.below(7);
+    const uint32_t src_mods = rng.chance(40) ? rng.below(16) : 0;
+    if (pc.encoding == "VOPC") {
+      // sdst [14:8] with SD [15]; SD = 0 writes VCC.
+      if (rng.chance(50)) {
+        auto b = pick_s(2);
+        if (b) {
+          w |= (*b & 0x7f) << 8 | 1u << 15;
+          c.decl.push_back({"sdwa_sdst", "out", "sgpr", slocs(*b, 2), ""});
+        }
+      }
+    } else {
+      w |= rng.below(7) << 8 | rng.below(3) << 11 | (rng.chance(30) ? 1u : 0u) << 13 |
+           (rng.chance(30) ? rng.below(4) : 0u) << 14;
+    }
+    w |= src0_sel << 16 | (src_mods & 3) << 19 | src1_sel << 24 | (src_mods >> 2) << 27;
+    if (rng.chance(10)) // SGPR src0 (S0)
+    {
+      auto b = pick_s(1);
+      if (b) {
+        w = (w & ~0xffu) | *b | 1u << 23;
+        c.decl.push_back({"sdwa_src0", "in", "sgpr", slocs(*b, 1), ""});
+        fill_scalar(c.decl.back().locs, ValueFormat{}, 7);
+      }
+    }
+    extra = {w};
+  }
+  if (!literal.empty())
+    extra.insert(extra.end(), literal.begin(), literal.end());
+
+  auto words = encode(enc == "-" ? "VOP3P_MFMA" : enc, static_cast<unsigned>(std::max(pc.opcode, 0)),
+                      fields, extra);
+  if (enc == "-") {
+    const unsigned op = pc.mnemonic.find("16X16") != std::string::npos ? 45 : 46;
+    words = encode("VOP3P_MFMA", op, fields, {});
+    if (words)
+      words->insert(words->begin(), prefix.begin(), prefix.end());
+  }
+  if (!words)
+    return fail("no builder for " + enc), std::nullopt;
+  c.words = *words;
+  c.implicit = pc.implicit;
+  return c;
+}
+
+} // namespace
+
+std::optional<Case> build_case(const PlanClass &pc, const Control &ctl, uint64_t seed,
+                               std::string &reason) {
+  Builder b(pc, ctl, seed);
+  auto c = b.build();
+  reason = b.reason;
+  return c;
+}
+
+std::vector<Control> schedule(const PlanClass &pc) {
+  std::vector<Control> out;
+  auto add = [&](Control c) { out.push_back(std::move(c)); };
+  const bool valu = is_valu(pc), mfma = is_mfma(pc), salu = is_salu(pc);
+  const bool vector = valu || mfma || pc.encoding == "DS";
+  // Value formats of the sources, for the sweep length.
+  std::vector<ValueFormat> srcs;
+  for (const PlanOperand &o : pc.operands)
+    if (o.dir != "out" && !o.implicit && o.type.rfind("OPR_SRC", 0) == 0)
+      srcs.push_back(parse_format(o.format, o.size));
+    else if (o.dir != "out" && !o.implicit && (o.type == "OPR_SSRC" || o.type == "OPR_SSRC_NOLIT"))
+      srcs.push_back(parse_format(o.format, o.size));
+  const unsigned cap7 = mfma ? 4 : vector ? 48 : 48;
+  const unsigned S7 = sweep_phases(srcs, vector, cap7);
+  const unsigned S1 = sweep_phases({srcs.empty() ? ValueFormat{} : srcs[0]}, vector, mfma ? 1 : 4);
+  const bool other = !valu && !mfma && !salu; // SOPP, SMEM, DS, MUBUF non-memory classes
+  auto lab = [](std::string a, unsigned i) { return a + "/" + std::to_string(i); };
+
+  // 1. The mandatory boundary sweep: every source format's table in every lane position,
+  //    then (src0, src1) pairs, in Compatibility (7) and strict-with-status (3).
+  const unsigned s7 = other ? std::max(S7, 8u) : S7;
+  for (unsigned p = 0; p < s7; ++p)
+    add({.label = lab("sweep", p), .mode = 7, .mode_reg = kModeBase, .phase = p});
+  const unsigned s3 = mfma ? 2 : std::min(S7, 8u);
+  for (unsigned p = 0; p < s3; ++p)
+    add({.label = lab("sweep", p), .mode = 3, .mode_reg = kModeBase, .phase = p});
+  for (int m : {0, 1, 2})
+    for (unsigned p = 0; p < S1; ++p)
+      add({.label = lab("sweep", p), .mode = m, .mode_reg = kModeBase, .phase = p});
+  // 2. MODE variants (rounding, denormal flush in/out, IEEE, DX10_CLAMP, FP16_OVFL).
+  unsigned vi = 0;
+  for (const ModeVariant &v : kModeVariants) {
+    if (!pc.fp && vi++ >= 2)
+      break;
+    const unsigned np = pc.fp && !mfma ? 2 : 1;
+    for (unsigned p = 0; p < np; ++p)
+      add({.label = lab(std::string("mode_") + v.name, p), .mode = 7, .mode_reg = v.mode, .phase = p});
+    if (pc.fp && !mfma)
+      add({.label = lab(std::string("mode_") + v.name, 0), .mode = 3, .mode_reg = v.mode});
+  }
+  // 3. EXEC patterns.
+  const char *execs[] = {"all", "zero", "alt", "single", "random"};
+  for (int e = 1; e <= 4; ++e)
+    add({.label = std::string("exec_") + execs[e], .mode = 7, .exec = e, .phase = e % std::max(S7, 1u)});
+  add({.label = "exec_zero", .mode = 3, .exec = 1});
+  add({.label = "exec_random", .mode = 3, .exec = 4, .random = true});
+  // 4. Source kinds: SGPR, inline constants, literal, special registers.
+  if (valu || salu || mfma) {
+    const unsigned k = mfma ? 2 : 6;
+    for (unsigned i = 0; i < (salu ? 2u : 3u); ++i)
+      add({.label = lab("src_sgpr", i), .mode = 7, .phase = i, .src = SrcMode::Sgpr, .src_k = i});
+    for (unsigned i = 0; i < k; ++i)
+      add({.label = lab("src_inline", i), .mode = 7, .src = SrcMode::Inline, .src_k = i * 3});
+    for (unsigned i = 0; i < 3; ++i)
+      add({.label = lab("src_literal", i), .mode = 7, .phase = i, .src = SrcMode::Literal, .src_k = i});
+    for (unsigned i = 0; i < (mfma ? 0u : 6u); ++i)
+      add({.label = lab("src_special", i), .mode = 7, .src = SrcMode::Special, .src_k = i * 3});
+    add({.label = "src_inline/m3", .mode = 3, .src = SrcMode::Inline, .src_k = 7});
+  }
+  // 5. VOP3 / VOP3P / MFMA modifier fields (neg, abs, omod, clamp, op_sel, cbsz/abid/blgp).
+  if (is_vop3(pc) || pc.ir_encoding == "ENC_VOP3P" || mfma) {
+    const unsigned n = mfma ? 4 : 14;
+    for (unsigned i = 0; i < n; ++i)
+      add({.label = lab("mods", i), .mode = i % 4 == 3 ? 3 : 7, .phase = i, .mods = true});
+  }
+  // 6. Aliasing, M0 GPR indexing, the CDNA unallocated-destination discard.
+  if (valu) {
+    add({.label = "alias", .mode = 7, .alias = true});
+    for (unsigned i = 0; i < 3; ++i)
+      add({.label = lab("gpr_idx", i), .mode = 7, .phase = i, .gpr_idx = true});
+    add({.label = "discard", .mode = 7, .discard = true});
+  }
+  // 7. SALU special destinations, protected TTMP destinations (SCC preserved) and STATUS.PRIV.
+  if (salu) {
+    for (unsigned i = 0; i < 6; ++i)
+      add({.label = lab("dst_special", i), .mode = 7, .phase = i, .special_dst = true, .src_k = i});
+    add({.label = "dst_ttmp_priv", .mode = 7, .special_dst = true, .priv = true, .src_k = 4});
+    add({.label = "dst_ttmp_in_trap", .mode = 7, .special_dst = true, .in_trap = true, .src_k = 4});
+  }
+  // 8. DPP / SDWA on the modifier path.
+  if (pc.modifier.find("dpp") != std::string::npos)
+    for (unsigned i = 0; i < 10; ++i)
+      add({.label = lab("dpp", i), .mode = i == 9 ? 3 : 7, .phase = i, .modpath = 1, .src_k = i});
+  if (pc.modifier.find("sdwa") != std::string::npos)
+    for (unsigned i = 0; i < 10; ++i)
+      add({.label = lab("sdwa", i), .mode = i == 9 ? 3 : 7, .phase = i, .modpath = 2, .src_k = i});
+  // 9. Random cases.
+  const unsigned nr = mfma ? 4 : other ? 16 : 12;
+  for (unsigned i = 0; i < nr; ++i)
+    add({.label = lab("random", i), .mode = 7, .exec = i % 3 == 2 ? 4 : 0, .random = true});
+  for (int m : {0, 1, 2, 3})
+    add({.label = lab("random", m), .mode = m, .exec = 4, .random = true});
+  if (pc.encoding == "SOPP" || pc.other_kind != "-")
+    for (unsigned i = 0; i < 8; ++i) // control and program-state classes: other STATUS/trap
+      add({.label = lab("random_trap", i), .mode = 7, .random = true, .priv = i % 2 == 1,
+           .in_trap = i % 4 >= 2});
+  // 10. Issue boundary: fetch from memory, VSKIP, PC advance, ALU trap delivery, trap entry.
+  add({.label = "issue", .boundary = "issue", .mode = 7});
+  add({.label = "issue_vskip", .boundary = "issue", .mode = 7, .mode_reg = kModeBase | 1u << 28});
+  add({.label = "issue_excp_en", .boundary = "issue", .mode = 7, .mode_reg = kModeBase | 0x7fu << 12});
+  add({.label = "issue_trap_handler", .boundary = "issue", .mode = 7, .trap_handler = true});
+  add({.label = "issue_random", .boundary = "issue", .mode = 3, .random = true});
+  // Modes the routes matrix rejects for this class (arith_routes.jsonl): two witnesses each.
+  if (!pc.rejected_modes.empty()) {
+    std::vector<Control> kept;
+    std::map<int, unsigned> seen;
+    for (Control &c : out) {
+      const bool rejected = std::find(pc.rejected_modes.begin(), pc.rejected_modes.end(),
+                                      c.mode) != pc.rejected_modes.end();
+      if (!rejected || c.boundary != "callback" || seen[c.mode]++ < 2)
+        kept.push_back(std::move(c));
+    }
+    out = std::move(kept);
+  }
+  return out;
+}
+
+} // namespace isarec
