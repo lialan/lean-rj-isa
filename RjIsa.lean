@@ -35,3 +35,4 @@ import RjIsa.Logic.Equiv
 import RjIsa.Logic.Examples.Toy
 import RjIsa.Logic.Examples.ToyLoops
 import RjIsa.Logic.Wave
+import RjIsa.Logic.WavePilot
