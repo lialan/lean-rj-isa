@@ -1,0 +1,170 @@
+{
+ "original": "9734ccdef79c035396c72035abf48031f22ab79e",
+ "port_pin": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
+ "cases": {
+  "branch.loop3_fallthrough": {
+   "status": "OK",
+   "executed": 25,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "66dafe942a3363057ace8a2d9a16e327854eb7571508ee7f07dbe9e22f73fd14",
+   "orig_output_sha256": "c4454c89211328324aa14a61411ac83ce567daa679bffdefa67020237fc5c19a",
+   "port_output_sha256": "c4454c89211328324aa14a61411ac83ce567daa679bffdefa67020237fc5c19a"
+  },
+  "branch.loop5_partial_exec": {
+   "status": "OK",
+   "executed": 33,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "d3132da995a2aa403458d42a7ee2e59b3233a0623c340d9288ecd9d6d8643ee7",
+   "orig_output_sha256": "ee2f0cc5e6ce1362e028f1061db68414260414a7069a04b43f2de1a2cf0f5370",
+   "port_output_sha256": "ee2f0cc5e6ce1362e028f1061db68414260414a7069a04b43f2de1a2cf0f5370"
+  },
+  "branch.loop7_execz_exit": {
+   "status": "OK",
+   "executed": 36,
+   "exit_pc": "0x405c",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "89eba6e81af270753014c1663bd61c7e8a00012f3c5db1107f058158ab2bcb28",
+   "orig_output_sha256": "8ed700f79d26df7970164c3e61323da6a7b686fc8483ad1cca79efb5754c1679",
+   "port_output_sha256": "8ed700f79d26df7970164c3e61323da6a7b686fc8483ad1cca79efb5754c1679"
+  },
+  "branch.once_exit": {
+   "status": "OK",
+   "executed": 14,
+   "exit_pc": "0x405c",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "ee03bb9f65589e29cf4aff06fe787532d74449ddfe96577339583f4353ce431c",
+   "orig_output_sha256": "9492a29a22b2ac8048ab1cc6b526c58fec28160248ddc01dcd94ee399343a599",
+   "port_output_sha256": "9492a29a22b2ac8048ab1cc6b526c58fec28160248ddc01dcd94ee399343a599"
+  },
+  "memory.image": {
+   "status": "OK",
+   "executed": 21,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "3dc5a5d4183267ed68eb74397e338121c45f1701c328e7d8335ec609ad86b5cb",
+   "orig_output_sha256": "d33ca76345107389e6946df8e40c39e25d58e1c1c07897180bdc507b808041f5",
+   "port_output_sha256": "d33ca76345107389e6946df8e40c39e25d58e1c1c07897180bdc507b808041f5"
+  },
+  "memory.partial_exec": {
+   "status": "OK",
+   "executed": 21,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "9d3679a6e4cec4cdeb95061fafde7aa38bdd2284cdf7d60d87b5c18108ae06a2",
+   "orig_output_sha256": "07b0453deb22f9893b8f771f1aa2ba90248fbe491f889a0812b7a0da82fb09d8",
+   "port_output_sha256": "07b0453deb22f9893b8f771f1aa2ba90248fbe491f889a0812b7a0da82fb09d8"
+  },
+  "memory.preset_words": {
+   "status": "OK",
+   "executed": 21,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "fd08e306f0db6ab43404403f6d0eb2e8f72ba33cbeb898fe0c50d2b0a1a3c9e3",
+   "orig_output_sha256": "3e5aadffc44bd606287f07f6426a2cc21b9c7a2320340362e165323df60e0c3d",
+   "port_output_sha256": "3e5aadffc44bd606287f07f6426a2cc21b9c7a2320340362e165323df60e0c3d"
+  },
+  "mfma.f16_f32": {
+   "status": "OK",
+   "executed": 4,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "16d3d4f9e880feb317982dae552e67c8c4436c12ae5476a0274b26f1c9c55679",
+   "orig_output_sha256": "0da439ea4893c4445e45773ee083627fd7d249d9d458f86346610430d0014fc7",
+   "port_output_sha256": "0da439ea4893c4445e45773ee083627fd7d249d9d458f86346610430d0014fc7"
+  },
+  "salu_valu.all_lanes": {
+   "status": "OK",
+   "executed": 32,
+   "exit_pc": "0x0",
+   "allowed_differences": {
+    "reason": "v_dot2_f32_f16 NaN results: the cdna4 body calls the gfx942 arithmetic entry at 9d4bb68 and the gfx950 entry at e74d2436 (generated/cdna4/vop3p_exec.cpp); upstream change, outside the overlapping semantics",
+    "nan_payload": [
+     ".state.vgprs.v23[1]: orig '0xffffe000' vs port '0x7fffe000'",
+     ".state.vgprs.v23[2]: orig '0xffffe000' vs port '0x7ff80000'",
+     ".state.vgprs.v23[4]: orig '0xffffe000' vs port '0xfff80000'",
+     ".state.vgprs.v23[8]: orig '0xffffe000' vs port '0x7ff00000'",
+     ".state.vgprs.v23[12]: orig '0xffffe000' vs port '0x7fefe000'",
+     ".state.vgprs.v23[14]: orig '0xffc00000' vs port '0x7fc00000'",
+     ".state.vgprs.v23[15]: orig '0xffffe000' vs port '0x7fefe000'"
+    ]
+   },
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "b594c8ee9787c084a4504ef357fe9f3ac24d2208cd02a4e456691bd5cc4cab18",
+   "orig_output_sha256": "3e7bd76f7902351d6734038df72a2f3b4ee2a119200dcd7adca82afe6e358111",
+   "port_output_sha256": "0193b3487da39782f155c7a59317e6b5aceafd9313634cbeb5cbd2c13499521a"
+  },
+  "salu_valu.canonical_nan": {
+   "status": "OK",
+   "executed": 32,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "12a97958986be9cdea523809b26cf1e294bdc6861480ea2a592a623cc373ed1f",
+   "orig_output_sha256": "915ca8833063ec09f22085e743e2102d4c9a919034b013aa944b728e8c712f8a",
+   "port_output_sha256": "915ca8833063ec09f22085e743e2102d4c9a919034b013aa944b728e8c712f8a"
+  },
+  "salu_valu.ieee_off_lane63": {
+   "status": "OK",
+   "executed": 32,
+   "exit_pc": "0x0",
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "43358d05849de1c422d081cb013be70f6beac32e4c03ef97ac2a82d831a026a2",
+   "orig_output_sha256": "fbed48a555eb71c3c16b4c20b8c6ed070b4a8a47a1ebe5c0f205106df1a5c3fe",
+   "port_output_sha256": "fbed48a555eb71c3c16b4c20b8c6ed070b4a8a47a1ebe5c0f205106df1a5c3fe"
+  },
+  "salu_valu.rtz_denorm_mode": {
+   "status": "OK",
+   "executed": 32,
+   "exit_pc": "0x0",
+   "allowed_differences": {
+    "reason": "v_dot2_f32_f16 NaN results: the cdna4 body calls the gfx942 arithmetic entry at 9d4bb68 and the gfx950 entry at e74d2436 (generated/cdna4/vop3p_exec.cpp); upstream change, outside the overlapping semantics",
+    "nan_payload": [
+     ".state.vgprs.v23[1]: orig '0xffffe000' vs port '0x7fffe000'",
+     ".state.vgprs.v23[2]: orig '0xffffe000' vs port '0x7ff80000'",
+     ".state.vgprs.v23[12]: orig '0xffffe000' vs port '0x7fefe000'",
+     ".state.vgprs.v23[14]: orig '0xffc00000' vs port '0x7fc00000'",
+     ".state.vgprs.v23[15]: orig '0xffffe000' vs port '0x7fefe000'"
+    ]
+   },
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "30022f1cf15719707784cd22a968825e053dacd23296e069cf26a4db0182da69",
+   "orig_output_sha256": "8ec759e7cc01429c3723f43922161857fcb0f19c77736b39f094e66a3988fae8",
+   "port_output_sha256": "67d3500a7ea526d49c172b736bdd5bbccc1b3756a359f184819e403b0bb8913c"
+  },
+  "salu_valu.saveexec_alternating": {
+   "status": "OK",
+   "executed": 32,
+   "exit_pc": "0x0",
+   "allowed_differences": {
+    "reason": "v_dot2_f32_f16 NaN results: the cdna4 body calls the gfx942 arithmetic entry at 9d4bb68 and the gfx950 entry at e74d2436 (generated/cdna4/vop3p_exec.cpp); upstream change, outside the overlapping semantics",
+    "nan_payload": [
+     ".state.vgprs.v23[1]: orig '0xffffe000' vs port '0x7fffe000'",
+     ".state.vgprs.v23[2]: orig '0xffffe000' vs port '0x7ff80000'",
+     ".state.vgprs.v23[4]: orig '0xffffe000' vs port '0xfff80000'",
+     ".state.vgprs.v23[8]: orig '0xffffe000' vs port '0x7ff00000'",
+     ".state.vgprs.v23[12]: orig '0xffffe000' vs port '0x7fefe000'",
+     ".state.vgprs.v23[14]: orig '0xffc00000' vs port '0x7fc00000'",
+     ".state.vgprs.v23[15]: orig '0xffffe000' vs port '0x7fefe000'"
+    ]
+   },
+   "orig_vs_port": "identical",
+   "recorded": "recorded by this run",
+   "input_sha256": "4610fa10184f7cc39e46209a1e852940889a71cb6e07c59c13c4b668c666bd11",
+   "orig_output_sha256": "6ec8794d6dac912cc8954d54552833473a07b7baf02dc9c15b3bf2f9e1150403",
+   "port_output_sha256": "2606fcd2de305992fc76f99a143ceb57d60b08ba170d8b538335b2e391d9ea02"
+  }
+ }
+}
