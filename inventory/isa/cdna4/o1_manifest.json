@@ -1,0 +1,567 @@
+{
+ "comparator": {
+  "path": "oracle/isarec/comparator.json",
+  "sha256": "55c6b5598abbf0abe5b16cf0713aa1702456beda5fcd331fc905d25077511eab"
+ },
+ "corpus_identity": "2f8371d36a335f896d0e4425b6526879",
+ "coverage": {
+  "DS": {
+   "classes": 4,
+   "exercised": 4,
+   "records": 188
+  },
+  "MFMA": {
+   "classes": 68,
+   "exercised": 68,
+   "records": 3413
+  },
+  "MUBUF": {
+   "classes": 2,
+   "exercised": 2,
+   "records": 124
+  },
+  "SMEM": {
+   "classes": 10,
+   "exercised": 10,
+   "records": 620
+  },
+  "SOP1": {
+   "classes": 54,
+   "exercised": 54,
+   "records": 5468
+  },
+  "SOP2": {
+   "classes": 53,
+   "exercised": 53,
+   "records": 6535
+  },
+  "SOPC": {
+   "classes": 20,
+   "exercised": 20,
+   "records": 2468
+  },
+  "SOPK": {
+   "classes": 21,
+   "exercised": 21,
+   "records": 1489
+  },
+  "SOPP": {
+   "classes": 32,
+   "exercised": 32,
+   "records": 1984
+  },
+  "VOP1": {
+   "classes": 88,
+   "exercised": 88,
+   "records": 8424
+  },
+  "VOP2": {
+   "classes": 62,
+   "exercised": 62,
+   "records": 5146
+  },
+  "VOP3": {
+   "classes": 510,
+   "exercised": 510,
+   "records": 58358
+  },
+  "VOP3P": {
+   "classes": 38,
+   "exercised": 38,
+   "records": 4116
+  },
+  "VOPC": {
+   "classes": 198,
+   "exercised": 198,
+   "records": 15966
+  }
+ },
+ "host_probe": {
+  "RJ_FORCE_SCALAR": null,
+  "arithmetic_flags": {
+   "0": "0x0000000000000000",
+   "1": "0x0000000000010000",
+   "2": "0x0000000000020000",
+   "3": "0x0000000000030000",
+   "7": "0x0000000000070000"
+  },
+  "cpu_limit": "baseline",
+  "cpuid": {
+   "avx2": true,
+   "avx512f": true,
+   "fma": true,
+   "fma4": false
+  },
+  "fegetround_is_nearest": true,
+  "glibc": "glibc 2.35",
+  "glibc_tunables": null,
+  "libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "mxcsr": "0x00001f81",
+  "rj_cpu_init_flags": "0x0000000000000003",
+  "rj_cpu_name": "x86-64-zen4",
+  "util_force_scalar": false
+ },
+ "identity": {
+  "generator": {
+   "gen.py": "ac96871ad1e904b98b0c2e8114246e604caebba05cbbd096406b8310b1cbd2f4",
+   "plan_sha256": "ceca3d7fea04a7cb0cf4937300487351d32f0b9bef69dab435e45d1ecf7fb5f5",
+   "recorder_sources_sha256": "646825b01b623e57b6909d8217cb39e47101a7e9a4e02ccb8ab79a434293f53d",
+   "seed": "0x1a5ec0d2026"
+  },
+  "inputs": {
+   "inventory/isa/cdna4/arith_routes.jsonl": "1c14aec41519e9c209e1335845c7b469d02dd4645f887135b489f9735295d7c8",
+   "inventory/isa/cdna4/execspec.jsonl": "2c61414ddb8d8307a09903c7dd041c8727c99a930ffb8ecb3075f56880b0b402",
+   "inventory/isa/cdna4/forms.jsonl": "7c84656dcbd94c4b780397ae65386ff14d0245166d8e15dc7da8df6b0104e188"
+  },
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "target": {
+   "arch": "cdna4",
+   "code_pc": "0x100000",
+   "cpu_limit": "baseline",
+   "cu": {
+    "exec_mode": "FUNCTIONAL",
+    "lds_size_kb": 64,
+    "memory_wait_diagnostics": "Off",
+    "num_wf_slots": 1,
+    "sgprs_per_wf": 112,
+    "vgprs_per_wf": 256
+   },
+   "target": "gfx950",
+   "trap_handler": {
+    "tba": "0x200000",
+    "tma": "0x300000"
+   },
+   "wave": 64
+  },
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "not_exercised": [],
+ "note": "full corpus",
+ "recorder": {
+  "binary_sha256": "2fd6de015c3d798442d8f8b70c6bda50d243d886c3d98e05c374369ca74090be",
+  "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+ },
+ "results_identity": "94616609d77d66bd8c6955ce1d22550e",
+ "schema": 1,
+ "shards": [
+  {
+   "bytes": 114174,
+   "classes": [
+    1248,
+    1286
+   ],
+   "family": "DS",
+   "path": "DS-00.jsonl.gz",
+   "records": 188,
+   "sha256": "c92d84a80a77baff35d34b610d585755344ef3a141baca3f6f6e31bd899b80f1"
+  },
+  {
+   "bytes": 14944138,
+   "classes": [
+    650,
+    689
+   ],
+   "family": "MFMA",
+   "path": "MFMA-00.jsonl.gz",
+   "records": 1999,
+   "sha256": "da6864bf74c3bceab788f6cec2d65e6917a07e030b02e2f724b3cbac0ed92a0e"
+  },
+  {
+   "bytes": 7494365,
+   "classes": [
+    690,
+    717
+   ],
+   "family": "MFMA",
+   "path": "MFMA-01.jsonl.gz",
+   "records": 1414,
+   "sha256": "15fcfa315e7eb95c130741e7e3ebd37af9a3225621115a68396eadff0152fb06"
+  },
+  {
+   "bytes": 9838,
+   "classes": [
+    1394,
+    1395
+   ],
+   "family": "MUBUF",
+   "path": "MUBUF-00.jsonl.gz",
+   "records": 124,
+   "sha256": "8da3845ecb1a96cb0a903622bf13fd2f13d45b283ce5acee147c531234bb7a74"
+  },
+  {
+   "bytes": 63456,
+   "classes": [
+    202,
+    211
+   ],
+   "family": "SMEM",
+   "path": "SMEM-00.jsonl.gz",
+   "records": 620,
+   "sha256": "0bb16e6222f0b86d603602f46bdf69db51df2839a30a60380c57047efc704309"
+  },
+  {
+   "bytes": 511171,
+   "classes": [
+    0,
+    39
+   ],
+   "family": "SOP1",
+   "path": "SOP1-00.jsonl.gz",
+   "records": 4088,
+   "sha256": "c2ac85c70f3e1ff750009743115039ba489ddc76fbcf5871e2d530967d1d685f"
+  },
+  {
+   "bytes": 176014,
+   "classes": [
+    40,
+    53
+   ],
+   "family": "SOP1",
+   "path": "SOP1-01.jsonl.gz",
+   "records": 1380,
+   "sha256": "f07c425969fbaf732056024c35a7f6c945f3d2e4d67bf0762128c12429e87916"
+  },
+  {
+   "bytes": 680207,
+   "classes": [
+    127,
+    166
+   ],
+   "family": "SOP2",
+   "path": "SOP2-00.jsonl.gz",
+   "records": 4920,
+   "sha256": "ac46207385d9ef741368c1cad6466eddd82f65cf6c04f4e16d0fb579509f03b6"
+  },
+  {
+   "bytes": 211435,
+   "classes": [
+    167,
+    179
+   ],
+   "family": "SOP2",
+   "path": "SOP2-01.jsonl.gz",
+   "records": 1615,
+   "sha256": "239d9a4bd6b8bc9e97b33916f9e6e91dfce794748494c72d3006ee351b2b8020"
+  },
+  {
+   "bytes": 259348,
+   "classes": [
+    54,
+    73
+   ],
+   "family": "SOPC",
+   "path": "SOPC-00.jsonl.gz",
+   "records": 2468,
+   "sha256": "00257c23ed1fe36702a41db7c061ce75f3101773abf5a0f33da5d30335a0dbb6"
+  },
+  {
+   "bytes": 152469,
+   "classes": [
+    106,
+    126
+   ],
+   "family": "SOPK",
+   "path": "SOPK-00.jsonl.gz",
+   "records": 1489,
+   "sha256": "c573b1cc9a5c8ef1ff1fb98c8535a09ffb50b99994c9a43f9f0ad2bdac43419a"
+  },
+  {
+   "bytes": 165278,
+   "classes": [
+    74,
+    105
+   ],
+   "family": "SOPP",
+   "path": "SOPP-00.jsonl.gz",
+   "records": 1984,
+   "sha256": "ecd4aad3cb506380c4201c72df0fc4b69b7da4ec74fdda8560c3043f63f702b1"
+  },
+  {
+   "bytes": 2477834,
+   "classes": [
+    264,
+    303
+   ],
+   "family": "VOP1",
+   "path": "VOP1-00.jsonl.gz",
+   "records": 3876,
+   "sha256": "e45578bcc46ab9a76fe1722b6a8a606c46d9ad9c256e34965ce95c109543c4f4"
+  },
+  {
+   "bytes": 2261011,
+   "classes": [
+    304,
+    343
+   ],
+   "family": "VOP1",
+   "path": "VOP1-01.jsonl.gz",
+   "records": 3779,
+   "sha256": "d7dd7ae6598288fa2b69ccf3c4c2701d610475384e5b2c456098e949ee601837"
+  },
+  {
+   "bytes": 528237,
+   "classes": [
+    344,
+    351
+   ],
+   "family": "VOP1",
+   "path": "VOP1-02.jsonl.gz",
+   "records": 769,
+   "sha256": "bd47f4d49affd7bbfbddf272624421e69d156b03ba4cc7caeecae59e7f0ddff7"
+  },
+  {
+   "bytes": 2400684,
+   "classes": [
+    550,
+    589
+   ],
+   "family": "VOP2",
+   "path": "VOP2-00.jsonl.gz",
+   "records": 3326,
+   "sha256": "179922b6be52d1e66b030d83bfe1513cea020beae53af6eea174bc96671010da"
+  },
+  {
+   "bytes": 1348576,
+   "classes": [
+    590,
+    611
+   ],
+   "family": "VOP2",
+   "path": "VOP2-01.jsonl.gz",
+   "records": 1820,
+   "sha256": "5c5d310651408bf609b7551639675e7b68f0378a5176b6bb1b27120dc79964d6"
+  },
+  {
+   "bytes": 2473199,
+   "classes": [
+    718,
+    757
+   ],
+   "family": "VOP3",
+   "path": "VOP3-00.jsonl.gz",
+   "records": 3817,
+   "sha256": "b7f5d49f7cd1b16677a0f298106b9534b67ff41935bd188a55d2d25529fc46fd"
+  },
+  {
+   "bytes": 2118525,
+   "classes": [
+    758,
+    797
+   ],
+   "family": "VOP3",
+   "path": "VOP3-01.jsonl.gz",
+   "records": 3536,
+   "sha256": "b243e24196c553c2396367a683e4f4e6b44874fdc615a5c651b7e31b4556bf5a"
+  },
+  {
+   "bytes": 2936795,
+   "classes": [
+    798,
+    837
+   ],
+   "family": "VOP3",
+   "path": "VOP3-02.jsonl.gz",
+   "records": 4161,
+   "sha256": "2df4e5bac6abaec580fad197ddc028a11130e0b518bb14e32db2b94e710501e1"
+  },
+  {
+   "bytes": 3448650,
+   "classes": [
+    838,
+    877
+   ],
+   "family": "VOP3",
+   "path": "VOP3-03.jsonl.gz",
+   "records": 4531,
+   "sha256": "dbd87b429d22c05fe8c8363835ee35599c95ad9e4b304ed96728f248ae8484dc"
+  },
+  {
+   "bytes": 4070512,
+   "classes": [
+    878,
+    917
+   ],
+   "family": "VOP3",
+   "path": "VOP3-04.jsonl.gz",
+   "records": 4385,
+   "sha256": "e9ddb396d9d330fc5c06437ed46570f1471fb0a733aecc74e63c59cdc732c2d6"
+  },
+  {
+   "bytes": 7828374,
+   "classes": [
+    918,
+    957
+   ],
+   "family": "VOP3",
+   "path": "VOP3-05.jsonl.gz",
+   "records": 5850,
+   "sha256": "9119624131dcecfdc59d88e143349f8476e437eaf24d0d8da9dd71cbc3fc3fdd"
+  },
+  {
+   "bytes": 16241916,
+   "classes": [
+    958,
+    997
+   ],
+   "family": "VOP3",
+   "path": "VOP3-06.jsonl.gz",
+   "records": 5230,
+   "sha256": "f43bc0515d9a7dbbe1666993d9c78d2a5ff4a751abb799b538237d71f0be5218"
+  },
+  {
+   "bytes": 2733938,
+   "classes": [
+    998,
+    1037
+   ],
+   "family": "VOP3",
+   "path": "VOP3-07.jsonl.gz",
+   "records": 5294,
+   "sha256": "1019a9c5f616edf6e81731a3d3c24d6b17af79a689fae73bd0695f1011024d54"
+  },
+  {
+   "bytes": 1664848,
+   "classes": [
+    1038,
+    1077
+   ],
+   "family": "VOP3",
+   "path": "VOP3-08.jsonl.gz",
+   "records": 5728,
+   "sha256": "c1105d1befd9721951c2a53fb243db094bc2d764ff880b53b19b32f92412fed9"
+  },
+  {
+   "bytes": 2095566,
+   "classes": [
+    1078,
+    1117
+   ],
+   "family": "VOP3",
+   "path": "VOP3-09.jsonl.gz",
+   "records": 5740,
+   "sha256": "6ff0b065e8db7db1eb87bddd03cbe4d2283cbc05cf3a157fb5db2f1ebf941b4f"
+  },
+  {
+   "bytes": 1224812,
+   "classes": [
+    1118,
+    1157
+   ],
+   "family": "VOP3",
+   "path": "VOP3-10.jsonl.gz",
+   "records": 3536,
+   "sha256": "a8128bce947ab395b054d39fc455dd35272fc884909a5af67df9924f0252d059"
+  },
+  {
+   "bytes": 1372651,
+   "classes": [
+    1158,
+    1197
+   ],
+   "family": "VOP3",
+   "path": "VOP3-11.jsonl.gz",
+   "records": 3762,
+   "sha256": "3e14ebd7a4ef56c09c40af88236149903f54cb642f77407f201dfd8250101c8c"
+  },
+  {
+   "bytes": 1926585,
+   "classes": [
+    1198,
+    1227
+   ],
+   "family": "VOP3",
+   "path": "VOP3-12.jsonl.gz",
+   "records": 2788,
+   "sha256": "d227f97a0e405b67b50c17ff83494dc6f139ab5c95cb616a5766c1b6f5278ce0"
+  },
+  {
+   "bytes": 3457427,
+   "classes": [
+    612,
+    649
+   ],
+   "family": "VOP3P",
+   "path": "VOP3P-00.jsonl.gz",
+   "records": 4116,
+   "sha256": "6386e1dc21452441382186d5b5c9b4580baf90f068184138d82968ac017734e9"
+  },
+  {
+   "bytes": 1097700,
+   "classes": [
+    352,
+    391
+   ],
+   "family": "VOPC",
+   "path": "VOPC-00.jsonl.gz",
+   "records": 3940,
+   "sha256": "192297f5f9af1f22aace9dd8fdbba8e1c62bd7b334aaf63861cb7fe9365dc666"
+  },
+  {
+   "bytes": 1148202,
+   "classes": [
+    392,
+    431
+   ],
+   "family": "VOPC",
+   "path": "VOPC-01.jsonl.gz",
+   "records": 3860,
+   "sha256": "7bf5f3dbad1d962dda2734591f577952217d75e86042a13b14b02840c344b67f"
+  },
+  {
+   "bytes": 1255095,
+   "classes": [
+    432,
+    471
+   ],
+   "family": "VOPC",
+   "path": "VOPC-02.jsonl.gz",
+   "records": 3182,
+   "sha256": "4d4a8c4924a312fe475101de2ab41c8f4e101ff6c66eb881727307254ebc8676"
+  },
+  {
+   "bytes": 870548,
+   "classes": [
+    472,
+    511
+   ],
+   "family": "VOPC",
+   "path": "VOPC-03.jsonl.gz",
+   "records": 2720,
+   "sha256": "cac9cc5941b8a6ea038315c3913f81b2793b58ba93a0200eec1c5e2741aa22c2"
+  },
+  {
+   "bytes": 1170954,
+   "classes": [
+    512,
+    549
+   ],
+   "family": "VOPC",
+   "path": "VOPC-04.jsonl.gz",
+   "records": 2264,
+   "sha256": "da534e35934c254c294d2815ab75c1891cbd70a07b03320336fb4194d355ad50"
+  }
+ ],
+ "skipped_cases": {
+  "decode failed: Invalid instruction opcode: D3AC0000": 6,
+  "decode failed: invalid VGPR source selector": 18,
+  "not applicable: DPP needs a VGPR src0": 10,
+  "not applicable: SDWA needs a VGPR src0": 10,
+  "not applicable: literal not encodable": 1581,
+  "not applicable: no VGPR range": 2,
+  "not applicable: no register range for src1": 2,
+  "not applicable: operand takes a VGPR or LDS direct only": 30
+ },
+ "totals": {
+  "bytes": 92934532,
+  "classes": 1160,
+  "records": 114299,
+  "shards": 36
+ }
+}
