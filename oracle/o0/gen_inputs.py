@@ -407,12 +407,16 @@ class Gen:
 
     def gen_trunc(self):
         # Short windows of every case emitted so far whose words beyond the first may matter.
+        # An empty window (n = 0) is the same case for every input; keep a few.
         base = [ln.split() for ln in self.lines if ln.split()[1] in ('cls', 'lit', 'dpp', 'sdwa', 'impl', 'x2', 'mfma8')]
+        empty = 0
         for parts in base:
             seed, cat, words = parts[0], parts[1], parts[3:]
             if cat == 'cls' and not seed.endswith(':nice'):
                 continue
-            for n in range(0, 4):
+            start = 0 if empty < 8 else 1
+            empty += 1
+            for n in range(start, 4):
                 if cat != 'x2' and n > 1:
                     break
                 self.emit(f'trunc:{n}:{seed}', 'trunc', [int(w, 16) for w in words], n=n)
