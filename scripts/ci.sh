@@ -29,10 +29,12 @@ lake exe isalint
 step "upstream citations"
 python3 -I tools/check_lean_citations.py "$RJ"
 
-if [ -x scripts/ci_inventory.sh ]; then
-  step "inventory"
-  scripts/ci_inventory.sh
-fi
+# Unit checks: every executable scripts/ci_<unit>.sh, in name order.
+for s in scripts/ci_*.sh; do
+  [ -x "$s" ] || continue
+  step "$(basename "$s" .sh)"
+  "$s"
+done
 
 echo "PASSED: $fail failing check(s)"
 exit $fail
