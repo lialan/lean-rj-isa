@@ -97,15 +97,15 @@ variable (c : WaveConfig)
 /-- `cdna3::sgpr_alias_end`: the end of the SGPR block VCC and FLAT_SCRATCH are aliased below on
 gfx942 (`physical_sgpr_count` capped at s107).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna3/sgpr_layout.h:12-17 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna3/sgpr_layout.h:12-19 @ e74d2436 -/
 def sgprAliasEnd : Nat := min 108 (max 16 ((c.numSgprs + 15) / 16 * 16))
 
 /-- Storage of VCC's low (`hi = false`) or high word: SGPR `alias_end - 2 + hi` on gfx942
 (`cdna3::vcc_base`), the wave-owned pair elsewhere. With the default 112-word SGPR block both words
 are always backed (`SgprPair::backed_words = 2`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna3/sgpr_layout.h:20 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:708-717 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna3/sgpr_layout.h:22 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:708-719 @ e74d2436 -/
 def vccCell (hi : Bool) : Cell :=
   if c.family.aliasesSpecialSgprs then .sgpr (c.sgprAliasEnd - 2 + hi.toNat)
   else if hi then .vccHi else .vccLo
@@ -113,8 +113,8 @@ def vccCell (hi : Bool) : Cell :=
 /-- Storage of FLAT_SCRATCH's low or high word: SGPR `alias_end - 6 + hi` on gfx942
 (`cdna3::flat_scratch_base`), the wave-owned pair elsewhere.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna3/sgpr_layout.h:21-23 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:708-718 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna3/sgpr_layout.h:23-25 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:708-719 @ e74d2436 -/
 def flatScratchCell (hi : Bool) : Cell :=
   if c.family.aliasesSpecialSgprs then .sgpr (c.sgprAliasEnd - 6 + hi.toNat)
   else if hi then .flatScratchHi else .flatScratchLo
@@ -130,7 +130,8 @@ def zeroVgpr (n : Nat) : Vgpr n := Vector.replicate n 0
 
 /-- Read one storage word.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1407-1410 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1330-1337 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:2568-2573 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:952 @ e74d2436 -/
 def readCell (s : WaveState c) : Cell → BitVec 32
   | .sgpr i => vget s.sgpr i 0
@@ -151,7 +152,7 @@ def readCell (s : WaveState c) : Cell → BitVec 32
 
 /-- Write one storage word; a word outside the wave's blocks is left alone.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1418-1422 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1339-1346 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:955-959 @ e74d2436 -/
 def writeCell (s : WaveState c) : Cell → BitVec 32 → WaveState c
   | .sgpr i, v => { s with sgpr := s.sgpr.setIfInBounds i v }
@@ -176,7 +177,7 @@ def writeCell (s : WaveState c) : Cell → BitVec 32 → WaveState c
 /-- STATUS bits `dispatch_wf_at` sets: EXPORT_READY on families with typed export waits
 (RDNA3/3.5/4) and PARAM_READY on GFX11.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:724-725 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:725-727 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/wait_counter_policy.h:25-28 @ e74d2436 -/
 def dispatchStatus (f : IsaFamily) : BitVec 32 :=
   let typedExport := match f with | .rdna3 | .rdna3_5 | .rdna4 => true | _ => false
@@ -185,7 +186,7 @@ def dispatchStatus (f : IsaFamily) : BitVec 32 :=
 
 /-- Generation of the next occupant of a slot (`++dispatch_generation_`, skipping 0).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:730-733 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:731-734 @ e74d2436 -/
 def nextGeneration (g : BitVec 64) : BitVec 64 := if g + 1 = 0 then 1 else g + 1
 
 /-- The state `ComputeUnitCore::dispatch_wf_at` leaves a slot in, after `Wavefront::reset()`:
@@ -198,7 +199,7 @@ initialisation (user SGPRs, work-item VGPRs, MODE from the descriptor, LDS windo
 after this and is not part of it.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1360-1471 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:696-736 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:696-735 @ e74d2436 -/
 def dispatchRaw (c : WaveConfig) (ident : WaveIdent) (pc : BitVec 64) (scratch : ScratchState := {}) :
     WaveState c where
   pc := pc

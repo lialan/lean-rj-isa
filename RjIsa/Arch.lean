@@ -261,7 +261,7 @@ def modeBit27 (f : IsaFamily) : ModeBit27 := if f.modeHasGprIdxEn then .gprIdxEn
 
 /-- Meaning of MODE bits 19:12 (`alu_exception_trap_enables`, `Wavefront::set_mode_raw`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/alu_exceptions.h:18-27 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/alu_exceptions.h:13-27 @ e74d2436 -/
 def modeBits19_12 : IsaFamily → ModeBits19_12
   | cdna5 => .vgprMsb
   | _ => .excpEn

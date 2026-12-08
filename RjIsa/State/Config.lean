@@ -130,7 +130,7 @@ def unifiedVgprRangeIsAllocated (index words : Nat) : Bool :=
 * `accumOffset` is 0 or, on families with ACCUM_OFFSET, the descriptor value
   `(field + 1) * 4` for a 6-bit field (`gfx90a_accum_vgpr_base`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:670-690 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:673-689 @ e74d2436
 Upstream: emulation/rocjitsu/lib/simdojo/include/simdojo/components/register_file.h:373-381 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_abi.h:104-109 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:4815-4830 @ e74d2436 -/

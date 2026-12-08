@@ -67,9 +67,10 @@ inductive ExecError where
   | gwsFailure
   deriving DecidableEq, Repr, Inhabited
 
-/-- Wait-counter kinds (`WaitCounterType`); the GFX11 names alias the GFX9/10 counters.
+/-- Wait-counter kinds (`WaitCounterType`); `increment`/`decrement` map the GFX11 subtype names
+onto the GFX9/10 counters.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wait_counters.h:64-101 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/wait_counter.h:20-33 @ e74d2436 -/
 inductive WaitCounterType where
   | vmcnt | loadcnt | lgkmcnt | expcnt | vscnt | storecnt | dscnt | kmcnt
   | tensorcnt | asynccnt | bvhcnt | samplecnt

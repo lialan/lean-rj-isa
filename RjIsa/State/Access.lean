@@ -207,7 +207,7 @@ def statusRaw : BitVec 32 := s.readCell .status
 /-- `set_status_raw` (the activity-count bookkeeping it does on HALT/FATAL_HALT/PRIV changes is
 not state).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:196-207 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:199-211 @ e74d2436 -/
 def setStatusRaw (v : BitVec 32) : WaveState c := s.writeCell .status v
 
 /-- `read_scc`: STATUS bit 0.
@@ -275,7 +275,7 @@ def modeLayoutToSetVgprMsb (v : BitVec 8) : BitVec 8 := (v >>> 2) ||| (v <<< 6)
 /-- `vgpr_msb_mode()`: the `S_SET_VGPR_MSB`-format selectors. Upstream caches this in
 `vgpr_msb_mode_` and keeps it equal to this function of MODE in both setters.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:223-233 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:223-230 @ e74d2436 -/
 def vgprMsbMode : BitVec 8 := modeLayoutToSetVgprMsb ((s.mode >>> vgprMsbModeShift).setWidth 8)
 
 /-- `set_vgpr_msb_mode`.
