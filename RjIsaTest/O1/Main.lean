@@ -23,10 +23,13 @@ Exit status 1 on any identity, decode or round-trip failure, or on a comparison 
 `--seed-wrong-mask` replays with the seeded wrong-write-mask executor (`seededExecutor`, VOP2
 `v_add_f32` writes inactive lanes): the exit status is 0 only when the comparison detects it (some
 class-551 record fails at a VGPR word and no record of another class fails). `--failed FILE`
-writes the failing records (one JSON line each) for replay.
+writes the failing records (one JSON line each) for replay. `--no-nan-allowance` compares every
+word exactly (`noNanAllowance`): the records that then fail are those the NaN allowance admits.
+`--subset` replays some records of a manifest shard (a file named like the shard, e.g. the
+preserved records under `oracle/pilot/o1`): no record count check, implies `--partial`.
 
-Usage: isatest_o1 --manifest FILE --comparator FILE [--results FILE] [--partial]
-  [--seed-wrong-mask] [--failed FILE] SHARD.jsonl...
+Usage: isatest_o1 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset]
+  [--seed-wrong-mask] [--no-nan-allowance] [--failed FILE] SHARD.jsonl...
 (shards decompressed; `NAME.jsonl` is manifest shard `NAME.jsonl.gz`; `--partial` replays a
 subset of the manifest's shards, for parallel full-corpus runs).
 -/
@@ -55,8 +58,8 @@ def Tally.fail (t : Tally) (msg : String) : Tally :=
 def bump (m : Std.HashMap String Nat) (k : String) : Std.HashMap String Nat :=
   m.insert k (m.getD k 0 + 1)
 
-def checkRecord (m : Manifest) (cmp : Comparator) (exe : ExecFn) (t : Tally) (where_ : String)
-    (j : Json) : Tally := Id.run do
+def checkRecord (m : Manifest) (cmp : Comparator) (exe : ExecFn) (hook : NanHook) (t : Tally)
+    (where_ : String) (j : Json) : Tally := Id.run do
   let mut t := { t with records := t.records + 1 }
   match Rec.parse j with
   | .error e => return t.fail s!"{where_}: unparsable record: {e}"
@@ -79,7 +82,7 @@ def checkRecord (m : Manifest) (cmp : Comparator) (exe : ExecFn) (t : Tally) (wh
       | .error e => return t.fail s!"{tag}: round trip: {e}"
       | .ok (pre, post) =>
         t := { t with roundTripOk := t.roundTripOk + 1 }
-        let v := verdict cmp mirrorAllowance (some exe) r pre post
+        let v := verdict cmp hook (some exe) r pre post
         t := { t with verdicts := bump t.verdicts v.name }
         match v with
         | .notStarted => pure ()
@@ -100,6 +103,9 @@ def checkRecord (m : Manifest) (cmp : Comparator) (exe : ExecFn) (t : Tally) (wh
 def baseName (p : String) : String := (p.splitOn "/").getLast!
 
 def main (args : List String) : IO UInt32 := do
+  let exactNan := args.contains "--no-nan-allowance"
+  let subset := args.contains "--subset"
+  let args := args.filter fun a => a != "--no-nan-allowance" && a != "--subset"
   let rec parse (as : List String) (m c o fo : Option String) (p seed : Bool)
       (fs : Array String) :
       Option String × Option String × Option String × Option String × Bool × Bool ×
@@ -116,9 +122,10 @@ def main (args : List String) : IO UInt32 := do
   let (some mPath, some cPath, out, failedOut, partialRun, seed, files) :=
       parse args none none none none false false #[]
     | IO.eprintln
-        "usage: isatest_o1 --manifest FILE --comparator FILE [--results FILE] [--partial] [--seed-wrong-mask] [--failed FILE] SHARD..."
+        "usage: isatest_o1 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset] [--seed-wrong-mask] [--no-nan-allowance] [--failed FILE] SHARD..."
       return 2
   let exe : ExecFn := if seed then seededExecutor else leanExecutor
+  let hook : NanHook := if exactNan then noNanAllowance else mirrorAllowance
   let man ← IO.ofExcept (Manifest.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile mPath))))
   let cmp ← IO.ofExcept (Comparator.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile cPath))))
   let mut t : Tally := {}
@@ -130,15 +137,15 @@ def main (args : List String) : IO UInt32 := do
         continue
     seen := seen.push name
     let lines := (← IO.FS.lines f).filter (· ≠ "")
-    if lines.size != sh.records then
+    if !subset && lines.size != sh.records then
       t := t.fail s!"{name}: {lines.size} records, manifest says {sh.records}"
     let mut k := 0
     for line in lines do
       k := k + 1
       match Json.parse line with
       | .error e => t := t.fail s!"{name}:{k}: bad JSON: {e}"
-      | .ok j => t := checkRecord man cmp exe t s!"{name}:{k}" j
-  unless partialRun do
+      | .ok j => t := checkRecord man cmp exe hook t s!"{name}:{k}" j
+  unless partialRun || subset do
     for sh in man.shards do
       unless seen.contains sh.path do t := t.fail s!"manifest shard {sh.path} not replayed"
   let verdicts := t.verdicts.toList.toArray.qsort (fun a b => a.1 < b.1)

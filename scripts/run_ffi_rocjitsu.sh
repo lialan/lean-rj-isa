@@ -9,10 +9,17 @@
 #      substituted calls;
 #   3. the pinned rocjitsu patched with ffi/patches (ffi/build_rocjitsu.sh) and the harness linked
 #      against it; the launch must equal the manifest with RJ_EXECUTION_BACKEND unset, native,
-#      lean and shadow (stub: every class not covered, no mismatch), with the config key, and with
+#      lean and shadow (the pilot handlers serve v_mov_b32, the only pilot class matmul_tiled
+#      reaches: no model gap, no mismatch), with the config key, and with
 #      the stub's copy injection (Lean serves v_mov_b32: no mismatch, identical result); shadow
 #      mode must detect and log the value and mask injections (replayed with
-#      ffi_contract_test --replay); lean mode must fail on the malformed injection.
+#      ffi_contract_test --replay); lean mode must fail on the malformed injection;
+#   4. the native pilot fixture (oracle/pilot, docs/pilot.md) through the patched build: equal to
+#      oracle/pilot/manifest.json natively, in lean mode (Lean applies every pilot instruction)
+#      and in shadow mode, with each pilot class served and compared exactly as often as the
+#      manifest's dynamic count, no model gap and no mismatch; with the pilot's seeded wrong
+#      write mask (RJISA_STUB_INJECT=551:wmask) shadow mode must detect and log v_add_f32 (VOP2)
+#      mismatches, replayed with ffi_contract_test --replay.
 #
 #   RJ, RJB             pinned rocjitsu source and Release build (read-only)
 #   RJISA_ROCM_FFI      rocm-systems checkout for the patched build (default ~/rjisa-rocm-ffi;
@@ -75,20 +82,53 @@ step "Level B: native selections"
 check levelb-unset --exe "$EXE" --env RJ_EXECUTION_BACKEND= --repeat "$REPEAT"
 check levelb-native --exe "$EXE" --env RJ_EXECUTION_BACKEND=native
 
-step "Level B: lean and shadow with the stub (every class not covered)"
-check lean-stub --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
-  --env "RJISA_FFI_REPORT=$OUT/runs/lean-stub.report.json"
-report "$OUT/runs/lean-stub.report.json" --all-not-covered --modes lean 'served==0' 'calls>0'
-check shadow-stub --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
-  --env "RJISA_FFI_REPORT=$OUT/runs/shadow-stub.report.json"
-report "$OUT/runs/shadow-stub.report.json" --all-not-covered --modes shadow \
-  'shadow_compared==0' 'shadow_mismatched==0' 'not_covered>0'
+step "Level B: lean and shadow with the pilot handlers (matmul_tiled reaches v_mov_b32)"
+check lean-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env "RJISA_FFI_REPORT=$OUT/runs/lean-pilot.report.json"
+report "$OUT/runs/lean-pilot.report.json" --modes lean 'calls>0' 'effect_unsupported==0' \
+  --class 'VMovB32Vop1:served>0' --class 'VMovB32Vop1:model_gap==0'
+check shadow-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env "RJISA_FFI_REPORT=$OUT/runs/shadow-pilot.report.json"
+report "$OUT/runs/shadow-pilot.report.json" --modes shadow 'shadow_mismatched==0' 'not_covered>0' \
+  --class 'VMovB32Vop1:shadow_compared>0' --class 'VMovB32Vop1:model_gap==0'
+
+step "Level B: the pilot fixture (oracle/pilot) natively, in lean and in shadow mode"
+pcheck() { python3 -I oracle/pilot/pilot_native.py compare --exe "$EXE" --out "$OUT/runs/$1" \
+  --label "$1" --json "$OUT/runs/$1.json" "${@:2}"; }
+# Each pilot class served (lean) or compared (shadow) once per dynamic instruction of the manifest.
+pilot_classes() {
+  python3 -I -c 'import json, sys
+for v in json.load(open("oracle/pilot/manifest.json"))["forms"]["classes"].values():
+    print("--class %s:%s==%d --class %s:model_gap==0" % (v["class"], sys.argv[1], v["dynamic_count"], v["class"]))' "$1"
+}
+pcheck pilot-native --env RJ_EXECUTION_BACKEND=native
+pcheck pilot-lean "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env "RJISA_FFI_REPORT=$OUT/runs/pilot-lean.report.json"
+# shellcheck disable=SC2046
+report "$OUT/runs/pilot-lean.report.json" --modes lean 'effect_unsupported==0' $(pilot_classes served)
+pcheck pilot-shadow "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env "RJISA_FFI_REPORT=$OUT/runs/pilot-shadow.report.json"
+# shellcheck disable=SC2046
+report "$OUT/runs/pilot-shadow.report.json" --modes shadow 'shadow_mismatched==0' \
+  $(pilot_classes shadow_compared)
+
+step "Level B: shadow detects the pilot's seeded wrong write mask (RJISA_STUB_INJECT=551:wmask)"
+rm -f "$OUT/runs/pilot-shadow-wmask.log"
+pcheck pilot-shadow-wmask "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_STUB_INJECT=551:wmask --env "RJISA_SHADOW_LOG=$OUT/runs/pilot-shadow-wmask.log" \
+  --env "RJISA_FFI_REPORT=$OUT/runs/pilot-shadow-wmask.report.json"
+report "$OUT/runs/pilot-shadow-wmask.report.json" 'shadow_logged>0' \
+  --class 'VAddF32Vop2:shadow_mismatched>0' --class 'VAddF32Vop3:shadow_mismatched==0' \
+  --class 'VMovB32Vop1:shadow_mismatched==0' --class 'SAddU32Sop2:shadow_mismatched==0'
+head -c 400 "$OUT/runs/pilot-shadow-wmask.log"; echo
+RJISA_STUB_INJECT=551:wmask RJ_LEAN_SHARED_LIB=$LEANSHARED "$TEST" "$LIB" \
+  --replay "$OUT/runs/pilot-shadow-wmask.log" | tail -1
 
 step "Level B: shadow selected by the compute unit config key"
 python3 -I tools/ffi/config_with_backend.py "$RJ/configs/gfx950_mi350x.json" "$OUT/gfx950_shadow.json" shadow
 check config-shadow --exe "$EXE" --config "$OUT/gfx950_shadow.json" "${lean_env[@]}" \
   --env RJ_EXECUTION_BACKEND= --env "RJISA_FFI_REPORT=$OUT/runs/config-shadow.report.json"
-report "$OUT/runs/config-shadow.report.json" --all-not-covered --modes shadow 'calls>0'
+report "$OUT/runs/config-shadow.report.json" --modes shadow 'calls>0' 'shadow_mismatched==0'
 
 step "Level B: Lean serves v_mov_b32 (RJISA_STUB_INJECT=265:copy)"
 check lean-copy --exe "$EXE" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
@@ -101,7 +141,7 @@ report "$OUT/runs/shadow-copy.report.json" 'shadow_compared>0' 'shadow_mismatche
 step "Level B: model gaps fall back (RJISA_STUB_INJECT=265:gap)"
 check lean-gap --exe "$EXE" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
   --env RJISA_STUB_INJECT=265:gap --env "RJISA_FFI_REPORT=$OUT/runs/lean-gap.report.json"
-report "$OUT/runs/lean-gap.report.json" 'model_gap>0' 'served==0'
+report "$OUT/runs/lean-gap.report.json" 'model_gap>0' --class 'VMovB32Vop1:served==0'
 
 for mode in value mask; do
   step "Level B: shadow detects a wrong reply (RJISA_STUB_INJECT=265:$mode)"
@@ -136,10 +176,10 @@ python3 -I - "$OUT/runs" <<'EOF'
 import json, os, sys
 d = sys.argv[1]
 t = {n: json.load(open(os.path.join(d, n + ".json")))["seconds_min"]
-     for n in ("native", "levela-unset", "levela", "levelb-unset", "lean-stub", "shadow-stub")}
+     for n in ("native", "levela-unset", "levela", "levelb-unset", "lean-pilot", "shadow-pilot")}
 for n, v in t.items():
     print(f"  {n:14s} {v:.3f} s")
-print(f"  Level A slowdown {t['levela'] / t['native']:.2f}x; lean (stub) {t['lean-stub'] / t['levelb-unset']:.2f}x, "
-      f"shadow (stub) {t['shadow-stub'] / t['levelb-unset']:.2f}x of the patched native launch")
+print(f"  Level A slowdown {t['levela'] / t['native']:.2f}x; lean {t['lean-pilot'] / t['levelb-unset']:.2f}x, "
+      f"shadow {t['shadow-pilot'] / t['levelb-unset']:.2f}x of the patched native launch")
 EOF
 echo "PASSED: run_ffi_rocjitsu"

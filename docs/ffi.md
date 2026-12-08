@@ -9,9 +9,9 @@ Plan §2.8 and Phase 1 unit 1f. Two levels share one shared library, `libRjIsaFf
   backend for gfx950 (`native`, `lean` or `shadow`). The Lean backends route every cdna4 class
   through an adapter that sends the instruction's operand slice to Lean and applies (`lean`) or
   checks (`shadow`) the reply. Lean reads the request as the operand layer's slice and runs
-  a class's program over it (`RjIsa.Operand`, docs/operands.md). No class is covered yet: the
-  Lean side answers "not covered" for all 1,510 classes, and every call runs the native
-  callback. Later units register Lean execute functions (see "Covering a class").
+  a class's program over it (`RjIsa.Operand`, docs/operands.md). Lean covers the four pilot
+  classes (docs/pilot.md) and answers "not covered" for the other 1,506, whose calls run the
+  native callback. Later units register more (see "Covering a class").
 
 | Path | Content |
 |---|---|
@@ -397,9 +397,11 @@ fails initialization) makes the Lean stub cover one class:
 | `mask` | served: source 0 into destination 0 in the lanes outside EXEC only (wrong lanes) |
 | `gap` | model gap |
 | `malformed` | the `value` reply truncated by 3 bytes |
+| `wmask` | class 551 only: the pilot handler with the seeded wrong VGPR write mask (every lane published; docs/pilot.md), which shadow mode must detect |
 
 The served modes are `Body.ofEff` programs over the operand layer (`execMaskP`, `readLane32P`,
-`writeLanes32P` on the decoded operands, roles `src0`/`dst`) run through the same path as a
+`writeLanes32P` on the decoded operands with the decoder's setters, `srcOperandsMeta` and
+`dstOperandsMeta`) run through the same path as a
 handler (`RjIsaFfi.Exec.execute`); they answer a model gap unless destination 0 is a VGPR and
 the encoding is plain (one word or a literal).
 
@@ -417,8 +419,8 @@ def Body.gap (why : String) : Body
 It models the class's execution callback, which rocjitsu runs inside
 `execute_instruction_locked` (the error clear, `discards_valu_result` and the protected-TTMP SCC
 restore happen outside it; `compute_unit.h:1680-1723`). It gets the request's wave
-configuration and the Lean decode of the words (`srcOperands`/`dstOperands` with the class's
-`Setters`, docs/operands.md) and returns its program over the operand slice model: usually
+configuration and the Lean decode of the words (`srcOperandsMeta`/`dstOperandsMeta`, the
+decoder's setters, docs/operands.md) and returns its program over the operand slice model: usually
 `Body.ofEff` of an `Eff` built from `readLane32P`, `readScalar32P`, `writeLanes32P`,
 `writeScalar32P`, `writeSccW`, ...; a native-order `Prog` when the body reads a location it
 wrote; `Body.gap why` (or a `.done (some why)` leaf) for a form or input it does not model.
@@ -460,7 +462,8 @@ scripts/run_ffi_rocjitsu.sh  # full: Level A, patched rocjitsu, Level B runs
 `ffi/test/ffi_contract_test.cpp` (g++-13; it loads the library like a host): start-up (ABI and
 table identity; loading with another ABI fails before initialization), a Level A call
 (`rj_arith_v_add_f32_w64`, 1 + 2 = 3 in active lanes, inactive lanes kept; a frame of another
-wire version is rejected), Level B (`not covered` for v_mov_b32; s_mov_b32 words under the
+wire version is rejected), Level B (the pilot coverage table; the pilot `v_mov_b32` handler
+served like `copy`; `not covered` for s_mov_b32; s_mov_b32 words under the
 v_mov_b32 class id rejected as a class mismatch; a request of another wire version and a
 truncated request rejected), ten malformed replies (bad magic, wire version 2, effects without
 `served`, writes outside the wave, kind 0, short value count, trailing and missing bytes,
@@ -469,12 +472,17 @@ agreeing with the main thread, each thread entered and finalized once; then the 
 each `RJISA_STUB_INJECT` mode (the served modes: the operand-layer body reads v0 from the
 request and writes v1 in exactly its lanes, a mock wave commits only those lanes, a request
 without v0 is a model gap naming the missing cell, and a reserved semantics field is a
-configuration model gap), and an unparsable `RJISA_STUB_INJECT` failing start-up.
+configuration model gap; `551:wmask` as well), and an unparsable `RJISA_STUB_INJECT` failing
+start-up.
 
 `scripts/run_ffi_rocjitsu.sh` builds the harnesses (`tools/ffi/build_ffi_harness.py`), runs the
 gfx950 baseline launch (`matmul_tiled`, CPU baseline tier, observers on) for each
 configuration and compares all check values of `native_baseline.reduce_run` with
-`oracle/baseline/manifest.json` (`tools/ffi/check_ffi_launch.py`). Environment:
+`oracle/baseline/manifest.json` (`tools/ffi/check_ffi_launch.py`); it then runs the native pilot
+fixture the same way (`oracle/pilot/pilot_native.py compare` against `oracle/pilot/manifest.json`)
+natively, in `lean` and in `shadow` mode, requiring each pilot class served and compared as often
+as the manifest's dynamic count, and the `551:wmask` injection detected in `shadow` mode
+(`tools/ffi/check_ffi_report.py --class NAME:EXPR` checks per-class counters). Environment:
 `RJISA_ROCM_FFI` (rocm-systems checkout, default `~/rjisa-rocm-ffi`), `RJISA_FFI_BUILD`
 (default `~/rjisa-builds/ffi`), `RJISA_FFI_OUT` (default `~/rjisa-builds/ffi-runs`),
 `RJISA_FFI_SKIP_BUILD=1`, `RJISA_FFI_REPEAT`. Building rocjitsu by hand:
@@ -491,7 +499,9 @@ configuration and compares all check values of `native_baseline.reduce_run` with
 
 ## Limits of version 1
 
-- No class is covered; served replies come only from the test hook.
+- Lean covers the pilot classes 127, 265, 551 and 805 (docs/pilot.md). A served reply carries
+  one value per word and no pending ALU causes: the pilot handlers answer a model gap for a free
+  NaN payload and for causes under the MODE trap enables (`RjIsaFfi.Cdna4.wireGap?`).
 - Events, memory requests, FLAT_SCRATCH and PC writes are not applied in `lean` mode (it
   falls back); `shadow` compares FLAT_SCRATCH and PC writes, and the presence of a memory
   request only.
