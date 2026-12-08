@@ -16,3 +16,4 @@ import RjIsa.Operand.Guard
 import RjIsa.Verify.State
 import RjIsa.Verify.StateHwreg
 import RjIsa.Verify.StateSmoke
+import RjIsa.Verify.OperandSmoke
