@@ -79,7 +79,12 @@ def main : IO UInt32 := do
     | .thmInfo _ => nThms := nThms + 1
     | .defnInfo _ => unless internal do nDefs := nDefs + 1
     | _ => pure ()
-    if ci.isUnsafe then errors := errors.push s!"unsafe: {n}"
+    -- Lean generates an unsafe `T.ctorIdx._impl` (the `implemented_by` target of `T.ctorIdx`) for
+    -- every inductive with two or more constructors; only that generated helper is exempt.
+    let ctorIdxImpl := match n with
+      | .str p "_impl" => (isCtorIdxCore? env p).isSome
+      | _ => false
+    if ci.isUnsafe && !ctorIdxImpl then errors := errors.push s!"unsafe: {n}"
     if isExtern env n then errors := errors.push s!"@[extern]: {n}"
     if let some impl := Compiler.implementedByAttr.getParam? env n then
       unless impl.isInternal do errors := errors.push s!"@[implemented_by {impl}]: {n}"
