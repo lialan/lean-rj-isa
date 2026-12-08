@@ -39,8 +39,9 @@ the following fields:
 - `type`, `size` and `ev`. `ev` is the encoding value with the decoder's AccVGPR offsets; for an
   immediate it is the unsigned 32-bit pattern.
 - `widening`, the 64/128-bit literal policy.
-- `laneFloat`, `role`, the capability flags (`readsValue`, `writable`, `fieldless`), and the SDWA
-  byte window (`preserveBytes`, `byteMask`).
+- `laneFloat`, `role`, the capability flags (`readsValue`, `writable`, `fieldless`), and the byte
+  window (`preserveBytes`, `byteMask`: op_sel VOP3 destinations, VOP3P mix sources, sub-dword store
+  data; no SDWA operand sets them on cdna4).
 
 ## Scalar selectors 0-511 (gfx950)
 

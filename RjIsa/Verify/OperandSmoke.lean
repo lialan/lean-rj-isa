@@ -306,7 +306,8 @@ def vals (l : Nat) : BitVec 32 := BitVec.ofNat 32 (900 + l)
 #guard (writeLanes32 (s1.setVgprWriteMask 1) (vdst 9) 0xB vals).readVgprLane 9 0 == 900
 -- A non-VGPR destination reports UnsupportedOperandValue.
 #guard (writeLane32 s1 (sdst 7) 0 1).execError == some .unsupportedOperandValue
--- An SDWA destination writing bytes 2-3 and keeping bytes 0-1 (9001 = 0x2329).
+-- A byte-window destination (as for an op_sel VOP3 destination) writing bytes 2-3 and keeping
+-- bytes 0-1 (9001 = 0x2329).
 #guard (writeLane32 s1 { vdst 9 with preserveBytes := true, byteMask := 0xC } 1 0x12345678
   ).readVgprLane 9 1 == 0x12342329
 -- 64-bit lane writes; a pair leaving the block is dropped.

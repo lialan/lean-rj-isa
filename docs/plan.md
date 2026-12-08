@@ -506,8 +506,10 @@ if ever needed.
   - Hoare triples with a register frame rule.
   - A `simp` set of per-form step equations for symbolic execution.
   - use per-lane `bv_decide` only after proving lane independence for the shape. DPP, readlane/writelane, masks and MFMA require an explicit mapping between source and destination lanes.
+  - Loops (added 2026-12-08, `docs/decisions.md` End state): a loop rule with an invariant and a decreasing measure, so a loop guarantee holds for every trip count, not only up to the fuel bound.
 - **V4, region equivalence.** `Equiv pre obs r₁ r₂ := ∀ s, pre s → obs (run r₁ s) = obs (run r₂ s)`,
   for deterministic, terminating regions. Require a satisfiable precondition and a terminating result for both sides. Distinguish fuel exhaustion, stall, fault, modeled error, normal exit and model gap. State PC relocation, live-outs, defined lanes, FP status, observable memory/events and scheduling assumptions. For loose outputs use sets of permitted observations, with equality for equivalence or inclusion in the stated direction for refinement. Include a payload consumed by a later integer operation. Two exhausted runs cannot discharge an equivalence. Export the contract with each rj_isa_diff region.
+  - Loops (added 2026-12-08): relate two loops by a relational invariant over their iterations (lockstep or with a stated alignment). Equivalence then holds for every trip count; fuel-bounded unrolling alone does not discharge a loop equivalence.
 - **V5, case studies from your own LLVM work, proved at the ISA level:**
   - the DPP zero-mask fold (#248230);
   - the BITOP3 cost-check rewrites (#243098);
@@ -518,6 +520,7 @@ if ever needed.
   Pin each LLVM revision, target/features, input, emitted bytes and contract. First disassemble both sides for gfx950 and check all required forms. Count only applicable pairs; put target-specific cases in their target phase and select another gfx950 pair to meet the five-case gate.
 - **V6, trust report.** Like `rjlint`: list the axioms used. Make explicit that every proof is about
   the Lean model, which the oracles in §3 tie to rocjitsu.
+  - Per proved region or loop (added 2026-12-08): list the forms it executes with their O1 status and shadow-mode comparison and mismatch counts. Report the proof as applying to rocjitsu only when every form has nonzero comparisons and zero mismatches.
 
 ---
 

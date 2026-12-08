@@ -171,8 +171,9 @@ def Literal32Widening.widen : Literal32Widening → BitVec 32 → BitVec 64
 * `widening` is `literal32_widening_` (set only on 64- and 128-bit literal sources);
 * `readsValue`, `writable`, `fieldless` are the construction-time capability flags; every cdna4
   fieldless operand (implicit VCC, EXEC, SCC, M0, PC, memory) is inert;
-* `preserveBytes`/`byteMask` are `preserve_unwritten_bytes_`/`register_byte_mask_` (SDWA
-  destinations that keep the unselected bytes).
+* `preserveBytes`/`byteMask` are `preserve_unwritten_bytes_`/`register_byte_mask_` (on cdna4:
+  op_sel VOP3 destinations that keep the unwritten half, VOP3P mix sources and sub-dword store data;
+  no SDWA operand sets them).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.h:19-140 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:509-560 @ e74d2436 -/
