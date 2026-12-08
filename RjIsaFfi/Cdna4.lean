@@ -21,12 +21,17 @@ exactly the words passed, and the literal agrees. `coverage` (exported to the ad
 list, so the adapter skips the gather for every other class in `lean` mode.
 
 **Test hook.** `RJISA_STUB_INJECT=<class id>:<mode>` (read once at module initialization) makes
-the stub answer that class with a deliberately wrong or malformed reply, so that shadow mode and
-the contract tests can show they detect it:
-- `value`: served; destination 0 receives source 0 in every active lane, with bit 0 flipped;
-- `mask`: served; destination 0 receives source 0 in the inactive lanes only (a wrong lane mask);
+the stub answer that class with a given reply, so that the adapter's paths can be exercised
+before any class is covered:
+- `copy`: served; destination 0 receives source 0 in every active lane (a correct `v_mov_b32`
+  for plain VOP1 encodings, which lean and shadow runs must reproduce bit for bit);
+- `value`: served; as `copy` with bit 0 flipped (wrong values, which shadow mode must detect);
+- `mask`: served; destination 0 receives source 0 in the inactive lanes only (a wrong lane mask,
+  which shadow mode must detect);
 - `gap`: a model gap (the adapter must fall back and count it);
 - `malformed`: a truncated reply (the adapter must fail).
+The served modes need a resolved vector destination 0, a resolved source 0 and a plain encoding
+(one word, or a literal); otherwise they answer a model gap.
 -/
 
 namespace RjIsaFfi.Cdna4
@@ -40,13 +45,14 @@ def handlers : List (Nat × Handler) := []
 
 /-- Injection modes of the test hook. -/
 inductive Inject where
-  | value | mask | gap | malformed
+  | copy | value | mask | gap | malformed
   deriving DecidableEq, Repr, Inhabited
 
 def parseInject (s : String) : Option (Nat × Inject) := do
   let [c, m] := s.splitOn ":" | none
   let cls ← c.toNat?
   let mode ← match m with
+    | "copy" => some Inject.copy
     | "value" => some Inject.value
     | "mask" => some Inject.mask
     | "gap" => some Inject.gap
@@ -73,12 +79,14 @@ def laneValue (o : OperandRec) (l : Nat) : UInt32 :=
 
 def laneMask (n : Nat) : UInt64 := if n ≥ 64 then 0xffffffffffffffff else (1 <<< n.toUInt64) - 1
 
-/-- The injected reply: source 0 into destination 0, wrong on purpose. -/
+/-- The injected reply: source 0 into destination 0 (`copy`), or wrong on purpose. -/
 def injected (mode : Inject) (r : Request) : Reply :=
   match r.operand? 1 0, r.operand? 0 0 with
   | some d, some s =>
     if !isVector d.kind || d.flags &&& 4 == 0 || s.flags &&& 4 == 0 then
       { status := .modelGap, detail := "injection needs a resolved vector destination 0" }
+    else if r.words.size != 1 && r.literal.isNone then
+      { status := .modelGap, detail := "injection needs a plain encoding" }
     else
       let lanes := laneMask r.waveSize
       let exec := r.exec &&& lanes &&& r.vgprWriteMask

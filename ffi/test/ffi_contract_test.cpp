@@ -105,7 +105,7 @@ bool commit(Mock &m, const std::vector<uint8_t> &bytes, uint32_t cls, std::strin
     why = "not served";
     return false;
   }
-  if (!wire::check_writes(r, {64, 16, 8}, why)) {
+  if (!wire::check_writes(r, {64, 16, 8, 0}, why)) {
     return false;
   }
   for (const auto &w : r.writes) {
@@ -283,18 +283,19 @@ void test_level_b() {
     std::printf("level B: injected malformed reply rejected: %s\n", why.c_str());
     Mock m, m0;
     check(!commit(m, rep, kVMovClass, why) && m == m0, "a malformed Lean reply commits nothing");
-  } else if (inject_class == kVMovClass && (inject_mode == "value" || inject_mode == "mask")) {
+  } else if (inject_class == kVMovClass &&
+             (inject_mode == "copy" || inject_mode == "value" || inject_mode == "mask")) {
     check(parsed && r.status == wire::kServed && r.writes.size() == 1, "injected served reply: " + why);
     if (parsed && r.writes.size() == 1) {
       const auto &w = r.writes[0];
       bool ok = w.kind == wire::kVgpr && w.index == 1;
       for (uint32_t l = 0; l < 64; ++l) {
-        if (inject_mode == "value") {
-          ok &= w.values[l] == ((0x1000u + l) ^ 1u);
+        if (inject_mode != "mask") {
+          ok &= w.values[l] == ((0x1000u + l) ^ (inject_mode == "value" ? 1u : 0u));
         }
       }
-      ok &= inject_mode == "value" ? w.lane_mask == ~0ull : w.lane_mask == 0;
-      check(ok, "injected reply carries the deliberately wrong write");
+      ok &= inject_mode == "mask" ? w.lane_mask == 0 : w.lane_mask == ~0ull;
+      check(ok, "injected reply carries the " + inject_mode + " write");
     }
   } else if (inject_class == kVMovClass && inject_mode == "gap") {
     check(parsed && r.status == wire::kModelGap, "injected model gap");

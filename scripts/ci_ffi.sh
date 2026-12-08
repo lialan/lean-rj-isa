@@ -9,7 +9,8 @@
 #      start-up and table identity, a Level A call, Level B "not covered" and request checks,
 #      malformed replies committing nothing, worker thread reuse and teardown, ABI and wire
 #      version mismatches;
-#   4. the same tests under each stub injection (RJISA_STUB_INJECT=265:value|mask|gap|malformed),
+#   4. the same tests under each stub injection (RJISA_STUB_INJECT=265:copy|value|mask|gap|
+#      malformed),
 #      and a malformed request from the C side being rejected rather than served.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,7 +37,7 @@ step "contract tests: build"
 
 step "contract tests: stub"
 "$out/ffi_contract_test" "$lib"
-for mode in value mask gap malformed; do
+for mode in copy value mask gap malformed; do
   step "contract tests: RJISA_STUB_INJECT=265:$mode"
   RJISA_STUB_INJECT=265:$mode "$out/ffi_contract_test" "$lib"
 done

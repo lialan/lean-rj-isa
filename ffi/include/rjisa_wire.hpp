@@ -146,8 +146,9 @@ constexpr uint16_t kRequestHeaderBytes = 80;
 constexpr uint16_t kReplyHeaderBytes = 32;
 constexpr uint32_t kMaxWrites = 64;
 constexpr uint32_t kMaxWidth = 32;
-// Highest amdgpu::InstructionExecutionError value a reply may carry.
-constexpr uint8_t kMaxExecError = 32;
+// Highest amdgpu::InstructionExecutionError value a reply may carry (GwsFailure,
+// vm/amdgpu/wavefront.h:80-91 at e74d2436).
+constexpr uint8_t kMaxExecError = 9;
 
 struct RequestHeader {
   uint32_t target = RJISA_TARGET_GFX950;
@@ -331,8 +332,9 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
 // Limits of the issuing wave a served reply's writes must respect.
 struct WaveLimits {
   uint32_t wave_size = 64;
-  uint32_t num_sgprs = 0; // logical SGPRs of the wave
-  uint32_t num_vgprs = 0; // logical VGPRs of the wave (AGPRs included on CDNA3+)
+  uint32_t num_sgprs = 0; // SGPRs of the wave
+  uint32_t num_vgprs = 0; // architectural VGPRs of the wave
+  uint32_t num_agprs = 0; // AccVGPRs of the wave
 };
 
 // Check every write of a parsed reply against the wave before any is applied.
@@ -342,7 +344,8 @@ inline bool check_writes(const Reply &reply, const WaveLimits &l, std::string &w
     bool ok = true;
     switch (w.kind) {
     case kSgpr: ok = end <= l.num_sgprs; break;
-    case kVgpr: case kAccVgpr: ok = end <= l.num_vgprs; break;
+    case kVgpr: ok = end <= l.num_vgprs; break;
+    case kAccVgpr: ok = end <= l.num_agprs; break;
     case kTtmp: ok = end <= 16; break;
     case kExec: case kVcc: case kFlatScratch: ok = w.index == 0 && w.width <= 2; break;
     case kScc: case kM0: case kMode: case kTrapsts: case kStatus:

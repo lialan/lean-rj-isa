@@ -1,0 +1,235 @@
+lean-rj-isa execution backend selection for gfx950 (rocm-systems e74d2436)
+
+Apply with `git apply` in a rocm-systems checkout at e74d2436 (ffi/build_rocjitsu.sh does).
+
+- isa/execution_backend.{h,cpp}: requested_execution_backend() and
+  ScopedExecutionBackendRequest, a per-thread request read by target providers while a decoder
+  is created.
+- vm/amdgpu/compute_unit.{h,cpp}: ComputeUnitCore::Config::execution_backend; create_decoder()
+  scopes the request around Decoder::create.
+- config/config_loader.cpp: the compute unit config key `execution_backend` (native, lean,
+  shadow).
+- isa/arch/amdgpu/cdna4/target_provider.cpp: create_target_decoder() selects the backend:
+  rocjitsu's own when neither RJ_EXECUTION_BACKEND nor the key is set (or either says native);
+  otherwise rjisa::cdna4::select_execution_backend() in builds configured with
+  RJ_LEAN_BACKEND_DIR, and a fatal error in builds without it.
+- isa/arch/amdgpu/cdna4/CMakeLists.txt: RJ_LEAN_BACKEND_DIR (cache path, empty by default)
+  compiles <dir>/runtime/*.cpp and <dir>/rocjitsu/*.cpp into rocjitsu_isa_cdna4_exec with
+  RJ_HAVE_LEAN_BACKEND and links the dl library.
+- vm/amdgpu/wavefront.h: friend rjisa::LeanBackendAccess, which reads raw register storage
+  (no observation callbacks) for the request gather and the shadow snapshots.
+
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp
+index cb5c50a6..9c574dc4 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp
+@@ -801,6 +801,12 @@ parse_compute_unit_config(const CfgMap &cfg, rocjitsu::IsaFamily arch, rj_code_t
+       return emit_error.emit() << "xcnt_diagnostics must be warn or off";
+     }
+   }
++  if (auto it = cfg.find("execution_backend"); it != cfg.end()) {
++    if (it->second != "native" && it->second != "lean" && it->second != "shadow") {
++      return emit_error.emit() << "execution_backend must be native, lean or shadow";
++    }
++    cc.execution_backend = it->second;
++  }
+   return cc;
+ }
+ 
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/CMakeLists.txt b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/CMakeLists.txt
+index f1cbf0d9..43b1c004 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/CMakeLists.txt
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/CMakeLists.txt
+@@ -2,3 +2,24 @@
+ # SPDX-License-Identifier: MIT
+ 
+ rj_add_split_amdgpu_isa_library(cdna4)
++
++# lean-rj-isa execution backend (RJ_EXECUTION_BACKEND=lean|shadow): its ffi/ directory.
++set(RJ_LEAN_BACKEND_DIR "" CACHE PATH "lean-rj-isa ffi/ directory; empty builds rocjitsu without it")
++if(RJ_LEAN_BACKEND_DIR)
++    file(
++        GLOB _rjisa_sources
++        CONFIGURE_DEPENDS
++        "${RJ_LEAN_BACKEND_DIR}/runtime/*.cpp"
++        "${RJ_LEAN_BACKEND_DIR}/rocjitsu/*.cpp"
++    )
++    target_sources(rocjitsu_isa_cdna4_exec PRIVATE ${_rjisa_sources})
++    target_include_directories(
++        rocjitsu_isa_cdna4_exec
++        PRIVATE
++            "${RJ_LEAN_BACKEND_DIR}/include"
++            "${RJ_LEAN_BACKEND_DIR}/runtime"
++            "${RJ_LEAN_BACKEND_DIR}/rocjitsu"
++    )
++    target_compile_definitions(rocjitsu_isa_cdna4_exec PRIVATE RJ_HAVE_LEAN_BACKEND=1)
++    target_link_libraries(rocjitsu_isa_cdna4_exec PUBLIC ${CMAKE_DL_LIBS})
++endif()
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/target_provider.cpp b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/target_provider.cpp
+index 0e42323b..aed5c9c7 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/target_provider.cpp
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/target_provider.cpp
+@@ -6,10 +6,42 @@
+ #include "rocjitsu/isa/arch/amdgpu/generated/cdna4/execution_backend.h"
+ #include "rocjitsu/isa/target_provider.h"
+ 
++#ifdef RJ_HAVE_LEAN_BACKEND
++#include "lean_backend_cdna4.h"
++#else
++#include <cstdio>
++#include <cstdlib>
++#include <string_view>
++#endif
++
+ namespace rocjitsu::cdna4 {
+ 
++namespace {
++
++// rocjitsu's backend, or the lean-rj-isa one selected by RJ_EXECUTION_BACKEND or the compute
++// unit's execution_backend key (native, lean, shadow) in builds configured with
++// RJ_LEAN_BACKEND_DIR.
++const IsaExecutionBackend *selected_execution_backend() {
++#ifdef RJ_HAVE_LEAN_BACKEND
++  return ::rjisa::cdna4::select_execution_backend(requested_execution_backend());
++#else
++  const char *env = std::getenv("RJ_EXECUTION_BACKEND");
++  const std::string_view mode = env && *env ? std::string_view(env) : requested_execution_backend();
++  if (!mode.empty() && mode != "native") {
++    std::fprintf(stderr,
++                 "rocjitsu: execution backend '%.*s' needs a build configured with "
++                 "RJ_LEAN_BACKEND_DIR\n",
++                 static_cast<int>(mode.size()), mode.data());
++    std::abort();
++  }
++  return &execution_backend();
++#endif
++}
++
++} // namespace
++
+ std::unique_ptr<rocjitsu::Decoder> create_target_decoder() {
+-  return make_isa_decoder<Isa>(&execution_backend());
++  return make_isa_decoder<Isa>(selected_execution_backend());
+ }
+ 
+ } // namespace rocjitsu::cdna4
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.cpp b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.cpp
+index 8ea2b3fe..a1d7843c 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.cpp
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.cpp
+@@ -19,4 +19,17 @@ const void *current_isa_operand_backend() noexcept {
+   return detail::current_isa_operand_backend_inline();
+ }
+ 
++namespace {
++thread_local std::string_view requested_backend;
++} // namespace
++
++std::string_view requested_execution_backend() noexcept { return requested_backend; }
++
++ScopedExecutionBackendRequest::ScopedExecutionBackendRequest(std::string_view backend) noexcept
++    : previous_(requested_backend) {
++  requested_backend = backend;
++}
++
++ScopedExecutionBackendRequest::~ScopedExecutionBackendRequest() { requested_backend = previous_; }
++
+ } // namespace rocjitsu
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.h b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.h
+index 312224fd..5ed044bd 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.h
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/execution_backend.h
+@@ -9,6 +9,7 @@
+ #include "rocjitsu/isa/instruction.h"
+ 
+ #include <cstddef>
++#include <string_view>
+ 
+ namespace rocjitsu {
+ 
+@@ -30,6 +31,25 @@ Instruction::ExecuteFn current_instruction_execute(size_t instruction_id) noexce
+ /// @brief Return the ISA-defined operand backend active during decoding.
+ const void *current_isa_operand_backend() noexcept;
+ 
++/// @brief Execution backend requested for the decoders created on this thread.
++/// @details The compute unit's ``execution_backend`` key ("native", "lean" or "shadow"; empty
++/// selects the target's own backend). Target providers that offer another backend read it while
++/// creating a decoder; the others ignore it.
++std::string_view requested_execution_backend() noexcept;
++
++/// @brief Request an execution backend for decoders created in this scope on this thread.
++class ScopedExecutionBackendRequest final {
++public:
++  explicit ScopedExecutionBackendRequest(std::string_view backend) noexcept;
++  ~ScopedExecutionBackendRequest();
++
++  ScopedExecutionBackendRequest(const ScopedExecutionBackendRequest &) = delete;
++  ScopedExecutionBackendRequest &operator=(const ScopedExecutionBackendRequest &) = delete;
++
++private:
++  std::string_view previous_;
++};
++
+ namespace detail {
+ /// @brief The backend selected by the innermost scope on this thread.
+ /// @details Declared here so the scope below is inline: generated executors
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp
+index e6e7d00c..f2feb887 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp
+@@ -5,6 +5,7 @@
+ #include "rocjitsu/isa/arch/amdgpu/shared/accvgpr_layout.h"
+ #include "rocjitsu/isa/arch/amdgpu/shared/flat_address.h"
+ #include "rocjitsu/isa/arch/amdgpu/shared/register_modifiers.h"
++#include "rocjitsu/isa/execution_backend.h"
+ #include "rocjitsu/isa/isa_family.h"
+ #include "rocjitsu/isa/isa_traits.h"
+ 
+@@ -355,6 +356,7 @@ util::Result validate_compute_unit_config(const ComputeUnitCore::Config &config,
+ }
+ 
+ std::unique_ptr<Decoder> ComputeUnitCore::create_decoder(const Config &config) {
++  const ScopedExecutionBackendRequest backend(config.execution_backend);
+   return config.target == ROCJITSU_CODE_TARGET_INVALID
+              ? Decoder::create(config.arch)
+              : Decoder::create(default_isa_target_registry(), config.target);
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h
+index 32d29d25..cfdc2398 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h
+@@ -175,6 +175,10 @@ public:
+ 
+     ArithmeticPolicy arithmetic{};
+ 
++    /// Execution backend of this CU's decoder: "native", "lean" or "shadow" (lean-rj-isa;
++    /// RJ_EXECUTION_BACKEND overrides it). Empty selects the target's own backend.
++    std::string execution_backend{};
++
+     /// @brief Whether gfx1250 replay-source diagnostics are enabled.
+     bool xcnt_checks_enabled() const {
+       return arch == rocjitsu::IsaFamily::Cdna5 && xcnt_diagnostics != MemoryWaitDiagnostics::Off;
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h
+index 34c84299..7c55ff0b 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h
+@@ -34,6 +34,10 @@
+ #include <utility>
+ #include <vector>
+ 
++namespace rjisa {
++struct LeanBackendAccess; // lean-rj-isa execution backend (ffi/rocjitsu/lean_backend_cdna4.cpp)
++} // namespace rjisa
++
+ namespace rocjitsu {
+ class ExecutionPluginGroup;
+ namespace config {
+@@ -1697,6 +1701,9 @@ private:
+   friend class ComputeUnitCore; // CU sets allocation fields during dispatch.
+   friend class GwsDevice;       // Device-global GWS store parks/wakes this wave.
+   friend class ::rocjitsu::ExecutionPluginGroup;
++  // The lean-rj-isa execution backend gathers operands and snapshots waves from raw register
++  // storage, without the observation callbacks of RegisterAccess reads.
++  friend struct ::rjisa::LeanBackendAccess;
+   // Reads VCC and FLAT_SCRATCH storage inline for self-contained plugins (see
+   // RegisterAccess::read_scalar_unobserved()).
+   friend class RegisterAccess;

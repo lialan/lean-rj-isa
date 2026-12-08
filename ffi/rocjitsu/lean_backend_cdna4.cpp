@@ -1,0 +1,914 @@
+// SPDX-License-Identifier: MIT
+// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode".
+//
+// One callback per cdna4 class (cdna4_adapter_table.inc, generated from forms.jsonl; the ids are
+// checked against rocjitsu's InstructionExecutionId below). A callback gathers the request
+// (encoding, implicit wave state, every decoded operand with its register reference and value),
+// calls RjIsaFfi's rjisa_lean_exec_cdna4 and, by mode:
+//   lean    applies a served reply (writes, execution error) or runs the native callback when Lean
+//           does not cover the class (no gather), answers "not covered" or "model gap", or the
+//           reply carries effects this adapter cannot apply yet (events, memory requests);
+//   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
+//           native callback once, snapshots again and compares the native result with the
+//           snapshot plus Lean's writes (values, writes outside Lean's set, execution error,
+//           memory request); every mismatch is counted, the first N are logged replayably.
+// A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
+#include "lean_backend_cdna4.h"
+
+#include "rjisa_runtime.h"
+#include "rjisa_wire.hpp"
+
+#include "rocjitsu/isa/arch/amdgpu/generated/cdna4/execution_backend.h"
+#include "rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.h"
+#include "rocjitsu/isa/instruction.h"
+#include "rocjitsu/isa/operand.h"
+#include "rocjitsu/vm/amdgpu/compute_unit.h"
+#include "rocjitsu/vm/amdgpu/register_access.h"
+#include "rocjitsu/vm/amdgpu/wavefront.h"
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace rjisa {
+
+// Friend of amdgpu::Wavefront (patch 0001): the owning compute unit, whose raw register storage
+// the request gather and the shadow snapshots read without producing observation callbacks.
+struct LeanBackendAccess {
+  static const ::rocjitsu::amdgpu::ComputeUnitCore &cu(const ::rocjitsu::amdgpu::Wavefront &wf) {
+    return wf.raw_cu();
+  }
+};
+
+namespace cdna4 {
+namespace {
+
+namespace rj = ::rocjitsu;
+namespace amd = ::rocjitsu::amdgpu;
+using Wave = rj::cdna4::Isa::Context;
+using rj::RegClass;
+
+// ---------------------------------------------------------------------------------------------
+// Class table
+
+struct ClassInfo {
+  const char *cls;
+  const char *mnemonic;
+  const char *enc;
+  uint8_t base_words;
+  bool implied_literal;
+};
+
+constexpr ClassInfo kClasses[] = {
+#define RJISA_CDNA4_CLASS(id, cls, mn, enc, base, implied, nout, nin, outs, ins, implicit)        \
+  {#cls, mn, enc, base, implied != 0},
+#include "cdna4_adapter_table.inc"
+#undef RJISA_CDNA4_CLASS
+};
+constexpr size_t kCount = RJISA_CDNA4_CLASS_COUNT;
+static_assert(std::size(kClasses) == kCount);
+static_assert(static_cast<size_t>(rj::cdna4::InstructionExecutionId::Count) == kCount,
+              "cdna4_adapter_table.inc and rocjitsu's class list differ in length");
+#define RJISA_CDNA4_CLASS(id, cls, ...)                                                           \
+  static_assert(static_cast<size_t>(rj::cdna4::InstructionExecutionId::cls) == id,               \
+                "class id of " #cls);
+#include "cdna4_adapter_table.inc"
+#undef RJISA_CDNA4_CLASS
+
+constexpr bool is_vop_e32(std::string_view enc) {
+  return enc == "VOP1" || enc == "VOP2" || enc == "VOPC";
+}
+
+// ---------------------------------------------------------------------------------------------
+// State and counters
+
+enum class Mode : uint8_t { Lean, Shadow };
+
+enum Counter : unsigned {
+  kCalls,
+  kGuard,
+  kNotCovered,
+  kModelGap,
+  kServed,
+  kEffectUnsupported,
+  kCompared,
+  kMismatched,
+  kCounters
+};
+const char *const kCounterNames[kCounters] = {"calls",  "guard",  "not_covered",
+                                              "model_gap", "served", "effect_unsupported",
+                                              "shadow_compared", "shadow_mismatched"};
+
+struct State {
+  std::mutex mu; // loading, logging
+  const ffi::Api *api = nullptr;
+  std::string lib;
+  std::array<uint8_t, kCount> covered{};
+  uint32_t covered_count = 0;
+  std::unique_ptr<std::atomic<uint64_t>[]> counters =
+      std::make_unique<std::atomic<uint64_t>[]>(kCount * kCounters);
+  std::atomic<uint64_t> lean_ns{0};
+  std::atomic<uint64_t> mismatches{0};
+  uint64_t logged = 0;
+  uint64_t log_max = 16;
+  std::FILE *log = nullptr;
+  std::string log_path;
+  std::string report_path;
+  bool used[2] = {false, false};
+};
+
+State &state() {
+  static State *s = new State;
+  return *s;
+}
+
+void count(size_t id, Counter c) {
+  state().counters[id * kCounters + c].fetch_add(1, std::memory_order_relaxed);
+}
+
+[[noreturn]] void fatal(const std::string &what) {
+  std::fprintf(stderr, "rjisa lean backend: FATAL: %s\n", what.c_str());
+  std::fflush(stderr);
+  std::abort();
+}
+
+std::string hex(const void *p, size_t n) {
+  static const char digits[] = "0123456789abcdef";
+  std::string out(2 * n, '0');
+  const auto *b = static_cast<const uint8_t *>(p);
+  for (size_t i = 0; i < n; ++i) {
+    out[2 * i] = digits[b[i] >> 4];
+    out[2 * i + 1] = digits[b[i] & 15];
+  }
+  return out;
+}
+
+std::string hex64(uint64_t v) {
+  char b[24];
+  std::snprintf(b, sizeof b, "0x%llx", static_cast<unsigned long long>(v));
+  return b;
+}
+
+uint64_t now_ns() {
+  return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                   std::chrono::steady_clock::now().time_since_epoch())
+                                   .count());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Request
+
+uint32_t sgpr_at(const Wave &wf, uint32_t index) {
+  return LeanBackendAccess::cu(wf).read_sgpr_storage(wf.sgpr_alloc().base + index);
+}
+
+// `offset` in the wave's unified VGPR space: VGPR n at n, AccVGPR n at ACC_VGPR_OFFSET + n.
+uint32_t vgpr_at(const Wave &wf, uint32_t offset, uint32_t lane) {
+  return LeanBackendAccess::cu(wf).read_vgpr_storage_bounded(wf.vgpr_alloc().base + offset, lane);
+}
+
+uint32_t word_of(uint64_t v, uint32_t i) { return static_cast<uint32_t>(v >> (32 * i)); }
+
+void gather_operand(const Wave &wf, const rj::Operand *op, uint8_t dir, uint8_t position,
+                    wire::OperandRecord &r) {
+  r.dir = dir;
+  r.position = position;
+  if (!op) {
+    return;
+  }
+  r.size_bits = static_cast<uint16_t>(op->size_bits());
+  r.encoding_value = static_cast<uint32_t>(op->encoding_value());
+  r.flags = (dir == 0 && op->reads_value() ? wire::kOperandReads : 0u) |
+            (op->is_writable() ? wire::kOperandWritable : 0u);
+  const uint32_t lanes = wf.wf_size();
+  const auto words = static_cast<uint8_t>(std::max(1, op->size_bits() / 32));
+  std::optional<rj::RegisterRef> ref = op->to_register_ref();
+  if (!ref) {
+    if (const auto special = op->to_special_reg_class()) {
+      ref = rj::RegisterRef{*special, 0, words};
+    }
+  }
+  bool resolved = false;
+  if (ref) {
+    const uint32_t index = ref->index, n = ref->width;
+    r.index = ref->index;
+    r.width = ref->width;
+    switch (ref->cls) {
+    case RegClass::SGPR:
+      r.kind = wire::kSgpr;
+      if (index + n <= wf.num_sgprs()) {
+        r.physical = wf.sgpr_alloc().base + index;
+        for (uint32_t k = 0; k < n; ++k) {
+          r.values.push_back(sgpr_at(wf, index + k));
+        }
+        resolved = true;
+      }
+      break;
+    case RegClass::VGPR:
+    case RegClass::ACC_VGPR: {
+      const bool acc = ref->cls == RegClass::ACC_VGPR;
+      r.kind = acc ? wire::kAccVgpr : wire::kVgpr;
+      const uint32_t offset = (acc ? amd::ACC_VGPR_OFFSET : 0u) + index;
+      if (wf.vgpr_bank(acc).contains(offset, n)) {
+        r.physical = wf.vgpr_alloc().base + offset;
+        for (uint32_t k = 0; k < n; ++k) {
+          for (uint32_t l = 0; l < lanes; ++l) {
+            r.values.push_back(vgpr_at(wf, offset + k, l));
+          }
+        }
+        resolved = true;
+      }
+      break;
+    }
+    case RegClass::TTMP:
+      r.kind = wire::kTtmp;
+      if (index + n <= 16) {
+        for (uint32_t k = 0; k < n; ++k) {
+          r.values.push_back(wf.ttmp(index + k));
+        }
+        resolved = true;
+      }
+      break;
+    case RegClass::EXEC:
+    case RegClass::VCC:
+    case RegClass::PC: {
+      r.kind = ref->cls == RegClass::EXEC ? wire::kExec
+               : ref->cls == RegClass::VCC ? wire::kVcc
+                                           : wire::kPc;
+      const uint64_t v = ref->cls == RegClass::EXEC ? wf.exec_raw()
+                         : ref->cls == RegClass::VCC ? wf.vcc()
+                                                     : wf.pc;
+      if (index + n <= 2) {
+        for (uint32_t k = 0; k < n; ++k) {
+          r.values.push_back(word_of(v, index + k));
+        }
+        resolved = true;
+      }
+      break;
+    }
+    case RegClass::SCC:
+      r.kind = wire::kScc;
+      r.width = 1;
+      r.values.push_back(wf.status_raw() & 1u);
+      resolved = true;
+      break;
+    case RegClass::M0:
+      r.kind = wire::kM0;
+      r.width = 1;
+      r.values.push_back(wf.m0());
+      resolved = true;
+      break;
+    case RegClass::FLAT_SCRATCH:
+      r.kind = wire::kFlatScratch;
+      break;
+    }
+  } else if (const auto c = op->const_value()) {
+    r.kind = wire::kConst;
+    r.width = op->size_bits() > 32 ? 2 : 1;
+    r.values.push_back(word_of(*c, 0));
+    if (r.width == 2) {
+      r.values.push_back(word_of(*c, 1));
+    }
+    resolved = true;
+  }
+  if (resolved) {
+    r.flags |= wire::kOperandResolved;
+  } else {
+    r.values.clear();
+  }
+}
+
+struct Request {
+  wire::RequestHeader h;
+  std::vector<wire::OperandRecord> ops;
+  const uint32_t *words = nullptr;
+  uint32_t nwords = 0;
+  uint64_t literal = 0;
+  std::vector<uint8_t> bytes;
+};
+
+// The literal of a base-1 encoding: the second word, unless it is an SDWA or DPP extension word
+// (src0 = 249 or 250). Lean checks the result against its own decode.
+uint64_t literal_of(size_t id, const uint32_t *w, uint32_t nwords) {
+  const ClassInfo &c = kClasses[id];
+  if (c.base_words != 1 || nwords != 2) {
+    return 0;
+  }
+  if (!c.implied_literal && is_vop_e32(c.enc) && ((w[0] & 0x1ff) == 249 || (w[0] & 0x1ff) == 250)) {
+    return 0;
+  }
+  return RJISA_LITERAL_PRESENT | w[1];
+}
+
+Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
+  Request q;
+  q.words = inst.raw_encoding();
+  q.nwords = static_cast<uint32_t>(inst.size()) / 4;
+  q.literal = literal_of(id, q.words, q.nwords);
+  wire::RequestHeader &h = q.h;
+  h.class_id = static_cast<uint32_t>(id);
+  h.wave_size = static_cast<uint8_t>(wf.wf_size());
+  h.nwords = static_cast<uint8_t>(q.nwords);
+  h.exec = wf.exec_raw();
+  h.vcc = wf.vcc();
+  h.vgpr_write_mask = wf.vgpr_write_mask();
+  h.arithmetic_flags = wf.cu().arithmetic_flags();
+  h.pc = wf.pc;
+  h.m0 = wf.m0();
+  h.status = wf.status_raw();
+  h.mode = wf.mode_raw();
+  h.trapsts = wf.trapsts();
+  q.ops.resize(static_cast<size_t>(inst.num_src_operands() + inst.num_dst_operands()));
+  size_t k = 0;
+  for (int i = 0; i < inst.num_src_operands(); ++i) {
+    gather_operand(wf, inst.src_operand(i), 0, static_cast<uint8_t>(i), q.ops[k++]);
+  }
+  for (int i = 0; i < inst.num_dst_operands(); ++i) {
+    gather_operand(wf, inst.dst_operand(i), 1, static_cast<uint8_t>(i), q.ops[k++]);
+  }
+  q.bytes = wire::encode_request(h, q.ops);
+  return q;
+}
+
+std::vector<uint8_t> call_lean(const Request &q) {
+  State &s = state();
+  ffi::Buf b(*s.api);
+  const uint64_t t0 = now_ns();
+  if (s.api->exec_cdna4(q.h.class_id, q.words, q.nwords, q.literal, q.bytes.data(), q.bytes.size(),
+                        &b.b) != RJISA_FFI_OK) {
+    fatal(std::string("rjisa_ffi_exec_cdna4 failed for ") + kClasses[q.h.class_id].cls);
+  }
+  s.lean_ns.fetch_add(now_ns() - t0, std::memory_order_relaxed);
+  return std::vector<uint8_t>(b.b.data, b.b.data + b.b.size);
+}
+
+// One JSON line: everything ffi_contract_test --replay needs to re-run the call.
+std::string record(const char *event, const Wave &wf, const Request &q,
+                   const std::vector<uint8_t> &reply, const std::string &extra) {
+  const ClassInfo &c = kClasses[q.h.class_id];
+  return std::string("{\"event\":\"") + event + "\",\"class_id\":" +
+         std::to_string(q.h.class_id) + ",\"class\":\"" + c.cls + "\",\"mnemonic\":\"" +
+         c.mnemonic + "\",\"pc\":\"" + hex64(wf.pc) + "\",\"wave\":{\"dispatch_id\":" +
+         std::to_string(wf.dispatch_id()) + ",\"wg_id\":" + std::to_string(wf.wg_id()) +
+         ",\"wave_in_group\":" + std::to_string(wf.wave_in_group()) + "},\"words\":\"" +
+         hex(q.words, size_t{q.nwords} * 4) + "\",\"literal\":\"" + hex64(q.literal) +
+         "\",\"request\":\"" + hex(q.bytes.data(), q.bytes.size()) + "\",\"reply\":\"" +
+         hex(reply.data(), reply.size()) + "\"" + extra + "}";
+}
+
+void log_line(const std::string &line) {
+  State &s = state();
+  if (!s.log) {
+    return;
+  }
+  std::fputs(line.c_str(), s.log);
+  std::fputc('\n', s.log);
+  std::fflush(s.log);
+}
+
+[[noreturn]] void fail_reply(const char *event, const Wave &wf, const Request &q,
+                             const std::vector<uint8_t> &reply, const std::string &why) {
+  std::string json_why;
+  for (char ch : why) {
+    json_why += ch == '"' || ch == '\\' ? std::string("\\") + ch : std::string(1, ch);
+  }
+  const std::string line = record(event, wf, q, reply, ",\"why\":\"" + json_why + "\"");
+  {
+    std::lock_guard<std::mutex> lock(state().mu);
+    log_line(line);
+  }
+  std::fprintf(stderr, "%s\n", line.c_str());
+  fatal(std::string(event) + ": " + why);
+}
+
+wire::WaveLimits limits(const Wave &wf) {
+  return {wf.wf_size(), wf.num_sgprs(), wf.vgpr_bank(false).count, wf.vgpr_bank(true).count};
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lean mode: apply a served reply
+
+bool applicable(const wire::Reply &r) {
+  if (!r.events.empty() || !r.mem.empty()) {
+    return false;
+  }
+  for (const auto &w : r.writes) {
+    if (w.kind == wire::kFlatScratch) {
+      return false;
+    }
+  }
+  return true;
+}
+
+uint64_t replace_words(uint64_t old, const wire::Write &w) {
+  for (uint32_t k = 0; k < w.width; ++k) {
+    const uint32_t shift = 32 * (w.index + k);
+    old = (old & ~(0xffffffffull << shift)) | (uint64_t{w.values[k]} << shift);
+  }
+  return old;
+}
+
+void apply(Wave &wf, const Request &q, const wire::Reply &r) {
+  const amd::RegisterAccess regs(wf);
+  // Publish the source reads the native callback would have made.
+  for (const auto &o : q.ops) {
+    if (!(o.flags & wire::kOperandReads) || !(o.flags & wire::kOperandResolved)) {
+      continue;
+    }
+    if (o.kind == wire::kSgpr) {
+      (void)regs.read_sgpr_region(o.physical, o.width);
+    } else if (wire::is_vector(o.kind)) {
+      (void)regs.read_vgpr_region(o.physical, o.width, wf.exec());
+    }
+  }
+  const uint32_t lanes = wf.wf_size();
+  for (const auto &w : r.writes) {
+    switch (w.kind) {
+    case wire::kSgpr:
+      for (uint32_t k = 0; k < w.width; ++k) {
+        if (regs.write_sgpr(wf.sgpr_alloc().base + w.index + k, w.values[k]).failed()) {
+          fatal("SGPR write rejected by RegisterAccess");
+        }
+      }
+      break;
+    case wire::kVgpr:
+    case wire::kAccVgpr: {
+      const uint32_t base = wf.vgpr_alloc().base +
+                            (w.kind == wire::kAccVgpr ? amd::ACC_VGPR_OFFSET : 0u) + w.index;
+      for (uint32_t k = 0; k < w.width; ++k) {
+        for (uint32_t l = 0; l < lanes; ++l) {
+          if (w.lane_mask >> l & 1) {
+            regs.write_vgpr(base + k, l, w.values[size_t{k} * lanes + l]);
+          }
+        }
+      }
+      break;
+    }
+    case wire::kExec:
+      if (w.index == 0 && w.width == 2) {
+        wf.write_exec(replace_words(0, w));
+      } else if (w.index == 0) {
+        wf.write_exec_lo(w.values[0]);
+      } else {
+        wf.write_exec_hi(w.values[0]);
+      }
+      break;
+    case wire::kVcc:
+      wf.set_vcc_raw(replace_words(wf.vcc(), w));
+      break;
+    case wire::kScc:
+      wf.write_scc(w.values[0] & 1u);
+      break;
+    case wire::kM0:
+      wf.set_m0(w.values[0]);
+      break;
+    case wire::kMode:
+      wf.set_mode_raw(w.values[0]);
+      break;
+    case wire::kTrapsts:
+      wf.set_trapsts(w.values[0]);
+      break;
+    case wire::kStatus:
+      wf.set_status_raw(w.values[0]);
+      break;
+    case wire::kTtmp:
+      for (uint32_t k = 0; k < w.width; ++k) {
+        wf.set_ttmp(w.index + k, w.values[k]);
+      }
+      break;
+    default:
+      fatal("unexpected write kind " + std::to_string(w.kind));
+    }
+  }
+  if (r.exec_error) {
+    wf.report_instruction_execution_error(static_cast<amd::InstructionExecutionError>(r.exec_error),
+                                          "lean-rj-isa reply");
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shadow mode: snapshots and comparison
+
+struct Snapshot {
+  uint64_t exec = 0, vcc = 0, pc = 0;
+  uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0, wf_state = 0, error = 0;
+  uint32_t ttmp[16] = {};
+  uint32_t wait[4] = {}; // vmcnt, lgkmcnt, expcnt, vscnt
+  bool data = false;
+  std::vector<uint32_t> sgpr;
+  std::vector<uint32_t> vgpr; // [register * lanes + lane] over vgpr_bank(false)
+  std::vector<uint32_t> agpr; // [register * lanes + lane] over vgpr_bank(true)
+};
+
+Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
+  Snapshot s;
+  s.exec = wf.exec_raw();
+  s.vcc = wf.vcc();
+  s.pc = wf.pc;
+  s.m0 = wf.m0();
+  s.status = wf.status_raw();
+  s.mode = wf.mode_raw();
+  s.trapsts = wf.trapsts();
+  s.wf_state = static_cast<uint32_t>(wf.state());
+  s.error = static_cast<uint32_t>(wf.instruction_execution_error());
+  for (uint32_t i = 0; i < 16; ++i) {
+    s.ttmp[i] = wf.ttmp(i);
+  }
+  const amd::WaitCounters &wc = wf.wait_counters();
+  s.wait[0] = wc.vmcnt;
+  s.wait[1] = wc.lgkmcnt;
+  s.wait[2] = wc.expcnt;
+  s.wait[3] = wc.vscnt;
+  s.data = inst.data() != nullptr;
+  s.sgpr.resize(wf.num_sgprs());
+  for (uint32_t i = 0; i < wf.num_sgprs(); ++i) {
+    s.sgpr[i] = sgpr_at(wf, i);
+  }
+  const uint32_t lanes = wf.wf_size();
+  for (const bool acc : {false, true}) {
+    const amd::RegAllocation bank = wf.vgpr_bank(acc);
+    auto &v = acc ? s.agpr : s.vgpr;
+    v.resize(size_t{bank.count} * lanes);
+    for (uint32_t r = 0; r < bank.count; ++r) {
+      for (uint32_t l = 0; l < lanes; ++l) {
+        v[size_t{r} * lanes + l] = vgpr_at(wf, bank.base + r, l);
+      }
+    }
+  }
+  return s;
+}
+
+struct Diff {
+  uint64_t count = 0;
+  std::string details; // JSON objects, the first few
+  int shown = 0;
+
+  void add(const char *what, const std::string &loc, uint64_t pre, uint64_t lean, uint64_t native) {
+    ++count;
+    if (shown >= 8) {
+      return;
+    }
+    details += std::string(shown++ ? "," : "") + "{\"what\":\"" + what + "\",\"loc\":\"" + loc +
+               "\",\"pre\":\"" + hex64(pre) + "\",\"lean\":\"" + hex64(lean) + "\",\"native\":\"" +
+               hex64(native) + "\"}";
+  }
+};
+
+// Compare the native post-state with the pre-state plus Lean's writes.
+Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes) {
+  Diff d;
+  Snapshot want = pre;
+  std::vector<uint8_t> ts(pre.sgpr.size()), tv(pre.vgpr.size()), ta(pre.agpr.size());
+  uint32_t special = 0; // bit per kind written
+  for (const auto &w : r.writes) {
+    special |= 1u << w.kind;
+    switch (w.kind) {
+    case wire::kSgpr:
+      for (uint32_t k = 0; k < w.width; ++k) {
+        want.sgpr[w.index + k] = w.values[k];
+        ts[w.index + k] = 1;
+      }
+      break;
+    case wire::kVgpr:
+    case wire::kAccVgpr: {
+      auto &v = w.kind == wire::kVgpr ? want.vgpr : want.agpr;
+      auto &t = w.kind == wire::kVgpr ? tv : ta;
+      for (uint32_t k = 0; k < w.width; ++k) {
+        for (uint32_t l = 0; l < lanes; ++l) {
+          if (w.lane_mask >> l & 1) {
+            const size_t i = size_t{w.index + k} * lanes + l;
+            v[i] = w.values[size_t{k} * lanes + l];
+            t[i] = 1;
+          }
+        }
+      }
+      break;
+    }
+    case wire::kExec:
+      want.exec = replace_words(want.exec, w);
+      break;
+    case wire::kVcc:
+      want.vcc = replace_words(want.vcc, w);
+      break;
+    case wire::kScc:
+      want.status = (want.status & ~1u) | (w.values[0] & 1u);
+      break;
+    case wire::kM0:
+      want.m0 = w.values[0];
+      break;
+    case wire::kMode:
+      want.mode = w.values[0];
+      break;
+    case wire::kTrapsts:
+      want.trapsts = w.values[0];
+      break;
+    case wire::kStatus:
+      want.status = w.values[0];
+      break;
+    case wire::kTtmp:
+      for (uint32_t k = 0; k < w.width; ++k) {
+        want.ttmp[w.index + k] = w.values[k];
+      }
+      break;
+    default:
+      d.add("unsupported_write", "kind " + std::to_string(w.kind), 0, 0, 0);
+    }
+  }
+  auto cmp = [&](bool touched, const std::string &loc, uint64_t p, uint64_t l, uint64_t n) {
+    if (l != n) {
+      d.add(touched ? "value" : "unexpected", loc, p, l, n);
+    }
+  };
+  for (size_t i = 0; i < want.sgpr.size(); ++i) {
+    cmp(ts[i], "s" + std::to_string(i), pre.sgpr[i], want.sgpr[i], post.sgpr[i]);
+  }
+  for (int bank = 0; bank < 2; ++bank) {
+    const auto &v = bank ? want.agpr : want.vgpr;
+    const auto &t = bank ? ta : tv;
+    const auto &p = bank ? pre.agpr : pre.vgpr;
+    const auto &n = bank ? post.agpr : post.vgpr;
+    for (size_t i = 0; i < v.size() && i < n.size(); ++i) {
+      cmp(t[i], std::string(bank ? "a" : "v") + std::to_string(i / lanes) + "[" +
+                    std::to_string(i % lanes) + "]",
+          p[i], v[i], n[i]);
+    }
+  }
+  const auto w = [&](unsigned kind) { return (special >> kind & 1) != 0; };
+  cmp(w(wire::kExec), "exec", pre.exec, want.exec, post.exec);
+  cmp(w(wire::kVcc), "vcc", pre.vcc, want.vcc, post.vcc);
+  cmp(w(wire::kM0), "m0", pre.m0, want.m0, post.m0);
+  cmp(w(wire::kStatus) || w(wire::kScc), "status", pre.status, want.status, post.status);
+  cmp(w(wire::kMode), "mode", pre.mode, want.mode, post.mode);
+  cmp(w(wire::kTrapsts), "trapsts", pre.trapsts, want.trapsts, post.trapsts);
+  for (uint32_t i = 0; i < 16; ++i) {
+    cmp(w(wire::kTtmp), "ttmp" + std::to_string(i), pre.ttmp[i], want.ttmp[i], post.ttmp[i]);
+  }
+  cmp(false, "pc", pre.pc, want.pc, post.pc);
+  cmp(false, "wf_state", pre.wf_state, want.wf_state, post.wf_state);
+  const uint32_t lean_error = pre.error ? pre.error : r.exec_error;
+  if (lean_error != post.error) {
+    d.add("exec_error", "instruction_execution_error", pre.error, lean_error, post.error);
+  }
+  const bool native_mem = (post.data && !pre.data) ||
+                          !std::equal(std::begin(pre.wait), std::end(pre.wait), post.wait);
+  const bool lean_mem = !r.mem.empty();
+  if (native_mem != lean_mem) {
+    d.add("memory_request", "memory request", 0, lean_mem, native_mem);
+  } else if (!native_mem) {
+    static const char *const names[4] = {"vmcnt", "lgkmcnt", "expcnt", "vscnt"};
+    for (int i = 0; i < 4; ++i) {
+      cmp(false, names[i], pre.wait[i], want.wait[i], post.wait[i]);
+    }
+  }
+  return d;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dispatch
+
+template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
+  State &s = state();
+  const rj::Instruction::ExecuteFn native = rj::cdna4::execution_backend().instruction_callbacks[id];
+  count(id, kCalls);
+  if (M == Mode::Lean && !s.covered[id]) {
+    count(id, kNotCovered);
+    native(inst, ctx);
+    return;
+  }
+  Wave &wf = *static_cast<Wave *>(ctx);
+  // The native callback owns delegated operands and the empty-mask path for memory destinations
+  // outside the allocation (execute_with_backend in G/cdna4/execution_backend_exec.cpp).
+  if (rj::ScopedOperandDelegate::active() ||
+      (inst.is_memory_op() && wf.memory_destination_out_of_range(inst))) {
+    count(id, kGuard);
+    native(inst, ctx);
+    return;
+  }
+  if (!ffi::enter_thread(*s.api)) {
+    fatal("rjisa_ffi_thread_enter failed");
+  }
+  const Request q = gather(id, inst, wf);
+  const std::vector<uint8_t> bytes = call_lean(q);
+  wire::Reply r;
+  std::string why;
+  if (!wire::parse_reply(bytes.data(), bytes.size(), static_cast<uint32_t>(id), wf.wf_size(), r,
+                         why)) {
+    fail_reply("malformed_reply", wf, q, bytes, why);
+  }
+  switch (r.status) {
+  case wire::kRejected:
+    fail_reply("rejected_request", wf, q, bytes, r.detail);
+  case wire::kNotCovered:
+    count(id, kNotCovered);
+    native(inst, ctx);
+    return;
+  case wire::kModelGap:
+    count(id, kModelGap);
+    native(inst, ctx);
+    return;
+  default:
+    break;
+  }
+  if (!wire::check_writes(r, limits(wf), why)) {
+    fail_reply("malformed_reply", wf, q, bytes, why);
+  }
+  if (M == Mode::Lean) {
+    if (!applicable(r)) {
+      count(id, kEffectUnsupported);
+      native(inst, ctx);
+      return;
+    }
+    apply(wf, q, r);
+    count(id, kServed);
+    return;
+  }
+  const Snapshot pre = snapshot(wf, inst);
+  native(inst, ctx);
+  const Snapshot post = snapshot(wf, inst);
+  const Diff d = compare(pre, post, r, wf.wf_size());
+  count(id, kServed);
+  count(id, kCompared);
+  if (!d.count) {
+    return;
+  }
+  count(id, kMismatched);
+  s.mismatches.fetch_add(1, std::memory_order_relaxed);
+  std::lock_guard<std::mutex> lock(s.mu);
+  if (s.logged < s.log_max) {
+    ++s.logged;
+    log_line(record("shadow_mismatch", wf, q, bytes,
+                    ",\"mismatches\":" + std::to_string(d.count) + ",\"details\":[" + d.details +
+                        "]"));
+  }
+}
+
+template <Mode M, size_t Id> void adapter(rj::Instruction &inst, void *ctx) {
+  dispatch<M>(Id, inst, ctx);
+}
+
+template <Mode M, size_t... I>
+constexpr std::array<rj::Instruction::ExecuteFn, kCount> make_table(std::index_sequence<I...>) {
+  return {{&adapter<M, I>...}};
+}
+
+constexpr auto kLeanTable = make_table<Mode::Lean>(std::make_index_sequence<kCount>{});
+constexpr auto kShadowTable = make_table<Mode::Shadow>(std::make_index_sequence<kCount>{});
+
+const rj::IsaExecutionBackend &adapter_backend(Mode m) {
+  static const rj::IsaExecutionBackend lean{
+      .instruction_callbacks = kLeanTable.data(),
+      .instruction_callback_count = kLeanTable.size(),
+      .operand_backend = rj::cdna4::Operand::full_execution_backend(),
+  };
+  static const rj::IsaExecutionBackend shadow{
+      .instruction_callbacks = kShadowTable.data(),
+      .instruction_callback_count = kShadowTable.size(),
+      .operand_backend = rj::cdna4::Operand::full_execution_backend(),
+  };
+  return m == Mode::Lean ? lean : shadow;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Loading and the exit report
+
+void load_library() {
+  State &s = state();
+  std::lock_guard<std::mutex> lock(s.mu);
+  if (s.api) {
+    return;
+  }
+  const char *lib = std::getenv("RJ_LEAN_BACKEND_LIB");
+  if (!lib || !*lib) {
+    fatal("the lean and shadow execution backends need RJ_LEAN_BACKEND_LIB (libRjIsaFfi.so)");
+  }
+  std::string err;
+  const ffi::Api *api = ffi::load(lib, err);
+  if (!api) {
+    fatal(err);
+  }
+  uint32_t n = 0;
+  uint64_t digest = 0;
+  if (api->cdna4_table(&n, &digest) != RJISA_FFI_OK || n != kCount ||
+      digest != RJISA_CDNA4_TABLE_DIGEST) {
+    char b[200];
+    std::snprintf(b, sizeof b,
+                  "cdna4 class table mismatch: library %u classes digest %016llx, rocjitsu "
+                  "adapter %zu classes digest %016llx",
+                  n, static_cast<unsigned long long>(digest), kCount,
+                  static_cast<unsigned long long>(RJISA_CDNA4_TABLE_DIGEST));
+    fatal(b);
+  }
+  ffi::Buf cov(*api);
+  if (api->cdna4_coverage(&cov.b) != RJISA_FFI_OK || cov.b.size != kCount) {
+    fatal("rjisa_ffi_cdna4_coverage returned a table of the wrong size");
+  }
+  for (size_t i = 0; i < kCount; ++i) {
+    s.covered[i] = cov.b.data[i] != 0;
+    s.covered_count += s.covered[i];
+  }
+  if (const char *p = std::getenv("RJISA_FFI_REPORT"); p && *p) {
+    s.report_path = p;
+  }
+  if (const char *p = std::getenv("RJISA_SHADOW_LOG"); p && *p) {
+    s.log_path = p;
+    s.log = std::fopen(p, "a");
+    if (!s.log) {
+      fatal(std::string("cannot open RJISA_SHADOW_LOG ") + p);
+    }
+  }
+  if (const char *p = std::getenv("RJISA_SHADOW_LOG_MAX"); p && *p) {
+    s.log_max = std::strtoull(p, nullptr, 10);
+  }
+  s.lib = lib;
+  s.api = api;
+  std::fprintf(stderr, "rjisa lean backend: %s: %zu cdna4 classes, %u covered by Lean\n", lib,
+               kCount, s.covered_count);
+}
+
+void write_report() {
+  State &s = state();
+  if (!s.api) {
+    return;
+  }
+  uint64_t tot[kCounters] = {};
+  std::string rows;
+  uint32_t classes = 0;
+  for (size_t id = 0; id < kCount; ++id) {
+    const uint64_t calls = s.counters[id * kCounters + kCalls].load();
+    if (!calls) {
+      continue;
+    }
+    ++classes;
+    std::string row = std::string("  {\"class_id\":") + std::to_string(id) + ",\"class\":\"" +
+                      kClasses[id].cls + "\",\"covered\":" + (s.covered[id] ? "true" : "false");
+    for (unsigned c = 0; c < kCounters; ++c) {
+      const uint64_t v = s.counters[id * kCounters + c].load();
+      tot[c] += v;
+      row += std::string(",\"") + kCounterNames[c] + "\":" + std::to_string(v);
+    }
+    rows += (rows.empty() ? "" : ",\n") + row + "}";
+  }
+  std::string totals = "{\"classes_executed\":" + std::to_string(classes);
+  for (unsigned c = 0; c < kCounters; ++c) {
+    totals += std::string(",\"") + kCounterNames[c] + "\":" + std::to_string(tot[c]);
+  }
+  totals += ",\"shadow_logged\":" + std::to_string(s.logged) +
+            ",\"lean_ns\":" + std::to_string(s.lean_ns.load()) + "}";
+  std::string modes = std::string(s.used[0] ? "\"lean\"" : "") +
+                      (s.used[0] && s.used[1] ? "," : "") + (s.used[1] ? "\"shadow\"" : "");
+  std::fprintf(stderr, "rjisa lean backend: modes [%s], %s\n", modes.c_str(), totals.c_str());
+  if (!s.report_path.empty()) {
+    std::FILE *f = std::fopen(s.report_path.c_str(), "w");
+    if (!f) {
+      fatal("cannot write RJISA_FFI_REPORT " + s.report_path);
+    }
+    std::fprintf(f,
+                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v1\",\"library\":\"%s\","
+                 "\"modes\":[%s],\"classes\":%zu,\"covered\":%u,\"shadow_log\":\"%s\",\n"
+                 "\"totals\":%s,\n\"per_class\":[\n%s\n]}\n",
+                 s.lib.c_str(), modes.c_str(), kCount, s.covered_count, s.log_path.c_str(),
+                 totals.c_str(), rows.c_str());
+    std::fclose(f);
+  }
+  if (s.log) {
+    std::fflush(s.log);
+  }
+}
+
+struct Reporter {
+  ~Reporter() { write_report(); }
+} reporter;
+
+} // namespace
+
+const rj::IsaExecutionBackend *select_execution_backend(std::string_view configured) {
+  const char *env = std::getenv("RJ_EXECUTION_BACKEND");
+  const std::string_view mode = env && *env ? std::string_view(env) : configured;
+  if (mode.empty() || mode == "native") {
+    return &rj::cdna4::execution_backend();
+  }
+  if (mode != "lean" && mode != "shadow") {
+    fatal("execution backend '" + std::string(mode) + "' is not native, lean or shadow");
+  }
+  load_library();
+  const Mode m = mode == "lean" ? Mode::Lean : Mode::Shadow;
+  {
+    std::lock_guard<std::mutex> lock(state().mu);
+    state().used[m == Mode::Shadow] = true;
+  }
+  return &adapter_backend(m);
+}
+
+} // namespace cdna4
+} // namespace rjisa
