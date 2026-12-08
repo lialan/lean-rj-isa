@@ -25,6 +25,12 @@ target_link_libraries(
 )
 rj_configure_target(rj_kernel_equiv_core PRIVATE_INCLUDES WARNINGS)
 
+# lean-rj-isa oracle O2 driver: run one region case (JSON in, outcome and MachineState JSON
+# out).
+add_executable(rj_region_run region_run.cpp)
+target_link_libraries(rj_region_run PRIVATE rj_kernel_equiv_core)
+rj_configure_target(rj_region_run PRIVATE_INCLUDES WARNINGS)
+
 if(BUILD_TESTING)
     include(GoogleTest)
     add_executable(
