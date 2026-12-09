@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.VintVector
 import RjIsa.Glue.Vector
+import RjIsa.Perf.Rd
 
 /-!
 # DPP and SDWA modifier glue (unit U-DPPSDWA)
@@ -199,6 +200,24 @@ def stageLanes (f : Nat → Rd (BitVec 64 × List Write)) :
     let rs ← stageLanes f ls
     pure (r.1 :: rs.1, r.2 ++ rs.2)
 
+/-- `stageLanes` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
+(`stageLanes_csimp`). -/
+def _root_.RjIsa.Perf.stageLanesFast (f : Nat → Rd (BitVec 64 × List Write)) (ls : List Nat) :
+    Rd (List (BitVec 64) × List Write) :=
+  Perf.listLoopWith (f) (Perf.combineAcc (fun _ r rs => (r.1 :: rs.1, r.2 ++ rs.2)) ([], [])) ls
+
+theorem _root_.RjIsa.Perf.stageLanes_eq (f : Nat → Rd (BitVec 64 × List Write)) :
+    ∀ ls, stageLanes f ls = Perf.listLoop (f) (fun _ r rs => (r.1 :: rs.1, r.2 ++ rs.2)) ([], []) ls
+  | [] => rfl
+  | l :: ls => by
+    rw [stageLanes, Perf.stageLanes_eq f ls, Perf.listLoop_cons]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.stageLanes_csimp : @stageLanes = @Perf.stageLanesFast := by
+  funext f ls
+  rw [Perf.stageLanes_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls
+
 /-- One lane of an `OperandReadView` (`RegisterAccess::read_operand` with byte mask `bm`): a
 VGPR or delegated operand reads its storage lane; any other operand its scalar fallback
 `read_lane(wf, 0)`; the selected bytes only.
@@ -381,6 +400,33 @@ def sdwaWriteLanesAux (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : Bit
     let x ← if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure []
     let xs ← sdwaWriteLanesAux c w o lanes vals ls
     pure (x ++ xs)
+
+/-- `sdwaWriteLanesAux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs
+it (`sdwaWriteLanesAux_csimp`). -/
+def _root_.RjIsa.Perf.sdwaWriteLanesAuxFast (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd)
+    (lanes : BitVec 64) (vals : Nat → BitVec 32) (ls : List Nat) :
+    Rd (List Write) :=
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure [])
+    (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
+
+theorem _root_.RjIsa.Perf.sdwaWriteLanesAux_eq (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd)
+    (lanes : BitVec 64) (vals : Nat → BitVec 32) :
+    ∀ ls, sdwaWriteLanesAux c w o lanes vals ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure [])
+        (fun _ w ws => w ++ ws) [] ls
+  | [] => rfl
+  | l :: ls => by
+    rw [sdwaWriteLanesAux, Perf.sdwaWriteLanesAux_eq c w o lanes vals ls, Perf.listLoop_cons,
+      Perf.Rd.bind_ite]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.sdwaWriteLanesAux_csimp :
+    @sdwaWriteLanesAux = @Perf.sdwaWriteLanesAuxFast := by
+  funext c w o lanes vals ls
+  rw [Perf.sdwaWriteLanesAux_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls
 
 /-- `sdwa::write_lane` on every lane of `lanes`, in lane order.
 
