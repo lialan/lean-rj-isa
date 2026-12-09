@@ -16,8 +16,10 @@ apply the writes. VGPR indices are wave-relative (`vgpr_alloc().base` is 0).
 
 Generated cdna4 bodies pass concrete `cdna4::Operand`s, so the statically typed overloads of
 `read_scalar`, `read_lane`, `write_scalar` and `write_lane` apply (`kStaticRegisterAccess`); the
-64-bit accessors have only the generic overload. Operand delegates (DPP/SDWA staging) are not part
-of this layer.
+64-bit accessors have only the generic overload. A delegated operand (`Opnd.delegate`, bound by a
+DPP/SDWA modifier path) has no VGPR base for reads, and the backend's 32-bit, lane and 64-bit lane
+reads return its staged values (`StagedOperand::read_scalar`, `read_lane`, `read_lane64`); writes
+ignore delegates.
 -/
 
 namespace RjIsa.Operand
@@ -62,12 +64,15 @@ def readImmediate64 (t : OprType) (ev : Nat) : BitVec 64 :=
   if t == .simm32 then (BitVec.ofNat 32 ev).setWidth 64 else (BitVec.ofNat 32 ev).signExtend 64
 
 /-- `simd_vgpr_base` (reads, role as decoded) and `simd_vgpr_base_mut` (writes, role `None` taken
-as `Dst`): the operand's indexed VGPR, none for non-reading or non-VGPR operands.
+as `Dst`): the operand's indexed VGPR, none for non-reading or non-VGPR operands. A read of a
+delegated operand asks the delegate, a `StagedOperand`, which has no VGPR base.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_operand_simd_inl.h:26-45 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:570-579 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:323-337 @ e74d2436 -/
 def simdVgprBaseP (c : WaveConfig) (o : Opnd) (write : Bool) : Rd (Option Nat) :=
-  if !o.readsValue then pure none
+  if !write && o.delegate.isSome then pure none
+  else if !o.readsValue then pure none
   else match resolvedVgprOffset o.type o.ev with
     | none => pure none
     | some off => some <$> applyGprIdxP c off (if write then o.writeRole else o.role)
@@ -157,20 +162,31 @@ def writeVgpr64P (c : WaveConfig) (reg lane : Nat) (v : BitVec 64) : Rd (List Wr
 
 /-! ## Operand backend (`operand_exec.cpp`) -/
 
-/-- `Operand::read_scalar_exec`: inert operands read 0, immediates their value, everything else
+/-- Lane `lane` of a delegate's staged values (0 past the staged lanes).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:78-92 @ e74d2436 -/
+def stagedLane (d : Array (BitVec 64)) (lane : Nat) : BitVec 64 := d.getD lane 0
+
+/-- `Operand::read_scalar_exec`: a delegated operand reads its staged lane 0
+(`StagedOperand::read_scalar`); inert operands read 0, immediates their value, everything else
 (VGPR-typed operands included) resolves its encoding value as a scalar selector.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:170-188 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:170-188 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:89 @ e74d2436 -/
 def readScalarExecP (c : WaveConfig) (o : Opnd) : Rd (BitVec 32 × List Write) :=
-  if !o.readsValue then pure (0, [])
+  if let some d := o.delegate then pure (lo32 (stagedLane d 0), [])
+  else if !o.readsValue then pure (0, [])
   else if o.type.isImmediate then pure (BitVec.ofNat 32 o.ev, [])
   else resolveSrcScalarP c o.ev
 
-/-- `Operand::read_lane_exec`.
+/-- `Operand::read_lane_exec` (a delegated operand reads its staged lane,
+`StagedOperand::read_lane`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:190-213 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:190-213 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:78-80 @ e74d2436 -/
 def readLaneExecP (c : WaveConfig) (o : Opnd) (lane : Nat) : Rd (BitVec 32 × List Write) :=
-  if !o.readsValue then pure (0, [])
+  if let some d := o.delegate then pure (lo32 (stagedLane d lane), [])
+  else if !o.readsValue then pure (0, [])
   else match resolvedVgprOffset o.type o.ev with
     | some off => noW do
       let voff ← applyGprIdxP c off o.role
@@ -180,11 +196,14 @@ def readLaneExecP (c : WaveConfig) (o : Opnd) (lane : Nat) : Rd (BitVec 32 × Li
       else if o.size == 16 then resolveSrcScalar16P c o.ev o.laneFloat
       else resolveSrcScalarP c o.ev
 
-/-- `Operand::read_lane64_exec`.
+/-- `Operand::read_lane64_exec` (a delegated operand reads its staged lane,
+`StagedOperand::read_lane64`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:244-271 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:244-271 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:82-87 @ e74d2436 -/
 def readLane64ExecP (c : WaveConfig) (o : Opnd) (lane : Nat) : Rd (BitVec 64 × List Write) :=
-  if !o.readsValue then pure (0, [])
+  if let some d := o.delegate then pure (stagedLane d lane, [])
+  else if !o.readsValue then pure (0, [])
   else match resolvedVgprOffset o.type o.ev with
     | some off => noW do
       let voff ← applyGprIdxP c off o.role

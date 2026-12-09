@@ -129,7 +129,9 @@ theorem readScalarExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64)
   · rfl
   · split
     · rfl
-    · exact resolveSrcScalarP_locs c o.ev _ g
+    · split
+      · rfl
+      · exact resolveSrcScalarP_locs c o.ev _ g
 
 theorem readLaneExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc → BitVec 64) :
     writeSet ((readLaneExecP c o lane).run g).2 = [] := by
@@ -137,15 +139,17 @@ theorem readLaneExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc →
   split
   · rfl
   · split
-    · simp
+    · rfl
     · split
-      · rfl
+      · simp
       · split
-        · unfold resolveSrcScalar16P
-          split
-          · rfl
+        · rfl
+        · split
+          · unfold resolveSrcScalar16P
+            split
+            · rfl
+            · exact resolveSrcScalarP_locs c o.ev _ g
           · exact resolveSrcScalarP_locs c o.ev _ g
-        · exact resolveSrcScalarP_locs c o.ev _ g
 
 theorem readScalar32P_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
     writeSet ((readScalar32P c o).run g).2 = [] := by
@@ -391,13 +395,14 @@ theorem executeInstruction_eq_slice {i : Decode.DecodedInst} {s t : WaveState c}
 /-- A covered form whose class callback writes only VGPR words of lanes of `EXEC &
 vgpr_write_mask` and TRAPSTS: at the callback boundary, a lane outside that mask keeps its value
 in every VGPR. -/
-theorem executeInstruction_inactive_of {i : Decode.DecodedInst} {s t : WaveState c}
-    {e : Effects} {al : List Allow} {f : Cdna4.Form} (hf : Table.forms i.cls = some f)
+theorem executeInstruction_inactive_of {table : Nat → Option Cdna4.Form}
+    {i : Decode.DecodedInst} {s t : WaveState c}
+    {e : Effects} {al : List Allow} {f : Cdna4.Form} (hf : table i.cls = some f)
     (hframe : ∀ r, (ExceptT.run (f.callback c i)).run (readLoc s) = .ok r →
       ∀ x ∈ writeSet r.writes,
         LaneCell c (readLoc s) ((execMaskP c).run (readLoc s) &&&
           (vgprWriteMaskP c).run (readLoc s)) x ∨ x = .cell .trapsts)
-    (h : Step.executeInstruction c i s = .done t e al) {l : Nat}
+    (h : Step.executeInstruction c i s table = .done t e al) {l : Nat}
     (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).getLsbD l = false)
     (reg : Nat) : t.readCell (.vgpr reg l) = s.readCell (.vgpr reg l) := by
   unfold Step.executeInstruction at h
@@ -415,14 +420,15 @@ theorem executeInstruction_inactive_of {i : Decode.DecodedInst} {s t : WaveState
 /-- `v_mov_b32` (VOP1, class 265) at the callback boundary: a lane outside `EXEC &
 vgpr_write_mask` keeps its value in every VGPR. -/
 theorem vMovB32Vop1_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
-    {al : List Allow} (hc : i.cls = 265) (h : Step.executeInstruction c i s = .done t e al)
+    {al : List Allow} (hc : i.cls = 265)
+    (h : Step.executeInstruction c i s Cdna4.forms = .done t e al)
     {l : Nat}
     (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).getLsbD l = false)
     (reg : Nat) : t.readCell (.vgpr reg l) = s.readCell (.vgpr reg l) := by
   cases hfs : Cdna4.forms i.cls with
   | none => rw [hc] at hfs; cases hfs
   | some f =>
-    refine executeInstruction_inactive_of (Table.forms_of_pilot hfs) ?_ h hl reg
+    refine executeInstruction_inactive_of hfs ?_ h hl reg
     rw [hc] at hfs
     simp only [Cdna4.forms, Cdna4.formsWith, Option.some.injEq] at hfs
     subst hfs
@@ -437,14 +443,15 @@ theorem vMovB32Vop1_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : E
 /-- `v_add_f32` (VOP2, class 551) at the callback boundary: a lane outside `EXEC &
 vgpr_write_mask` keeps its value in every VGPR. -/
 theorem vAddF32Vop2_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
-    {al : List Allow} (hc : i.cls = 551) (h : Step.executeInstruction c i s = .done t e al)
+    {al : List Allow} (hc : i.cls = 551)
+    (h : Step.executeInstruction c i s Cdna4.forms = .done t e al)
     {l : Nat}
     (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).getLsbD l = false)
     (reg : Nat) : t.readCell (.vgpr reg l) = s.readCell (.vgpr reg l) := by
   cases hfs : Cdna4.forms i.cls with
   | none => rw [hc] at hfs; cases hfs
   | some f =>
-    refine executeInstruction_inactive_of (Table.forms_of_pilot hfs) ?_ h hl reg
+    refine executeInstruction_inactive_of hfs ?_ h hl reg
     rw [hc] at hfs
     simp only [Cdna4.forms, Cdna4.formsWith, Option.some.injEq] at hfs
     subst hfs
@@ -455,14 +462,15 @@ theorem vAddF32Vop2_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : E
 /-- `v_add_f32` (VOP3, class 805) at the callback boundary: a lane outside `EXEC &
 vgpr_write_mask` keeps its value in every VGPR. -/
 theorem vAddF32Vop3_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
-    {al : List Allow} (hc : i.cls = 805) (h : Step.executeInstruction c i s = .done t e al)
+    {al : List Allow} (hc : i.cls = 805)
+    (h : Step.executeInstruction c i s Cdna4.forms = .done t e al)
     {l : Nat}
     (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).getLsbD l = false)
     (reg : Nat) : t.readCell (.vgpr reg l) = s.readCell (.vgpr reg l) := by
   cases hfs : Cdna4.forms i.cls with
   | none => rw [hc] at hfs; cases hfs
   | some f =>
-    refine executeInstruction_inactive_of (Table.forms_of_pilot hfs) ?_ h hl reg
+    refine executeInstruction_inactive_of hfs ?_ h hl reg
     rw [hc] at hfs
     simp only [Cdna4.forms, Cdna4.formsWith, Option.some.injEq] at hfs
     subst hfs

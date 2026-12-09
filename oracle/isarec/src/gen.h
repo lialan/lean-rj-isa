@@ -59,6 +59,9 @@ struct Control {
   uint32_t status_set = 0;  ///< STATUS bits forced on
   bool self_halted = false; ///< the self-halt latch set
   bool trap_saved = false;  ///< random trap-handler saved STATUS and EXEC
+  /// DPP/SDWA budget (gen.cpp add_dppsdwa_budget): the modifier-path dword above its src0 byte,
+  /// replacing the drawn one (-1: drawn). SDWA S0 [23] and S1 [31] and VOPC SD [15] take SGPRs.
+  int64_t mod_word = -1;
 };
 
 /// The control cases of one class, in record order.

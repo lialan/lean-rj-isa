@@ -12,8 +12,9 @@ flags. This layer works over raw selector values: a decoder hands in the field v
 literal word, and the constructors below apply exactly the adjustments the generated cdna4
 decoder applies (`acc` offsets, literal substitution and widening).
 
-Not modelled here: operand delegates (DPP/SDWA staging, unit U-DPPSDWA), the analysis-only
-`literal16_display` text, and gfx12.5 64-bit literals (cdna4 has none).
+An operand may carry a read delegate (`Opnd.delegate`): the staged lane values a DPP/SDWA
+modifier path binds for its sources (unit U-DPPSDWA, `RjIsa.Glue.DppSdwa`). Not modelled here:
+the analysis-only `literal16_display` text, and gfx12.5 64-bit literals (cdna4 has none).
 -/
 
 namespace RjIsa.Operand
@@ -173,10 +174,15 @@ def Literal32Widening.widen : Literal32Widening → BitVec 32 → BitVec 64
   fieldless operand (implicit VCC, EXEC, SCC, M0, PC, memory) is inert;
 * `preserveBytes`/`byteMask` are `preserve_unwritten_bytes_`/`register_byte_mask_` (on cdna4:
   op_sel VOP3 destinations that keep the unwritten half, VOP3P mix sources and sub-dword store data;
-  no SDWA operand sets them).
+  no SDWA operand sets them);
+* `delegate` is the read delegate a DPP/SDWA modifier path binds (`ScopedOperandDelegate` to a
+  `StagedOperand`): the staged value of each lane (low word in bits 31:0, high word in bits
+  63:32; lanes past the array read 0). Decoded operands have none.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand.h:19-140 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:509-560 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:509-560 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:815-851 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:35-116 @ e74d2436 -/
 structure Opnd where
   type : OprType
   size : Nat
@@ -190,6 +196,7 @@ structure Opnd where
   preserveBytes : Bool := false
   byteMask : BitVec 4 := 0xF
   vopdSource : Bool := false
+  delegate : Option (Array (BitVec 64)) := none
   deriving DecidableEq, Repr
 
 namespace Opnd
