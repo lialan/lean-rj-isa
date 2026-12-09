@@ -6,8 +6,9 @@ Sums the per-class verdicts of `isatest_o1_mem --results` files (one per shard) 
 
 * no record failed (a callback `fail` or `error` is a failure);
 * every record of a class with a Lean form (`mem_classes`, `RjIsa.Exec.Table.memClasses`) passes
-  at the callback and at the issue boundary (no `gap`, `fail` or `error`); with --all-forms every
-  such class has records (the full corpus);
+  at the callback and at the issue boundary (no `fail` or `error`, and no `gap` except a decided
+  issue gap, `DECIDED_GAPS`, which leaves the class at `gap`); with --all-forms every such class
+  has records (the full corpus);
 * every other memory class is `not-started` at both boundaries.
 
 The issue verdicts are also counted per class, control variant and issue outcome (`complete`,
@@ -25,6 +26,13 @@ import collections
 import json
 import sys
 
+# Issue gaps a class with a form may have (`gaps` of the results: `boundary: reason`), with why.
+DECIDED_GAPS = {
+    'issue: after the retried access: class 74 is not covered':
+        'the step that completes a retried access issues the next instruction, s_nop 0 '
+        '(class 74, SOPP), which has no form before p2-sctrl lands',
+}
+
 
 def status(counts, boundary):
     """pass | fail | gap | not-started for one class at one boundary."""
@@ -41,6 +49,7 @@ def status(counts, boundary):
 def load(paths):
     classes = collections.defaultdict(collections.Counter)
     outcomes = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
+    gaps = collections.defaultdict(collections.Counter)
     forms, failures, records = set(), 0, 0
     for p in paths:
         with open(p) as f:
@@ -53,18 +62,28 @@ def load(paths):
         for k, v in r.get('outcomes', {}).items():
             c, rest = k.split('/', 1)
             outcomes[int(c)][rest].update(v)
-    return classes, outcomes, forms, failures, records
+        for c, v in r.get('gaps', {}).items():
+            gaps[int(c)].update(v)
+    return classes, outcomes, gaps, forms, failures, records
 
 
-def check(classes, forms, failures, all_forms):
+def decided(gaps):
+    """Whether every gap of a class (`boundary: reason` -> records) is a decided issue gap."""
+    return all(k in DECIDED_GAPS for k in gaps)
+
+
+def check(classes, gaps, forms, failures, all_forms):
     bad = []
     if failures:
         bad.append(f'{failures} failing record(s)')
     for c in sorted(forms):
         for b in ('callback', 'issue'):
-            if (all_forms or c in classes) and status(classes.get(c, {}), b) != 'pass':
+            st = status(classes.get(c, {}), b)
+            if b == 'issue' and st == 'gap' and decided(gaps.get(c, {})):
+                continue
+            if (all_forms or c in classes) and st != 'pass':
                 bad.append(f'class {c} has a form but does not pass at the {b} boundary: '
-                           f'{dict(classes.get(c, {}))}')
+                           f'{dict(classes.get(c, {}))} {dict(gaps.get(c, {}))}')
     for c in sorted(set(classes) - forms):
         for b in ('callback', 'issue'):
             if status(classes[c], b) != 'not-started':
@@ -80,7 +99,7 @@ def main():
     ap.add_argument('--write')
     ap.add_argument('--expect')
     a = ap.parse_args()
-    classes, outcomes, forms, failures, records = load(a.results)
+    classes, outcomes, gaps, forms, failures, records = load(a.results)
     totals = collections.Counter()
     for v in classes.values():
         totals.update(v)
@@ -94,7 +113,13 @@ def main():
         {o: dict(sorted(v.items())) for o, v in sorted(by_outcome.items())}))
     for c in sorted(forms):
         print(f'  class {c}: {json.dumps(dict(sorted(classes.get(c, {}).items())))}')
-    bad = check(classes, forms, failures, a.all_forms)
+    reasons = collections.Counter()
+    for v in gaps.values():
+        reasons.update(v)
+    for k, n in sorted(reasons.items()):
+        print(f'mem_verdicts: gap ({n} records) {k}' + (
+            f' [decided: {DECIDED_GAPS[k]}]' if k in DECIDED_GAPS else ''))
+    bad = check(classes, gaps, forms, failures, a.all_forms)
     if a.expect:
         with open(a.expect) as f:
             want = json.load(f)
@@ -102,9 +127,12 @@ def main():
             bad.append(f'classes with a form {sorted(forms)} != {a.expect} '
                        f'{want["mem_classes"]}; run scripts/isarec_mem_full.sh')
         for c in sorted(forms):
+            w = want['classes'].get(str(c), {})
             for b in ('callback', 'issue'):
-                if want['classes'].get(str(c), {}).get(b) != 'pass':
-                    bad.append(f'class {c} does not pass at the {b} boundary in {a.expect}')
+                if w.get(b) == 'pass' or (b == 'issue' and w.get(b) == 'gap'
+                                          and decided(w.get('gaps', {}))):
+                    continue
+                bad.append(f'class {c} does not pass at the {b} boundary in {a.expect}')
     for b in bad:
         print('mem_verdicts:', b)
     if a.write:
@@ -114,6 +142,8 @@ def main():
             f'  "{c}": ' + json.dumps({'callback': status(v, 'callback'),
                                        'issue': status(v, 'issue'),
                                        'counts': dict(sorted(v.items())),
+                                       **({'gaps': dict(sorted(gaps[c].items()))}
+                                          if gaps.get(c) else {}),
                                        'outcomes': {k: dict(sorted(n.items())) for k, n
                                                     in sorted(outcomes[c].items())}},
                                       separators=(',', ':'))

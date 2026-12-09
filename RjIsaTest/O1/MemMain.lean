@@ -28,11 +28,12 @@ For every record of every shard:
    pre-state with the record's memory and compare the post-state, the effects and the whole
    memory part (`MemIssue.verdictMemIssue`); other classes are `not-started`. Verdicts are
    counted per boundary, per class, per control variant and per class, variant and issue outcome
-   (`--results`: `verdicts`, `classes`, `controls`, `outcomes`, and `mem_classes`, the classes
-   with a form; `tools/isarec/mem_verdicts.py` checks them).
+   (`--results`: `verdicts`, `classes`, `controls`, `outcomes`, the gap reasons per class
+   (`gaps`), and `mem_classes`, the classes with a form; `tools/isarec/mem_verdicts.py` checks
+   them).
 
 Exit status 1 on any failure, including a callback or issue `fail` or `error` (a mismatch);
-gaps are counted, not failures (`scripts/ci_mem_req.sh` requires none for the pilot).
+gaps are counted, not failures (`tools/isarec/mem_verdicts.py` allows only decided ones).
 
 Usage: isatest_o1_mem --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset]
   SHARD.jsonl...   (shards decompressed; `NAME.jsonl` is manifest shard `NAME.jsonl.gz`)
@@ -54,6 +55,8 @@ structure Tally where
   /-- `class/variant/outcome` (the record's issue outcome, `MemIssue.outcomeOf`) →
   `issue:verdict` → records. -/
   outcomes : Std.HashMap String (Std.HashMap String Nat) := {}
+  /-- class → `boundary: reason` of a gap → records. -/
+  gaps : Std.HashMap Nat (Std.HashMap String Nat) := {}
   /-- family → (records, fully round-tripped records). -/
   families : Std.HashMap String (Nat × Nat) := {}
   failures : Array String := #[]
@@ -69,6 +72,10 @@ def Tally.note (t : Tally) (msg : String) : Tally :=
 
 def bump (m : Std.HashMap String Nat) (k : String) : Std.HashMap String Nat :=
   m.insert k (m.getD k 0 + 1)
+
+/-- Count a gap of class `cls` at `boundary` by its reason. -/
+def Tally.gap (t : Tally) (cls : Nat) (boundary reason : String) : Tally :=
+  { t with gaps := t.gaps.insert cls (bump (t.gaps.getD cls {}) s!"{boundary}: {reason}") }
 
 /-- Count one record's callback and issue verdicts and its issue outcome. -/
 def Tally.verdict (t : Tally) (r : Rec) (cb is : Verdict) (outcome : String) : Tally :=
@@ -193,11 +200,11 @@ def checkRecord (m : Manifest) (cmp : Comparator) (t : Tally) (where_ : String) 
           t := t.verdict r vc vi outcome
           match vc with
           | .fail d | .error d => t := t.fail s!"{tag}: callback {vc.name}: {d}"
-          | .gap d => t := t.note s!"{tag}: callback gap: {d}"
+          | .gap d => t := (t.note s!"{tag}: callback gap: {d}").gap r.cls "callback" d
           | _ => pure ()
           match vi with
           | .fail d | .error d => t := t.fail s!"{tag}: issue {vi.name}: {d}"
-          | .gap d => t := t.note s!"{tag}: issue gap: {d}"
+          | .gap d => t := (t.note s!"{tag}: issue gap: {d}").gap r.cls "issue" d
           | _ => pure ()
           return t
 
@@ -266,6 +273,8 @@ def main (args : List String) : IO UInt32 := do
         fun (k, v) => (k, countsJson v))),
       ("outcomes", Json.mkObj ((t.outcomes.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map
         fun (k, v) => (k, countsJson v))),
+      ("gaps", Json.mkObj ((t.gaps.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map
+        fun (k, v) => (toString k, countsJson v))),
       ("families", Json.mkObj (fams.toList.map fun (k, (n, ok)) =>
         (k, Json.mkObj [("records", toJson n), ("round_trip_ok", toJson ok)])))]
     IO.FS.writeFile o (j.pretty ++ "\n")
