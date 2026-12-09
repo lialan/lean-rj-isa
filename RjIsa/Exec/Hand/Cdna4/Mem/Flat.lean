@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Hand.Cdna4.Mem.Common
+import RjIsa.Perf.Mem
 
 /-!
 # FLAT bodies (cdna4)

@@ -78,6 +78,29 @@ The adapter reads these variables once:
 
 Without them the adapter does no extra work besides one flag test per call.
 
+## Fast paths (`RjIsa/Perf`)
+
+The executable semantics stay the reference. `RjIsa/Perf/*.lean` gives faster definitions with a
+`@[csimp]` theorem `@f = @fFast` each; the compiler uses `fFast` in every module compiled with the
+theorem in scope (the hand and glue modules that need it carry one additive `import`). A later
+`@[csimp]` for the same constant replaces an earlier one, so the loop-level theorems here override
+the `Rd`-loop ones of `RjIsa.Perf.Rd` and the glue modules (`readLanesP_csimp`, ...).
+
+- `RjIsa.Perf.Cps`: the read tree in continuation-passing form (`RdC`, `BodyC`), so a read under
+  `n` binds is built once instead of `n` times. Each `fC` has `RdC.lift (f …) = fC …` (or
+  `liftB`); the `@[csimp]` target is `(fC …).lower`, equal to `f …` by `RdC.lower_lift`.
+- `Lane`, `Vector`, `Vint`, `Vfp`, `Mem`: lane reads and writes (write mask read once per call,
+  lane tables built once), the U-VINT execute helpers, the U-VFP call runner (`runCall`) and its
+  sources, the FLAT address calculation.
+- `BitVec`: `getLsbD` of a word of at most 64 bits by a machine-word shift.
+- `RjIsa/Decode/Eval.lean`: `field` and `toU64` without a GMP power or remainder (an edit under
+  `RjIsa/Decode` changes the O0 manifest: rerun `oracle/o0/make_corpus.sh`).
+
+`rjisa_bench probe CAPTURE OUT.json` splits the body stage per class into `execute` (the
+`replay` body stage), `walk` (the tree walk with the request lookups, writes dropped) and `tape`
+(the tree walk alone), with the number of reads and writes; run it under callgrind with
+`--toggle-collect=lp_lean_x2drj_x2disa_RjIsaBench_walkTape` to profile the tree alone.
+
 ## Capture format
 
 A capture file is a sequence of records, all integers little-endian:

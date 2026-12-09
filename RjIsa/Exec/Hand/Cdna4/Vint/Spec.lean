@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.VintLane
 import RjIsa.Exec.Cdna4
+import RjIsa.Perf.Vint
 
 /-!
 # U-VINT class descriptors and their interpreter (cdna4)
