@@ -101,9 +101,11 @@ import RjIsa.Logic.MachineWave
 import RjIsa.Logic.WaveAlu
 import RjIsa.Logic.MachineLift
 import RjIsa.Logic.MachineMemAlu
+import RjIsa.Verify.MachineMem
 import RjIsa.Logic.Examples.Machine.V5
 import RjIsa.Logic.Examples.Machine.V5Rel
 import RjIsa.Logic.Examples.Machine.LoopCount
+import RjIsa.Logic.Examples.Machine.Saxpy
 import RjIsa.Launch
 import RjIsa.Verify.Launch
 import RjIsa.Machine.Workgroup
