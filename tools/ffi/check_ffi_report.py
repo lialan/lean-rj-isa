@@ -12,7 +12,8 @@ or run natively by a guard (Level B). --class NAME:EXPR compares one counter of 
 row of class NAME (a class the run did not execute has every counter 0). --modes requires the
 report's mode list. Prints the totals, a Level B summary (served, with memory requests, events,
 DPP and SDWA words, fallbacks by reason, compared, allowed differences, mismatches, diagnostics)
-and the rows of the --class classes; exit status 1 when a check fails.
+and the rows of the --class classes, then the batch misses of each class (count and first
+reason); exit status 1 when a check fails.
 """
 
 import argparse
@@ -20,20 +21,20 @@ import json
 import re
 import sys
 
-# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v4).
-LEVEL_B = ["calls", "guard", "not_covered", "model_gap", "served", "effect_unsupported",
-           "effect_memory", "served_allowance", "served_memory", "served_events", "served_dpp",
-           "served_sdwa", "shadow_compared", "shadow_mismatched", "shadow_allowed",
-           "shadow_allowed_words", "shadow_events_uncompared", "ub_lean", "shadow_ub_native",
-           "shadow_ub_differ"]
+# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v5).
+LEVEL_B = ["calls", "guard", "not_covered", "model_gap", "batch_miss", "served",
+           "effect_unsupported", "effect_memory", "served_allowance", "served_memory",
+           "served_events", "served_dpp", "served_sdwa", "shadow_compared", "shadow_mismatched",
+           "shadow_allowed", "shadow_allowed_words", "shadow_events_uncompared", "ub_lean",
+           "shadow_ub_native", "shadow_ub_differ"]
 
 
 def summary(t):
     """served, fallback by reason, compared, allowed, mismatched, diagnostics (Level B totals)."""
     if "served" not in t:
         return None
-    fb = {k: t.get(k, 0) for k in ("guard", "not_covered", "model_gap", "effect_unsupported",
-                                   "effect_memory")}
+    fb = {k: t.get(k, 0) for k in ("guard", "not_covered", "model_gap", "batch_miss",
+                                   "effect_unsupported", "effect_memory")}
     return (f"served {t['served']} (with allowance {t.get('served_allowance', 0)}, with memory "
             f"request {t.get('served_memory', 0)}, with events {t.get('served_events', 0)}, DPP "
             f"{t.get('served_dpp', 0)}, SDWA {t.get('served_sdwa', 0)}); fallback "
@@ -95,6 +96,11 @@ def main():
         row = rows.get(name, {})
         print(f"  {name}: " + json.dumps({k: v for k, v in row.items()
                                           if k not in ("class", "class_id", "covered")}))
+    # Batch misses per class (wire version 4: reads outside the request's register batch).
+    for row in r.get("per_class", []):
+        if row.get("batch_miss", 0):
+            print(f"  batch_miss {row['class']}: {row['batch_miss']} of {row['calls']} calls; "
+                  f"first: {row.get('first_batch_miss', '')}")
     for b in bad:
         print("FAIL", b)
     sys.exit(1 if bad else 0)

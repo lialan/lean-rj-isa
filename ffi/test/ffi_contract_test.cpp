@@ -220,6 +220,48 @@ std::vector<uint8_t> v1_request(uint32_t class_id, uint64_t exec) {
   return std::move(w.bytes);
 }
 
+// The wire version 3 request of v_mov_b32 v1, v0 (248-byte header, operand count at byte 21,
+// then operand records), as a v3 adapter sends it.
+std::vector<uint8_t> v3_request(uint32_t class_id, uint64_t exec) {
+  auto bytes = wire::encode_request(header(class_id, exec, kCompat), wire::Batch{});
+  bytes.resize(248);
+  bytes[4] = 3;
+  bytes[5] = 0;
+  bytes[6] = 248;
+  bytes[7] = 0;
+  bytes[21] = 1;
+  const auto src = vgpr_operand(0, 0, 0, lanes_of([](uint32_t l) { return 0x1000u + l; }));
+  wire::Writer w;
+  w.bytes = std::move(bytes);
+  w.u8(src.dir);
+  w.u8(src.position);
+  w.u8(src.kind);
+  w.u8(src.width);
+  w.u16(src.size_bits);
+  w.u16(src.index);
+  w.u32(src.encoding_value);
+  w.u32(src.physical);
+  w.u32(static_cast<uint32_t>(src.values.size()));
+  w.u32(src.flags);
+  w.words(src.values.data(), src.values.size());
+  return std::move(w.bytes);
+}
+
+// The v_mov_b32 request with SGPR s3 in its batch too (an odd scalar key count, so the key
+// list is padded).
+std::vector<uint8_t> scalar_request() {
+  wire::Batch b;
+  b.clear(64);
+  for (uint16_t k = 0; k < 2; ++k) {
+    uint32_t *lanes = b.add_vector(k);
+    for (uint32_t l = 0; l < 64; ++l) {
+      lanes[l] = (k ? 0xdead0000u : 0x1000u) + l;
+    }
+  }
+  b.add_scalar(wire::sgpr_key(3), 0x55);
+  return wire::encode_request(header(kVMovClass, ~0ull, kCompat), b);
+}
+
 bool exec_call(uint32_t cls, const uint32_t *words, uint32_t nwords, uint64_t literal,
                const std::vector<uint8_t> &req, std::vector<uint8_t> &out) {
   ffi::Buf b(*api);
@@ -310,6 +352,14 @@ void test_startup(const std::string &lib) {
   }
   check(api->abi_version() == RJISA_FFI_ABI_VERSION, "glue ABI version");
   check(api->lean_abi_version() == RJISA_FFI_ABI_VERSION, "Lean ABI version");
+  // The adapter's start-up probe: an empty request is rejected with the library's wire version.
+  {
+    ffi::Buf b(*api);
+    check(api->exec_cdna4(0, nullptr, 0, 0, nullptr, 0, &b.b) == RJISA_FFI_OK &&
+              wire::reply_version(b.b.data, b.b.size) == RJISA_EXEC_WIRE_VERSION,
+          "the empty request's reply carries Level B wire version " +
+              std::to_string(RJISA_EXEC_WIRE_VERSION));
+  }
   // Only the test library carries the injection hook (docs/ffi.md, "The test library").
   void *h = dlopen(lib.c_str(), RTLD_NOW | RTLD_NOLOAD);
   check(h != nullptr, "the library is loaded");
@@ -432,14 +482,15 @@ void test_level_b() {
     check(!commit(m, rep, kVMovClass, why) && m == m0, "a malformed Lean reply commits nothing");
   } else if (mode == "copy" || mode == "value" || mode == "mask" || mode == "pc" ||
              mode == "causes" || mode == "nanflip" || mode == "event" || mode == "ub") {
-    // The PC is one write of both words, ahead of the vector writes (RjIsaFfi.Exec.toReply).
+    // The PC is one write of both words, after the vector write: replies list writes in the
+    // order the body first wrote each register (RjIsaFfi.Exec.Batch.reply).
     const size_t nwrites = mode == "pc" ? 2 : 1;
     check(parsed && r.status == wire::kServed && r.writes.size() == nwrites,
           "served reply (" + mode + "): " + why + r.detail);
     if (parsed && r.writes.size() == nwrites) {
       // The operand layer reads v0 from the request and writes v1 in the lanes of EXEC (copy,
       // value) or outside it (mask).
-      const auto &w = r.writes[nwrites - 1];
+      const auto &w = r.writes[0];
       const uint64_t lanes = mode == "mask" ? ~kExec : kExec;
       bool ok = w.kind == wire::kVgpr && w.index == 1 && w.width == 1 && w.lane_mask == lanes;
       for (uint32_t l = 0; l < 64; ++l) {
@@ -467,20 +518,38 @@ void test_level_b() {
             "the reply commits only its lanes, its causes, the PC it writes and its events: " + why);
       if (mode == "pc") {
         // The injected PC write: the instruction's own PC (pcLo, pcHi).
-        const auto &p = r.writes[0];
+        const auto &p = r.writes[1];
         check(p.kind == wire::kPc && p.index == 0 && p.width == 2 && p.lane_mask == 0 &&
                   p.values[0] == static_cast<uint32_t>(kPc) &&
                   p.values[1] == static_cast<uint32_t>(kPc >> 32),
               "the injected PC write");
       }
     }
-    // A body that reads a location the request does not hold is a model gap, not a guess.
+    // A body that reads a register outside the batch is a batch miss (a model gap with the
+    // batch-miss flag), not a guess.
     check(exec_call(kVMovClass, kVMovWord,
                     vmov_request(kVMovClass, kExec, RJISA_EXEC_WIRE_VERSION, kCompat, false), rep) &&
               wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
-              r.status == wire::kModelGap && r.detail.find("does not hold") != std::string::npos,
-          "a slice miss is a model gap: " + r.detail);
-    std::printf("level B: slice miss: %s\n", r.detail.c_str());
+              r.status == wire::kModelGap && r.batch_miss &&
+              r.detail.find("does not hold") != std::string::npos,
+          "a read outside the batch is a batch miss: " + r.detail);
+    std::printf("level B: batch miss: %s\n", r.detail.c_str());
+    // A body that writes a register outside the batch (v1 not gathered) is served: the write
+    // carries the written lanes and their values.
+    if (mode == "copy") {
+      const auto h = header(kVMovClass, kExec, kCompat);
+      check(exec_call(kVMovClass, kVMovWord,
+                      wire::encode_request(h, {vgpr_operand(0, 0, 0, lanes_of([](uint32_t l) {
+                                                 return 0x1000u + l;
+                                               }))}),
+                      rep) &&
+                wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+                r.status == wire::kServed && r.writes.size() == 1 &&
+                r.writes[0].kind == wire::kVgpr && r.writes[0].index == 1 &&
+                r.writes[0].lane_mask == kExec && r.writes[0].values[0] == 0x1000u &&
+                r.writes[0].values[31] == 0x1000u + 31 && r.writes[0].values[32] == 0,
+            "a write of a register outside the batch is served: " + why + r.detail);
+    }
     // So is a wave configuration WaveConfig cannot express (reserved semantics 5).
     check(exec_call(kVMovClass, kVMovWord,
                     vmov_request(kVMovClass, kExec, RJISA_EXEC_WIRE_VERSION, 5ull << 16), rep) &&
@@ -507,35 +576,42 @@ void test_level_b() {
             r.status == wire::kRejected && r.detail.find("class mismatch") != std::string::npos,
         "class id / decode mismatch is a rejected request: " + r.detail);
   std::printf("level B: decode cross-check: %s\n", r.detail.c_str());
-  // Requests of another wire version are rejected: a wire version 1 request (its own layout),
-  // versions 2 and 4.
+  // Requests of another wire version are rejected: wire version 1 and 3 requests (their own
+  // layouts), versions 2 and 5.
   check(exec_call(kVMovClass, kVMovWord, v1_request(kVMovClass, kExec), rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected &&
-            r.detail.find("request wire version 1, expected 3") != std::string::npos,
+            r.detail.find("request wire version 1, expected 4") != std::string::npos,
         "a wire version 1 request is rejected as a version mismatch: " + r.detail);
   std::printf("level B: v1 request: %s\n", r.detail.c_str());
+  check(exec_call(kVMovClass, kVMovWord, v3_request(kVMovClass, kExec), rep) &&
+            wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+            r.status == wire::kRejected &&
+            r.detail.find("request wire version 3, expected 4") != std::string::npos,
+        "a wire version 3 request (a v3 adapter) is rejected as a version mismatch: " + r.detail);
+  std::printf("level B: v3 request: %s\n", r.detail.c_str());
   check(exec_call(kVMovClass, kVMovWord, vmov_request(kVMovClass, ~0ull, 2), rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected &&
-            r.detail.find("request wire version 2, expected 3") != std::string::npos,
+            r.detail.find("request wire version 2, expected 4") != std::string::npos,
         "a wire version 2 request is rejected: " + r.detail);
   check(exec_call(kVMovClass, kVMovWord, vmov_request(kVMovClass, ~0ull, RJISA_EXEC_WIRE_VERSION + 1),
                   rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
-            r.status == wire::kRejected && r.detail.find("wire version 4") != std::string::npos,
-        "a wire version 4 request is rejected: " + r.detail);
-  // Truncated requests, non-zero reserved header fields (bytes 156, 163, 174 and 175) and
-  // out-of-range wire version 3 fields (run state 10, trap flags 16, CU flags 8, an XCC id
-  // without the XCC flag) are rejected.
+            r.status == wire::kRejected && r.detail.find("wire version 5") != std::string::npos,
+        "a wire version 5 request is rejected: " + r.detail);
+  // Truncated requests, non-zero reserved header fields (bytes 21, 156, 163, 174, 175, 252 and
+  // 255), out-of-range wire version 3 fields (run state 10, trap flags 16, CU flags 8, an XCC id
+  // without the XCC flag), an SGPR block of 0 and malformed batches are rejected.
   auto cut = vmov_request(kVMovClass, ~0ull);
   cut.resize(cut.size() - 5);
   check(exec_call(kVMovClass, kVMovWord, cut, rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected,
         "truncated request is rejected");
-  const std::pair<size_t, uint8_t> bad_bytes[] = {{156, 1}, {163, 1},  {174, 1}, {175, 1},
-                                                  {160, 10}, {161, 16}, {162, 8}, {204, 1}};
+  const std::pair<size_t, uint8_t> bad_bytes[] = {{21, 1},  {156, 1},  {163, 1}, {174, 1},
+                                                  {175, 1}, {252, 1},  {255, 1}, {160, 10},
+                                                  {161, 16}, {162, 8}, {204, 1}};
   for (const auto &[at, value] : bad_bytes) {
     auto bad = vmov_request(kVMovClass, ~0ull);
     bad[at] = value;
@@ -544,6 +620,43 @@ void test_level_b() {
               r.status == wire::kRejected,
           "a request with header byte " + std::to_string(at) + " = " + std::to_string(value) +
               " is rejected: " + r.detail);
+  }
+  {
+    auto no_block = vmov_request(kVMovClass, ~0ull);
+    no_block[94] = 0;
+    no_block[95] = 0;
+    check(exec_call(kVMovClass, kVMovWord, no_block, rep) &&
+              wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+              r.status == wire::kRejected && r.detail.find("sgprs_per_wf") != std::string::npos,
+          "a request with SGPR block (sgprs_per_wf) 0 is rejected: " + r.detail);
+  }
+  // Batch layout of `scalar_request`: vector keys at 256 (v0, v1), the scalar key of s3 at 260,
+  // its padding at 262, v0's lanes from 264.
+  const std::vector<std::pair<std::string, std::function<void(std::vector<uint8_t> &)>>> bad_batches = {
+      {"513 vector registers", [](auto &b) { b[248] = 1, b[249] = 2; }},
+      {"513 scalar words", [](auto &b) { b[250] = 1, b[251] = 2; }},
+      {"vector key 512", [](auto &b) { b[256] = 0, b[257] = 2; }},
+      {"scalar key 33 (TTMP 16)", [](auto &b) { b[260] = 33; }},
+      {"scalar key padding", [](auto &b) { b[262] = 1; }},
+      {"a trailing word", [](auto &b) { b.insert(b.end(), 4, 0); }},
+      {"a missing word", [](auto &b) { b.resize(b.size() - 4); }},
+  };
+  for (const auto &[what, edit] : bad_batches) {
+    auto bad = scalar_request();
+    edit(bad);
+    check(exec_call(kVMovClass, kVMovWord, bad, rep) &&
+              wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+              r.status == wire::kRejected,
+          "a request with " + what + " is rejected: " + r.detail);
+  }
+  // In range: scalar keys of TTMP 15 and SGPR 100.
+  for (const uint8_t key : {uint8_t{31}, uint8_t{200}}) {
+    auto ok = scalar_request();
+    ok[260] = key;
+    check(exec_call(kVMovClass, kVMovWord, ok, rep) &&
+              (mode == "malformed" || (wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+                                       r.status != wire::kRejected)),
+          "a request with scalar key " + std::to_string(key) + " is accepted: " + r.detail);
   }
   // The same fields in range are accepted: run state 9, every trap and CU flag, an XCC id with
   // the flag (the malformed injection garbles every reply of the class).
@@ -1024,7 +1137,7 @@ struct Synth {
   uint16_t version = RJISA_EXEC_WIRE_VERSION, header = wire::kReplyHeaderBytes;
   uint32_t cls = 7;
   uint8_t status = wire::kServed, exec_error = 0;
-  uint16_t reserved = 0;
+  uint8_t flags = 0, reserved = 0;
   uint32_t causes = 0;
   std::vector<std::vector<uint8_t>> writes, allowances, events, mem;
   std::string detail;
@@ -1039,7 +1152,8 @@ struct Synth {
     w.u32(cls);
     w.u8(status);
     w.u8(exec_error);
-    w.u16(reserved);
+    w.u8(flags);
+    w.u8(reserved);
     w.u32(causes);
     w.u32(static_cast<uint32_t>(writes.size()));
     w.u32(static_cast<uint32_t>(allowances.size()));
@@ -1210,9 +1324,10 @@ void test_replies() {
   using Edit = std::function<void(Synth &)>;
   const std::vector<std::pair<const char *, Edit>> bad = {
       {"bad magic", [](Synth &s) { s.magic = 0x12345678u; }},
-      {"wire version 4", [](Synth &s) { s.version = 4; }},
-      {"wire version 2 in the v3 layout", [](Synth &s) { s.version = 2; }},
-      {"wire version 1 in the v3 layout", [](Synth &s) { s.version = 1; }},
+      {"wire version 5", [](Synth &s) { s.version = 5; }},
+      {"wire version 3 in the v4 layout", [](Synth &s) { s.version = 3; }},
+      {"wire version 2 in the v4 layout", [](Synth &s) { s.version = 2; }},
+      {"wire version 1 in the v4 layout", [](Synth &s) { s.version = 1; }},
       {"v1 header size", [](Synth &s) { s.header = 32; }},
       {"not served with writes", [](Synth &s) { s.status = wire::kNotCovered; }},
       {"model gap with causes",
@@ -1222,6 +1337,13 @@ void test_replies() {
          s.causes = 1;
        }},
       {"reserved header field", [](Synth &s) { s.reserved = 1; }},
+      {"batch-miss flag on a served reply", [](Synth &s) { s.flags = wire::kReplyBatchMiss; }},
+      {"reply flag bit 1",
+       [](Synth &s) {
+         s = Synth();
+         s.status = wire::kModelGap;
+         s.flags = 2;
+       }},
       {"execution error 10", [](Synth &s) { s.exec_error = 10; }},
       {"SGPR write past the wave",
        [](Synth &s) { s.writes[0] = write_rec(wire::kSgpr, 15, 2, 0, {1, 2}); }},
@@ -1330,6 +1452,18 @@ void test_replies() {
     Mock m, m0;
     check(!commit(m, good_reply().bytes(), 8, why) && m == m0, "reply for another class commits nothing");
   }
+  // A model gap with the batch-miss flag parses as a batch miss; without it, as a plain gap.
+  for (const uint8_t flags : {uint8_t{0}, wire::kReplyBatchMiss}) {
+    Synth s;
+    s.status = wire::kModelGap;
+    s.flags = flags;
+    s.detail = "the request does not hold";
+    const auto b = s.bytes();
+    Reply r;
+    check(wire::parse_reply(b.data(), b.size(), 7, 64, r, why) && r.status == wire::kModelGap &&
+              r.batch_miss == (flags != 0),
+          "a model gap with reply flags " + std::to_string(flags) + ": " + why);
+  }
   // A wire version 1 reply (its own 32-byte header) is a version mismatch.
   {
     wire::Writer w;
@@ -1348,11 +1482,23 @@ void test_replies() {
     w.raw(s3.data(), s3.size());
     Mock m, m0;
     const bool ok = commit(m, w.bytes, 7, why);
-    check(!ok && m == m0 && why.find("reply wire version 1, expected 3") != std::string::npos,
+    check(!ok && m == m0 && why.find("reply wire version 1, expected 4") != std::string::npos,
           "a wire version 1 reply is rejected as a version mismatch and commits nothing: " + why);
     std::printf("rejected replies: v1 reply: %s\n", why.c_str());
   }
-  std::printf("rejected replies: %d of %zu malformed v3 replies rejected, no committed write\n",
+  // A wire version 3 library's reply is a version mismatch too (the adapter's start-up probe
+  // reads the same field: wire::reply_version).
+  {
+    Synth s = good_reply();
+    s.version = 3;
+    const auto b = s.bytes();
+    Mock m, m0;
+    const bool ok = commit(m, b, 7, why);
+    check(!ok && m == m0 && why.find("reply wire version 3, expected 4") != std::string::npos &&
+              wire::reply_version(b.data(), b.size()) == 3,
+          "a wire version 3 reply is rejected as a version mismatch and commits nothing: " + why);
+  }
+  std::printf("rejected replies: %d of %zu malformed v4 replies rejected, no committed write\n",
               rejected, bad.size());
 }
 
