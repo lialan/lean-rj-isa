@@ -60,6 +60,21 @@ def contract : Contract where
     .cell (.sgpr 84), .cell (.sgpr 85), .cell (.sgpr 86), .cell (.sgpr 87), .cell (.sgpr 96),
     .cell (.sgpr 97), .cell (.sgpr 98), .cell (.sgpr 99), .cell (.sgpr 100), .cell (.sgpr 101),
     .cell .execLo, .cell .execHi, .lanes 0 0xFFFFFFFF#32 true]
+  canary := [
+    .cell (.sgpr 0), .cell (.sgpr 1), .cell (.sgpr 2), .cell (.sgpr 3), .cell (.sgpr 4),
+    .cell (.sgpr 5), .cell (.sgpr 6), .cell (.sgpr 7), .cell (.sgpr 8), .cell (.sgpr 9),
+    .cell (.sgpr 10), .cell (.sgpr 11), .cell (.sgpr 12), .cell (.sgpr 13), .cell (.sgpr 14),
+    .cell (.sgpr 15), .cell (.sgpr 16), .cell (.sgpr 17), .cell (.sgpr 18), .cell (.sgpr 19),
+    .cell (.sgpr 20), .cell (.sgpr 21), .cell (.sgpr 22), .cell (.sgpr 23), .cell (.sgpr 24),
+    .cell (.sgpr 25), .cell (.sgpr 26), .cell (.sgpr 27), .cell (.sgpr 28), .cell (.sgpr 29),
+    .cell (.sgpr 40), .cell (.sgpr 41), .cell (.sgpr 42), .cell (.sgpr 43), .cell (.sgpr 44),
+    .cell (.sgpr 45), .cell (.sgpr 46), .cell (.sgpr 47), .cell (.sgpr 56), .cell (.sgpr 57),
+    .cell (.sgpr 58), .cell (.sgpr 59), .cell (.sgpr 60), .cell (.sgpr 61), .cell (.sgpr 62),
+    .cell (.sgpr 63), .cell (.sgpr 72), .cell (.sgpr 73), .cell (.sgpr 74), .cell (.sgpr 75),
+    .cell (.sgpr 76), .cell (.sgpr 77), .cell (.sgpr 78), .cell (.sgpr 79), .cell (.sgpr 88),
+    .cell (.sgpr 89), .cell (.sgpr 90), .cell (.sgpr 91), .cell (.sgpr 92), .cell (.sgpr 93),
+    .cell (.sgpr 94), .cell (.sgpr 95), .cell .vccLo, .cell .vccHi, .cell .m0]
+  vgprCanary := [1, 2, 3, 4, 5, 6, 7]
 
 /-- The old region: entered at `oldBase`, left at its end. -/
 def rOld : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
@@ -78,9 +93,16 @@ def frameItems : List FrameItem := [
 reach their exit, and the exit states permit the same live-out observations. -/
 def goal : Prop := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew
 
+/-- The rest of the contract's entry relation: the old side's observation does not depend on
+the canaries (`relational`). -/
+def inputs : Prop := InputsOnly (WavePilot.machine cfg) contract rOld
+
 /-- The contract's frame clause: each side keeps `frameItems`. -/
 def frame : Prop :=
   Preserves (WavePilot.machine cfg) contract.Pre frameItems rOld ∧
     Preserves (WavePilot.machine cfg) contract.Pre frameItems rNew
+
+/-- The whole contract. -/
+def full : Prop := goal ∧ inputs ∧ frame
 
 end RjIsa.Logic.Export.Gen.Pr230701_and_anyext_bool_uniform_cond

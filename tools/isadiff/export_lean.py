@@ -78,6 +78,9 @@ FRAME_ITEMS = {
     "sleep_cycles": ".sleepCycles",
 }
 
+# SGPRs per target (rj_isa_diff Target::sgprs()); the exporter only accepts gfx950.
+TARGET_SGPRS = {"gfx950": 102}
+
 SCALAR_CELLS = {
     "exec_lo": ".execLo", "exec_hi": ".execHi", "vcc_lo": ".vccLo", "vcc_hi": ".vccHi",
     "m0": ".m0",
@@ -277,6 +280,16 @@ def plan(case, results, rid):
                      f"{'true' if r in active else 'false'}")
     if vexit_masks:
         raise Refused(f"VGPR exit masks on unobserved VGPRs {sorted(vexit_masks)}")
+    # Canaries: an independent value per side, except the SGPRs the target does not have, which
+    # rj_isa_diff zeroes on both sides (differential.cpp build_initial_states).
+    canary = []
+    for l in locs(c.get("canary")):
+        m = re.fullmatch(r"s(\d+)", l)
+        if m and int(m.group(1)) >= TARGET_SGPRS[c["target"]]:
+            continue
+        canary.append(".scc" if l == "scc" else f".cell {cell(l)}")
+    ventry = {vgpr(r) for r in locs(c.get("vgpr_entry_equal"))}
+    vcanary = [r for r in range(int(c.get("vgpr_count", 0))) if r not in ventry]
     frame = []
     for f in c.get("frame_preserved", []):
         m = re.fullmatch(r"s(\d+)", f)
@@ -305,6 +318,8 @@ def plan(case, results, rid):
         "constraints": cons,
         "in_masks": in_masks,
         "items": items,
+        "canary": canary,
+        "vcanary": vcanary,
         "frame": frame,
         "notes": notes,
         "status": c.get("status"),
@@ -381,6 +396,10 @@ def render(g, module, source):
     if g["in_masks"]:
         con += "  inputMasks := [" + ", ".join(f"({r}, {bv32(m)})" for r, m in g["in_masks"]) + "]\n"
     con += f"  liveOut := {lean_list(g['items'], 4)}"
+    if g["canary"]:
+        con += f"\n  canary := {lean_list(g['canary'], 4)}"
+    if g["vcanary"]:
+        con += "\n  vgprCanary := [" + ", ".join(str(r) for r in g["vcanary"]) + "]"
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export
 
@@ -423,10 +442,17 @@ def frameItems : List FrameItem := {lean_list(g['frame'], 4)}
 reach their exit, and the exit states permit the same live-out observations. -/
 def goal : Prop := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew
 
+/-- The rest of the contract's entry relation: the old side's observation does not depend on
+the canaries (`relational`). -/
+def inputs : Prop := InputsOnly (WavePilot.machine cfg) contract rOld
+
 /-- The contract's frame clause: each side keeps `frameItems`. -/
 def frame : Prop :=
   Preserves (WavePilot.machine cfg) contract.Pre frameItems rOld ∧
     Preserves (WavePilot.machine cfg) contract.Pre frameItems rNew
+
+/-- The whole contract. -/
+def full : Prop := goal ∧ inputs ∧ frame
 
 end {ns}
 """

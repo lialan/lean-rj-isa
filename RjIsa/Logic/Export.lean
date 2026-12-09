@@ -11,7 +11,7 @@ file is the vocabulary those modules state their goals in (`docs/logic.md`, "rj_
 export", has the field-by-field mapping):
 
 * `Contract`: the contract's entry side (`mode_old`/`mode_new`, `exec_nonzero`, `constraints`,
-  `vgpr_input_masks`) and its live-outs (`observable`, `vgpr_observable`,
+  `vgpr_input_masks`, `canary`), its live-outs (`observable`, `vgpr_observable`,
   `vgpr_active_lanes_only`, `exit_masks`, `vgpr_exit_masks`).
 * `Contract.Pre`: the precondition. The contract's MODE, the wave issuing, no memory operation
   outstanding (`pending_effects` `NONE`: every wait counter 0), EXEC not zero when the contract
@@ -19,11 +19,16 @@ export", has the field-by-field mapping):
 * `Contract.Obs`: the permitted observations of an exit state, a set of valuations of the
   live-out keys (`Key`): a scalar location's bits under its mask, SCC, and the lanes of an
   observable VGPR (every lane, or only the lanes in the exit state's EXEC).
+* `InputsOnly`: the rest of the contract's entry relation. rj_isa_diff starts the sides equal
+  on `entry_equal` only and gives every canary an independent value per side; `Equiv` runs both
+  sides from one state, so the old side's observation must not depend on the canaries
+  (`relational` recovers the two-state claim).
 * `FrameItem`, `Preserves`: the contract's `frame_preserved` clause (each side keeps them), which
   an `Equiv` cannot state because its observation sees the exit states only.
 
 A generated module defines the two regions with `Wave.Region.ofRange` and states
-`goal : Prop := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew`.
+`goal : Prop := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew`, `inputs`
+(`InputsOnly` of the old region), `frame`, and the whole contract `full := goal ∧ inputs ∧ frame`.
 
 For proofs: `Contract.obs_iff` (observations agree item by item), `Item.agree_of_frame` and
 `equiv_of_lanes` (an equivalence observing some VGPR lanes, plus each side's write footprint,
@@ -95,6 +100,12 @@ structure Contract where
   /-- `vgpr_input_masks`: every lane of the VGPR is within the mask. -/
   inputMasks : List (Nat × BitVec 32) := []
   liveOut : List Item
+  /-- `canary`: the scalar keys that start with an independent value on each side (the
+  target's SGPRs only; rj_isa_diff zeroes the others on both sides). -/
+  canary : List Key := []
+  /-- The VGPRs below `vgpr_count` outside `vgpr_entry_equal`: every lane starts with an
+  independent value on each side. -/
+  vgprCanary : List Nat := []
 
 /-- The precondition of the exported goal. -/
 structure Contract.Pre (k : Contract) (s : WaveState cfg) : Prop where
@@ -178,6 +189,41 @@ theorem Contract.obs_iff {k : Contract} {t₁ t₂ : WaveState cfg}
     (h : ∀ i ∈ k.liveOut, i.Agree t₁ t₂) (ω : Key → BitVec 32) : k.Obs t₁ ω ↔ k.Obs t₂ ω :=
   ⟨fun H i hi => Item.holds_of_agree (h i hi) (H i hi),
     fun H i hi => Item.holds_of_agree (Item.agree_symm (h i hi)) (H i hi)⟩
+
+/-! ## The input relation -/
+
+/-- `s` with key `x` set to `v` (SCC: bit 0 of `v`). -/
+def Key.write (s : WaveState cfg) (v : BitVec 32) : Key → WaveState cfg
+  | .cell x => s.writeCell x v
+  | .scc => s.writeCell .status ((s.status &&& ~~~1#32) ||| (v &&& 1#32))
+
+/-- `s` with the contract's canary keys and every lane of its canary VGPRs set from `f`. -/
+def Contract.fill (k : Contract) (s : WaveState cfg) (f : Key → BitVec 32) : WaveState cfg :=
+  let s := k.canary.foldl (fun s x => x.write s (f x)) s
+  k.vgprCanary.foldl (fun s r => (List.range waveLanes).foldl
+    (fun s l => s.writeCell (.vgpr r l) (f (.cell (.vgpr r l)))) s) s
+
+/-- The contract's entry relation on one side: runs of `r` from `s` and from `s` with other
+canary values permit the same observations. The contract's `R_in` is equality on
+`entry_equal` only, every canary starting with an independent value on each side; `Equiv` runs
+both sides from one state, so this is the rest of `R_in` (`relational`). -/
+def InputsOnly {κ : Type} (M : Machine κ (WaveState cfg) (BitVec 64)) (k : Contract)
+    (r : Region κ (WaveState cfg) (BitVec 64)) : Prop :=
+  ∀ s f, k.Pre s → k.Pre (k.fill s f) → ∀ t t', r.Reach M s (.exit t) →
+    r.Reach M (k.fill s f) (.exit t') → ∀ ω, k.Obs t ω ↔ k.Obs t' ω
+
+/-- The contract's relational claim from the exported goal and the old side's `InputsOnly`:
+the old side from `s` and the new side from `s` with other canary values reach exits with the
+same permitted observations. -/
+theorem relational {κ : Type} {M : Machine κ (WaveState cfg) (BitVec 64)} {k : Contract}
+    {r₁ r₂ : Region κ (WaveState cfg) (BitVec 64)} (h : Equiv M k.Pre k.Obs r₁ r₂)
+    (hi : InputsOnly M k r₁) {s : WaveState cfg} {f : Key → BitVec 32} (hs : k.Pre s)
+    (hs' : k.Pre (k.fill s f)) :
+    ∃ t₁ t₂, r₁.Reach M s (.exit t₁) ∧ r₂.Reach M (k.fill s f) (.exit t₂) ∧
+      ∀ ω, k.Obs t₁ ω ↔ k.Obs t₂ ω := by
+  obtain ⟨t₁, -, h₁, -, -⟩ := h.2 s hs
+  obtain ⟨t₁', t₂, h₁', h₂, ho⟩ := h.2 _ hs'
+  exact ⟨t₁, t₂, h₁, h₂, fun ω => (hi s f hs hs' t₁ t₁' h₁ h₁' ω).trans (ho ω)⟩
 
 /-! ## The frame clause -/
 
