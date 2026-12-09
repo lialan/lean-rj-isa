@@ -161,7 +161,7 @@ theorem memForm_of_memBuf {cls : Nat} {f : Cdna4.Form} (h : Families.MemBuf.tabl
   have ha : ∀ c e n r o fl i, NoRegWrites (mubufAtomic c e n r o fl i) := by
     intros; unfold mubufAtomic; no_reg_writes
   have hfl : ∀ c a fm n r d h p t i, NoRegWrites (bufFormatLoad c a fm n r d h p t i) := by
-    intros; unfold bufFormatLoad mubufLdsDestination; no_reg_writes
+    intros; unfold bufFormatLoad bufFormatLoadReq mubufLdsDestination; no_reg_writes
   have hfs : ∀ c a fm n d h i, NoRegWrites (bufFormatStore c a fm n d h i) := by
     intros; unfold bufFormatStore; no_reg_writes
   have hml : ∀ c n r d i, NoRegWrites (mtbufLoad c n r d i) := by

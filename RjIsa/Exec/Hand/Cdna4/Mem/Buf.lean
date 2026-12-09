@@ -192,30 +192,36 @@ def mubufAtomic (c : WaveConfig) (elemSize dataRegs retRegs : Nat) (op : AtomicO
     let data ← liftRd (perRegStoreDataP c (unifiedVgpr i.acc i.vdata) dataRegs exec)
     pure (vectorResult .global { d with storeData := data })
 
-/-- The format load body (MUBUF `*_FORMAT_*` and MTBUF): a load to `vdata` (the result base is set
-also with LDS), `lds_dst` from the LDS bit, the D16 flags; `prepare_buffer_format` with the
-format and the component count; a failure reports `UnsupportedOperandValue` and hands over
+/-- The format load request (MUBUF `*_FORMAT_*` and MTBUF): a load to `vdata` (the result base
+is set also with LDS), `lds_dst` from the LDS bit, the D16 flags; `prepare_buffer_format` with
+the format and the component count; a failure reports `UnsupportedOperandValue` and hands over
 nothing; the addresses only when it is ready (`addrs`), and with LDS `prepare_lds_destination`
-in any case. Without LDS `vdata` (`dstRegs` registers) is the destination operand, so the body
-runs with EXEC 0 when it is out of range.
+in any case.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:218-243 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mtbuf_exec.cpp:202-223 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mtbuf_exec.cpp:202-223 @ e74d2436 -/
+def bufFormatLoadReq (c : WaveConfig) (addrs : VectorReq → Rd VectorReq) (format : Option Nat)
+    (components : Nat) (d16 d16Hi : Bool) (payload stride : Nat) (i : MubufFields) : Body := do
+  let d := mubufCache i { VectorReq.init .global with
+    isLoad := true, waitCounterType := .vmcnt, ldsDst := i.lds != 0, bufferD16 := d16, d16Hi,
+    dstRegBase := some (unifiedVgpr i.acc i.vdata) }
+  let p ← liftRd (prepareBufferFormatP c (i.srsrc * 4) format components true)
+  if p.result == .failure then return { writes := [.error .unsupportedOperandValue] }
+  let d := withPrep p d
+  let d ← if p.result == .ready then liftRd (addrs d) else pure d
+  let d ← if d.ldsDst then mubufLdsDestination i payload stride d else pure d
+  pure (vectorResult .global d)
+
+/-- The format load body (MUBUF `*_FORMAT_*` and MTBUF): `bufFormatLoadReq`; without LDS `vdata`
+(`dstRegs` registers) is the destination operand, so the body runs with EXEC 0 when it is out of
+range.
+
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf.cpp:29-65 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mtbuf.cpp:29-56 @ e74d2436 -/
 def bufFormatLoad (c : WaveConfig) (addrs : VectorReq → Rd VectorReq) (format : Option Nat)
     (components dstRegs : Nat) (d16 d16Hi : Bool) (payload stride : Nat) (i : MubufFields) :
     Body :=
-  let body : Body := do
-    let d := mubufCache i { VectorReq.init .global with
-      isLoad := true, waitCounterType := .vmcnt, ldsDst := i.lds != 0, bufferD16 := d16, d16Hi,
-      dstRegBase := some (unifiedVgpr i.acc i.vdata) }
-    let p ← liftRd (prepareBufferFormatP c (i.srsrc * 4) format components true)
-    if p.result == .failure then return { writes := [.error .unsupportedOperandValue] }
-    let d := withPrep p d
-    let d ← if p.result == .ready then liftRd (addrs d) else pure d
-    let d ← if d.ldsDst then mubufLdsDestination i payload stride d else pure d
-    pure (vectorResult .global d)
+  let body := bufFormatLoadReq c addrs format components d16 d16Hi payload stride i
   if i.lds != 0 then body else emptyMaskIfOutOfRange c [(unifiedVgpr i.acc i.vdata, dstRegs)] body
 
 /-- The format store body (MUBUF `*_FORMAT_*` and MTBUF): a store with the D16 flags;
