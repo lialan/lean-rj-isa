@@ -45,6 +45,23 @@ def neg(a):
     return ('not', a)
 
 
+def u64_typed(e):
+    """Whether a C++ expression has static type `uint64_t`: a `static_cast<uint64_t>` (or a
+    `uint64_t` local), a shift of one, or an arithmetic/bitwise operation or conditional with a
+    `uint64_t` operand (the usual arithmetic conversions)."""
+    if e[0] == 'u64':
+        return True
+    if e[0] == 'bin':
+        if e[1] in ('<<', '>>'):
+            return u64_typed(e[2])
+        if e[1] in ('|', '&', '^', '+', '-', '*', '/', '%'):
+            return u64_typed(e[2]) or u64_typed(e[3])
+        return False
+    if e[0] == 'ite':
+        return u64_typed(e[2]) or u64_typed(e[3])
+    return False
+
+
 class Lowering:
     def __init__(self, structs, consts, fam_map=None):
         self.structs = structs
@@ -99,7 +116,7 @@ class Lowering:
         if len(args) == 3:
             return ('mk5', size, te, val, 0, 0)
         rest = args[3:]
-        if val[0] == 'u64':
+        if u64_typed(val):
             if len(rest) != 1 or rest[0][0] != 'c':
                 raise ParseError(f'literal64 Operand args {args}')
             return ('lit64', size, te, val, rest[0][1])

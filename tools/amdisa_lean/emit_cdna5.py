@@ -596,6 +596,7 @@ def main(argv):
     # Per-class lowering.
     vop3p_text = texts['vop3p']
     cls_rows, progs, prog_ids, checks, check_ids = [], [], {}, [], {}
+    dst_names = []
     nsetters = 0
     errors = {}
     for c in classes:
@@ -666,6 +667,8 @@ def main(argv):
                        vop3p_text, re.M | re.S)
         if dm and norm(dm.group(1)) != DST_OVERRIDE:
             raise SystemExit(f'emit5: {c}: unrecognised append_dst_operand override')
+        if dm:
+            dst_names.append((cls_id[c], ctor['slots'].index('vdst')))
         inst = ir_insts.get(c)
         cls_rows.append(dict(name=c, ir=inst.name if inst else Lowering.mnemonic_text(ctor['mn']).upper(),
                              fam=FAM_LEAN[fam], mn=E4.lean_mn(ctor['mn']), off=0, nslots=len(ctor['slots']),
@@ -692,6 +695,24 @@ def main(argv):
         raise SystemExit('emit5: an operand setter outside the modelled set')
     if len(argv) > 3:
         check_forms(argv[3], cls_rows)
+
+    # Every class-level disassembly override in the family sources is one the Lean printer
+    # models: the VOP3P build_modifiers kinds and the vdst-name append_dst_operand override
+    # (vop3p.cpp). The encoding classes' own overrides are encodings.h/.cpp (FamInfo), VOPD's
+    # disassemble is hand-ported.
+    ovr = re.findall(r'^(?:void|bool|std::string) (\w+)::(append_dst_operand|append_src_operand|should_print_dst_operand|'
+                     r'should_print_src_operand|append_mnemonic|disassemble|build_modifiers)\(', alltext, re.M)
+    for f in os.listdir(gen):
+        if f.endswith('.h') and f not in ('encodings.h', 'vopd.h'):
+            if re.search(r'\b(?:append_dst_operand|append_src_operand|should_print_dst_operand|'
+                         r'should_print_src_operand|append_mnemonic|disassemble|build_modifiers)\([^;{]*\)'
+                         r'[^;{]*\{', read(os.path.join(gen, f))):
+                raise SystemExit(f'emit5: an inline disassembly override in {f}')
+    nmods = sum(1 for r in cls_rows if r['mods'] != 0)
+    got = sorted(fn for _, fn in ovr)
+    want = sorted(['build_modifiers'] * nmods + ['append_dst_operand'] * len(dst_names))
+    if got != want:
+        raise SystemExit(f'emit5: class disassembly overrides {ovr} not all modelled')
 
     # The constants the Lean side spells out (Cdna5/Eval.lean, Cdna5/Core.lean).
     for k, v in (('amdgpu::SRC_DPP', 250), ('amdgpu::SRC_DPP8_FI_0', 233), ('amdgpu::SRC_DPP8_FI_1', 234),
@@ -890,7 +911,11 @@ def main(argv):
          '/-- Constructor programs, indexed by `Cls.prog`. -/\n',
          'def progs : Array (Array Stmt) := ' + ' ++ '.join(f'progs{k}' for k in range(nchunks)) + '\n\n',
          f'/-- The {len(classes)} cdna5 instruction classes in dispatch-table order (class id = index). -/\n',
-         'def classes : Array Cls := #[\n' + ',\n'.join(cls_lines) + ']\n', '\nend RjIsa.Decode.Cdna5.Gen\n'])
+         'def classes : Array Cls := #[\n' + ',\n'.join(cls_lines) + ']\n\n',
+         '/-- Classes whose `append_dst_operand` prints another operand member for destination 0\n'
+         '(class id, slot of `vdst`). -/\n',
+         'def dstNameSlots : List (Nat × Nat) := [' + ', '.join(f'({k}, {s})' for k, s in dst_names) + ']\n',
+         '\nend RjIsa.Decode.Cdna5.Gen\n'])
     os.makedirs(outdir, exist_ok=True)
     for name, text in files.items():
         with open(os.path.join(outdir, name), 'w') as f:
