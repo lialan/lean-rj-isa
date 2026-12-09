@@ -74,6 +74,14 @@ name = "isatest_o2"
 root = "RjIsaTest.O2.Main"
 
 [[lean_lib]]
+name = "RjIsaTestO3"
+globs = ["RjIsaTest.O3.+"]
+
+[[lean_exe]]
+name = "isatest_o3"
+root = "RjIsaTest.O3.Main"
+
+[[lean_lib]]
 name = "RjIsaBench"
 # The Lean-side cost harness (tools/perf/README.md): replay of captured FFI requests and the
 # v_add_f32_w64 microbenchmark. Outside RjIsa (isalint) and the FFI library.
