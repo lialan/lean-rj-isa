@@ -60,12 +60,14 @@ theorem readLane64ExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc �
   split
   · rfl
   · split
-    · simp
+    · rfl
     · split
-      · rfl
+      · simp
       · split
         · rfl
-        · exact resolveSrcScalar64P_locs c o.ev _ g
+        · split
+          · rfl
+          · exact resolveSrcScalar64P_locs c o.ev _ g
 
 theorem readScalar64ExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
     writeSet ((readScalar64ExecP c o).run g).2 = [] := by

@@ -245,7 +245,7 @@ theorem writeLane_v0 {s : WaveState cfg} (h : s.gprIdxEn = false) (l : Nat) (v :
   have hw : vDst.writable = true := rfl
   by_cases hl : s.vgprWriteMaskView.getLsbD l = true <;>
     simp only [writeLane32P, hb, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, Rd.run_bind,
-      simdVgprBaseP, hrv, Bool.not_true, hv, Rd.run_map, gprIdx_off h, hr,
+      simdVgprBaseP, Bool.false_and, hrv, Bool.not_true, hv, Rd.run_map, gprIdx_off h, hr,
       vgprWriteMaskP_run_state, hl, Bool.not_false, writeLaneExecP, hw, writeVgprP, ho,
       Bool.and_true, Rd.run_pure']
 

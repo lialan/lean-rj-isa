@@ -8,7 +8,7 @@ The operand-side helpers of the shared rj-arith glue (`rj_arith_vector_exec.h`) 
 compare and lane bodies of `RjIsa.Glue.VintCompare`, `RjIsa.Glue.VintVector` and
 `RjIsa.Glue.VintLane` share:
 
-* `simdCapable` (`Operand::simd_capable` without delegates);
+* `simdCapable` (`Operand::simd_capable`);
 * `vectorInput32BytesP` (`VectorInput32` with a source byte mask: a SIMD-capable operand reads
   through `read_operand(op, exec, bytes)`, which keeps only the selected bytes of each lane);
 * `vectorInput64P` (`VectorInput64`): one 64-bit value per lane of the mask, 0 elsewhere;
@@ -64,14 +64,16 @@ namespace RjIsa.Glue
 
 open RjIsa.Operand RjIsa.Exec RjArith
 
-/-- `Operand::simd_capable` for an operand without a delegate: it reads a value and names a VGPR,
-an immediate, or a scalar selector `resolve_src_scalar` resolves without an error report.
+/-- `Operand::simd_capable`: a delegated operand asks its `StagedOperand`, which is SIMD-capable;
+otherwise it reads a value and names a VGPR, an immediate, or a scalar selector
+`resolve_src_scalar` resolves without an error report.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/isa_operand_simd_inl.h:49-60 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:99-112 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/operand_exec.cpp:99-112 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:57 @ e74d2436 -/
 def simdCapable (c : WaveConfig) (o : Opnd) : Bool :=
-  o.readsValue && ((resolvedVgprOffset o.type o.ev).isSome || o.type.isImmediate ||
-    canResolveSrcScalar c.family o.ev)
+  o.delegate.isSome || (o.readsValue && ((resolvedVgprOffset o.type o.ev).isSome ||
+    o.type.isImmediate || canResolveSrcScalar c.family o.ev))
 
 /-- `VectorInput32` with a source byte mask: `vectorInput32P`, then, for a SIMD-capable operand
 and a mask other than `0xF`, only the selected bytes of each lane (`read_operand` with
