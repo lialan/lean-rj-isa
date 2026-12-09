@@ -42,8 +42,9 @@ def o3Main (cmpPath out : String) (files : List String) : IO UInt32 := do
       | .notRunnable why => ("not-runnable", 0, 0, why)
       | .ran r =>
         let d := compareMachine cmp rec_ r
-        (if d.count == 0 then "pass" else "fail", r.waves.size,
-          r.waves.foldl (fun n (w : WaveRec) => n + w.insts) 0, String.intercalate "; " d.shown.toList)
+        let insts := r.waves.foldl (fun n (w : WaveRec) => n + w.insts) 0
+        (if d.count == 0 then "pass" else "fail", r.waves.size, insts,
+          String.intercalate "; " d.shown.toList)
     if verdict == "fail" then bad := bad + 1
     IO.println s!"{rec_.fixture}: {verdict} {ns / 1000000} ms, {waves} waves, {insts} insts {why}"
     rows := rows.push (Json.mkObj [("fixture", .str rec_.fixture), ("verdict", .str verdict),
