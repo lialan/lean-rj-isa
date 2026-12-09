@@ -20,8 +20,12 @@ def arithWireVersion : UInt16 := 1
 identity fields to the request header, and pending ALU causes, NaN allowances, event records and
 memory request records to the reply. Version 3 adds the wave's run state, wait counters, trap
 fields, register block bases and CU view (the HWREG view and the clocks) to the request header,
-and defines the event kinds (docs/ffi.md, "Versions"; docs/control.md, "Wire encoding"). -/
-def execWireVersion : UInt16 := 3
+and defines the event kinds (docs/control.md, "Wire encoding"). Version 4 replaces the operand
+records by the register batch (one block of deduplicated register values: VGPRs as lane arrays,
+SGPR and TTMP words), makes `sgprs_per_wf` a required header field, sends the writes in the
+order the body first wrote each register and adds the reply's batch-miss flag (docs/ffi.md,
+"Versions", "Wire v4"). -/
+def execWireVersion : UInt16 := 4
 
 /-- `"RJAF"`: Level A frame. -/
 def arithFrameMagic : UInt32 := 0x46414A52

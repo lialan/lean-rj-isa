@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsaFfi.Cdna4
+import RjIsaFfi.BatchSpec
 
 /-!
 # Fault injection for the FFI tests (`libRjIsaFfiTest.so` only)
@@ -31,6 +32,13 @@ literal), and answer a model gap otherwise:
 - `malformed`: the `value` reply truncated by 3 bytes (the adapter must fail);
 - `wmask`: class 551 only: the pilot handler with the seeded wrong VGPR write mask
   (`RjIsa.Exec.Table.formsWith`: every lane published), which shadow mode must detect.
+
+Two more switches, also read once:
+- `RJISA_BATCH_CHECK=1` checks every production answer byte for byte against the reference reply
+  (`RjIsaFfi.BatchSpec.specExecute`, wire version 3's per-read semantics) and answers rejected,
+  which fails the adapter, on a difference (`checkedAnswer`);
+- `RJISA_STUB_WIRE_VERSION=<n>` makes every reply claim wire version `n`, as a library built from
+  another checkout would (the adapter must refuse it at start-up).
 -/
 
 namespace RjIsaFfiTest
@@ -139,18 +147,69 @@ def injectAnswer (mode : Inject) (cls : Nat) : Answer := fun req d =>
     full.extract 0 (full.size - 3)
   | m => handlerAnswer (injected m) tag req d
 
+/-- `RJISA_BATCH_CHECK`: unset, empty or `0` off, `1` on; anything else fails initialization. -/
+def readBatchCheck : IO Bool := do
+  match ← IO.getEnv "RJISA_BATCH_CHECK" with
+  | none | some "" | some "0" => return false
+  | some "1" => return true
+  | some s => throw (IO.userError s!"RJISA_BATCH_CHECK: cannot parse '{s}'")
+
+/-- The batch check, read once when the module is initialized. -/
+initialize batchCheck : Bool ← readBatchCheck
+
+/-- `RJISA_STUB_WIRE_VERSION=<n>`: every reply claims wire version `n`, as a library of another
+wire version would; anything but a number below 65536 fails initialization. -/
+def readWireVersion : IO (Option UInt16) := do
+  match ← IO.getEnv "RJISA_STUB_WIRE_VERSION" with
+  | none | some "" => return none
+  | some s =>
+    match s.toNat? with
+    | some n => if n < 65536 then return some n.toUInt16 else
+        throw (IO.userError s!"RJISA_STUB_WIRE_VERSION: {n} is not a u16")
+    | none => throw (IO.userError s!"RJISA_STUB_WIRE_VERSION: cannot parse '{s}'")
+
+/-- The claimed wire version, read once when the module is initialized. -/
+initialize stubWireVersion : Option UInt16 ← readWireVersion
+
+/-- The first byte offset where two byte arrays differ (the shorter size when one is a prefix). -/
+def firstDiff (a b : ByteArray) : Nat := Id.run do
+  for i in [0:min a.size b.size] do
+    if a.get! i != b.get! i then return i
+  return min a.size b.size
+
+/-- The production answer of class `cls`, checked byte for byte against the reference reply of
+`RjIsaFfi.BatchSpec.specExecute` on the class's handler body (wire version 3's per-read
+semantics): equal, the production reply; different, a rejected reply that fails the adapter. -/
+def checkedAnswer (cls : Nat) : Answer := fun req d =>
+  let fast := formAnswer Exec.Table.forms cls req d
+  let ref := encodeReply req.classId <| run req fun c =>
+    BatchSpec.specExecute req c (formHandler Exec.Table.forms cls c d)
+  if fast.data == ref.data then fast
+  else encodeReply req.classId
+    { status := .rejected,
+      detail := s!"RJISA_BATCH_CHECK: class {cls}: the batch reply ({fast.size} bytes) and the \
+        reference reply ({ref.size} bytes) differ at byte {firstDiff fast ref}" }
+
+/-- The production answers, checked under `RJISA_BATCH_CHECK=1`. -/
+def production (cls : Nat) : Option Answer :=
+  if batchCheck then (Cdna4.answer cls).map fun _ => checkedAnswer cls else Cdna4.answer cls
+
 /-- The test answers: the injected class, then the production handlers. -/
 def answer (cls : Nat) : Option Answer :=
   match stubInject with
-  | some (c, m) => if c == cls then some (injectAnswer m cls) else Cdna4.answer cls
-  | none => Cdna4.answer cls
+  | some (c, m) => if c == cls then some (injectAnswer m cls) else production cls
+  | none => production cls
 
 /-- The test library's coverage table (the injected class is covered). -/
 def coverage : ByteArray := coverageOf answer
 
-/-- Execute one class with the test answers. -/
+/-- Execute one class with the test answers (the reply's wire version patched under
+`RJISA_STUB_WIRE_VERSION`). -/
 def exec (classId : UInt32) (wordBytes : ByteArray) (literal : UInt64) (slice : ByteArray) :
     ByteArray :=
-  execWith answer classId wordBytes literal slice
+  let out := execWith answer classId wordBytes literal slice
+  match stubWireVersion with
+  | some v => if out.size < 6 then out else (out.set! 4 v.toUInt8).set! 5 (v >>> 8).toUInt8
+  | none => out
 
 end RjIsaFfiTest
