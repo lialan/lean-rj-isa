@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: MIT
-// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode".
+// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode" (wire version 2).
 //
 // One callback per cdna4 class (cdna4_adapter_table.inc, generated from forms.jsonl; the ids are
 // checked against rocjitsu's InstructionExecutionId below). A callback gathers the request
-// (encoding, implicit wave state, every decoded operand with its register reference and value),
-// calls RjIsaFfi's rjisa_lean_exec_cdna4 and, by mode:
-//   lean    applies a served reply (writes, execution error) or runs the native callback when Lean
-//           does not cover the class (no gather), answers "not covered" or "model gap", or the
-//           reply carries effects this adapter cannot apply yet (events, memory requests);
+// (encoding, implicit wave state, apertures, LDS window, wave identity, every decoded operand with
+// its register reference and value), calls RjIsaFfi's rjisa_lean_exec_cdna4 and, by mode:
+//   lean    applies a served reply (writes including PC and FLAT_SCRATCH, pending ALU causes,
+//           execution error; the representative of every NaN allowance) or runs the native
+//           callback when Lean does not cover the class (no gather), answers "not covered" or
+//           "model gap", or the reply carries effects this adapter cannot apply yet (events,
+//           memory requests);
 //   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
 //           native callback once, snapshots again and compares the native result with the
-//           snapshot plus Lean's writes (values, writes outside Lean's set, execution error,
-//           memory request); every mismatch is counted, the first N are logged replayably.
+//           snapshot plus Lean's writes and causes (values, writes outside Lean's set, pending
+//           ALU causes, execution error, memory request); a native word inside a Lean NaN
+//           allowance is an allowed difference, any other difference a mismatch; every mismatch
+//           is counted, the first N are logged replayably.
 // A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
 #include "lean_backend_cdna4.h"
 
@@ -101,14 +105,22 @@ enum Counter : unsigned {
   kNotCovered,
   kModelGap,
   kServed,
-  kEffectUnsupported,
+  kEffectUnsupported, // lean mode: served, but carries effects the adapter cannot apply (fallback)
+  kEffectEvent,       //   of which: events
+  kEffectMemory,      //   of which: memory requests
+  kServedAllowance,   // served replies carrying at least one NaN allowance
   kCompared,
   kMismatched,
+  kShadowAllowed,      // compared calls whose only differences are allowed NaN payloads
+  kShadowAllowedWords, // words that differed inside their allowance
+  kShadowEvents,       // compared calls whose reply carries events (contents not compared)
   kCounters
 };
-const char *const kCounterNames[kCounters] = {"calls",  "guard",  "not_covered",
-                                              "model_gap", "served", "effect_unsupported",
-                                              "shadow_compared", "shadow_mismatched"};
+const char *const kCounterNames[kCounters] = {
+    "calls",           "guard",           "not_covered",          "model_gap",
+    "served",          "effect_unsupported", "effect_event",      "effect_memory",
+    "served_allowance", "shadow_compared", "shadow_mismatched",   "shadow_allowed",
+    "shadow_allowed_words", "shadow_events_uncompared"};
 
 struct State {
   std::mutex mu; // loading, logging
@@ -120,6 +132,9 @@ struct State {
       std::make_unique<std::atomic<uint64_t>[]>(kCount * kCounters);
   std::atomic<uint64_t> lean_ns{0};
   std::atomic<uint64_t> mismatches{0};
+  // The first model-gap detail of each class (set once, under mu).
+  std::unique_ptr<std::atomic<bool>[]> gap_seen = std::make_unique<std::atomic<bool>[]>(kCount);
+  std::vector<std::string> gap_detail = std::vector<std::string>(kCount);
   uint64_t logged = 0;
   uint64_t log_max = 16;
   std::FILE *log = nullptr;
@@ -135,6 +150,33 @@ State &state() {
 
 void count(size_t id, Counter c) {
   state().counters[id * kCounters + c].fetch_add(1, std::memory_order_relaxed);
+}
+
+// Keep the first model-gap detail of a class for the report.
+void note_gap(size_t id, const std::string &detail) {
+  State &s = state();
+  if (s.gap_seen[id].load(std::memory_order_relaxed) || s.gap_seen[id].exchange(true)) {
+    return;
+  }
+  std::lock_guard<std::mutex> lock(s.mu);
+  s.gap_detail[id] = detail;
+}
+
+std::string json_escape(const std::string &in) {
+  std::string out;
+  for (char ch : in) {
+    if (ch == '"' || ch == '\\') {
+      out += '\\';
+      out += ch;
+    } else if (static_cast<unsigned char>(ch) < 0x20) {
+      char b[8];
+      std::snprintf(b, sizeof b, "\\u%04x", static_cast<unsigned char>(ch));
+      out += b;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
 }
 
 [[noreturn]] void fatal(const std::string &what) {
@@ -308,13 +350,7 @@ struct Request {
 // (src0 = 249 or 250). Lean checks the result against its own decode.
 uint64_t literal_of(size_t id, const uint32_t *w, uint32_t nwords) {
   const ClassInfo &c = kClasses[id];
-  if (c.base_words != 1 || nwords != 2) {
-    return 0;
-  }
-  if (!c.implied_literal && is_vop_e32(c.enc) && ((w[0] & 0x1ff) == 249 || (w[0] & 0x1ff) == 250)) {
-    return 0;
-  }
-  return RJISA_LITERAL_PRESENT | w[1];
+  return wire::cdna4_literal(c.base_words, c.implied_literal, is_vop_e32(c.enc), w, nwords);
 }
 
 Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
@@ -340,6 +376,16 @@ Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
   h.num_sgprs = static_cast<uint16_t>(wf.num_sgprs());
   h.num_vgprs = static_cast<uint16_t>(wf.num_vgprs());
   h.accum_offset = static_cast<uint16_t>(wf.accum_vgpr_base());
+  h.shared_aperture_base = wf.shared_aperture_base();
+  h.shared_aperture_limit = wf.shared_aperture_limit();
+  h.private_aperture_base = wf.private_aperture_base();
+  h.private_aperture_limit = wf.private_aperture_limit();
+  h.code_load_bias = wf.code_load_bias();
+  h.lds_base = wf.lds_base();
+  h.lds_size = wf.lds_size();
+  h.process_id = wf.process_id();
+  h.wg_id = wf.wg_id();
+  h.wave_slot = wf.wf_id();
   q.ops.resize(static_cast<size_t>(inst.num_src_operands() + inst.num_dst_operands()));
   size_t k = 0;
   for (int i = 0; i < inst.num_src_operands(); ++i) {
@@ -390,11 +436,7 @@ void log_line(const std::string &line) {
 
 [[noreturn]] void fail_reply(const char *event, const Wave &wf, const Request &q,
                              const std::vector<uint8_t> &reply, const std::string &why) {
-  std::string json_why;
-  for (char ch : why) {
-    json_why += ch == '"' || ch == '\\' ? std::string("\\") + ch : std::string(1, ch);
-  }
-  const std::string line = record(event, wf, q, reply, ",\"why\":\"" + json_why + "\"");
+  const std::string line = record(event, wf, q, reply, ",\"why\":\"" + json_escape(why) + "\"");
   {
     std::lock_guard<std::mutex> lock(state().mu);
     log_line(line);
@@ -410,16 +452,16 @@ wire::WaveLimits limits(const Wave &wf) {
 // ---------------------------------------------------------------------------------------------
 // Lean mode: apply a served reply
 
-bool applicable(const wire::Reply &r) {
-  if (!r.events.empty() || !r.mem.empty()) {
-    return false;
+// The effect of a served reply that lean mode cannot apply yet (kCounters when none): events and
+// memory requests (docs/ffi.md, "Events", "Memory requests").
+Counter unsupported_effect(const wire::Reply &r) {
+  if (!r.events.empty()) {
+    return kEffectEvent;
   }
-  for (const auto &w : r.writes) {
-    if (w.kind == wire::kFlatScratch || w.kind == wire::kPc) {
-      return false;
-    }
+  if (!r.mem.empty()) {
+    return kEffectMemory;
   }
-  return true;
+  return kCounters;
 }
 
 uint64_t replace_words(uint64_t old, const wire::Write &w) {
@@ -498,9 +540,21 @@ void apply(Wave &wf, const Request &q, const wire::Reply &r) {
         wf.set_ttmp(w.index + k, w.values[k]);
       }
       break;
+    case wire::kFlatScratch:
+      wf.set_scratch_base(replace_words(wf.scratch_base(), w));
+      break;
+    case wire::kPc:
+      // As the native body: `wf.pc = target - size`; the issue loop then advances by the size.
+      wf.pc = replace_words(wf.pc, w);
+      break;
     default:
       fatal("unexpected write kind " + std::to_string(w.kind));
     }
+  }
+  if (r.causes) {
+    // raise_alu_causes, as the native body's cause classifiers: the issue loop takes its slow
+    // path on pending causes (compute_unit.cpp:3866-3871) and delivers enabled ones.
+    wf.raise_alu_causes(r.causes);
   }
   if (r.exec_error) {
     wf.report_instruction_execution_error(static_cast<amd::InstructionExecutionError>(r.exec_error),
@@ -513,7 +567,7 @@ void apply(Wave &wf, const Request &q, const wire::Reply &r) {
 
 struct Snapshot {
   uint64_t exec = 0, vcc = 0, pc = 0, flat_scratch = 0;
-  uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0, wf_state = 0, error = 0;
+  uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0, wf_state = 0, error = 0, causes = 0;
   uint32_t ttmp[16] = {};
   uint32_t wait[4] = {}; // vmcnt, lgkmcnt, expcnt, vscnt
   bool data = false;
@@ -534,6 +588,7 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
   s.trapsts = wf.trapsts();
   s.wf_state = static_cast<uint32_t>(wf.state());
   s.error = static_cast<uint32_t>(wf.instruction_execution_error());
+  s.causes = wf.pending_alu_causes();
   for (uint32_t i = 0; i < 16; ++i) {
     s.ttmp[i] = wf.ttmp(i);
   }
@@ -562,8 +617,9 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
 }
 
 struct Diff {
-  uint64_t count = 0;
-  std::string details; // JSON objects, the first few
+  uint64_t count = 0;   // mismatching locations
+  uint64_t allowed = 0; // words that differ inside their NaN allowance
+  std::string details;  // JSON objects, the first few
   int shown = 0;
 
   void add(const char *what, const std::string &loc, uint64_t pre, uint64_t lean, uint64_t native) {
@@ -577,7 +633,19 @@ struct Diff {
   }
 };
 
-// Compare the native post-state with the pre-state plus Lean's writes.
+// The allowance of word (kind, index, lane), if the reply carries one.
+const wire::Allowance *allowance_of(const wire::Reply &r, uint8_t kind, uint32_t index,
+                                    uint32_t lane) {
+  for (const auto &a : r.allowances) {
+    if (a.kind == kind && a.index == index && a.lane == lane) {
+      return &a;
+    }
+  }
+  return nullptr;
+}
+
+// Compare the native post-state with the pre-state plus Lean's writes and causes. A written word
+// whose native value differs from Lean's but lies in its NaN allowance counts as allowed.
 Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes) {
   Diff d;
   Snapshot want = pre;
@@ -648,8 +716,24 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
       d.add(touched ? "value" : "unexpected", loc, p, l, n);
     }
   };
+  // A word: equal, written by Lean and inside its allowance, or a mismatch.
+  auto word = [&](uint8_t kind, uint32_t index, uint32_t lane, bool touched,
+                  const std::string &loc, uint32_t p, uint32_t l, uint32_t n) {
+    if (l == n) {
+      return;
+    }
+    if (touched && !r.allowances.empty()) {
+      const wire::Allowance *a = allowance_of(r, kind, index, lane);
+      if (a && wire::allowed(*a, n)) {
+        ++d.allowed;
+        return;
+      }
+    }
+    d.add(touched ? "value" : "unexpected", loc, p, l, n);
+  };
   for (size_t i = 0; i < want.sgpr.size(); ++i) {
-    cmp(ts[i], "s" + std::to_string(i), pre.sgpr[i], want.sgpr[i], post.sgpr[i]);
+    word(wire::kSgpr, static_cast<uint32_t>(i), 0, ts[i], "s" + std::to_string(i), pre.sgpr[i],
+         want.sgpr[i], post.sgpr[i]);
   }
   for (int bank = 0; bank < 2; ++bank) {
     const auto &v = bank ? want.agpr : want.vgpr;
@@ -657,9 +741,14 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
     const auto &p = bank ? pre.agpr : pre.vgpr;
     const auto &n = bank ? post.agpr : post.vgpr;
     for (size_t i = 0; i < v.size() && i < n.size(); ++i) {
-      cmp(t[i], std::string(bank ? "a" : "v") + std::to_string(i / lanes) + "[" +
-                    std::to_string(i % lanes) + "]",
-          p[i], v[i], n[i]);
+      if (v[i] == n[i]) {
+        continue;
+      }
+      word(bank ? wire::kAccVgpr : wire::kVgpr, static_cast<uint32_t>(i / lanes),
+           static_cast<uint32_t>(i % lanes), t[i],
+           std::string(bank ? "a" : "v") + std::to_string(i / lanes) + "[" +
+               std::to_string(i % lanes) + "]",
+           p[i], v[i], n[i]);
     }
   }
   const auto w = [&](unsigned kind) { return (special >> kind & 1) != 0; };
@@ -670,8 +759,11 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
   cmp(w(wire::kMode), "mode", pre.mode, want.mode, post.mode);
   cmp(w(wire::kTrapsts), "trapsts", pre.trapsts, want.trapsts, post.trapsts);
   for (uint32_t i = 0; i < 16; ++i) {
-    cmp(w(wire::kTtmp), "ttmp" + std::to_string(i), pre.ttmp[i], want.ttmp[i], post.ttmp[i]);
+    word(wire::kTtmp, i, 0, w(wire::kTtmp), "ttmp" + std::to_string(i), pre.ttmp[i], want.ttmp[i],
+         post.ttmp[i]);
   }
+  want.causes = pre.causes | r.causes;
+  cmp(r.causes != 0, "pending_alu_causes", pre.causes, want.causes, post.causes);
   cmp(w(wire::kFlatScratch), "flat_scratch", pre.flat_scratch, want.flat_scratch,
       post.flat_scratch);
   cmp(w(wire::kPc), "pc", pre.pc, want.pc, post.pc);
@@ -735,6 +827,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     return;
   case wire::kModelGap:
     count(id, kModelGap);
+    note_gap(id, r.detail);
     native(inst, ctx);
     return;
   default:
@@ -744,13 +837,17 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     fail_reply("malformed_reply", wf, q, bytes, why);
   }
   if (M == Mode::Lean) {
-    if (!applicable(r)) {
+    if (const Counter eff = unsupported_effect(r); eff != kCounters) {
       count(id, kEffectUnsupported);
+      count(id, eff);
       native(inst, ctx);
       return;
     }
     apply(wf, q, r);
     count(id, kServed);
+    if (!r.allowances.empty()) {
+      count(id, kServedAllowance);
+    }
     return;
   }
   const Snapshot pre = snapshot(wf, inst);
@@ -759,6 +856,19 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   const Diff d = compare(pre, post, r, wf.wf_size());
   count(id, kServed);
   count(id, kCompared);
+  if (!r.allowances.empty()) {
+    count(id, kServedAllowance);
+  }
+  if (!r.events.empty()) {
+    count(id, kShadowEvents);
+  }
+  if (d.allowed) {
+    s.counters[id * kCounters + kShadowAllowedWords].fetch_add(d.allowed,
+                                                               std::memory_order_relaxed);
+    if (!d.count) {
+      count(id, kShadowAllowed);
+    }
+  }
   if (!d.count) {
     return;
   }
@@ -877,6 +987,10 @@ void write_report() {
       tot[c] += v;
       row += std::string(",\"") + kCounterNames[c] + "\":" + std::to_string(v);
     }
+    if (s.gap_seen[id].load()) {
+      std::lock_guard<std::mutex> lock(s.mu);
+      row += ",\"first_model_gap\":\"" + json_escape(s.gap_detail[id]) + "\"";
+    }
     rows += (rows.empty() ? "" : ",\n") + row + "}";
   }
   std::string totals = "{\"classes_executed\":" + std::to_string(classes);
@@ -894,7 +1008,7 @@ void write_report() {
       fatal("cannot write RJISA_FFI_REPORT " + s.report_path);
     }
     std::fprintf(f,
-                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v1\",\"library\":\"%s\","
+                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v2\",\"library\":\"%s\","
                  "\"modes\":[%s],\"classes\":%zu,\"covered\":%u,\"shadow_log\":\"%s\",\n"
                  "\"totals\":%s,\n\"per_class\":[\n%s\n]}\n",
                  s.lib.c_str(), modes.c_str(), kCount, s.covered_count, s.log_path.c_str(),
