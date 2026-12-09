@@ -7,7 +7,9 @@ classes give the size rule and the opcode predicates used by disassembly.
 """
 import re
 
-from cxx import FAM_STRUCT, Ctx, ParseError, Parser, find_matching, tokenize
+from cxx import FAM_STRUCT, Ctx, ParseError, Parser, find_matching, fold, tokenize
+
+LOCAL_TYPES = ('uint32_t', 'uint64_t', 'uint16_t', 'int', 'bool')   # cdna5 typed locals
 
 META = {
     'sdwa_src0_sel_': 'sdwaSrc0Sel', 'sdwa_src0_sext_': 'sdwaSrc0Sext',
@@ -21,7 +23,9 @@ META = {
     'sdwa_sd_': 'sdwaSd', 'dpp_ctrl_': 'dppCtrl', 'dpp_row_mask_': 'dppRowMask',
     'dpp_bank_mask_': 'dppBankMask', 'dpp_bound_ctrl_': 'dppBoundCtrl', 'dpp_fi_': 'dppFi',
 }
+META5 = dict(META, dpp8_lane_sel_='dpp8LaneSel')   # cdna5 adds the DPP8 lane selects
 IGNORED_MEMBERS = {'raw_encoding_', 'flags_', 'required_isa_features_'}
+LITERAL_SUPPORT = {'None': 0, 'Literal32': 1, 'Literal64': 2, 'Both': 3}   # cdna5 LiteralSupport
 SRC_FMT = ['NONE', 'F16', 'BF16', 'F32']   # amdgpu::sdwa::SourceModifierFormat order
 WIDENING = ['ZeroExtend', 'SignExtend', 'Replicate32', 'F64HighBits']
 TRUE = ('c', 1)
@@ -42,9 +46,17 @@ def neg(a):
 
 
 class Lowering:
-    def __init__(self, structs, consts):
+    def __init__(self, structs, consts, fam_map=None):
         self.structs = structs
         self.consts = consts
+        # A family map selects the cdna5 dialect (see cxx.Ctx).
+        self.fam_map = FAM_STRUCT if fam_map is None else fam_map
+        self.cdna5 = fam_map is not None
+        self.meta = META5 if self.cdna5 else META
+
+    def ctx(self, fam_struct, inst_off):
+        return Ctx(self.structs, self.consts, fam_struct, inst_off,
+                   self.fam_map if self.cdna5 else None)
 
     # ---------------------------------------------------------------- constructors
     def operand_ctor(self, p, call):
@@ -57,11 +69,48 @@ class Lowering:
                 raise ParseError(f'make_literal32 args {args}')
             return ('lit32', size[1], val, WIDENING.index(wid[1]))
         if kind == 'operand':
+            if self.cdna5:
+                return self.operand5(args)
             if len(args) != 3:
                 raise ParseError(f'Operand with {len(args)} args')
             size, ty, val = args
             return ('mk', size, self.type_expr(ty), val)
         raise ParseError(f'operand ctor {call}')
+
+    def operand5(self, args):
+        """cdna5 `Operand(...)` overload resolution by the arguments' static types
+        (generated cdna5/operand.h):
+          (size, UnpackedVgpr{} | UnpackedSource{}, ev)      OPR_VGPR / OPR_SRC, unpacked
+          (size, type, ev)                                   the main constructor
+          (size, type, ev, bool src16 [, bool dst16])        packed 16-bit VGPR halves
+          (size, type, ev, uint16_t display, bool has)       a 16-bit literal display value
+          (size, type, uint64_t lit64, bool is_lit64)        a 64-bit literal
+        Result: ('mk5', size, type_expr, ev, src16, dst16) | ('lit16', size, ty, ev, disp, has)
+                | ('lit64', size, ty, value, is_lit64)."""
+        if len(args) < 3 or len(args) > 5:
+            raise ParseError(f'Operand with {len(args)} args')
+        size, ty, val = args[:3]
+        if ty[0] == 'tag':
+            if len(args) != 3:
+                raise ParseError(f'Operand::{ty[1]} with {len(args)} args')
+            t = ('t', 'OPR_VGPR' if ty[1] == 'UnpackedVgpr' else 'OPR_SRC')
+            return ('mk5', size, t, val, 0, 0)
+        te = self.type_expr(ty)
+        if len(args) == 3:
+            return ('mk5', size, te, val, 0, 0)
+        rest = args[3:]
+        if val[0] == 'u64':
+            if len(rest) != 1 or rest[0][0] != 'c':
+                raise ParseError(f'literal64 Operand args {args}')
+            return ('lit64', size, te, val, rest[0][1])
+        if rest[0][0] == 'u16':
+            if len(rest) != 2 or rest[1][0] != 'c':
+                raise ParseError(f'literal16 display Operand args {args}')
+            return ('lit16', size, te, val, rest[0], rest[1][1])
+        flags = [r[1] for r in rest if r[0] == 'c' and r[1] in (0, 1)]
+        if len(flags) != len(rest):
+            raise ParseError(f'packed 16-bit Operand args {args}')
+        return ('mk5', size, te, val, flags[0], flags[1] if len(flags) > 1 else 0)
 
     def type_expr(self, ty):
         if ty[0] == 'ty':
@@ -80,12 +129,16 @@ class Lowering:
         if p.peek()[1] in ('make_smem_offset',):
             e = p.expr()
             p.expect(')')
+            if self.cdna5:
+                return (name, self.operand5(e[1]))
             return (name, ('smemOff',))
         args = [p.expr()]
         while p.at(','):
             p.next()
             args.append(p.expr())
         p.expect(')')
+        if self.cdna5:
+            return (name, self.operand5(args))
         if len(args) != 3:
             raise ParseError(f'member {name} with {len(args)} args')
         size, ty, val = args
@@ -118,9 +171,9 @@ class Lowering:
         end = find_matching(text, brace)
         init_toks = tokenize(text[m.end():brace])
         body_toks = tokenize(text[brace:end])
-        fam_struct = FAM_STRUCT[fam]
+        fam_struct = self.fam_map[fam]
         # base initializer: Fam(mnemonic, pointer, exec)
-        ctx = Ctx(self.structs, self.consts, fam_struct, 0)
+        ctx = self.ctx(fam_struct, 0)
         p = Parser(init_toks, ctx)
         base = p.next()[1]
         if base != fam:
@@ -170,6 +223,26 @@ class Lowering:
         if e[0] == 'ite' and e[2][0] == 'str' and e[3][0] == 'str':
             return ('ite', e[1], e[2][1], e[3][1])
         raise ParseError(f'mnemonic {e}')
+
+    def local(self, p):
+        """A local binding `[const] [auto|T] [*]name = expr;` (bound by substitution). cdna5
+        locals may be typed; a `uint64_t` local is marked as such (the 64-bit literal)."""
+        ty = None
+        while p.at('const', 'auto', '*') or (self.cdna5 and p.at(*LOCAL_TYPES)):
+            tok = p.next()[1]
+            if tok in LOCAL_TYPES:
+                ty = tok
+        name = p.next()[1]
+        p.expect('=')
+        e = p.expr()
+        p.expect(';')
+        if e[0] in ('str', 'ty', 'enum', 'addr', 'operand', 'lit32', 'smemOff', 'tag'):
+            raise ParseError(f'local {name} = {e}')
+        if ty == 'uint64_t' and e[0] != 'u64':
+            e = ('u64', e)
+        elif ty is not None:
+            e = fold(e)
+        p.ctx.locals[name] = e
 
     def block(self, p, guard, acts, slots):
         p.expect('{')
@@ -242,16 +315,8 @@ class Lowering:
                 raise ParseError(f'unrecognised for loop {toks}')
             acts.append((guard, ('rmSrc', names[0])))
             return
-        if val in ('auto', 'const'):
-            while p.at('const', 'auto', '*'):
-                p.next()
-            name = p.next()[1]
-            p.expect('=')
-            e = p.expr()
-            p.expect(';')
-            if e[0] in ('str', 'ty', 'enum', 'addr', 'operand', 'lit32', 'smemOff'):
-                raise ParseError(f'local {name} = {e}')
-            p.ctx.locals[name] = e
+        if val in ('auto', 'const') or (self.cdna5 and val in LOCAL_TYPES and p.peek(1)[0] == 'i'):
+            self.local(p)
             return
         if kind != 'i':
             raise ParseError(f'statement starting {val!r}: {p.context()}')
@@ -290,20 +355,39 @@ class Lowering:
             p.expect(';')
             acts.append((guard, ('size', k)))
             return
+        if self.cdna5 and val == 'omit_repeated_destination_sources_':
+            p.next()
+            p.expect('=')
+            e = p.expr()
+            p.expect(';')
+            if e != ('c', 1):
+                raise ParseError(f'omit_repeated_destination_sources_ = {e}')
+            acts.append((guard, ('omitRep',)))
+            return
+        if self.cdna5 and val == 'required_isa_features_':
+            # `required_isa_features_ |= uint32_t{k};`: a target-feature requirement.
+            p.next()
+            p.expect('|=')
+            e = fold(p.expr())
+            p.expect(';')
+            if e[0] != 'c':
+                raise ParseError(f'required_isa_features_ |= {e}')
+            acts.append((guard, ('feat', e[1])))
+            return
         if val in IGNORED_MEMBERS or (val.startswith('set_') and p.peek(1)[1] == '('):
             self.skip_stmt(p)
             return
-        if val in META:
+        if val in self.meta:
             p.next()
             p.expect('=')
             e = p.expr()
             p.expect(';')
             if e[0] == 'addr':
-                acts.append((guard, ('metaSlot', META[val], e[1])))
+                acts.append((guard, ('metaSlot', self.meta[val], e[1])))
             elif e[0] == 'enum':
-                acts.append((guard, ('meta', META[val], ('c', SRC_FMT.index(e[1])))))
+                acts.append((guard, ('meta', self.meta[val], ('c', SRC_FMT.index(e[1])))))
             else:
-                acts.append((guard, ('meta', META[val], e)))
+                acts.append((guard, ('meta', self.meta[val], e)))
             return
         if val in slots:
             p.next()
@@ -343,6 +427,28 @@ class Lowering:
             if parts[:-1] != ['Operand', 'LaneInlineFloatFormat'] or parts[-1] not in LANE_FMTS:
                 raise ParseError(f'{slot}.set_lane_inline_float_format({"::".join(parts)})')
             out = ('lanefmt', slot, parts[-1])
+        elif method == 'set_register_byte_mask' and self.cdna5 and p.peek()[1] == slot and \
+                p.peek(2)[1] == 'is_vgpr':
+            # `slot.is_vgpr() ? amdgpu::true16_source_byte_mask(sel, k) : m`, sel being
+            # `slot.encoding_value()` (None) or an instruction expression.
+            want = [slot, '.', 'is_vgpr', '(', ')', '?', 'amdgpu', '::', 'true16_source_byte_mask', '(']
+            got = [p.next()[1] for _ in want]
+            if got != want:
+                raise ParseError(f'{slot}.set_register_byte_mask({" ".join(got)} ...)')
+            if p.peek()[1] == slot and p.peek(2)[1] == 'encoding_value':
+                for t in (slot, '.', 'encoding_value', '(', ')'):
+                    p.expect(t)
+                sel = None
+            else:
+                sel = p.expr()
+            p.expect(',')
+            k = int(p.next()[1].rstrip('u'))
+            p.expect(')')
+            p.expect(':')
+            m = p.expr()
+            if m[0] != 'c':
+                raise ParseError(f'{slot}.set_register_byte_mask: non-VGPR mask {m}')
+            out = ('bmaskT16', slot, sel, k, m[1])
         elif method == 'set_register_byte_mask':
             p.ctx.slots = tuple(slots)
             e = p.expr()
@@ -351,6 +457,8 @@ class Lowering:
             out = ('bmask', slot, subst_dvgpr(e, slot, 1), subst_dvgpr(e, slot, 0))
         elif method == 'set_preserve_unwritten_bytes':
             out = ('preserve', slot)
+        elif method == 'set_wave_mask' and self.cdna5:
+            out = ('wavemask', slot)
         else:
             raise ParseError(f'unknown operand setter {slot}.{method}')
         p.expect(')')
@@ -364,7 +472,7 @@ class Lowering:
             return None
         start = m.end() - 1
         end = find_matching(text, start)
-        ctx = Ctx(self.structs, self.consts, FAM_STRUCT[fam], inst_off)
+        ctx = self.ctx(self.fam_map[fam], inst_off)
         p = Parser(tokenize(text[start:end]), ctx)
         checks = []
         self.fblock(p, TRUE, checks, cls)
@@ -384,16 +492,11 @@ class Lowering:
 
     def fstmt(self, p, guard, checks, cls):
         val = p.peek()[1]
-        if val in ('const', 'auto'):
-            while p.at('const', 'auto', '*'):
-                p.next()
-            name = p.next()[1]
-            p.expect('=')
-            e = p.expr()
-            p.expect(';')
-            if e[0] in ('str', 'ty', 'enum', 'addr', 'operand', 'lit32', 'smemOff'):
-                raise ParseError(f'{cls}: factory local {name} = {e}')
-            p.ctx.locals[name] = e
+        if val in ('const', 'auto') or (self.cdna5 and val in LOCAL_TYPES and p.peek(1)[0] == 'i'):
+            try:
+                self.local(p)
+            except ParseError as e:
+                raise ParseError(f'{cls}: factory {e}')
             return
         if val == 'Result':
             p.next()
@@ -404,6 +507,28 @@ class Lowering:
             p.expect('validate_encoding')
             p.expect('(')
             mn = p.expr()
+            if self.cdna5:
+                # (mnemonic, encoding, emit_error[, LiteralSupport[, sources[, policy]]])
+                p.expect(',')
+                p.expr()
+                p.expect(',')
+                p.expect('emit_error')
+                extra = []
+                while p.at(','):
+                    p.next()
+                    q = p.qualified()
+                    if q.startswith('LiteralSupport::'):
+                        extra.append(LITERAL_SUPPORT[q.split('::')[1]])
+                    elif q.startswith('Vop3p::ExtensionDecodePolicy::'):
+                        extra.append(q.split('::')[-1])
+                    elif q.isdigit():
+                        extra.append(int(q))
+                    else:
+                        raise ParseError(f'{cls}: validate_encoding argument {q}')
+                p.expect(')')
+                p.expect(';')
+                checks.append(('validate', fam, self.mnemonic(mn), extra))
+                return
             depth = 1
             while depth:
                 tok = p.next()
@@ -589,6 +714,197 @@ class Lowering:
         def pair(a, b):
             return ('bin', '|', ('f', *st[a]), ('bin', '<<', ('f', *st[b]), ('c', 1)))
         return pair('src0_abs', 'src1_abs'), pair('src0_neg', 'src1_neg')
+
+    # ---------------------------------------------------------------- cdna5 encoding classes
+    def parse_encodings5(self, cpp, h):
+        """The cdna5 encoding classes (generated cdna5/encodings.cpp/.h): opcode predicates, the
+        size rule as a byte-count expression, the validate_encoding shape, the SDWA/DPP members,
+        `dpp_modifiers_`, the mnemonic decoration and the disassembly predicates."""
+        fams = {}
+        for fam, struct in self.fam_map.items():
+            ctx = self.ctx(struct, 0)
+            fns = {}
+            for m in re.finditer(rf'^(?:bool|uint32_t) {fam}::(\w+)\(\)(?: const)? \{{', cpp, re.M):
+                start = m.end() - 1
+                body = cpp[start:find_matching(cpp, start)]
+                if 'src_operands_' in body:
+                    continue   # operand-dependent helpers are ported by hand
+                p = Parser(tokenize(body), ctx)
+                p.call = self._member_call(p.call, fns)
+                fns[m.group(1)] = self.fn_expr(p)
+            m = re.search(rf'^{fam}::{fam}\(std::string_view mnemonic, .*?\n\}}', cpp, re.M | re.S)
+            if not m:
+                raise ParseError(f'{fam}: encoding constructor not found')
+            ctor = m.group(0)
+            if 'encoding_id_ = raw_encoding_[0] >> 23;' not in ctor or 'opcode_ = inst_.op;' not in ctor:
+                raise ParseError(f'{fam}: encoding id or opcode is not the generic one')
+            body = ctor[ctor.index('{'):]
+            body = body.replace('extension_policy == ExtensionDecodePolicy::Decode', 'true')
+            p = Parser(tokenize(body), ctx)
+            p.call = self._member_call(p.call, fns)
+            incs = []
+            self.size_block(p, TRUE, incs)
+            size = None
+            for g, e in incs:
+                if g is None:
+                    size = e
+            if size is None:
+                raise ParseError(f'{fam}: no base size')
+            base, extra = size, ('c', 0)
+            for g, e in incs:
+                if g is not None:
+                    inc = e if g == TRUE else ('ite', g, e, ('c', 0))
+                    size = ('bin', '+', size, inc)
+                    extra = inc if extra == ('c', 0) else ('bin', '+', extra, inc)
+            cls = re.search(rf'^class {fam} : public IsaInstruction<Isa> \{{(.*?)\n\}};', h, re.M | re.S)
+            if not cls:
+                raise ParseError(f'{fam}: encoding class not found')
+            fams[fam] = dict(struct=struct, fns=fns, size=size, size_base=base,
+                             size_incs=[(g, e) for g, e in incs if g is not None], size_extra=extra,
+                             mods=self.class_mods5(fam, cls.group(1)), dpp_mods=self.dpp_mods(fam, ctor),
+                             validate=self.validate_shape(fam, cls.group(1)),
+                             mnemonic=self.mnemonic_rule(fam, cpp),
+                             hint=self.hint_rule(fam, cls.group(1), ctx))
+        m = re.search(r'append_vop3p_disassembly\(\s*out, inst->opsel, inst->opsel_hi \| \(inst->opsel_hi_2 << 2\), '
+                      r'false \? 0 : inst->neg,\s*false \? 0 : inst->neg_hi, inst->clamp, vop3p_encoded_source_count\(\),'
+                      r'(.*?),\s*(!\(.*?\))\);', h, re.S)
+        if not m:
+            raise ParseError('Vop3p: build_modifiers shape changed')
+        ctx = self.ctx(self.fam_map['Vop3p'], 0)
+        fams['Vop3p']['packed'] = Parser(tokenize(m.group(1)), ctx).expr()
+        fams['Vop3p']['show_opsel_hi'] = Parser(tokenize(m.group(2)), ctx).expr()
+        return fams
+
+    def size_block(self, p, guard, incs):
+        """`size_ = sizeof(OpEncoding);` (guard None) and the guarded `size_ += k * sizeof(...)`
+        increments of an encoding constructor; every other statement is skipped."""
+        p.expect('{')
+        while not p.at('}'):
+            self.size_stmt(p, guard, incs)
+        p.expect('}')
+
+    def size_stmt(self, p, guard, incs):
+        if p.at('{'):
+            self.size_block(p, guard, incs)
+            return
+        if p.at('if'):
+            p.next()
+            p.expect('(')
+            c = p.expr()
+            p.expect(')')
+            self.skip_attr(p)
+            self.size_stmt(p, conj(guard, c), incs)
+            rest = neg(c)
+            while p.at('else'):
+                p.next()
+                if p.at('if'):
+                    p.next()
+                    p.expect('(')
+                    c2 = p.expr()
+                    p.expect(')')
+                    self.size_stmt(p, conj(guard, conj(rest, c2)), incs)
+                    rest = conj(rest, neg(c2))
+                else:
+                    self.size_stmt(p, conj(guard, rest), incs)
+                    break
+            return
+        if p.at('size_'):
+            p.next()
+            op = p.next()[1]
+            e = p.expr()
+            p.expect(';')
+            if op == '=':
+                if guard != TRUE:
+                    raise ParseError('conditional base size')
+                incs.append((None, fold(e)))
+            elif op == '+=':
+                incs.append((guard, fold(e)))
+            else:
+                raise ParseError(f'size_ {op}')
+            return
+        self.skip_stmt(p)
+
+    def class_mods5(self, fam, body):
+        out, has_dpp_mods = [], False
+        for decl in re.findall(r'^  (?=[A-Za-z])([^;(){}=.]*?\b(?:sdwa|dpp)\w*_)\b[^;(]*;', body, re.M):
+            name = decl.split()[-1].lstrip('*')
+            if name == 'dpp_modifiers_':
+                has_dpp_mods = True
+            elif name in self.meta:
+                out.append(self.meta[name])
+            else:
+                raise ParseError(f'{fam}: member {name} is not modelled')
+        return out, has_dpp_mods
+
+    def validate_shape(self, fam, body):
+        """`validate_encoding`'s shape, checked against a canonical rendering: (default number of
+        encoded sources, source field names, Vop3p's unconditional Literal64 rejection, the
+        DPP/literal combination rejection). None when the class has no validate_encoding."""
+        m = re.search(r'static Result\s*validate_encoding\((.*?)\) \{\s*const auto &inst_ = \*inst;(.*?)'
+                      r'return Result::success\(\);\s*\}', body, re.S)
+        if not m:
+            return None
+        params = re.sub(r'\s+', ' ', m.group(1))
+        n = re.search(r'int num_encoded_sources = (\d+)', params)
+        text = re.sub(r'\s+', ' ', m.group(2)).strip()
+        srcs = re.findall(r'num_encoded_sources > (\d+) && inst_\.(\w+) == 255', text)
+        names = [s for _, s in srcs]
+        if [int(k) for k, _ in srcs] != list(range(len(srcs))):
+            raise ParseError(f'{fam}: validate_encoding source order')
+        policy = 'ExtensionDecodePolicy extension_policy' in params
+        dpp = 'DPP and literal operands cannot be combined' in text
+
+        def cond(v):
+            return ' || '.join(f'(num_encoded_sources > {k} && inst_.{s} == {v})' for k, s in enumerate(names))
+
+        def lit(n, v):
+            return (f'if (!supports_literal(literal_support, LiteralSupport::Literal{n}) && ({cond(v)})) '
+                    f'[[unlikely]] {{ return emit_error.emit() << mnemonic << " does not support {n}-bit literals"; }}')
+        want = []
+        if policy:
+            want.append(f'if ({cond(254)}) [[unlikely]] {{ return emit_error.emit() << "Vop3p does not support Literal64"; }}')
+        want += [lit(32, 255), lit(64, 254)]
+        if dpp:
+            others = ' || '.join(f'inst_.{s} == 255' for s in names)
+            want.append('if ((inst_.src0 == amdgpu::SRC_DPP || amdgpu::dpp::is_src_dpp8(inst_.src0)) && '
+                        f'({others})) [[unlikely]] {{ return emit_error.emit() << "DPP and literal operands cannot be combined"; }}')
+        canon = ' '.join(want)
+        if policy:
+            canon = 'if (extension_policy == ExtensionDecodePolicy::Decode) { ' + canon + ' }'
+        got = text
+        if got != canon:
+            raise ParseError(f'{fam}: validate_encoding is not the canonical shape:\n{got}\n{canon}')
+        return dict(nsrc=int(n.group(1)) if n else 0, srcs=names, policy=policy, dpp=dpp)
+
+    def mnemonic_rule(self, fam, cpp):
+        """`append_mnemonic`: (0, '') none, (1, s) `_e32` replaced by s under DPP/DPP8,
+        (2, s) s appended under DPP/DPP8."""
+        m = re.search(rf'^void {fam}::append_mnemonic\(std::string &out\) const \{{(.*?)\n\}}', cpp, re.M | re.S)
+        if not m:
+            return (0, '')
+        body = re.sub(r'\s+', ' ', m.group(1)).strip()
+        r = re.fullmatch(r'if \(!\(has_encoded_dpp\(\) \|\| has_encoded_dpp8\(\)\) \|\| !mnemonic_\.ends_with\("_e32"\)\) '
+                         r'\{ out \+= mnemonic_; return; \} out\.append\(mnemonic_\.data\(\), mnemonic_\.size\(\) - 4\); '
+                         r'out \+= "(\w*)";', body)
+        if r:
+            return (1, r.group(1))
+        r = re.fullmatch(r'out \+= mnemonic_; if \(has_encoded_dpp\(\) \|\| has_encoded_dpp8\(\)\) \{ out \+= "(\w+)"; \}', body)
+        if r:
+            return (2, r.group(1))
+        raise ParseError(f'{fam}: append_mnemonic shape {body}')
+
+    def hint_rule(self, fam, body, ctx):
+        """The memory classes' GFX12 temporal-hint kind switch in build_modifiers: (atomic, store)
+        opcode predicates, or None."""
+        m = re.search(r'amdgpu::Gfx12TemporalHintKind hint_kind = amdgpu::Gfx12TemporalHintKind::Load;\s*'
+                      r'switch \(inst->op\) \{(.*?)\n    \}', body, re.S)
+        if not m:
+            return None
+        kinds = {'Atomic': [], 'Store': []}
+        for labels, kind in re.findall(r'((?:case \d+:\s*)+)hint_kind = amdgpu::Gfx12TemporalHintKind::(\w+);\s*break;', m.group(1)):
+            kinds[kind] += [int(x) for x in re.findall(r'case (\d+):', labels)]
+        op = ctx.field(('ptr', ctx.fam_struct, 0), 'op')
+        return tuple(('inR', op, ranges(kinds[k])) if kinds[k] else ('c', 0) for k in ('Atomic', 'Store'))
 
     def _member_call(self, orig, fns):
         def call(name, args):
