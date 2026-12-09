@@ -26,6 +26,7 @@ import RjIsa.Verify.Operand
 import RjIsa.Verify.OperandSmoke
 import RjIsa.Verify.OperandFromDecoded
 import RjIsa.Operand.Cdna5
+import RjIsa.Operand.Cdna5FromDecoded
 import RjIsa.Verify.OperandCdna5
 import RjIsa.Exec.Event
 import RjIsa.Exec.Types

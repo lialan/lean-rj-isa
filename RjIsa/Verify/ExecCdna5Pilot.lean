@@ -16,7 +16,9 @@ issued on a `WaveConfig.gfx1250Full` wave (wave32, 106 SGPRs, 1,024 VGPRs):
   commits;
 * the setreg hazard, after the p8-isarec native gate facts;
 * the twelve native `S_SETREG*` / `S_SET_VGPR_MSB` gate sequences of the p8-isarec fixtures,
-  step by step (MODE, latch, the banks of the closing `v_mov_b32`).
+  step by step (MODE, latch, the banks of the closing `v_mov_b32`), hand-built and decoded;
+* the decoder hookup: the cdna5 decoder gives every hand-built word the same class and operands,
+  and `issueWords` decodes and issues.
 -/
 
 namespace RjIsa.Verify.ExecCdna5Pilot
@@ -89,6 +91,48 @@ def vopd (opx opy dx x0 x1 dy y0 y1 : Nat) : Inst :=
     words := #[BitVec.ofNat 32 (0xC8000000 + opx * 2 ^ 22 + opy * 2 ^ 17 + x1 * 2 ^ 9 + x0),
                BitVec.ofNat 32 (dx * 2 ^ 24 + dy / 2 * 2 ^ 17 + y1 * 2 ^ 9 + y0)] }
 
+/-! ## Decoded instructions -/
+
+/-- The decoder's instruction for a hand-built one's words (`none` on a decode error or a
+different length). -/
+def decoded (i : Inst) : Option Inst :=
+  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features i.words with
+  | .ok (d, n) => if n == i.words.size then some (instOfDecoded d) else none
+  | .error _ => none
+
+/-- The decoded counterpart of a hand-built instruction (an uncovered class on a decode error,
+which gaps). -/
+def dec (i : Inst) : Inst := (decoded i).getD { cls := Table.classCount5, words := i.words }
+
+/-- The operands that carry a value (the decoder also lists fieldless ones). -/
+def live (l : List Opnd) : List Opnd := l.filter (!·.fieldless)
+
+/-- The decoder agrees with a hand-built instruction: class, words and operands (fieldless ones
+aside). -/
+def agrees (i : Inst) : Bool :=
+  match decoded i with
+  | some d => d.cls == i.cls && d.words == i.words && live d.srcs == i.srcs &&
+      live d.dsts == i.dsts
+  | none => false
+
+#guard [sAddCo 2 0 1, sAddCo 105 104 0, vAddNc 3 1 2, vAddNc 255 255 0, vMov 20 10, vMov 0 255,
+  sSetVgprMsb 0xC0, sSetVgprMsb 0x42, sNop, sSetregImm32 (hwreg 1 0 32) 0x93F0,
+  sSetregImm32 (hwreg 1 0 4) 0x9003, sSetreg (hwreg 1 0 32) 34].all agrees
+-- The decoder adds the fieldless SCC destination of s_add_co_u32.
+#guard ((decoded (sAddCo 2 0 1)).map fun d => d.dsts.map fun o => (o.type, o.fieldless)) ==
+  some [(OprType.sdst, false), (OprType.ssrcSpecialScc, true)]
+-- issueWords decodes the first instruction of the window (two words here) and issues it.
+#guard match issueWords cfg #[0xB980F801, 0x93F0, 0xBF800000] s0 with
+  | .done t _ _ => t.mode == 0x93F0 && t.pc == 8 && t.ext.setregVgprMsbHazard
+  | .gap _ => false
+#guard match issueWords cfg (sAddCo 2 0 1).words ((s0.writeSgpr 0 0xFFFFFFFF).writeSgpr 1 2) with
+  | .done t _ _ => t.readCell (.sgpr 2) == 1 && t.readScc && t.pc == 4
+  | .gap _ => false
+-- A window the decoder rejects is a gap.
+#guard match issueWords cfg #[] s0 with
+  | .gap _ => true
+  | .done .. => false
+
 /-! ## SALU -/
 
 -- s_add_co_u32 s2, s0, s1: 0xFFFFFFFF + 2 = 1, carry 1; PC advances by 4.
@@ -126,7 +170,8 @@ def vin : WaveState cfg := fill (fill s0 1 fun l => BitVec.ofNat 32 l) 2 fun _ =
 
 /-! ## MSB-banked VGPRs -/
 
-def vbank : WaveState cfg := fill (fill s0 (512 + 1) fun l => BitVec.ofNat 32 (1000 + l)) 2 fun _ => 5
+def vbank : WaveState cfg :=
+  fill (fill s0 (512 + 1) fun l => BitVec.ofNat 32 (1000 + l)) 2 fun _ => 5
 
 -- s_set_vgpr_msb 0x42 (src0 bank 2, dst bank 1): v_add_nc_u32 v3, v1, v2 reads v513 and v2 and
 -- writes v259; v3 is untouched.
@@ -163,6 +208,16 @@ def vdin : WaveState cfg := fill vin 4 fun _ => 1000
   | none => false
 -- Other slot opcodes (v_dual_add_f32 = 4) and VOPD3 are model gaps.
 #guard gaps [vopd 4 xAdd 4 (256 + 1) 0 5 (256 + 4) 2] vdin
+-- Decoded, the pair lists X src0, Y src0, Y vsrc1 (v_dual_mov_b32 has no vsrc1) and both
+-- destinations with their MSB roles, and runs the same.
+#guard ((decoded (vopd xMov xAdd 4 (256 + 1) 0 5 (256 + 4) 2)).map fun d =>
+    (d.cls, d.srcs.map (fun o => (o.type, o.ev, o.role)),
+      d.dsts.map fun o => (o.type, o.ev, o.role))) ==
+  some (0, [(OprType.src, 257, VgprMsbRole.src0), (.src, 260, .src0), (.vgpr, 2, .src1)],
+    [(OprType.vgpr, 4, VgprMsbRole.dst), (.vgpr, 5, .dst)])
+#guard match run [dec (vopd xMov xAdd 4 (256 + 1) 0 5 (256 + 4) 2)] vdin with
+  | some t => lane t 4 9 == 9 && lane t 5 9 == 1100 && t.pc == 8
+  | none => false
 #guard gaps [{ cls := 0, words := #[0xCF000000, 0, 0, 0] }]
 
 /-! ## The setreg hazard (p8-isarec native gate facts)
@@ -241,14 +296,19 @@ def trace (is : List Inst) (s : WaveState cfg) : List (BitVec 32 × Bool) × Opt
       | .done t _ _ => (acc ++ [(t.mode, t.ext.setregVgprMsbHazard)], some t)
       | .gap _ => (acc, none)) ([], some s)
 
-/-- A gate sequence agrees with its record: the per-step MODE and latch, the closing move's
+/-- One replay agrees with the record: the per-step MODE and latch, the closing move's
 destination register `dst` holding `v` in lane 0, and v20 untouched unless it is `dst`. -/
-def gate (is : List Inst) (s : WaveState cfg) (modes : List (BitVec 32)) (latch : List Bool)
+def gate1 (is : List Inst) (s : WaveState cfg) (modes : List (BitVec 32)) (latch : List Bool)
     (dst : Nat) (v : BitVec 32) : Bool :=
   match trace is s with
   | (tr, some t) => tr.map (·.1) == modes && tr.map (·.2) == latch && lane t dst 0 == v &&
       (dst == 20 || lane t 20 0 == 0)
   | (_, none) => false
+
+/-- A gate sequence agrees with its record, hand-built and decoded from its words. -/
+def gate (is : List Inst) (s : WaveState cfg) (modes : List (BitVec 32)) (latch : List Bool)
+    (dst : Nat) (v : BitVec 32) : Bool :=
+  gate1 is s modes latch dst v && gate1 (is.map dec) s modes latch dst v
 
 /-- `hwreg(MODE, 0, 32)` (SIMM16 0xF801) and the closing `v_mov_b32 v20, v10` (0x7E28030A). -/
 def modeAll : Nat := 0xF801

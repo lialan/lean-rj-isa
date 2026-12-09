@@ -17,6 +17,7 @@ cites its exact lines.
 | `RjIsa/Verify/Operand.lean` | slice, write-set, snapshot, lane-mask and guard lemmas |
 | `RjIsa/Verify/OperandSmoke.lean`, `RjIsa/Verify/OperandFromDecoded.lean` | `#guard` smoke tests, the decoded-slice lemmas, and the agreement of the two adapter paths |
 | `RjIsa/Operand/Cdna5.lean`, `RjIsa/Verify/OperandCdna5.lean` | the gfx1250 operand layer and its lemmas and gate checks (section "gfx1250 (cdna5)" at the end) |
+| `RjIsa/Operand/Cdna5FromDecoded.lean` | adapter from `RjIsa.Decode.Cdna5.Opnd` / `DecodedInst` to the cdna5 `Opnd` |
 
 ## API
 
@@ -408,8 +409,8 @@ The port reproduces these behaviours as written. Each is pinned by a smoke test.
 `RjIsa/Operand/Cdna5.lean` (namespace `RjIsa.Operand.Cdna5`) ports the cdna5 operand backend
 (`generated/cdna5/operand_exec.cpp`, `operand.h`, `operand.cpp`) under the same typed
 `RegisterAccess` accessors, as read programs over `Loc`. The cdna4 layer above is unchanged; the
-cdna5 names shadow it inside the namespace. The cdna5 decoder's operands (p8-decode,
-`RjIsa.Decode.Cdna5`) are not adapted yet: callers build `Opnd`s directly.
+cdna5 names shadow it inside the namespace. `RjIsa/Operand/Cdna5FromDecoded.lean` adapts the
+cdna5 decoder's operands (`RjIsa.Decode.Cdna5.Opnd`, below).
 
 | Topic | Lean | Upstream |
 |---|---|---|
@@ -425,6 +426,7 @@ cdna5 names shadow it inside the namespace. The cdna5 decoder's operands (p8-dec
 | Special selectors | M0 = 125 (`m0Ev`, `kM0EncodingValue`), NULL = 124; `OPR_SRC` 237-239 and 251-252 are rejected by the decoder (`operand.cpp:127-131`), not here | `generated/cdna5/operand.cpp:127-131` |
 | VOPD | `VopdXy.ofWords` (opx/opy, src fields, `vdsty` from `vdstx`'s low bit, literal), `VopdXy.operands` (roles: dst `Dst`, src0 `Src0`, vsrc1 `Src1` or `Src2` for FMAMK); both slots read pre-instruction storage | `generated/cdna5/vopd.cpp:55-60`, `:298-337` |
 | SCC guard | `preserveSccP` (protected TTMP first destination of a SALU instruction) | `compute_unit.h:1692-1702` |
+| Decoded operands | `OprType.ofDecode` (the decoder's 40 `OPR_*` constructors; `name_ofDecode` keeps the name), `Opnd.ofDecoded` (type, size, `ev` as the unsigned 32-bit pattern, widening, `lit64` when `has64`, role, lane float format, packed flags, byte window; fieldless operands inert), `srcOperands`/`dstOperands`. The decoder's `waveMask` flag is not carried | `generated/cdna5/operand.h:19-151` |
 
 Lemmas (`RjIsa/Verify/OperandCdna5.lean`, V1 style): `applyGprIdxP_run_cdna5` (no GPR indexing),
 `vgprMsbForRoleP_run`, `resolvedVgprOffsetP_run`, `validOperandVgprRange_cdna5`,
@@ -440,7 +442,10 @@ M0/NULL and the VOPD fields.
 The walking skeleton (`RjIsa/Exec/Families/Cdna5Pilot.lean`, `Cdna5Step.lean`,
 `RjIsa/Verify/ExecCdna5Pilot.lean`) runs `s_add_co_u32`, `v_mov_b32`, `v_add_nc_u32`, VOPD
 (`v_dual_mov_b32`, `v_dual_add_nc_u32`), `s_nop`, `s_set_vgpr_msb` and `s_setreg(_imm32)_b32`
-through this layer.
+through this layer. `Step.Cdna5.instOfDecoded` builds the skeleton's instruction from a decoded
+one, `issueWords` decodes a word window for gfx1250 and issues it. Checks pin that the decoder's
+operands equal the hand-built ones for every skeleton word (the decoder adds a fieldless SCC
+destination to `s_add_co_u32`) and replay the twelve native gate sequences from decoded words.
 
 Upstream behaviours the cdna5 port keeps:
 
@@ -454,4 +459,4 @@ Upstream behaviours the cdna5 port keeps:
   body must pass the placed value. No skeleton form reaches it.
 
 Not modelled here: DPP16/DPP8 delegates (model gaps in the bodies), the SIMD bulk paths,
-observer notifications, the decoded-operand adapter (p8-decode hookup).
+observer notifications.

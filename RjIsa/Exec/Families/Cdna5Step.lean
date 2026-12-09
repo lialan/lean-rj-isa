@@ -1,11 +1,13 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Step
+import RjIsa.Operand.Cdna5FromDecoded
 
 /-!
 # Executing one cdna5 instruction (walking skeleton)
 
 The two boundaries of `RjIsa.Step` for a gfx1250 wave, over the cdna5 table (`Table.forms5`) and
-an instruction carrier `Exec.Cdna5.Inst` the caller builds (the decoder hookup is deferred):
+the instruction carrier `Exec.Cdna5.Inst` (built by hand, or from the cdna5 decoder with
+`instOfDecoded`; `issueWords` decodes and issues):
 
 * `executeInstruction`: `execute_instruction_locked` (`executeLocked`), the causes and events;
 * `issue`: clear the error and the pending ALU causes, execute locked, and finish like cdna4
@@ -19,7 +21,7 @@ Differences from the cdna4 locked step (`Step.lockedX`):
 * no VALU result discard (`discards_valu_result` is false on cdna5);
 * no VSKIP: no cdna5 class is VSKIP-affected.
 
-Not modeled here (no skeleton class reaches them): decode, static ISA diagnostics, `s_trap` and
+Not modeled here (no skeleton class reaches them): static ISA diagnostics, `s_trap` and
 `s_code_end` (which also clear the hazard latch), indirect PC writes, memory, the async window
 (whose submit clears the latch), ALU exception delivery.
 -/
@@ -128,5 +130,20 @@ def issueAll (c : WaveConfig) (is : List Inst) (s : WaveState c)
   is.foldlM (fun s i => match issue c i s table with
     | .done t _ _ => .ok t
     | .gap g => .error g) s
+
+/-- The carrier of a decoded cdna5 instruction: its class, words and operands
+(`Operand.Cdna5.srcOperands` / `dstOperands`). -/
+def instOfDecoded (d : Decode.Cdna5.DecodedInst) : Inst :=
+  { cls := d.cls, words := d.words, srcs := Operand.Cdna5.srcOperands d,
+    dsts := Operand.Cdna5.dstOperands d }
+
+/-- Decode the first instruction of `ws` for gfx1250 and issue it; a decode error is a gap.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/decoder.cpp:82-121 @ e74d2436 -/
+def issueWords (c : WaveConfig) (ws : Array (BitVec 32)) (s : WaveState c)
+    (table : Nat → Option Form := Table.forms5) : Outcome c :=
+  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features ws with
+  | .error e => .gap { reason := s!"cdna5 decode: {e}" }
+  | .ok (d, _) => issue c (instOfDecoded d) s table
 
 end RjIsa.Step.Cdna5
