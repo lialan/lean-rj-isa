@@ -145,7 +145,7 @@ def publishWords (c : WaveConfig) (dst : Opnd) (regs : Nat) (lanes : BitVec 64)
 * on success DIV_SCALE writes its condition (with the old VCC of inactive lanes when preserved)
   to `sdst`; DIV_FMAS (which reads the old VCC) and DIV_FIXUP commit their FP status.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_division_exec.h:24-140 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_division_exec.h:26-136 @ e74d2436 -/
 def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods : BitVec 64)
     (dst a b cc : Opnd) (rdna3 : Bool) (sdst : Option Opnd := none) (preserveInactive : Bool := false) :
     Body := do

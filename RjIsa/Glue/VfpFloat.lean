@@ -523,7 +523,7 @@ def packedFma16 (c : WaveConfig) (e : Entry) (accumulate : Bool) (flags mods : B
 /-- `execute_packed_fma32`: FP32 guest controls; three packed word pairs (`read_lane_pair32`,
 `Preserve` on old CDNA, else `Replicate32`); a pair result; TRAPSTS gains the causes on success.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_packed_f32_exec.h:16-46 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_packed_f32_exec.h:15-42 @ e74d2436 -/
 def packedFma32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b cc : Opnd)
     (oldCdna : Bool) : Body := do
   let exec ← liftRd (execMaskP c)
@@ -541,7 +541,7 @@ def packedFma32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b c
 
 /-- `execute_packed_binary32`: as `execute_packed_fma32` with two sources.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_packed_f32_exec.h:48-76 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_packed_f32_exec.h:45-70 @ e74d2436 -/
 def packedBinary32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b : Opnd)
     (oldCdna : Bool) : Body := do
   let exec ← liftRd (execMaskP c)
