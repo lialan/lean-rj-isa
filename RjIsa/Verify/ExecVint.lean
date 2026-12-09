@@ -13,8 +13,9 @@ every form of `RjIsa.Exec.Families.Vint.table` (`specForm` of a generated `Spec`
 * Reads write nothing (`vectorInput64P_locs`, `compareInputsP_locs`, `carryInRead_locs`, ...).
 * Writes ⊆ the ExecSpec write set: each glue helper writes only its declared cells
   (`executeBinary32_frame`, ..., `executeCompare_frame`); per shape, `ShapeCell` is that set and
-  `runShape_frame`/`specBody_frame` prove it for every shape. VGPR results go to the lanes of
-  `EXEC & vgpr_write_mask` only (`LaneCell`); compare masks to VCC (VOPC), VCC and EXEC (VOPC
+  `runShape_frame`/`specBody_frame` prove it for every shape, `classes_frame` for every class.
+  VGPR results go to the lanes of `EXEC & vgpr_write_mask` only (`LaneCell`); compare masks to
+  VCC (VOPC), VCC and EXEC (VOPC
   CMPX) or a scalar pair (VOP3, plus EXEC for CMPX) (`MaskCell`); carries and MAD64 to VGPR lanes
   and their scalar commit; `V_READLANE` to scalar words; `V_WRITELANE` to one VGPR word of any lane
   (it ignores EXEC); the floating compares and `V_CLREXCP` also to TRAPSTS.
@@ -1677,5 +1678,20 @@ theorem vint_vcc_compare_w64 (hw : c.waveSize = .w64) {i : Decode.DecodedInst}
   all_goals simp [Shape.maskCommit?] at hm
 
 
+
+
+/-- The V1 frame instantiated for every class of the family: its form is a descriptor's
+`specForm`, whose callback writes only the cells of the descriptor's shape. -/
+theorem classes_frame : ∀ k ∈ Families.Vint.classes, ∃ sp : Spec,
+    Families.Vint.table k = some (specForm sp) ∧
+    ∀ (c : WaveConfig) (i : Decode.DecodedInst) (g : Loc → BitVec 64) (r : Result),
+      (ExceptT.run ((specForm sp).callback c i)).run g = .ok r →
+        ∀ x ∈ writeSet r.writes, ShapeCell c g sp.shape x := by
+  intro k hk
+  have := List.all_eq_true.1 vint_classes_tables k hk
+  simp only [Bool.and_eq_true] at this
+  obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 this.2
+  obtain ⟨sp, rfl⟩ := vint_table_spec hf
+  exact ⟨sp, hf, fun c i g r hr => specBody_frame sp c i _ _ g r hr⟩
 
 end RjIsa.Exec.Vint

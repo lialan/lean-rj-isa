@@ -37,7 +37,7 @@ BOUNDARIES = ('callback', 'issue')
 ALLOWED_GAP = 'DPP/SDWA modifier path is not modeled (U-DPPSDWA)'
 GAP_ENCODINGS = {'VOP1', 'VOP2', 'VOPC'}
 SHARDS = ('VOP1', 'VOP2', 'VOP3', 'VOPC', 'DS')
-PROOFS = ('V1 RjIsa/Verify/ExecVint.lean: specBody_frame, vint_executeInstruction_frame, '
+PROOFS = ('V1 RjIsa/Verify/ExecVint.lean: classes_frame, vint_executeInstruction_frame, '
           'vint_inactive, vint_status_mode, vint_scalar_unchanged, vint_vcc_compare_exec, '
           'vint_vcc_compare_w64, vint_executeInstruction_eq_slice')
 POLICY = 'exact (oracle/isarec/comparator.json; the NaN allowance is not enabled for VINT)'
