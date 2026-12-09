@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""V6 status of the V5 case studies (docs/v5.md): does each equivalence apply to rocjitsu?
+"""V6 status of the V5 case studies (docs/v5.md): does each theorem (the PR equivalences and the
+loop spec) apply to rocjitsu?
 
   v6_report.py [--root DIR] [--out FILE] [--o2-results FILE] [--check]
   v6_report.py --refresh-snapshot [--ffi-root DIR]
@@ -85,11 +86,18 @@ V5 = "RjIsa/Logic/Examples/V5/"
 MV5 = "RjIsa/Logic/Examples/Machine/V5.lean"
 
 
-def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=()):
-    """A theorem: its file, name, PR (or None for a loop), title, the forms of its two regions
-    ((class id, path)), its level, the file naming its classes and its machine paths."""
+def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=(), loop=None):
+    """A theorem: its file, name, PR (or None for a loop, named by `loop`), title, the forms of
+    its two regions ((class id, path); a loop has one), its level, the file naming its classes
+    and its machine paths."""
     return {"path": path, "thm": name, "pr": pr, "title": title, "before": before,
-            "after": after, "level": level, "doc": doc or path, "mpaths": list(mpaths)}
+            "after": after, "level": level, "doc": doc or path, "mpaths": list(mpaths),
+            "loop": loop}
+
+
+def subject(t):
+    """`#PR`, or the O2 region of a loop."""
+    return f"#{t['pr']}" if t["pr"] else f"loop `{t['loop']}`"
 
 
 ISSUE = [
@@ -119,12 +127,23 @@ ISSUE = [
      "equiv243196Div"),
 ]
 
+# The O2 region `loop_count`: s_mov_b32, v_add_u32_e32, s_add_u32, s_sub_u32, s_cmp_lg_u32,
+# s_cbranch_scc1.
+LOOP = [(0, E), (602, E), (127, E), (128, E), (61, E), (79, E)]
+LOOP_TITLE = "`loop_count`: total correctness of a counted loop (`s3 = s2 * s4`, `v1 += s4 * v2`)"
+
 THEOREMS = (
     [thm(V5 + m + ".lean", f"RjIsa.Logic.Examples.V5.{m}.{n}", pr, title, b, a)
      for (m, n, pr, title, b, a, _, _) in ISSUE]
     + [thm(MV5, f"RjIsa.Logic.Examples.Machine.V5.{mn}", pr, title, b, a, "machine",
            V5 + m + ".lean", LIFT + extra)
        for (m, _, pr, title, b, a, extra, mn) in ISSUE]
+    + [thm(V5 + "LoopCount.lean", "RjIsa.Logic.Examples.V5.LoopCount.loop_spec", None,
+           LOOP_TITLE, LOOP, [], loop="loop_count"),
+       thm("RjIsa/Logic/Examples/Machine/LoopCount.lean",
+           "RjIsa.Logic.Examples.Machine.LoopCount.loop_machine", None,
+           LOOP_TITLE + ", memory system kept", LOOP, [], "machine", V5 + "LoopCount.lean",
+           LIFT + ("branch-taken", "branch-not-taken"), loop="loop_count")]
 )
 
 
@@ -443,14 +462,15 @@ def render(res, info):
         f"* O2: the region fixtures (`oracle/region/fixtures`, corpus `{o2['corpus']}`, "
         f"{o2['records']} records) replayed by `isatest_o2`: {len(o2['passing'])} passing"
         + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", "",
-        "| theorem | level | PR | verdict | axioms |", "|---|---|---|---|---|"]
+        "| theorem | level | PR or loop | verdict | axioms |", "|---|---|---|---|---|"]
     for t in res:
         ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "?"
-        lines.append(f"| `{t['thm']}` | {t['level']} | #{t['pr']} | {t['verdict']} | {ax} |")
+        lines.append(f"| `{t['thm']}` | {t['level']} | {subject(t)} | {t['verdict']} | {ax} |")
     lines.append("")
     for t in res:
         ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "not reported"
-        lines += [f"## PR #{t['pr']}: {t['title']} ({t['level']})", "",
+        head = f"PR #{t['pr']}" if t["pr"] else "Loop"
+        lines += [f"## {head}: {t['title']} ({t['level']})", "",
                   f"`{t['thm']}` (`{t['path']}`)", "", f"**Axioms:** {ax}", ""]
         if t["level"] == "machine":
             lines += ["| class | mnemonic | path | O1 | shadow compared | mismatched | O2 records "

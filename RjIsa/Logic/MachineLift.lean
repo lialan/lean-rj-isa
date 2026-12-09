@@ -32,7 +32,10 @@ fetches the window at the PC (its first instruction is the issue-level window's,
 `lift_run` carries a whole issue-level region run over (the relation: the issue-level state is
 the machine's wave with the inputs' clocks, `withClocks inp st.cu.cursor st.slot.wave`), and
 `Equiv.lift` the equivalence, for regions at two bases `b₁`, `b₂` (both codes in one memory
-image, entered from the same machine state). `mpre_sat` builds a machine state with both codes in
+image, entered from the same machine state). `lift_run_mem` is `lift_run` with the memory
+system: the machine run keeps the memory image, the page layout and the LDS (each step is
+`step()`'s ALU path, which only installs the fetch's address space, `step_alu_mem`).
+`mpre_sat` builds a machine state with both codes in
 memory (`imageState`: one executable code page over the address space) from an issue-level state
 that is not sleeping, so `MPre` is satisfiable when the two placements fit below `2^64` and do not
 overlap.
@@ -414,6 +417,147 @@ theorem lift_run (hrel : ∀ k, inp.releases k = []) {pre : WaveState c → Prop
     · rw [run_of_ex he] at h
       cases h
       exact ⟨st, Reach.of_ex (by rw [hex, he]), hs⟩
+
+/-! ## The memory system across a lifted run -/
+
+/-- A `next` of the machine is the state `step()` left. -/
+theorem toLogic_next {st u : State c} {r : State c × Status}
+    (h : MachineWave.toLogic st r = .next u) : u = r.1 := by
+  obtain ⟨v, s⟩ := r
+  cases s with
+  | live =>
+    simp only [MachineWave.toLogic] at h
+    split at h
+    · cases h
+    · split at h
+      · cases h; rfl
+      · cases h
+  | halted => cases h
+  | cancelled f => cases f <;> cases h
+  | gap g => cases h
+
+/-- The ALU path of `step()` keeps the memory system but the address space, which is the
+fetch's. -/
+theorem step_alu_mem {st : State c} {w : Array (BitVec 32)} {ic : ICache} {vm : Vm}
+    {i : Decode.DecodedInst} {n : Nat} {t : WaveState c} {fx : Effects} {al : List Allow}
+    (hh : st.slot.wave.isHalted = false) (hrel : inp.releases st.cu.steps = [])
+    (hret : st.slot.retained = none) (hrun : st.slot.wave.run = .running)
+    (hp : st.slot.wave.debugPaused = false) (hsl : st.slot.wave.sleep.cycles = 0)
+    (hf : fetch st.cu.icache st.cu.mem.vm st.slot.wave.pc.toNat = .ok (w, ic, vm))
+    (hd : Decode.decodeWindow w = .ok (i, n)) (hm : isMemClass i.cls = false)
+    (ha : aluIssue c w (withClocks inp st.cu.cursor st.slot.wave) table = .done t fx al) :
+    (step table inp st).1.cu.mem = { st.cu.mem with vm } := by
+  rw [step_issue hh hrel hret hrun hp hsl]
+  simp only [issue, hf, hd, hm, Bool.false_eq_true, ↓reduceIte, ha]
+
+/-- The machine step of `machine_step_alu` keeps the memory system but the address space, which
+is the fetch's. -/
+theorem machine_step_alu_mem (b : BitVec 64) {st : State c} {s t : WaveState c}
+    {w w' : Array (BitVec 32)} {ic : ICache} {vm : Vm} {i : Decode.DecodedInst} {n : Nat}
+    (hs : withClocks inp st.cu.cursor st.slot.wave = s) (hiss : RjIsa.Step.issuable s = true)
+    (hrel : inp.releases st.cu.steps = []) (hidle : Idle st)
+    (hf : fetch st.cu.icache st.cu.mem.vm st.slot.wave.pc.toNat = .ok (w', ic, vm))
+    (hd : Decode.decodeWindow w = .ok (i, n)) (hw : w'.toList.take n = w.toList.take n)
+    (ha : aluStep c table w s = .next t) {u : State c}
+    (hu : (MachineWave.machine c table inp).step b () st = .next u) :
+    u.cu.mem = { st.cu.mem with vm } := by
+  obtain ⟨hn, hpl⟩ := aluStep_next ha
+  obtain ⟨⟨i', n', hd', hm⟩, -⟩ := plainIssue_iff hpl
+  rw [hd] at hd'
+  cases hd'
+  have hd'' : Decode.decodeWindow w' = .ok (i, n) := Decode.decodeWindow_congr hd hw
+  have hiw : RjIsa.Step.issue c w' s table = RjIsa.Step.issue c w s table := by
+    simp only [RjIsa.Step.issue, hd'', hd]
+  have hn' : issueStep c table w' s = .next t := by
+    unfold issueStep at hn ⊢
+    rw [hiw]
+    exact hn
+  obtain ⟨fx, al, hi, -⟩ := MachineWave.issueStep_done hn'
+  have hiss0 : RjIsa.Step.issuable st.slot.wave = true := by
+    rw [← issuable_withClocks (inp := inp) st.cu.cursor, hs]; exact hiss
+  have hrun : st.slot.wave.run = .running := by
+    simp only [RjIsa.Step.issuable, Bool.and_eq_true, beq_iff_eq] at hiss0; exact hiss0.1
+  have hp : st.slot.wave.debugPaused = false := by
+    simp only [RjIsa.Step.issuable, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_eq_eq_not,
+      Bool.not_true] at hiss0
+    exact hiss0.2
+  have hh : st.slot.wave.isHalted = false := isHalted_of_issuable hiss0
+  have ha' : aluIssue c w' (withClocks inp st.cu.cursor st.slot.wave) table = .done t fx al := by
+    rw [hs]; exact aluIssue_of_done hi
+  rw [MachineWave.machine_step] at hu
+  rw [toLogic_next hu]
+  exact step_alu_mem hh hrel hidle.ret hrun hp hidle.sleep hf hd'' hm ha'
+
+/-- The machine step of `machine_step_region` keeps the LDS. -/
+theorem machine_step_region_lds (hrel : ∀ k, inp.releases k = [])
+    {b : BitVec 64} {code : Array (BitVec 32)} {s t : WaveState c} {st : State c}
+    (hst : (aluMachine c table).step b code s = .next t)
+    (hs : withClocks inp st.cu.cursor st.slot.wave = s) (hiss : RjIsa.Step.issuable s = true)
+    (hidle : Idle st) (hl : Loaded b code st) {u : State c}
+    (hu : (MachineWave.machine c table inp).step b () st = .next u) :
+    u.cu.mem.lds = st.cu.mem.lds := by
+  change (match Wave.fetch b code s.pc with
+    | some w => aluStep c table w s
+    | none => .gap s) = _ at hst
+  split at hst
+  · rename_i w hw
+    obtain ⟨k, hk, hpc, rfl⟩ := fetch_pc hl.fit hw
+    obtain ⟨-, hpl⟩ := aluStep_next hst
+    obtain ⟨⟨i, n, hd, -⟩, -⟩ := plainIssue_iff hpl
+    have hpc' : st.slot.wave.pc.toNat = b.toNat + 4 * k := by
+      rw [← withClocks_pc (inp := inp) st.cu.cursor, hs]; exact hpc
+    obtain ⟨ic', vm', hf, -, -⟩ := fetch_loaded hl hk
+    rw [← hpc'] at hf
+    have hdc := Decode.decode_consumed (Decode.decode_eq_some.mpr hd)
+    have hsz : (code.extract k code.size).size = code.size - k := by simp
+    have hw' := window_take (b := b.toNat) (k := k) (n := n) rfl hl.words
+      (by have := hdc.2.1; simp only [Decode.maxWords] at this; omega) (by omega)
+    rw [← hpc'] at hw'
+    rw [machine_step_alu_mem b hs hiss (hrel _) hidle hf hd hw' hst hu]
+  · cases hst
+
+/-- **Lifting a region run, with the memory system.** `lift_run`, and the machine run keeps the
+memory image, the layout and the LDS: a plain ALU issue writes no memory, and its fetches change
+only the instruction cache and the address space's fetch count. -/
+theorem lift_run_mem (hrel : ∀ k, inp.releases k = []) {pre : WaveState c → Prop}
+    {P : State c → Prop} {b : BitVec 64} {code : Array (BitVec 32)} :
+    ∀ (fuel : Nat) {s t : WaveState c} {st : State c},
+      run ((Wave.Region.ofRange b code pre).sys (aluMachine c table))
+        ((Wave.Region.ofRange b code pre).exitTest (aluMachine c table)) fuel s = .exit t →
+      withClocks inp st.cu.cursor st.slot.wave = s → RjIsa.Step.issuable s = true →
+      Idle st → Loaded b code st →
+      ∃ u, Reach ((mregion b code.size P).sys (MachineWave.machine c table inp))
+          ((mregion b code.size P).exitTest (MachineWave.machine c table inp)) st (.exit u) ∧
+        withClocks inp u.cu.cursor u.slot.wave = t ∧ u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧
+        u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧ u.cu.mem.lds = st.cu.mem.lds := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro s t st h hs _ _ _
+    have hex : (mregion b code.size P).exitTest (MachineWave.machine c table inp) st =
+        (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s := by
+      rw [← hs]; rfl
+    cases he : (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s
+    · simp [run, he] at h
+    · rw [run_of_ex he] at h
+      cases h
+      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs, rfl, rfl, rfl⟩
+  | succ fuel ih =>
+    intro s t st h hs hiss hidle hl
+    have hex : (mregion b code.size P).exitTest (MachineWave.machine c table inp) st =
+        (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s := by
+      rw [← hs]; rfl
+    cases he : (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s
+    · rw [run_of_not_ex he, runPlus_succ] at h
+      obtain ⟨s', hst, hr⟩ := Logic.Step.then_exit h
+      obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_region hrel hst hs hiss hidle hl
+      have h8 := machine_step_region_lds hrel hst hs hiss hidle hl h1
+      obtain ⟨v, hv, hvt, hm, hly, hlds⟩ := ih hr h2 h5 h3 h4
+      exact ⟨v, Reach.next (by rw [hex, he]) h1 hv, hvt, hm.trans h7, hly.trans h6,
+        hlds.trans h8⟩
+    · rw [run_of_ex he] at h
+      cases h
+      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs, rfl, rfl, rfl⟩
 
 /-! ## Equivalence -/
 

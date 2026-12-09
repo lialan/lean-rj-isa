@@ -76,6 +76,7 @@ import RjIsa.Verify.MemSmem
 import RjIsa.Verify.V5Glue
 import RjIsa.Verify.V5Salu
 import RjIsa.Verify.V5Cmp
+import RjIsa.Verify.V5Loop
 import RjIsa.Logic.Examples.V5.Common
 import RjIsa.Logic.Examples.V5.Insts
 import RjIsa.Logic.Examples.V5.Run
@@ -87,6 +88,7 @@ import RjIsa.Logic.Examples.V5.Pr248230
 import RjIsa.Logic.Examples.V5.InstsDiv
 import RjIsa.Logic.Examples.V5.Pr230701Div
 import RjIsa.Logic.Examples.V5.Pr243196Div
+import RjIsa.Logic.Examples.V5.LoopCount
 import RjIsa.Machine.State
 import RjIsa.Machine.Fetch
 import RjIsa.Machine.Issue
@@ -96,5 +98,6 @@ import RjIsa.Logic.MachineWave
 import RjIsa.Logic.WaveAlu
 import RjIsa.Logic.MachineLift
 import RjIsa.Logic.Examples.Machine.V5
+import RjIsa.Logic.Examples.Machine.LoopCount
 import RjIsa.Launch
 import RjIsa.Verify.Launch

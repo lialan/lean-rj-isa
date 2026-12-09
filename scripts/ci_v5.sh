@@ -12,7 +12,7 @@ export PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
 step() { echo "-- $*"; }
 
 mods=(V5.Pr243196 V5.Pr230701 V5.Pr243098 V5.Pr241946 V5.Pr248230 V5.Pr230701Div
-  V5.Pr243196Div Machine.V5)
+  V5.Pr243196Div V5.LoopCount Machine.V5 Machine.LoopCount)
 
 step "build the V5 theorems and isatest_o2"
 lake build "${mods[@]/#/+RjIsa.Logic.Examples.}" isatest_o2

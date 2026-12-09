@@ -209,4 +209,28 @@ theorem issue_alu_step {w : Array (BitVec 32)} {s : WaveState c}
   rw [hn]
   simp [hp]
 
+/-- A `next` of the issue step on the plain path of a class that is not a memory class, whose body
+has no events and whose post state keeps the sleep state and the CU view, is a `next` of
+`aluStep`. For issues whose post state is not `issuePost` (the relative branches of
+`RjIsa.Logic.WaveSctrl`). -/
+theorem aluStep_of_issueStep {w : Array (BitVec 32)} {s t : WaveState c}
+    {i : Decode.DecodedInst} {n : Nat} {f : Cdna4.Form} {r : Result}
+    (hd : Decode.decodeWindow w = .ok (i, n)) (hm : RjIsa.Machine.isMemClass i.cls = false)
+    (hf : table i.cls = some f)
+    (htrap : f.softwareTrap = false) (hind : f.indirectPc = false)
+    (hskip : (s.mode.getLsbD RjIsa.Step.vskipBit && f.vskip) = false)
+    (hr : (ExceptT.run (RjIsa.Step.lockedBody c f i)).run (readLoc s) = .ok r)
+    (hev : r.events = []) (hn : issueStep c table w s = .next t)
+    (hsl : t.sleep = s.sleep) (hcu : t.cu = s.cu) :
+    aluStep c table w s = .next t := by
+  have hk := issue_alu_done hd hf htrap hind hskip hr hev
+  obtain ⟨fx, al, hi, -, -⟩ := issueStep_next hn
+  have hp : plainIssue c table w s t = true := by
+    unfold plainIssue
+    rw [hd, hi]
+    simp [hm, hk _ _ _ hi, hsl, hcu]
+  unfold aluStep
+  rw [hn]
+  simp [hp]
+
 end RjIsa.Logic.WaveAlu
