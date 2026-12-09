@@ -5,6 +5,8 @@ __pycache__/
 *.pyc
 oracle/isarec/records/
 oracle/isarec/records_mem/
+oracle/isarec/records_cdna5/
+oracle/isarec/records_mem_cdna5/
 oracle/buffmt/records/
 oracle/atomic/records/
 oracle/region/records/

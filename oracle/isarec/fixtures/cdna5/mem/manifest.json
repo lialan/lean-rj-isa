@@ -1,0 +1,515 @@
+{
+ "comparator": {
+  "path": "oracle/isarec/comparator_mem_cdna5.json",
+  "sha256": "286e16d2b9a569b0153b358ff2b98eca77f5ab6dcbba78e6aa028408d453b72b"
+ },
+ "corpus_identity": "0bf923ccda3458c3d40c76c2bd123111",
+ "coverage": {
+  "SMEM": {
+   "classes": 20,
+   "exercised": 20,
+   "records": 320
+  },
+  "VBUFFER": {
+   "classes": 58,
+   "exercised": 58,
+   "records": 2295
+  },
+  "VDS": {
+   "classes": 123,
+   "exercised": 123,
+   "records": 2406
+  },
+  "VFLAT": {
+   "classes": 61,
+   "exercised": 61,
+   "records": 2122
+  },
+  "VGLOBAL": {
+   "classes": 72,
+   "exercised": 72,
+   "records": 2043
+  },
+  "VGLOBAL_LDS": {
+   "classes": 12,
+   "exercised": 12,
+   "records": 262
+  },
+  "VIMAGE_TENSOR": {
+   "classes": 2,
+   "exercised": 2,
+   "records": 22
+  },
+  "VSCRATCH": {
+   "classes": 24,
+   "exercised": 24,
+   "records": 532
+  }
+ },
+ "host_probe": {
+  "RJ_FORCE_SCALAR": null,
+  "arithmetic_flags": {
+   "0": "0x0000000000000000",
+   "1": "0x0000000000010000",
+   "2": "0x0000000000020000",
+   "3": "0x0000000000030000",
+   "7": "0x0000000000070000"
+  },
+  "cpu_limit": "baseline",
+  "cpuid": {
+   "avx2": true,
+   "avx512f": true,
+   "fma": true,
+   "fma4": false
+  },
+  "fegetround_is_nearest": true,
+  "glibc": "glibc 2.35",
+  "glibc_tunables": null,
+  "libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "mxcsr": "0x00001f81",
+  "rj_cpu_init_flags": "0x0000000000000003",
+  "rj_cpu_name": "x86-64-zen4",
+  "util_force_scalar": false
+ },
+ "identity": {
+  "generator": {
+   "gen_mem_cdna5.py": "28a166c51bb673870843881673fe2aa5d3ab69ff8884eb2fb690b099cf3b6dff",
+   "plan_sha256": "5a5a568faca43a56ee4c3ee78e5450a56f8134f20d38238f0b34dff04ef5230d",
+   "recorder_sources_sha256": "b4e967a34aefc8a41de582714a3fef6307cb49fbdeaeb37d63477901fe247c51",
+   "seed": "0x6d656d1250"
+  },
+  "inputs": {
+   "inventory/isa/cdna5/forms.jsonl": "8e4e6f17fdf433d80d1f6d7fe6078e7b14dc1213c1b7a12d2ed45f9e645f5707"
+  },
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "target": {
+   "arch": "cdna5",
+   "code_pc": "0x100000",
+   "cpu_limit": "baseline",
+   "cu": {
+    "code_target": "GFX1250",
+    "exec_mode": "FUNCTIONAL",
+    "isa_family": "Cdna5",
+    "lds_size_kb": 64,
+    "memory_wait_diagnostics": "Off",
+    "num_wf_slots": 1,
+    "sgprs_per_wf": 128,
+    "vgprs_per_wf": 1024
+   },
+   "deferred_gate": {
+    "cluster_operations": "lds_targets: one target per selected rank < size; the issuing rank is this CU's workgroup",
+    "control": "gate_deferred/K",
+    "engine": "recorder-owned ClusterLdsMulticastEngine returning Deferred",
+    "sequence": "issue, 2 steps, deliver + complete, step to the next pc",
+    "tail": "S_WAIT_ASYNCCNT 0"
+   },
+   "dispatch": {
+    "accum_vgprs": 0,
+    "sgprs": 106,
+    "vgpr_msb": "MODE[19:12] (dst, src0, src1, src2); register = number + 256 * bank",
+    "vgprs": 1024,
+    "wave_size": 32
+   },
+   "memory": {
+    "flat_private": "lane-encoded (address bits 56:52 = lane)",
+    "global": {
+     "base": "0x100000000",
+     "pages": 16,
+     "read_only": [
+      13
+     ],
+     "unmapped": [
+      9
+     ]
+    },
+    "lds_bytes": 65536,
+    "private_aperture": [
+     "0x200000000000",
+     "0x2000ffffffff"
+    ],
+    "scratch": {
+     "base": "0x200000000",
+     "lane_size": 2048,
+     "pages": 32,
+     "swizzle": "dword, wave32"
+    },
+    "shared_aperture": [
+     "0x100000000000",
+     "0x1000ffffffff"
+    ],
+    "vm": "GpuVm translated (not legacy), identity translation, 4 KiB pages",
+    "vmid": 9
+   },
+   "target": "gfx1250",
+   "trap_handler": {
+    "tba": "0x200000",
+    "tma": "0x300000"
+   },
+   "wave": 32
+  },
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "not_exercised": [],
+ "note": "fixtures: Every scheduled case of one class per family (FIXTURE_ALL), every deferred-gate case, the\n    first case of every 8th class, the bank-spanning case of every 8th class, and the edge\n    variants (FIXTURE_EDGES) of every 24th class",
+ "recorder": {
+  "binary_sha256": "3bab3d437e08cdf623e2a93bb1198040eeca71cba05981d9582cba654d896507",
+  "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+ },
+ "results_identity": "7b9adc0c84f29e1e2a1bc03117160ea4",
+ "schema": 1,
+ "shards": [
+  {
+   "bytes": 6615,
+   "classes": [
+    263,
+    282
+   ],
+   "family": "SMEM",
+   "path": "SMEM-00.jsonl.gz",
+   "records": 23,
+   "sha256": "5e94a15036ca0d16d2995e27d9d930ec6182a0ff6b668a9126f8047088b36d22"
+  },
+  {
+   "bytes": 59775,
+   "classes": [
+    1389,
+    1428
+   ],
+   "family": "VBUFFER",
+   "path": "VBUFFER-00.jsonl.gz",
+   "records": 64,
+   "sha256": "01ee64dcae303eaac71884d2e16da582929557287861d08d6053e7fd35b70054"
+  },
+  {
+   "bytes": 17944,
+   "classes": [
+    1429,
+    1446
+   ],
+   "family": "VBUFFER",
+   "path": "VBUFFER-01.jsonl.gz",
+   "records": 14,
+   "sha256": "597430f9c86d4d054fce5f46756462ab5f572c04f32818a0f798224690e9bce8"
+  },
+  {
+   "bytes": 30145,
+   "classes": [
+    1261,
+    1301
+   ],
+   "family": "VDS",
+   "path": "VDS-00.jsonl.gz",
+   "records": 34,
+   "sha256": "c041e1f59f552b0192c0c62dad209cd0047c3528697c4ec7753c6e13a1486001"
+  },
+  {
+   "bytes": 17613,
+   "classes": [
+    1302,
+    1342
+   ],
+   "family": "VDS",
+   "path": "VDS-01.jsonl.gz",
+   "records": 14,
+   "sha256": "babec8524050898c773d13e8677227115074f12c9a02c29058b48d46be3a557f"
+  },
+  {
+   "bytes": 24895,
+   "classes": [
+    1343,
+    1385
+   ],
+   "family": "VDS",
+   "path": "VDS-02.jsonl.gz",
+   "records": 20,
+   "sha256": "dabe0f70ae80762bb1772371e555c5072cd2090d9a7d82369f71508382bf7d5a"
+  },
+  {
+   "bytes": 90037,
+   "classes": [
+    1449,
+    1488
+   ],
+   "family": "VFLAT",
+   "path": "VFLAT-00.jsonl.gz",
+   "records": 58,
+   "sha256": "5b1f6829cf0544a2d3f76ec8fa4f210082efb79a40d9ed7a84315f5f5cd00401"
+  },
+  {
+   "bytes": 8797,
+   "classes": [
+    1489,
+    1510
+   ],
+   "family": "VFLAT",
+   "path": "VFLAT-01.jsonl.gz",
+   "records": 3,
+   "sha256": "2113d3c40c47cd21721f122ae2d25a46a5fbc4b4d6ebd94d7a34ef52a9db329d"
+  },
+  {
+   "bytes": 45380,
+   "classes": [
+    1535,
+    1576
+   ],
+   "family": "VGLOBAL",
+   "path": "VGLOBAL-00.jsonl.gz",
+   "records": 39,
+   "sha256": "3d7fb3d64741c8d86cf235486cd8eb06c59ae04b309365849ea521245640de2c"
+  },
+  {
+   "bytes": 65068,
+   "classes": [
+    1577,
+    1622
+   ],
+   "family": "VGLOBAL",
+   "path": "VGLOBAL-01.jsonl.gz",
+   "records": 15,
+   "sha256": "dd0bfa1332450fdbc1051b5c967b2fdb23f47bd4cd87a66c6fbfc1cb3bf67e4e"
+  },
+  {
+   "bytes": 62346,
+   "classes": [
+    1603,
+    1617
+   ],
+   "family": "VGLOBAL_LDS",
+   "path": "VGLOBAL_LDS-00.jsonl.gz",
+   "records": 48,
+   "sha256": "377cd04ad2a78f50c6e118c5b0ee3c93ce64a85905dd756432f91842fc37887e"
+  },
+  {
+   "bytes": 14748,
+   "classes": [
+    1447,
+    1448
+   ],
+   "family": "VIMAGE_TENSOR",
+   "path": "VIMAGE_TENSOR-00.jsonl.gz",
+   "records": 12,
+   "sha256": "40b58fe383b5f4c4f1bb7c02e73d30d58603c72d5faf94517cb173626fbda92f"
+  },
+  {
+   "bytes": 36758,
+   "classes": [
+    1511,
+    1534
+   ],
+   "family": "VSCRATCH",
+   "path": "VSCRATCH-00.jsonl.gz",
+   "records": 30,
+   "sha256": "d2b5d45b15dd230755d8bc923718aa827c47142690f8e493b1375657fedcffe1"
+  }
+ ],
+ "skipped_cases": {},
+ "totals": {
+  "bytes": 480121,
+  "classes": 372,
+  "records": 374,
+  "shards": 13
+ },
+ "variant_classes": {
+  "SMEM": {
+   "alias": 20,
+   "both": 20,
+   "buffer_stride": 10,
+   "cache_bits": 20,
+   "fault_hole": 20,
+   "fault_unmapped": 20,
+   "imm": 20,
+   "inject_fault": 20,
+   "misaligned": 20,
+   "neg": 20,
+   "oob": 10,
+   "page_cross": 20,
+   "retry": 20,
+   "scale_offset": 10,
+   "soffset": 20,
+   "soffset_m0": 20
+  },
+  "VBUFFER": {
+   "alias": 58,
+   "basic": 58,
+   "both": 58,
+   "cache_bits": 22,
+   "contig": 58,
+   "dst_unowned": 14,
+   "exec_zero": 58,
+   "fault_hole": 58,
+   "fault_ro": 58,
+   "fault_unmapped": 58,
+   "fp": 8,
+   "full": 58,
+   "idxen": 58,
+   "inject_fault": 58,
+   "misaligned": 50,
+   "mode_reg": 8,
+   "msb": 58,
+   "msb_span": 23,
+   "neg_ioffset": 58,
+   "noret": 36,
+   "offen": 58,
+   "oob": 58,
+   "oob_index": 58,
+   "oob_select": 58,
+   "page_cross": 14,
+   "pairs": 36,
+   "raw": 58,
+   "raw_cross": 6,
+   "retry": 58,
+   "retry2": 58,
+   "same_addr": 44,
+   "single": 58,
+   "soffset_m0": 58,
+   "soffset_null": 58,
+   "stride_scale": 58,
+   "swizzle": 58,
+   "tfe": 14,
+   "type_nonbuffer": 58
+  },
+  "VDS": {
+   "alias": 122,
+   "basic": 123,
+   "contig": 123,
+   "ds2_same": 12,
+   "exec_partial": 4,
+   "exec_zero": 123,
+   "fp": 16,
+   "full": 123,
+   "misaligned": 115,
+   "mode_reg": 16,
+   "msb": 123,
+   "msb_span": 57,
+   "oob": 123,
+   "pairs": 123,
+   "same_addr": 123,
+   "single": 123,
+   "window": 123,
+   "wrap": 123
+  },
+  "VFLAT": {
+   "alias": 61,
+   "cache_bits": 25,
+   "contig": 61,
+   "dst_unowned": 53,
+   "exec_zero": 61,
+   "fault_hole": 61,
+   "fault_ro": 61,
+   "fault_unmapped": 61,
+   "flat_dds": 61,
+   "flat_global": 61,
+   "flat_lds": 61,
+   "flat_mixed": 61,
+   "flat_null": 61,
+   "flat_private": 61,
+   "flat_saddr": 61,
+   "fp": 8,
+   "full": 61,
+   "global_neg": 61,
+   "inject_fault": 61,
+   "misaligned": 53,
+   "mode_reg": 8,
+   "msb": 61,
+   "msb_span": 25,
+   "noret": 36,
+   "page_cross": 17,
+   "pairs": 36,
+   "retry": 61,
+   "retry2": 61,
+   "same_addr": 44,
+   "single": 61
+  },
+  "VGLOBAL": {
+   "addtid": 2,
+   "alias": 70,
+   "block_m0": 2,
+   "cache_bits": 36,
+   "contig": 70,
+   "dst_unowned": 61,
+   "exec_partial": 4,
+   "exec_zero": 72,
+   "fault_hole": 72,
+   "fault_ro": 70,
+   "fault_unmapped": 70,
+   "fp": 8,
+   "full": 72,
+   "global": 70,
+   "global_bigoff": 70,
+   "global_neg": 72,
+   "global_saddr": 70,
+   "inject_fault": 72,
+   "misaligned": 62,
+   "mode_reg": 8,
+   "msb": 72,
+   "msb_span": 33,
+   "noret": 36,
+   "page_cross": 26,
+   "pairs": 36,
+   "retry": 72,
+   "retry2": 70,
+   "same_addr": 45,
+   "scale_offset": 70,
+   "single": 72
+  },
+  "VGLOBAL_LDS": {
+   "async": 12,
+   "cache_bits": 12,
+   "exec_zero": 12,
+   "fault_hole": 12,
+   "fault_ro": 4,
+   "fault_unmapped": 12,
+   "full": 12,
+   "gate_deferred": 4,
+   "inject_fault": 12,
+   "lds_oob": 12,
+   "lds_wrap": 12,
+   "mcast": 4,
+   "misaligned": 9,
+   "msb": 12,
+   "page_cross": 9,
+   "retry": 12,
+   "saddr": 12,
+   "single": 12,
+   "window": 12
+  },
+  "VIMAGE_TENSOR": {
+   "tensor": 2,
+   "tensor_fault": 2,
+   "tensor_lds_oob": 2,
+   "tensor_null": 2,
+   "tensor_oob": 2,
+   "tensor_retry": 2,
+   "tensor_window": 2
+  },
+  "VSCRATCH": {
+   "alias": 24,
+   "block_m0": 2,
+   "cache_bits": 24,
+   "dst_unowned": 15,
+   "exec_zero": 24,
+   "full": 24,
+   "inject_fault": 24,
+   "misaligned": 16,
+   "msb": 24,
+   "msb_span": 8,
+   "retry": 24,
+   "retry2": 24,
+   "same_addr": 9,
+   "scale_offset": 24,
+   "scratch_both": 24,
+   "scratch_neg": 24,
+   "scratch_oob": 24,
+   "scratch_saddr": 24,
+   "scratch_vaddr": 24,
+   "single": 24
+  }
+ }
+}

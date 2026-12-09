@@ -1,0 +1,1292 @@
+{
+ "comparator": {
+  "path": "oracle/isarec/comparator_cdna5.json",
+  "sha256": "82d340aba4d54590b054d4c2106d18c3f9b24d1af1e38a37b2a192d0aa50ea09"
+ },
+ "corpus_identity": "e4d9b492c81d6d1aea16c217dfd2fe25",
+ "coverage": {
+  "SMEM": {
+   "classes": 8,
+   "exercised": 8,
+   "records": 552
+  },
+  "SOP1": {
+   "classes": 90,
+   "exercised": 90,
+   "records": 14026
+  },
+  "SOP2": {
+   "classes": 74,
+   "exercised": 74,
+   "records": 15116
+  },
+  "SOPC": {
+   "classes": 46,
+   "exercised": 46,
+   "records": 9000
+  },
+  "SOPK": {
+   "classes": 9,
+   "exercised": 9,
+   "records": 1739
+  },
+  "SOPP": {
+   "classes": 43,
+   "exercised": 43,
+   "records": 4166
+  },
+  "VDS": {
+   "classes": 5,
+   "exercised": 5,
+   "records": 303
+  },
+  "VFLAT": {
+   "classes": 1,
+   "exercised": 1,
+   "records": 77
+  },
+  "VGLOBAL": {
+   "classes": 4,
+   "exercised": 4,
+   "records": 284
+  },
+  "VIMAGE": {
+   "classes": 2,
+   "exercised": 2,
+   "records": 138
+  },
+  "VOP1": {
+   "classes": 110,
+   "exercised": 110,
+   "records": 23166
+  },
+  "VOP2": {
+   "classes": 55,
+   "exercised": 55,
+   "records": 10793
+  },
+  "VOP3": {
+   "classes": 543,
+   "exercised": 543,
+   "records": 138845
+  },
+  "VOP3P": {
+   "classes": 59,
+   "exercised": 51,
+   "records": 10597
+  },
+  "VOPC": {
+   "classes": 162,
+   "exercised": 162,
+   "records": 31413
+  },
+  "VOPD": {
+   "classes": 1,
+   "exercised": 1,
+   "records": 770
+  },
+  "WMMA": {
+   "classes": 41,
+   "exercised": 40,
+   "records": 4107
+  }
+ },
+ "host_probe": {
+  "RJ_FORCE_SCALAR": null,
+  "arithmetic_flags": {
+   "0": "0x0000000000000000",
+   "1": "0x0000000000010000",
+   "2": "0x0000000000020000",
+   "3": "0x0000000000030000",
+   "7": "0x0000000000070000"
+  },
+  "cpu_limit": "baseline",
+  "cpuid": {
+   "avx2": true,
+   "avx512f": true,
+   "fma": true,
+   "fma4": false
+  },
+  "fegetround_is_nearest": true,
+  "glibc": "glibc 2.35",
+  "glibc_tunables": null,
+  "libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "mxcsr": "0x00001f81",
+  "rj_cpu_init_flags": "0x0000000000000003",
+  "rj_cpu_name": "x86-64-zen4",
+  "util_force_scalar": false
+ },
+ "identity": {
+  "generator": {
+   "gen_cdna5.py": "e56c7d83a16cbf6d7fcf7bba144ae1e6f869007ed794348bdf9940e1765ae225",
+   "plan_sha256": "1f5b3b08fe86ced2345be3eaf6a4bf6ec5dae99d65747b9efac607934d946bab",
+   "recorder_sources_sha256": "c147b1f85f60cd60cb61e0292ae4b15d4e82521cb97bfa09a7a1be0743819b34",
+   "seed": "0x1a5ec0d1250"
+  },
+  "inputs": {
+   "inventory/isa/cdna5/execspec.jsonl": "6a01afdcc66e2b4214e40202a1885efd719581be24d192f27187e4fb5b847367",
+   "inventory/isa/cdna5/forms.jsonl": "8e4e6f17fdf433d80d1f6d7fe6078e7b14dc1213c1b7a12d2ed45f9e645f5707"
+  },
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "target": {
+   "arch": "cdna5",
+   "code_pc": "0x100000",
+   "cpu_limit": "baseline",
+   "cu": {
+    "exec_mode": "FUNCTIONAL",
+    "lds_size_kb": 64,
+    "memory_wait_diagnostics": "Off",
+    "num_wf_slots": 1,
+    "sgprs_per_wf": 128,
+    "vgprs_per_wf": 1024
+   },
+   "target": "gfx1250",
+   "trap_handler": {
+    "tba": "0x200000",
+    "tma": "0x300000"
+   },
+   "vgpr_msb": "MODE[19:12]",
+   "wave": 32,
+   "wave_alloc": {
+    "sgprs": 106,
+    "vgprs": 1024
+   }
+  },
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "not_exercised": [
+  {
+   "class": 1251,
+   "mnemonic": "V_PK_FMA_F64",
+   "reasons": {
+    "decode failed: V_PK_FMA_F64 has an invalid src0 packed F64 source selector": 6,
+    "decode failed: V_PK_FMA_F64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_FMA_F64 has an invalid vdst register tuple alignment": 3,
+    "decode failed: instruction requires unavailable target ISA features (mask 2)": 237
+   }
+  },
+  {
+   "class": 1252,
+   "mnemonic": "V_PK_MUL_F64",
+   "reasons": {
+    "decode failed: V_PK_MUL_F64 has an invalid src0 packed F64 source selector": 6,
+    "decode failed: V_PK_MUL_F64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_MUL_F64 has an invalid vdst register tuple alignment": 2,
+    "decode failed: instruction requires unavailable target ISA features (mask 2)": 238
+   }
+  },
+  {
+   "class": 1253,
+   "mnemonic": "V_PK_ADD_F64",
+   "reasons": {
+    "decode failed: V_PK_ADD_F64 has an invalid src0 packed F64 source selector": 6,
+    "decode failed: V_PK_ADD_F64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_ADD_F64 has an invalid vdst register tuple alignment": 3,
+    "decode failed: instruction requires unavailable target ISA features (mask 2)": 237
+   }
+  },
+  {
+   "class": 1254,
+   "mnemonic": "V_PK_ADD_NC_U64",
+   "reasons": {
+    "decode failed: V_PK_ADD_NC_U64 has an invalid src0 packed U64 source selector": 6,
+    "decode failed: V_PK_ADD_NC_U64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_ADD_NC_U64 has an invalid vdst register tuple alignment": 1,
+    "decode failed: instruction requires unavailable target ISA features (mask 4)": 151
+   }
+  },
+  {
+   "class": 1255,
+   "mnemonic": "V_PK_SUB_NC_U64",
+   "reasons": {
+    "decode failed: V_PK_SUB_NC_U64 has an invalid src0 packed U64 source selector": 6,
+    "decode failed: V_PK_SUB_NC_U64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_SUB_NC_U64 has an invalid vdst register tuple alignment": 3,
+    "decode failed: instruction requires unavailable target ISA features (mask 4)": 149
+   }
+  },
+  {
+   "class": 1256,
+   "mnemonic": "V_PK_MAX_NUM_F64",
+   "reasons": {
+    "decode failed: V_PK_MAX_NUM_F64 has an invalid src0 packed F64 source selector": 6,
+    "decode failed: V_PK_MAX_NUM_F64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_MAX_NUM_F64 has an invalid vdst register tuple alignment": 2,
+    "decode failed: instruction requires unavailable target ISA features (mask 2)": 238
+   }
+  },
+  {
+   "class": 1257,
+   "mnemonic": "V_PK_MIN_NUM_F64",
+   "reasons": {
+    "decode failed: V_PK_MIN_NUM_F64 has an invalid src0 packed F64 source selector": 6,
+    "decode failed: V_PK_MIN_NUM_F64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_MIN_NUM_F64 has an invalid vdst register tuple alignment": 2,
+    "decode failed: instruction requires unavailable target ISA features (mask 2)": 238
+   }
+  },
+  {
+   "class": 1258,
+   "mnemonic": "V_PK_LSHL_ADD_U64",
+   "reasons": {
+    "decode failed: V_PK_LSHL_ADD_U64 does not support source modifiers or clamp": 25,
+    "decode failed: V_PK_LSHL_ADD_U64 has an invalid src0 packed U64 source selector": 6,
+    "decode failed: V_PK_LSHL_ADD_U64 has an invalid src0 register tuple alignment": 1,
+    "decode failed: V_PK_LSHL_ADD_U64 has an invalid vdst register tuple alignment": 2,
+    "decode failed: instruction requires unavailable target ISA features (mask 4)": 157,
+    "not applicable: 64-bit literal needs a 64-bit source": 2
+   }
+  },
+  {
+   "class": 1259,
+   "mnemonic": "V_WMMA_F64_16X16X4_F64",
+   "reasons": {
+    "decode failed: V_WMMA_F64_16X16X4_F64 has a vdst register tuple that exceeds the selector range": 6,
+    "decode failed: instruction requires unavailable target ISA features (mask 8)": 97
+   }
+  }
+ ],
+ "note": "full corpus",
+ "recorder": {
+  "binary_sha256": "5da7f72bbd8d7589d9d3ce4be590f9446280892130a6d72c6534870a9acec0d8",
+  "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+ },
+ "results_identity": "6528938fd1a840648a06bb9bd12b76e6",
+ "schema": 1,
+ "shards": [
+  {
+   "bytes": 76493,
+   "classes": [
+    283,
+    290
+   ],
+   "family": "SMEM",
+   "path": "SMEM-00.jsonl.gz",
+   "records": 552,
+   "sha256": "cc3a990e61e1b44acec50e7b96f2ca12ddfd9765f6581fb6cf138b6e0e3fdf90"
+  },
+  {
+   "bytes": 879434,
+   "classes": [
+    1,
+    40
+   ],
+   "family": "SOP1",
+   "path": "SOP1-00.jsonl.gz",
+   "records": 6409,
+   "sha256": "88c24c2d3d4a8809c9fece41c1c201e62dac6b88792c44d258136bfbe1e3bbe6"
+  },
+  {
+   "bytes": 730112,
+   "classes": [
+    41,
+    80
+   ],
+   "family": "SOP1",
+   "path": "SOP1-01.jsonl.gz",
+   "records": 5569,
+   "sha256": "db6dd7f306c63b881af673f9a2ff27306323009df7d412e868b1b1b847ad79e3"
+  },
+  {
+   "bytes": 259283,
+   "classes": [
+    81,
+    90
+   ],
+   "family": "SOP1",
+   "path": "SOP1-02.jsonl.gz",
+   "records": 2048,
+   "sha256": "8071b10e5339c7c17ba635c7a9ab5c89788e7abdcfd0e8cb40ab0cf3c9546d7a"
+  },
+  {
+   "bytes": 1210321,
+   "classes": [
+    189,
+    228
+   ],
+   "family": "SOP2",
+   "path": "SOP2-00.jsonl.gz",
+   "records": 7860,
+   "sha256": "efe49e7bc80069679ebf6a5d3829160dc5a4d97784d26bc257401a8205956cb4"
+  },
+  {
+   "bytes": 1062959,
+   "classes": [
+    229,
+    262
+   ],
+   "family": "SOP2",
+   "path": "SOP2-01.jsonl.gz",
+   "records": 7256,
+   "sha256": "348846cdead7823557e4ea122c86c0b6b88dd235baf0a386fad46a4035ac4bf2"
+  },
+  {
+   "bytes": 914602,
+   "classes": [
+    91,
+    130
+   ],
+   "family": "SOPC",
+   "path": "SOPC-00.jsonl.gz",
+   "records": 7758,
+   "sha256": "d86356959fa732db256ba3b5a89185257de70b559086dd52f50469e18ebf6d9d"
+  },
+  {
+   "bytes": 146561,
+   "classes": [
+    131,
+    136
+   ],
+   "family": "SOPC",
+   "path": "SOPC-01.jsonl.gz",
+   "records": 1242,
+   "sha256": "5d77e7931515c69364e978096bababa9fa468b4c5947f97a29a8e6ad0ff116a4"
+  },
+  {
+   "bytes": 203698,
+   "classes": [
+    180,
+    188
+   ],
+   "family": "SOPK",
+   "path": "SOPK-00.jsonl.gz",
+   "records": 1739,
+   "sha256": "00958e0a58b5ae1d77b14b73735645fed0dce9cdadb7c59b0590532b1ff1c1c2"
+  },
+  {
+   "bytes": 358229,
+   "classes": [
+    137,
+    176
+   ],
+   "family": "SOPP",
+   "path": "SOPP-00.jsonl.gz",
+   "records": 3896,
+   "sha256": "c141ed8a8fda16dcef976ffacc0cf11f01668fb6af578dde28b565f2123ee0e6"
+  },
+  {
+   "bytes": 26923,
+   "classes": [
+    177,
+    179
+   ],
+   "family": "SOPP",
+   "path": "SOPP-01.jsonl.gz",
+   "records": 270,
+   "sha256": "e14f979f1ae61f3302afc6d5e1d0630f1bc65f0d112cce11752055d2ffa9967e"
+  },
+  {
+   "bytes": 122721,
+   "classes": [
+    1280,
+    1380
+   ],
+   "family": "VDS",
+   "path": "VDS-00.jsonl.gz",
+   "records": 303,
+   "sha256": "a7d079f86571c499eb19812fec52c96f7f3b99838da54188cdf35cd48af87405"
+  },
+  {
+   "bytes": 25528,
+   "classes": [
+    1507,
+    1507
+   ],
+   "family": "VFLAT",
+   "path": "VFLAT-00.jsonl.gz",
+   "records": 77,
+   "sha256": "20ee4bdb35e37a9f857be20bc2ed64d4f634168d782dba2f020b1db92b7144f0"
+  },
+  {
+   "bytes": 44528,
+   "classes": [
+    1559,
+    1602
+   ],
+   "family": "VGLOBAL",
+   "path": "VGLOBAL-00.jsonl.gz",
+   "records": 284,
+   "sha256": "cbfc80cf1586c1d28b0b0e3c8cfcc64b02402e29997e3b84014937200943c6ca"
+  },
+  {
+   "bytes": 32603,
+   "classes": [
+    1447,
+    1448
+   ],
+   "family": "VIMAGE",
+   "path": "VIMAGE-00.jsonl.gz",
+   "records": 138,
+   "sha256": "67fc6933bec40b2147bc091e9dfe8449b61e0b9f64224849258ddb160456b91b"
+  },
+  {
+   "bytes": 3432554,
+   "classes": [
+    291,
+    330
+   ],
+   "family": "VOP1",
+   "path": "VOP1-00.jsonl.gz",
+   "records": 8366,
+   "sha256": "0f03381a307751576a70d7dcf567c96abd27271c33c9588948aa95e4628d04f5"
+  },
+  {
+   "bytes": 3732498,
+   "classes": [
+    331,
+    370
+   ],
+   "family": "VOP1",
+   "path": "VOP1-01.jsonl.gz",
+   "records": 8382,
+   "sha256": "2d7f4bc056153d4680a5f72c5a100d2049a732e8df9af4deb5c956af93afc322"
+  },
+  {
+   "bytes": 2910472,
+   "classes": [
+    371,
+    400
+   ],
+   "family": "VOP1",
+   "path": "VOP1-02.jsonl.gz",
+   "records": 6418,
+   "sha256": "9664f4c612ade6cb211c3cf99d90683636c4f6188f4d725259ff2289ff36dcf7"
+  },
+  {
+   "bytes": 4324754,
+   "classes": [
+    563,
+    602
+   ],
+   "family": "VOP2",
+   "path": "VOP2-00.jsonl.gz",
+   "records": 7538,
+   "sha256": "dfebb3f1b2520478991d964cd3753fed3072866cda7442f200e57c0e294b4732"
+  },
+  {
+   "bytes": 1691459,
+   "classes": [
+    603,
+    617
+   ],
+   "family": "VOP2",
+   "path": "VOP2-01.jsonl.gz",
+   "records": 3255,
+   "sha256": "ebdc4ad1a772cb03742157d2db371d39fdc31947a1fcb29aa76419210aebff35"
+  },
+  {
+   "bytes": 3834880,
+   "classes": [
+    618,
+    657
+   ],
+   "family": "VOP3",
+   "path": "VOP3-00.jsonl.gz",
+   "records": 9388,
+   "sha256": "b3a083d9c2930b9ac7f2f6aefdc76cc28b0ef08575eab055df0984ce5eeb4148"
+  },
+  {
+   "bytes": 4190715,
+   "classes": [
+    658,
+    697
+   ],
+   "family": "VOP3",
+   "path": "VOP3-01.jsonl.gz",
+   "records": 9416,
+   "sha256": "8d7a4ccaa6fb5538f445d4bf33952167240dea25a20c419e1bf15cdecc0d4a20"
+  },
+  {
+   "bytes": 5023560,
+   "classes": [
+    698,
+    737
+   ],
+   "family": "VOP3",
+   "path": "VOP3-02.jsonl.gz",
+   "records": 10419,
+   "sha256": "b391f6ff125cb2d772daf0357d428a0cd7686ace7e694144d9c68e2f22049b71"
+  },
+  {
+   "bytes": 5946748,
+   "classes": [
+    738,
+    777
+   ],
+   "family": "VOP3",
+   "path": "VOP3-03.jsonl.gz",
+   "records": 11211,
+   "sha256": "a0dab8a432a51c601af0437ef8cd090f8f7cb6e22fa845e8bc6a065b793ea0da"
+  },
+  {
+   "bytes": 6724810,
+   "classes": [
+    778,
+    817
+   ],
+   "family": "VOP3",
+   "path": "VOP3-04.jsonl.gz",
+   "records": 10870,
+   "sha256": "a7e2a1a12cf9632fd6c1e6b7511957474024a76baa3656e9bb63f6ac16709597"
+  },
+  {
+   "bytes": 6356362,
+   "classes": [
+    818,
+    857
+   ],
+   "family": "VOP3",
+   "path": "VOP3-05.jsonl.gz",
+   "records": 10371,
+   "sha256": "ce15de94c1cb3eaa6b4920a6b2db846c298f5c094c201a9c80ad027c19606c06"
+  },
+  {
+   "bytes": 6903090,
+   "classes": [
+    858,
+    897
+   ],
+   "family": "VOP3",
+   "path": "VOP3-06.jsonl.gz",
+   "records": 9313,
+   "sha256": "3d7df11c739379f295ba0041684e1bc2aa4142623cab1698501bcf8bd313a405"
+  },
+  {
+   "bytes": 11608694,
+   "classes": [
+    898,
+    937
+   ],
+   "family": "VOP3",
+   "path": "VOP3-07.jsonl.gz",
+   "records": 9746,
+   "sha256": "9ac6362ae70994c32216b8d2aa432e54b2bb3d7331594c457e49c51333410d11"
+  },
+  {
+   "bytes": 5280225,
+   "classes": [
+    938,
+    977
+   ],
+   "family": "VOP3",
+   "path": "VOP3-08.jsonl.gz",
+   "records": 9791,
+   "sha256": "153c6ffe5d844b07c476aef7d25c9ea5101a52e14965f8b18c2888648718d9e3"
+  },
+  {
+   "bytes": 4416993,
+   "classes": [
+    978,
+    1017
+   ],
+   "family": "VOP3",
+   "path": "VOP3-09.jsonl.gz",
+   "records": 12581,
+   "sha256": "d810b1083ce18e25e95819ee10cbddf9a1afa2748906f4c428a8c320fcdb75f0"
+  },
+  {
+   "bytes": 3249201,
+   "classes": [
+    1018,
+    1057
+   ],
+   "family": "VOP3",
+   "path": "VOP3-10.jsonl.gz",
+   "records": 9697,
+   "sha256": "ddf876116eb31b874166c220a280d03da11773dd45a1191766334ed4e9ce1814"
+  },
+  {
+   "bytes": 3229482,
+   "classes": [
+    1058,
+    1097
+   ],
+   "family": "VOP3",
+   "path": "VOP3-11.jsonl.gz",
+   "records": 11307,
+   "sha256": "f254482901f5fe613ec8bb3356dc332fcbcea8e0dac06b2575d45d4851295d90"
+  },
+  {
+   "bytes": 2918602,
+   "classes": [
+    1098,
+    1137
+   ],
+   "family": "VOP3",
+   "path": "VOP3-12.jsonl.gz",
+   "records": 9788,
+   "sha256": "e96816448d4a5881e55ae01f8b3308cba454f40a1c1756183977a487b3315218"
+  },
+  {
+   "bytes": 2499196,
+   "classes": [
+    1138,
+    1160
+   ],
+   "family": "VOP3",
+   "path": "VOP3-13.jsonl.gz",
+   "records": 4947,
+   "sha256": "d279617f2879376c2c8a368d0bb082f67c019722826ed57eba9bd0d1427d423b"
+  },
+  {
+   "bytes": 4515746,
+   "classes": [
+    1161,
+    1200
+   ],
+   "family": "VOP3P",
+   "path": "VOP3P-00.jsonl.gz",
+   "records": 8049,
+   "sha256": "86d021dea5807e3667991460b646fb64489cd7112c650a659ac9272ec82b7005"
+  },
+  {
+   "bytes": 1416239,
+   "classes": [
+    1201,
+    1258
+   ],
+   "family": "VOP3P",
+   "path": "VOP3P-01.jsonl.gz",
+   "records": 2548,
+   "sha256": "8c52020358e6d07a2e264e619f34d4004c2ae4c669aef089adcd2cacf4d58c6a"
+  },
+  {
+   "bytes": 2652782,
+   "classes": [
+    401,
+    440
+   ],
+   "family": "VOPC",
+   "path": "VOPC-00.jsonl.gz",
+   "records": 8853,
+   "sha256": "8d56ffd862dbb152a56d1f926fadb2f23fd2040578c5f83cddc0f1876b1bfede"
+  },
+  {
+   "bytes": 2268109,
+   "classes": [
+    441,
+    480
+   ],
+   "family": "VOPC",
+   "path": "VOPC-01.jsonl.gz",
+   "records": 6682,
+   "sha256": "62bf65ba481eae5c6711b309fecb63d45a6cd70c2c4308892d2f53d7b4b1d2b7"
+  },
+  {
+   "bytes": 2647803,
+   "classes": [
+    481,
+    520
+   ],
+   "family": "VOPC",
+   "path": "VOPC-02.jsonl.gz",
+   "records": 8856,
+   "sha256": "dd72cfbc4e6fde4358e10af68d87ef2e4d8e5b408f5bb37bfd029aa22699cd99"
+  },
+  {
+   "bytes": 2263693,
+   "classes": [
+    521,
+    560
+   ],
+   "family": "VOPC",
+   "path": "VOPC-03.jsonl.gz",
+   "records": 6608,
+   "sha256": "c82dc61f91e11420345044ad39065c5ac372f8628a04d3a239303e27b276cdde"
+  },
+  {
+   "bytes": 118164,
+   "classes": [
+    561,
+    562
+   ],
+   "family": "VOPC",
+   "path": "VOPC-04.jsonl.gz",
+   "records": 414,
+   "sha256": "53790e4755d90e8934ece18ae3a0fefe257054c97638f5676784e2dd4c32a6be"
+  },
+  {
+   "bytes": 982410,
+   "classes": [
+    0,
+    0
+   ],
+   "family": "VOPD",
+   "path": "VOPD-00.jsonl.gz",
+   "records": 770,
+   "sha256": "150931c16b9ad7f80e002682d6fee054228bd3d57495cf5c8d9b8eb73cd52219"
+  },
+  {
+   "bytes": 14977399,
+   "classes": [
+    1205,
+    1259
+   ],
+   "family": "WMMA",
+   "path": "WMMA-00.jsonl.gz",
+   "records": 3968,
+   "sha256": "d3a057cf46b02a07be678545c7195f863ea7cdaa20bb0dcca478df73b2366cf6"
+  },
+  {
+   "bytes": 496167,
+   "classes": [
+    1260,
+    1260
+   ],
+   "family": "WMMA",
+   "path": "WMMA-01.jsonl.gz",
+   "records": 139,
+   "sha256": "435d8b28a8a895fa30d1f5dae018d04d8615e5eb7c47eeb2a162682ecfab429d"
+  }
+ ],
+ "skipped_cases": {
+  "decode failed: V_PK_ADD_F64 has an invalid src0 packed F64 source selector": 6,
+  "decode failed: V_PK_ADD_F64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_ADD_F64 has an invalid vdst register tuple alignment": 3,
+  "decode failed: V_PK_ADD_NC_U64 has an invalid src0 packed U64 source selector": 6,
+  "decode failed: V_PK_ADD_NC_U64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_ADD_NC_U64 has an invalid vdst register tuple alignment": 1,
+  "decode failed: V_PK_FMA_F64 has an invalid src0 packed F64 source selector": 6,
+  "decode failed: V_PK_FMA_F64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_FMA_F64 has an invalid vdst register tuple alignment": 3,
+  "decode failed: V_PK_LSHL_ADD_U64 does not support source modifiers or clamp": 25,
+  "decode failed: V_PK_LSHL_ADD_U64 has an invalid src0 packed U64 source selector": 6,
+  "decode failed: V_PK_LSHL_ADD_U64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_LSHL_ADD_U64 has an invalid vdst register tuple alignment": 2,
+  "decode failed: V_PK_MAX_NUM_F64 has an invalid src0 packed F64 source selector": 6,
+  "decode failed: V_PK_MAX_NUM_F64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_MAX_NUM_F64 has an invalid vdst register tuple alignment": 2,
+  "decode failed: V_PK_MIN_NUM_F64 has an invalid src0 packed F64 source selector": 6,
+  "decode failed: V_PK_MIN_NUM_F64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_MIN_NUM_F64 has an invalid vdst register tuple alignment": 2,
+  "decode failed: V_PK_MUL_F64 has an invalid src0 packed F64 source selector": 6,
+  "decode failed: V_PK_MUL_F64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_MUL_F64 has an invalid vdst register tuple alignment": 2,
+  "decode failed: V_PK_SUB_NC_U64 has an invalid src0 packed U64 source selector": 6,
+  "decode failed: V_PK_SUB_NC_U64 has an invalid src0 register tuple alignment": 1,
+  "decode failed: V_PK_SUB_NC_U64 has an invalid vdst register tuple alignment": 3,
+  "decode failed: V_WMMA_F64_16X16X4_F64 has a vdst register tuple that exceeds the selector range": 6,
+  "decode failed: Vop3p does not support Literal64": 6,
+  "decode failed: instruction requires unavailable target ISA features (mask 1)": 255,
+  "decode failed: instruction requires unavailable target ISA features (mask 2)": 1188,
+  "decode failed: instruction requires unavailable target ISA features (mask 4)": 457,
+  "decode failed: instruction requires unavailable target ISA features (mask 8)": 97,
+  "decode failed: invalid operand selector": 1506,
+  "decode failed: invalid scalar source selector": 1874,
+  "decode failed: v_add3_u32: reserved DPP control": 5,
+  "decode failed: v_add_co_ci_u32: reserved DPP control": 13,
+  "decode failed: v_add_co_u32: reserved DPP control": 7,
+  "decode failed: v_add_f16: reserved DPP control": 12,
+  "decode failed: v_add_f32: reserved DPP control": 11,
+  "decode failed: v_add_f64 does not support 64-bit literals": 2,
+  "decode failed: v_add_f64: only DPP row-select controls 0x150-0x15f are supported": 113,
+  "decode failed: v_add_lshl_u32: reserved DPP control": 5,
+  "decode failed: v_add_max_i32: reserved DPP control": 6,
+  "decode failed: v_add_max_u32: reserved DPP control": 5,
+  "decode failed: v_add_min_i32: reserved DPP control": 6,
+  "decode failed: v_add_min_u32: reserved DPP control": 6,
+  "decode failed: v_add_nc_i16: reserved DPP control": 5,
+  "decode failed: v_add_nc_i32: reserved DPP control": 7,
+  "decode failed: v_add_nc_u16: reserved DPP control": 5,
+  "decode failed: v_add_nc_u32: reserved DPP control": 11,
+  "decode failed: v_add_nc_u64 does not support 64-bit literals": 2,
+  "decode failed: v_add_nc_u64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_alignbit_b32: reserved DPP control": 6,
+  "decode failed: v_alignbyte_b32: reserved DPP control": 6,
+  "decode failed: v_and_b16: reserved DPP control": 5,
+  "decode failed: v_and_b32: reserved DPP control": 12,
+  "decode failed: v_and_or_b32: reserved DPP control": 5,
+  "decode failed: v_ashr_pk_i8_i32: reserved DPP control": 7,
+  "decode failed: v_ashr_pk_u8_i32: reserved DPP control": 5,
+  "decode failed: v_ashrrev_i16: reserved DPP control": 6,
+  "decode failed: v_ashrrev_i32: reserved DPP control": 13,
+  "decode failed: v_ashrrev_i64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_bcnt_u32_b32: reserved DPP control": 5,
+  "decode failed: v_bfe_i32: reserved DPP control": 5,
+  "decode failed: v_bfe_u32: reserved DPP control": 5,
+  "decode failed: v_bfi_b32: reserved DPP control": 5,
+  "decode failed: v_bfm_b32: reserved DPP control": 6,
+  "decode failed: v_bfrev_b32: reserved DPP control": 10,
+  "decode failed: v_bitop3_b16: reserved DPP control": 7,
+  "decode failed: v_bitop3_b32: reserved DPP control": 5,
+  "decode failed: v_ceil_f16: reserved DPP control": 10,
+  "decode failed: v_ceil_f32: reserved DPP control": 13,
+  "decode failed: v_ceil_f64 does not support 64-bit literals": 2,
+  "decode failed: v_ceil_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_cls_i32: reserved DPP control": 13,
+  "decode failed: v_clz_i32_u32: reserved DPP control": 10,
+  "decode failed: v_cmp_class_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_class_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_class_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_eq_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_eq_f32: reserved DPP control": 14,
+  "decode failed: v_cmp_eq_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_eq_i16: reserved DPP control": 12,
+  "decode failed: v_cmp_eq_i32: reserved DPP control": 10,
+  "decode failed: v_cmp_eq_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_eq_u16: reserved DPP control": 11,
+  "decode failed: v_cmp_eq_u32: reserved DPP control": 11,
+  "decode failed: v_cmp_eq_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_ge_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_ge_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_ge_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_ge_i16: reserved DPP control": 10,
+  "decode failed: v_cmp_ge_i32: reserved DPP control": 11,
+  "decode failed: v_cmp_ge_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_ge_u16: reserved DPP control": 13,
+  "decode failed: v_cmp_ge_u32: reserved DPP control": 10,
+  "decode failed: v_cmp_ge_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_gt_f16: reserved DPP control": 10,
+  "decode failed: v_cmp_gt_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_gt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_gt_i16: reserved DPP control": 12,
+  "decode failed: v_cmp_gt_i32: reserved DPP control": 11,
+  "decode failed: v_cmp_gt_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_gt_u16: reserved DPP control": 12,
+  "decode failed: v_cmp_gt_u32: reserved DPP control": 12,
+  "decode failed: v_cmp_gt_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_le_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_le_f32: reserved DPP control": 10,
+  "decode failed: v_cmp_le_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_le_i16: reserved DPP control": 12,
+  "decode failed: v_cmp_le_i32: reserved DPP control": 13,
+  "decode failed: v_cmp_le_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_le_u16: reserved DPP control": 11,
+  "decode failed: v_cmp_le_u32: reserved DPP control": 11,
+  "decode failed: v_cmp_le_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_lg_f16: reserved DPP control": 10,
+  "decode failed: v_cmp_lg_f32: reserved DPP control": 10,
+  "decode failed: v_cmp_lg_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_lt_f16: reserved DPP control": 13,
+  "decode failed: v_cmp_lt_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_lt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_lt_i16: reserved DPP control": 11,
+  "decode failed: v_cmp_lt_i32: reserved DPP control": 11,
+  "decode failed: v_cmp_lt_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_lt_u16: reserved DPP control": 10,
+  "decode failed: v_cmp_lt_u32: reserved DPP control": 10,
+  "decode failed: v_cmp_lt_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_ne_i16: reserved DPP control": 10,
+  "decode failed: v_cmp_ne_i32: reserved DPP control": 15,
+  "decode failed: v_cmp_ne_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_ne_u16: reserved DPP control": 12,
+  "decode failed: v_cmp_ne_u32: reserved DPP control": 11,
+  "decode failed: v_cmp_ne_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_neq_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_neq_f32: reserved DPP control": 10,
+  "decode failed: v_cmp_neq_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_nge_f16: reserved DPP control": 13,
+  "decode failed: v_cmp_nge_f32: reserved DPP control": 10,
+  "decode failed: v_cmp_nge_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_ngt_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_ngt_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_ngt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_nle_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_nle_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_nle_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_nlg_f16: reserved DPP control": 13,
+  "decode failed: v_cmp_nlg_f32: reserved DPP control": 12,
+  "decode failed: v_cmp_nlg_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_nlt_f16: reserved DPP control": 10,
+  "decode failed: v_cmp_nlt_f32: reserved DPP control": 10,
+  "decode failed: v_cmp_nlt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_o_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_o_f32: reserved DPP control": 13,
+  "decode failed: v_cmp_o_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmp_u_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_u_f32: reserved DPP control": 11,
+  "decode failed: v_cmp_u_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_class_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_class_f32: reserved DPP control": 10,
+  "decode failed: v_cmpx_class_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_eq_f16: reserved DPP control": 12,
+  "decode failed: v_cmpx_eq_f32: reserved DPP control": 10,
+  "decode failed: v_cmpx_eq_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_eq_i16: reserved DPP control": 10,
+  "decode failed: v_cmpx_eq_i32: reserved DPP control": 10,
+  "decode failed: v_cmpx_eq_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_eq_u16: reserved DPP control": 11,
+  "decode failed: v_cmpx_eq_u32: reserved DPP control": 12,
+  "decode failed: v_cmpx_eq_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_ge_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_ge_f32: reserved DPP control": 10,
+  "decode failed: v_cmpx_ge_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_ge_i16: reserved DPP control": 13,
+  "decode failed: v_cmpx_ge_i32: reserved DPP control": 10,
+  "decode failed: v_cmpx_ge_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_ge_u16: reserved DPP control": 11,
+  "decode failed: v_cmpx_ge_u32: reserved DPP control": 12,
+  "decode failed: v_cmpx_ge_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_gt_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_gt_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_gt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_gt_i16: reserved DPP control": 10,
+  "decode failed: v_cmpx_gt_i32: reserved DPP control": 13,
+  "decode failed: v_cmpx_gt_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_gt_u16: reserved DPP control": 11,
+  "decode failed: v_cmpx_gt_u32: reserved DPP control": 10,
+  "decode failed: v_cmpx_gt_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_le_f16: reserved DPP control": 10,
+  "decode failed: v_cmpx_le_f32: reserved DPP control": 12,
+  "decode failed: v_cmpx_le_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_le_i16: reserved DPP control": 13,
+  "decode failed: v_cmpx_le_i32: reserved DPP control": 12,
+  "decode failed: v_cmpx_le_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_le_u16: reserved DPP control": 10,
+  "decode failed: v_cmpx_le_u32: reserved DPP control": 11,
+  "decode failed: v_cmpx_le_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_lg_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_lg_f32: reserved DPP control": 14,
+  "decode failed: v_cmpx_lg_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_lt_f16: reserved DPP control": 10,
+  "decode failed: v_cmpx_lt_f32: reserved DPP control": 12,
+  "decode failed: v_cmpx_lt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_lt_i16: reserved DPP control": 12,
+  "decode failed: v_cmpx_lt_i32: reserved DPP control": 10,
+  "decode failed: v_cmpx_lt_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_lt_u16: reserved DPP control": 10,
+  "decode failed: v_cmpx_lt_u32: reserved DPP control": 11,
+  "decode failed: v_cmpx_lt_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_ne_i16: reserved DPP control": 13,
+  "decode failed: v_cmpx_ne_i32: reserved DPP control": 11,
+  "decode failed: v_cmpx_ne_i64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_ne_u16: reserved DPP control": 11,
+  "decode failed: v_cmpx_ne_u32: reserved DPP control": 13,
+  "decode failed: v_cmpx_ne_u64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_neq_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_neq_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_neq_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_nge_f16: reserved DPP control": 12,
+  "decode failed: v_cmpx_nge_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_nge_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_ngt_f16: reserved DPP control": 12,
+  "decode failed: v_cmpx_ngt_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_ngt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_nle_f16: reserved DPP control": 14,
+  "decode failed: v_cmpx_nle_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_nle_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_nlg_f16: reserved DPP control": 12,
+  "decode failed: v_cmpx_nlg_f32: reserved DPP control": 13,
+  "decode failed: v_cmpx_nlg_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_nlt_f16: reserved DPP control": 10,
+  "decode failed: v_cmpx_nlt_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_nlt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_o_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_o_f32: reserved DPP control": 11,
+  "decode failed: v_cmpx_o_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cmpx_u_f16: reserved DPP control": 10,
+  "decode failed: v_cmpx_u_f32: reserved DPP control": 10,
+  "decode failed: v_cmpx_u_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cndmask_b16: reserved DPP control": 5,
+  "decode failed: v_cndmask_b32: reserved DPP control": 10,
+  "decode failed: v_cos_bf16: reserved DPP control": 11,
+  "decode failed: v_cos_f16: reserved DPP control": 12,
+  "decode failed: v_cos_f32: reserved DPP control": 10,
+  "decode failed: v_ctz_i32_b32: reserved DPP control": 10,
+  "decode failed: v_cubeid_f32: reserved DPP control": 5,
+  "decode failed: v_cubema_f32: reserved DPP control": 5,
+  "decode failed: v_cubesc_f32: reserved DPP control": 5,
+  "decode failed: v_cubetc_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_f16_bf8: reserved DPP control": 12,
+  "decode failed: v_cvt_f16_f32: reserved DPP control": 12,
+  "decode failed: v_cvt_f16_fp8: reserved DPP control": 13,
+  "decode failed: v_cvt_f16_i16: reserved DPP control": 11,
+  "decode failed: v_cvt_f16_u16: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_bf16: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_bf8: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_f16: reserved DPP control": 12,
+  "decode failed: v_cvt_f32_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cvt_f32_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_cvt_f32_fp8: reserved DPP control": 12,
+  "decode failed: v_cvt_f32_i32: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_u32: reserved DPP control": 10,
+  "decode failed: v_cvt_f32_ubyte0: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_ubyte1: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_ubyte2: reserved DPP control": 10,
+  "decode failed: v_cvt_f32_ubyte3: reserved DPP control": 12,
+  "decode failed: v_cvt_f64_f32: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_cvt_f64_i32: only DPP row-select controls 0x150-0x15f are supported": 113,
+  "decode failed: v_cvt_f64_u32: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_cvt_floor_i32_f32: reserved DPP control": 17,
+  "decode failed: v_cvt_i16_f16: reserved DPP control": 11,
+  "decode failed: v_cvt_i32_f32: reserved DPP control": 11,
+  "decode failed: v_cvt_i32_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cvt_i32_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_cvt_i32_i16: reserved DPP control": 12,
+  "decode failed: v_cvt_nearest_i32_f32: reserved DPP control": 11,
+  "decode failed: v_cvt_norm_i16_f16: reserved DPP control": 12,
+  "decode failed: v_cvt_norm_u16_f16: reserved DPP control": 12,
+  "decode failed: v_cvt_off_f32_i4: reserved DPP control": 13,
+  "decode failed: v_cvt_pk_bf16_f32: reserved DPP control": 6,
+  "decode failed: v_cvt_pk_bf8_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_bf8_f32: reserved DPP control": 6,
+  "decode failed: v_cvt_pk_f16_bf8: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_f16_fp8: reserved DPP control": 6,
+  "decode failed: v_cvt_pk_fp8_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_fp8_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_i16_f32: reserved DPP control": 6,
+  "decode failed: v_cvt_pk_i16_i32: reserved DPP control": 6,
+  "decode failed: v_cvt_pk_norm_i16_f16: reserved DPP control": 7,
+  "decode failed: v_cvt_pk_norm_i16_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_norm_u16_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_norm_u16_f32: reserved DPP control": 6,
+  "decode failed: v_cvt_pk_rtz_f16_f32: reserved DPP control": 10,
+  "decode failed: v_cvt_pk_u16_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_u16_u32: reserved DPP control": 7,
+  "decode failed: v_cvt_pk_u8_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_sr_bf8_f16: reserved DPP control": 7,
+  "decode failed: v_cvt_sr_bf8_f32: reserved DPP control": 6,
+  "decode failed: v_cvt_sr_fp8_f16: reserved DPP control": 6,
+  "decode failed: v_cvt_sr_fp8_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_sr_pk_bf16_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_sr_pk_f16_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_u16_f16: reserved DPP control": 11,
+  "decode failed: v_cvt_u32_f32: reserved DPP control": 11,
+  "decode failed: v_cvt_u32_f64 does not support 64-bit literals": 2,
+  "decode failed: v_cvt_u32_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_cvt_u32_u16: reserved DPP control": 11,
+  "decode failed: v_div_fixup_f16: reserved DPP control": 6,
+  "decode failed: v_div_fixup_f64 does not support 64-bit literals": 2,
+  "decode failed: v_div_fixup_f64: only DPP row-select controls 0x150-0x15f are supported": 58,
+  "decode failed: v_div_fmas_f64 does not support 64-bit literals": 2,
+  "decode failed: v_div_fmas_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_div_scale_f64 does not support 64-bit literals": 2,
+  "decode failed: v_div_scale_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_exp_bf16: reserved DPP control": 13,
+  "decode failed: v_exp_f16: reserved DPP control": 12,
+  "decode failed: v_exp_f32: reserved DPP control": 14,
+  "decode failed: v_floor_f16: reserved DPP control": 11,
+  "decode failed: v_floor_f32: reserved DPP control": 10,
+  "decode failed: v_floor_f64 does not support 64-bit literals": 2,
+  "decode failed: v_floor_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_fma_dx9_zero_f32: reserved DPP control": 5,
+  "decode failed: v_fma_f16: reserved DPP control": 6,
+  "decode failed: v_fma_f32: reserved DPP control": 6,
+  "decode failed: v_fma_f64 does not support 64-bit literals": 2,
+  "decode failed: v_fma_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_fma_mix_f32: reserved DPP control": 6,
+  "decode failed: v_fma_mix_f32_bf16: reserved DPP control": 5,
+  "decode failed: v_fma_mixhi_bf16: reserved DPP control": 7,
+  "decode failed: v_fma_mixhi_f16: reserved DPP control": 6,
+  "decode failed: v_fma_mixlo_bf16: reserved DPP control": 5,
+  "decode failed: v_fma_mixlo_f16: reserved DPP control": 5,
+  "decode failed: v_fmac_f16: reserved DPP control": 11,
+  "decode failed: v_fmac_f32: reserved DPP control": 13,
+  "decode failed: v_fmac_f64 does not support 64-bit literals": 2,
+  "decode failed: v_fmac_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_fract_f16: reserved DPP control": 12,
+  "decode failed: v_fract_f32: reserved DPP control": 13,
+  "decode failed: v_fract_f64 does not support 64-bit literals": 2,
+  "decode failed: v_fract_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_frexp_exp_i16_f16: reserved DPP control": 13,
+  "decode failed: v_frexp_exp_i32_f32: reserved DPP control": 13,
+  "decode failed: v_frexp_exp_i32_f64 does not support 64-bit literals": 2,
+  "decode failed: v_frexp_exp_i32_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_frexp_mant_f16: reserved DPP control": 11,
+  "decode failed: v_frexp_mant_f32: reserved DPP control": 12,
+  "decode failed: v_frexp_mant_f64 does not support 64-bit literals": 2,
+  "decode failed: v_frexp_mant_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_ldexp_f16: reserved DPP control": 10,
+  "decode failed: v_ldexp_f32: reserved DPP control": 8,
+  "decode failed: v_ldexp_f64 does not support 64-bit literals": 2,
+  "decode failed: v_ldexp_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_lerp_u8: reserved DPP control": 6,
+  "decode failed: v_log_bf16: reserved DPP control": 11,
+  "decode failed: v_log_f16: reserved DPP control": 13,
+  "decode failed: v_log_f32: reserved DPP control": 14,
+  "decode failed: v_lshl_add_u32: reserved DPP control": 5,
+  "decode failed: v_lshl_add_u64 does not support 64-bit literals": 2,
+  "decode failed: v_lshl_add_u64: only DPP row-select controls 0x150-0x15f are supported": 58,
+  "decode failed: v_lshl_or_b32: reserved DPP control": 5,
+  "decode failed: v_lshlrev_b16: reserved DPP control": 5,
+  "decode failed: v_lshlrev_b32: reserved DPP control": 11,
+  "decode failed: v_lshlrev_b64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_lshrrev_b16: reserved DPP control": 6,
+  "decode failed: v_lshrrev_b32: reserved DPP control": 10,
+  "decode failed: v_lshrrev_b64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_mad_co_i64_i32: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_mad_co_u64_u32: only DPP row-select controls 0x150-0x15f are supported": 58,
+  "decode failed: v_mad_i16: reserved DPP control": 6,
+  "decode failed: v_mad_i32_i16: reserved DPP control": 6,
+  "decode failed: v_mad_i32_i24: reserved DPP control": 6,
+  "decode failed: v_mad_nc_i64_i32: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_mad_nc_u64_u32: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_mad_u16: reserved DPP control": 7,
+  "decode failed: v_mad_u32: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_mad_u32_u16: reserved DPP control": 5,
+  "decode failed: v_mad_u32_u24: reserved DPP control": 6,
+  "decode failed: v_max3_i16: reserved DPP control": 5,
+  "decode failed: v_max3_i32: reserved DPP control": 7,
+  "decode failed: v_max3_num_f16: reserved DPP control": 6,
+  "decode failed: v_max3_num_f32: reserved DPP control": 8,
+  "decode failed: v_max3_u16: reserved DPP control": 5,
+  "decode failed: v_max3_u32: reserved DPP control": 7,
+  "decode failed: v_max_i16: reserved DPP control": 5,
+  "decode failed: v_max_i32: reserved DPP control": 11,
+  "decode failed: v_max_i64 does not support 64-bit literals": 2,
+  "decode failed: v_max_i64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_max_num_f16: reserved DPP control": 10,
+  "decode failed: v_max_num_f32: reserved DPP control": 11,
+  "decode failed: v_max_num_f64 does not support 64-bit literals": 2,
+  "decode failed: v_max_num_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_max_u16: reserved DPP control": 5,
+  "decode failed: v_max_u32: reserved DPP control": 14,
+  "decode failed: v_max_u64 does not support 64-bit literals": 2,
+  "decode failed: v_max_u64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_maximum3_f16: reserved DPP control": 5,
+  "decode failed: v_maximum3_f32: reserved DPP control": 6,
+  "decode failed: v_maximum_f16: reserved DPP control": 5,
+  "decode failed: v_maximum_f32: reserved DPP control": 6,
+  "decode failed: v_maximum_f64 does not support 64-bit literals": 2,
+  "decode failed: v_maximum_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_maximumminimum_f16: reserved DPP control": 6,
+  "decode failed: v_maximumminimum_f32: reserved DPP control": 6,
+  "decode failed: v_maxmin_i32: reserved DPP control": 5,
+  "decode failed: v_maxmin_num_f16: reserved DPP control": 5,
+  "decode failed: v_maxmin_num_f32: reserved DPP control": 5,
+  "decode failed: v_maxmin_u32: reserved DPP control": 7,
+  "decode failed: v_mbcnt_hi_u32_b32: reserved DPP control": 6,
+  "decode failed: v_mbcnt_lo_u32_b32: reserved DPP control": 6,
+  "decode failed: v_med3_i16: reserved DPP control": 5,
+  "decode failed: v_med3_i32: reserved DPP control": 8,
+  "decode failed: v_med3_num_f16: reserved DPP control": 6,
+  "decode failed: v_med3_num_f32: reserved DPP control": 6,
+  "decode failed: v_med3_u16: reserved DPP control": 5,
+  "decode failed: v_med3_u32: reserved DPP control": 7,
+  "decode failed: v_min3_i16: reserved DPP control": 5,
+  "decode failed: v_min3_i32: reserved DPP control": 6,
+  "decode failed: v_min3_num_f16: reserved DPP control": 7,
+  "decode failed: v_min3_num_f32: reserved DPP control": 7,
+  "decode failed: v_min3_u16: reserved DPP control": 5,
+  "decode failed: v_min3_u32: reserved DPP control": 5,
+  "decode failed: v_min_i16: reserved DPP control": 5,
+  "decode failed: v_min_i32: reserved DPP control": 11,
+  "decode failed: v_min_i64 does not support 64-bit literals": 2,
+  "decode failed: v_min_i64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_min_num_f16: reserved DPP control": 10,
+  "decode failed: v_min_num_f32: reserved DPP control": 10,
+  "decode failed: v_min_num_f64 does not support 64-bit literals": 2,
+  "decode failed: v_min_num_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_min_u16: reserved DPP control": 5,
+  "decode failed: v_min_u32: reserved DPP control": 12,
+  "decode failed: v_min_u64 does not support 64-bit literals": 2,
+  "decode failed: v_min_u64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_minimum3_f16: reserved DPP control": 7,
+  "decode failed: v_minimum3_f32: reserved DPP control": 6,
+  "decode failed: v_minimum_f16: reserved DPP control": 5,
+  "decode failed: v_minimum_f32: reserved DPP control": 7,
+  "decode failed: v_minimum_f64 does not support 64-bit literals": 2,
+  "decode failed: v_minimum_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_minimummaximum_f16: reserved DPP control": 5,
+  "decode failed: v_minimummaximum_f32: reserved DPP control": 6,
+  "decode failed: v_minmax_i32: reserved DPP control": 7,
+  "decode failed: v_minmax_num_f16: reserved DPP control": 5,
+  "decode failed: v_minmax_num_f32: reserved DPP control": 6,
+  "decode failed: v_minmax_u32: reserved DPP control": 6,
+  "decode failed: v_mov_b16: reserved DPP control": 13,
+  "decode failed: v_mov_b32: reserved DPP control": 11,
+  "decode failed: v_mov_b64 does not support 64-bit literals": 2,
+  "decode failed: v_mov_b64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_movreld_b32: reserved DPP control": 13,
+  "decode failed: v_mqsad_pk_u16_u8 does not support 64-bit literals": 2,
+  "decode failed: v_mqsad_u32_u8 does not support 64-bit literals": 2,
+  "decode failed: v_msad_u8: reserved DPP control": 6,
+  "decode failed: v_mul_dx9_zero_f32: reserved DPP control": 12,
+  "decode failed: v_mul_f16: reserved DPP control": 11,
+  "decode failed: v_mul_f32: reserved DPP control": 12,
+  "decode failed: v_mul_f64 does not support 64-bit literals": 2,
+  "decode failed: v_mul_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_mul_hi_i32: only DPP row-select controls 0x150-0x15f are supported": 56,
+  "decode failed: v_mul_hi_i32_i24: reserved DPP control": 12,
+  "decode failed: v_mul_hi_u32: only DPP row-select controls 0x150-0x15f are supported": 57,
+  "decode failed: v_mul_hi_u32_u24: reserved DPP control": 13,
+  "decode failed: v_mul_i32_i24: reserved DPP control": 15,
+  "decode failed: v_mul_lo_u16: reserved DPP control": 6,
+  "decode failed: v_mul_lo_u32: only DPP row-select controls 0x150-0x15f are supported": 58,
+  "decode failed: v_mul_u32_u24: reserved DPP control": 12,
+  "decode failed: v_mul_u64 does not support 64-bit literals": 2,
+  "decode failed: v_mullit_f32: reserved DPP control": 5,
+  "decode failed: v_not_b16: reserved DPP control": 13,
+  "decode failed: v_not_b32: reserved DPP control": 10,
+  "decode failed: v_or3_b32: reserved DPP control": 5,
+  "decode failed: v_or_b16: reserved DPP control": 5,
+  "decode failed: v_or_b32: reserved DPP control": 12,
+  "decode failed: v_pack_b32_f16: reserved DPP control": 6,
+  "decode failed: v_perm_b32: reserved DPP control": 5,
+  "decode failed: v_perm_pk16_b8_u4 does not support 64-bit literals": 2,
+  "decode failed: v_prng_b32: reserved DPP control": 11,
+  "decode failed: v_qsad_pk_u16_u8 does not support 64-bit literals": 2,
+  "decode failed: v_rcp_bf16: reserved DPP control": 12,
+  "decode failed: v_rcp_f16: reserved DPP control": 11,
+  "decode failed: v_rcp_f32: reserved DPP control": 10,
+  "decode failed: v_rcp_f64 does not support 64-bit literals": 2,
+  "decode failed: v_rcp_iflag_f32: reserved DPP control": 11,
+  "decode failed: v_rndne_f16: reserved DPP control": 11,
+  "decode failed: v_rndne_f32: reserved DPP control": 11,
+  "decode failed: v_rndne_f64 does not support 64-bit literals": 2,
+  "decode failed: v_rndne_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
+  "decode failed: v_rsq_bf16: reserved DPP control": 14,
+  "decode failed: v_rsq_f16: reserved DPP control": 11,
+  "decode failed: v_rsq_f32: reserved DPP control": 10,
+  "decode failed: v_rsq_f64 does not support 64-bit literals": 2,
+  "decode failed: v_sad_hi_u8: reserved DPP control": 6,
+  "decode failed: v_sad_u16: reserved DPP control": 5,
+  "decode failed: v_sad_u32: reserved DPP control": 6,
+  "decode failed: v_sad_u8: reserved DPP control": 8,
+  "decode failed: v_sat_pk4_i4_i8: reserved DPP control": 11,
+  "decode failed: v_sat_pk4_u4_u8: reserved DPP control": 11,
+  "decode failed: v_sat_pk_u8_i16: reserved DPP control": 11,
+  "decode failed: v_sin_bf16: reserved DPP control": 12,
+  "decode failed: v_sin_f16: reserved DPP control": 13,
+  "decode failed: v_sin_f32: reserved DPP control": 10,
+  "decode failed: v_sqrt_bf16: reserved DPP control": 13,
+  "decode failed: v_sqrt_f16: reserved DPP control": 12,
+  "decode failed: v_sqrt_f32: reserved DPP control": 11,
+  "decode failed: v_sqrt_f64 does not support 64-bit literals": 2,
+  "decode failed: v_sub_co_ci_u32: reserved DPP control": 10,
+  "decode failed: v_sub_co_u32: reserved DPP control": 7,
+  "decode failed: v_sub_f16: reserved DPP control": 11,
+  "decode failed: v_sub_f32: reserved DPP control": 11,
+  "decode failed: v_sub_nc_i16: reserved DPP control": 5,
+  "decode failed: v_sub_nc_i32: reserved DPP control": 5,
+  "decode failed: v_sub_nc_u16: reserved DPP control": 7,
+  "decode failed: v_sub_nc_u32: reserved DPP control": 12,
+  "decode failed: v_sub_nc_u64 does not support 64-bit literals": 2,
+  "decode failed: v_sub_nc_u64: only DPP row-select controls 0x150-0x15f are supported": 113,
+  "decode failed: v_subrev_co_ci_u32: reserved DPP control": 11,
+  "decode failed: v_subrev_co_u32: reserved DPP control": 6,
+  "decode failed: v_subrev_f16: reserved DPP control": 11,
+  "decode failed: v_subrev_f32: reserved DPP control": 10,
+  "decode failed: v_subrev_nc_u32: reserved DPP control": 10,
+  "decode failed: v_tanh_bf16: reserved DPP control": 12,
+  "decode failed: v_tanh_f16: reserved DPP control": 11,
+  "decode failed: v_tanh_f32: reserved DPP control": 11,
+  "decode failed: v_trig_preop_f64 does not support 64-bit literals": 2,
+  "decode failed: v_trunc_f16: reserved DPP control": 12,
+  "decode failed: v_trunc_f32: reserved DPP control": 14,
+  "decode failed: v_trunc_f64 does not support 64-bit literals": 2,
+  "decode failed: v_trunc_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
+  "decode failed: v_xad_u32: reserved DPP control": 5,
+  "decode failed: v_xnor_b32: reserved DPP control": 10,
+  "decode failed: v_xor3_b32: reserved DPP control": 5,
+  "decode failed: v_xor_b16: reserved DPP control": 5,
+  "decode failed: v_xor_b32: reserved DPP control": 10,
+  "not applicable: 64-bit literal needs a 64-bit source": 20,
+  "not applicable: DPP needs a VGPR src0": 510,
+  "not applicable: literal width differs from the instruction's literal": 6,
+  "not applicable: operand takes no inline constant": 14
+ },
+ "totals": {
+  "bytes": 126706802,
+  "classes": 1253,
+  "records": 265092,
+  "shards": 44
+ }
+}
