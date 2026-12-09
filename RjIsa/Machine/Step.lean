@@ -148,6 +148,66 @@ def issue (table : Nat → Option Form) (inp : Inputs) (n : Nat) (sl : Slot c) (
             else if fx.halted then .halted else .live
           .ok ({ sl with wave := t, cancelled := fx.cancelled, obs := o }, cu, st)
 
+/-- The memory system out of the CU, a placeholder in its place. A call the compiler does not
+inline: the reference's `let mem := cu.mem; let cu := { cu with mem := default }` is compiled
+after the memory issue (the updated `cu` is only used once the issue succeeds), so the issue ran
+with the memory system shared and every access copied the address space's log and the LDS. -/
+@[noinline] def Cu.takeMem (cu : Cu) : MemSys × Cu := (cu.mem, { cu with mem := default })
+
+/-- `issue` with the slot taken apart first: the reference reads `sl.wave` and `sl.obs` while
+`sl` stays live, so the issue's first write to the wave copies its register file and every
+instruction copies the slot's whole `executed` log (quadratic in a wave's instructions). The
+memory system leaves the CU through `Cu.takeMem`. -/
+def issueF (table : Nat → Option Form) (inp : Inputs) (n : Nat) (sl : Slot c) (cu : Cu) :
+    Except Gap (Slot c × Cu × Status) :=
+  match sl with
+  | ⟨s, ret, can, obs⟩ =>
+  match fetch cu.icache cu.mem.vm s.pc.toNat with
+  | .error vm =>
+    let o := { obs with memviol := obs.memviol.push (s.pc.toNat, false, s.pc.toNat) }
+    .ok (cancel ⟨s, ret, can, o⟩, { cu with mem := { cu.mem with vm } }, .cancelled true)
+  | .ok (w, ic, vm) =>
+    let cu := { cu with icache := ic, mem := { cu.mem with vm } }
+    match Decode.decodeWindow w with
+    | .error _ =>
+      let o := { obs with executionFailures := obs.executionFailures + 1 }
+      .ok (cancel ⟨s.reportExecError .decodeFailure, ret, can, o⟩, cu, .cancelled false)
+    | .ok (i, _) =>
+      let obs := match reachesExecute w s table with
+        | some i => { obs with executed := obs.executed.push (n, s.pc, i.mnemonic) }
+        | none => obs
+      if isMemClass i.cls then
+        let (mem, cu) := cu.takeMem
+        match memIssue c table w s mem with
+        | .error g => .error g
+        | .ok (.done d) =>
+          .ok (⟨d.post, ret, d.fx.cancelled, obsOfTrace obs d.trace⟩, { cu with mem := d.mem },
+            doneStatus d)
+        | .ok (.retained s r m _ _) => .ok (⟨s, some r, can, obs⟩, { cu with mem := m }, .live)
+      else
+        let k := cu.cursor
+        match aluIssue c w (withClocks inp k s) table with
+        | .gap g => .error g
+        | .done t fx _ =>
+          let (nc, nr) := Step.clockReads fx.events
+          let o := { obs with
+            trapEntries := obs.trapEntries + fx.trapEntries,
+            sendmsg := obs.sendmsg ++ fx.sendmsg.toArray,
+            aluExceptions := obs.aluExceptions ++ fx.aluExceptions.toArray,
+            executionFailures := obs.executionFailures + (if fx.cancelled then 1 else 0),
+            cycleReads := obs.cycleReads ++ (Array.replicate nc cu.cycle) }
+          let cu := { cu with
+            cursor := { k with shaderCycles := k.shaderCycles + nc, realtime := k.realtime + nr },
+            icache := if fx.events.any invalidatesICache then {} else cu.icache }
+          let st : Status := if fx.cancelled then .cancelled false
+            else if fx.halted then .halted else .live
+          .ok (⟨t, ret, fx.cancelled, o⟩, cu, st)
+
+@[csimp] theorem issue_csimp : @issue = @issueF := by
+  funext c table inp n sl cu
+  cases sl
+  rfl
+
 /-- One `step()` (module docstring). On a gap the state is the one that could not be stepped. -/
 def step (table : Nat → Option Form) (inp : Inputs) (st : State c) : State c × Status :=
   let n := st.cu.steps

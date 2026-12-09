@@ -270,6 +270,62 @@ def issueSlots (table : Nat → Option Form) (inp : Inputs) (n : Nat) :
             issueSlots table inp n is st ev
       else issueSlots table inp n is st ev
 
+/-- The CU state and slot `i` out of `st` for an issue: the CU (`st.cu`) and the state with slot
+`i` empty and a placeholder CU. A call the compiler does not inline: the reference's
+`{ st with slots := st.slots.set! i none, cu := default }` is only used once the issue succeeds,
+so it is compiled after the issue, and the issue ran with the slot (its wave and observations),
+the memory system and the LDS shared: every instruction copied the wave's `executed` log and its
+register file, every memory instruction the address space's access log, every LDS store the
+LDS. -/
+@[noinline] def CuState.takeForIssue (st : CuState c) (i : Nat) : Cu × CuState c :=
+  (st.cu, { st with slots := st.slots.set! i none, cu := default })
+
+/-- The slot's dispatch id and whether it retains a request, with the slot. A call the compiler
+does not inline: in the reference both are read from `sl` but only used once the issue succeeded,
+so they are compiled after the issue and keep `sl` (with its wave and observations) shared
+during it. -/
+@[noinline] def Slot.keys (sl : Slot c) : BitVec 32 × Bool × Slot c :=
+  (sl.wave.ident.dispatchId, sl.retained.isSome, sl)
+
+/-- `issueSlots` with the slot's keys read through `Slot.keys` and the slot and the CU state taken
+out through `CuState.takeForIssue`. -/
+def issueSlotsF (table : Nat → Option Form) (inp : Inputs) (n : Nat) :
+    List Nat → CuState c → Array (Nat × Status) →
+    Except (Nat × Gap) (CuState c × Array (Nat × Status))
+  | [], st, ev => .ok (st, ev)
+  | i :: is, st, ev =>
+    match st.slot? i with
+    | none => issueSlotsF table inp n is st ev
+    | some sl =>
+      if sl.wave.run == .running && !sl.wave.debugPaused then
+        if sl.wave.sleep.cycles != 0 then
+          issueSlotsF table inp n is (st.setSlot i { sl with wave := tickSleep sl.wave }) ev
+        else
+          let (did, held, sl) := sl.keys
+          let (cu, st) := st.takeForIssue i
+          match issue table inp n sl cu with
+          | .error g => .error (i, g)
+          | .ok (sl', cu, s) =>
+            let st := { st.setSlot i sl' with cu }
+            let st := match held, sl'.retained with
+              | false, some r => st.enqueue i r
+              | _, _ => st
+            let (st, ev) := settle i did s st ev
+            issueSlotsF table inp n is st ev
+      else issueSlotsF table inp n is st ev
+
+theorem issueSlotsF_eq (table : Nat → Option Form) (inp : Inputs) (n : Nat) :
+    ∀ (is : List Nat) (st : CuState c) (ev : Array (Nat × Status)),
+      issueSlotsF table inp n is st ev = issueSlots table inp n is st ev
+  | [], _, _ => rfl
+  | i :: is, st, ev => by
+    simp only [issueSlotsF, issueSlots, issueSlotsF_eq table inp n is]
+    rfl
+
+@[csimp] theorem issueSlots_csimp : @issueSlots = @issueSlotsF := by
+  funext c table inp n is st ev
+  exact (issueSlotsF_eq table inp n is st ev).symm
+
 /-- One `step()` of the CU (module docstring). A gap reports the slot and the gap, without a state
 (the step updates the memory system in place, so the state before the step is not kept). -/
 def stepCu (table : Nat → Option Form) (inp : WgInputs) (st : CuState c) :
@@ -312,5 +368,38 @@ def runCu (table : Nat → Option Form) (inp : WgInputs) (stop : CuState c → B
       else if stop st' then (st', .stopped, acc)
       else if !r.ret then (st', .idle, acc)
       else runCu table inp stop fuel st' acc
+
+/-- The step count of a CU state, with the state. A call the compiler does not inline: in `runCu`
+the count is read from `st` but only used once the step succeeded, so it is compiled after the
+step and keeps `st` shared during it (every update of the step then copied what it changed: the
+wave's register file and observations, the address space's log, the LDS). -/
+@[noinline] def CuState.stepsOf (st : CuState c) : Nat × CuState c := (st.cu.steps, st)
+
+/-- `runCu` with the step count read through `CuState.stepsOf`. -/
+def runCuF (table : Nat → Option Form) (inp : WgInputs) (stop : CuState c → Bool) :
+    Nat → CuState c → Array (Nat × Nat × Status) → CuState c × CuEnd × Array (Nat × Nat × Status)
+  | 0, st, acc => (st, .fuel, acc)
+  | fuel + 1, st, acc =>
+    let (n, st) := st.stepsOf
+    match stepCu table inp st with
+    | .error (i, g) => (default, .gap i g, acc)
+    | .ok (st', r) =>
+      let acc := r.ended.foldl (fun acc (i, s) => acc.push (n, i, s)) acc
+      if st'.allHalted then (st', .done, acc)
+      else if stop st' then (st', .stopped, acc)
+      else if !r.ret then (st', .idle, acc)
+      else runCuF table inp stop fuel st' acc
+
+theorem runCuF_eq (table : Nat → Option Form) (inp : WgInputs) (stop : CuState c → Bool) :
+    ∀ (fuel : Nat) (st : CuState c) (acc : Array (Nat × Nat × Status)),
+      runCuF table inp stop fuel st acc = runCu table inp stop fuel st acc
+  | 0, _, _ => rfl
+  | fuel + 1, st, acc => by
+    simp only [runCuF, runCu, runCuF_eq table inp stop fuel]
+    rfl
+
+@[csimp] theorem runCu_csimp : @runCu = @runCuF := by
+  funext c table inp stop fuel st acc
+  exact (runCuF_eq table inp stop fuel st acc).symm
 
 end RjIsa.Machine

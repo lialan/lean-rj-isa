@@ -166,6 +166,27 @@ def SState.transfer (st : SState) (m : MemSys) (k : AccessKind) (addr total off 
     { st with completed := done, response := buf }
   (o, st, { m with vm })
 
+/-- `SState.transfer` with the address space (and, for a read, the response) taken out of `m`
+and `st` before the transfer: the reference reads them while `m` and `st` stay live, so the
+transfer's first update copies the whole access log (`Vm.push`) and the response. The
+placeholders are never read and the results go back in their place. -/
+def SState.transferF (st : SState) (m : MemSys) (k : AccessKind) (addr total off : Nat)
+    (src : Array (BitVec 8)) : VmOutcome × SState × MemSys :=
+  let vm := m.vm
+  let m := { m with vm := default }
+  if k == .write then
+    let (o, done, _, vm) := vm.transfer k addr total off st.completed src
+    (o, { st with completed := done }, { m with vm })
+  else
+    let buf := st.response
+    let st := { st with response := #[] }
+    let (o, done, buf, vm) := vm.transfer k addr total off st.completed buf
+    (o, { st with completed := done, response := buf }, { m with vm })
+
+@[csimp] theorem SState.transfer_csimp : @SState.transfer = @SState.transferF := by
+  funext st m k addr total off src
+  cases k <;> rfl
+
 /-- The scalar store bytes. -/
 def ScalarReq.storeBytes (d : ScalarReq) : Array (BitVec 8) :=
   d.storeData.toArray.flatMap fun w => leBytes w.toNat 4
@@ -335,6 +356,75 @@ def transferRequests (fuel : Nat) (st : VState) (m : MemSys) : VmOutcome × VSta
           else st
         transferRequests fuel
           { st with progress := { p with index := p.index + 1, completed := 0 } } m
+
+/-- The transfer of one request of `transferRequests`, with the address space, the progress and
+the buffer the transfer fills (the reordered bytes, the response, or the store data, which a
+write only reads) taken out of `m` and `st` first, so that the transfer updates them in place. -/
+@[inline] def transferOne (r : TReq) (st : VState) (m : MemSys) : VmOutcome × VState × MemSys :=
+  let k : AccessKind := if st.req.isLoad then .read else .write
+  let vm := m.vm
+  let m := { m with vm := default }
+  if r.reordered != 0 then
+    let p := st.progress
+    let st := { st with progress := {} }
+    let buf := p.reordered
+    let p := { p with reordered := #[] }
+    let (o, done, buf, vm) := vm.transfer k r.address r.size r.offset p.completed buf
+    (o, { st with progress := { p with completed := done, reordered := buf } }, { m with vm })
+  else if st.req.isLoad then
+    let buf := st.response
+    let st := { st with response := #[] }
+    let (o, done, buf, vm) := vm.transfer k r.address r.size r.offset st.progress.completed buf
+    (o, { st with response := buf, progress := { st.progress with completed := done } },
+      { m with vm })
+  else
+    let (o, done, _, vm) :=
+      vm.transfer k r.address r.size r.offset st.progress.completed st.req.storeData
+    (o, { st with progress := { st.progress with completed := done } }, { m with vm })
+
+/-- `transferRequests` with each transfer owning what it updates (`transferOne`). The reference
+reads `m.vm` while `m` stays live, so every access the transfer logs copied the whole access log
+of the address space: quadratic in the accesses of a run. -/
+def transferRequestsF (fuel : Nat) (st : VState) (m : MemSys) : VmOutcome × VState × MemSys :=
+  match fuel with
+  | 0 => (.complete, st, m)
+  | fuel + 1 =>
+    match st.progress.requests[st.progress.index]? with
+    | none => (.complete, st, m)
+    | some r =>
+      let (o, st, m) := transferOne r st m
+      if o != .complete then (o, st, m)
+      else
+        let d := st.req
+        let st := if r.reordered != 0 && d.isLoad then
+            let stride := d.numElems * d.elemSize
+            let run : Lanes.Run := ⟨r.address, r.reordered, 0, r.size, false⟩
+            let resp := st.response
+            let st := { st with response := #[] }
+            { st with response :=
+                (Lanes.scatter run d.addrs (slice st.progress.reordered r.offset r.size) resp stride
+                  d.wfSize) }
+          else st
+        transferRequestsF fuel
+          { st with progress := { st.progress with index := st.progress.index + 1, completed := 0 } } m
+
+theorem transferRequestsF_eq (fuel : Nat) :
+    ∀ st m, transferRequestsF fuel st m = transferRequests fuel st m := by
+  induction fuel with
+  | zero => intro st m; rfl
+  | succ fuel ih =>
+    intro st m
+    unfold transferRequests transferRequestsF
+    simp only [ih]
+    rcases hreq : st.progress.requests[st.progress.index]? with _ | r
+    · rfl
+    · simp only [transferOne]
+      by_cases h1 : (r.reordered != 0) = true <;> by_cases h2 : st.req.isLoad = true <;>
+        simp only [h1, h2, ↓reduceIte, Bool.and_eq_true, and_true, true_and] <;> rfl
+
+@[csimp] theorem transferRequests_csimp : @transferRequests = @transferRequestsF := by
+  funext fuel st m
+  exact (transferRequestsF_eq fuel st m).symm
 
 /-- `execute_translated_atomic_rmw`: lane by lane from the atomic cursor, load (kept across
 retries) and compare-exchange; a failed integer CMPSWAP returns the loaded value without a
@@ -545,6 +635,36 @@ def initiateGlobal {c : WaveConfig} (s : WaveState c) (st : VState) (m : MemSys)
         let (resp, lds) := ldsAccess s st m.lds d.addrs shared d.storeData st.response
         (.complete, none, { st with response := resp }, { m with lds })
 
+/-- `initiateGlobal` with the LDS and the response taken out of `m` and `st` for the shared-aperture
+lanes' LDS access: the reference passes `m.lds` and `st.response` while `m` and `st` stay live, so
+the access's first write copies the whole LDS. -/
+def initiateGlobalF {c : WaveConfig} (s : WaveState c) (st : VState) (m : MemSys) :
+    Attempt VState :=
+  let d := st.req
+  if rejectsAtomic d false then
+    (.malformed, some (.execError .unsupportedOperandValue
+      "unsupported atomic operation for this width or memory domain"), st, m)
+  else
+    let request := d.laneMask
+    if rejectsPrivateAtomic d request then
+      (.malformed, some (.execError .unsupportedOperandValue
+        "64-bit FLAT atomic addressing private memory"), st, m)
+    else
+      let shared := st.flatLocal &&& request
+      let (o, rj, st, m) := texelAccess s st m (request &&& ~~~shared)
+      if o != .complete || shared == 0 then (o, rj, st, m)
+      else
+        let lds := m.lds
+        let m := { m with lds := #[] }
+        let resp := st.response
+        let st := { st with response := #[] }
+        let (resp, lds) := ldsAccess s st lds d.addrs shared d.storeData resp
+        (.complete, none, { st with response := resp }, { m with lds })
+
+@[csimp] theorem initiateGlobal_csimp : @initiateGlobal = @initiateGlobalF := by
+  funext c s st m
+  rfl
+
 /-- `has_second_ds_address` on cdna4: a dual DS access whose first request lane's two addresses
 differ (coincident addresses are one access).
 
@@ -584,6 +704,45 @@ def initiateLocal {c : WaveConfig} (s : WaveState c) (st : VState) (m : MemSys) 
         else (st, lds)
       else (st, lds)
     (.complete, none, st, { m with lds })
+
+/-- `initiateLocal` with the LDS and the response buffers taken out of `m` and `st` for the LDS
+accesses (`ldsAccess` does not read `st.response` or `st.ds2Response`): the reference passes
+`m.lds` while `m` stays live, so every DS store copied the whole LDS. -/
+def initiateLocalF {c : WaveConfig} (s : WaveState c) (st : VState) (m : MemSys) :
+    Attempt VState :=
+  let d := st.req
+  if rejectsAtomic d true then
+    (.malformed, some (.execError .unsupportedOperandValue
+      "unsupported atomic operation for this width or memory domain"), st, m)
+  else
+    let request := d.laneMask
+    let plainLoad := d.isLoad && d.atomicOp == .none
+    let n := d.wfSize * d.numElems * d.elemSize
+    let st := if plainLoad then
+        { st with response := zeros n, ds2Response := if d.ds2Active then zeros n else st.ds2Response }
+      else st
+    let lds := m.lds
+    let m := { m with lds := #[] }
+    let resp := st.response
+    let st := { st with response := #[] }
+    let (resp, lds) := ldsAccess s st lds d.addrs request d.storeData resp
+    let st := { st with response := resp }
+    let (st, lds) :=
+      if d.ds2Active && request != 0 then
+        if hasSecondDsAddress d request then
+          let r2 := st.ds2Response
+          let st := { st with ds2Response := #[] }
+          let (r2, lds) := ldsAccess s st lds (d.ds2PerLaneAddr.toArray.map (·.toNat)) d.laneMask
+            d.ds2StoreData r2
+          ({ st with ds2Response := r2 }, lds)
+        else if d.isLoad then ({ st with ds2Response := st.response }, lds)
+        else (st, lds)
+      else (st, lds)
+    (.complete, none, st, { m with lds })
+
+@[csimp] theorem initiateLocal_csimp : @initiateLocal = @initiateLocalF := by
+  funext c s st m
+  rfl
 
 /-! ## Completion -/
 
