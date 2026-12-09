@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.Vector
+import RjIsa.Perf.Vector
 import RjArith.Api.ScalarInt
 import RjArith.Api.FpBinary
 import RjArith.Api.Register
