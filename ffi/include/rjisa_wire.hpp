@@ -301,7 +301,7 @@ inline constexpr MemFieldInfo kVectorMemFields[89] = {
     {"store_data", kEncBytes, true, false, 0},
     {"ds2_store_data", kEncBytes, true, false, 0},
     {"ds2_response_data", kEncBytes, false, false, 0},
-    {"translated", kEncObject, false, false, 0},
+    {"translated", kEncObject, false, false, 10},
 };
 
 // RjIsaTest.O1.Mem.scalarFields (ScalarMemState, kind kMemScalar).
@@ -321,7 +321,7 @@ inline constexpr MemFieldInfo kScalarMemFields[16] = {
     {"load_dword_mask", kEncU32, true, false, 0},
     {"response_data", kEncWords16, false, false, 0},
     {"store_data", kEncWords16, true, false, 0},
-    {"translated", kEncObject, false, false, 0},
+    {"translated", kEncObject, false, false, 10},
 };
 
 inline const MemFieldInfo *mem_schema(uint16_t kind, uint32_t &count) {
