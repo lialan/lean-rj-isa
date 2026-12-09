@@ -13,7 +13,11 @@ AST (tuples):
                ('dppValid', a, wave, bcast, xmask) | ('isDpp8', a) | ('mfmaSrc2', v, acc)
                ('matBits', fmt, dim, k) | ('ty', name) | ('str', s) | ('enum', name)
                ('dvgpr', slot)  `slot.decoded_vgpr()` (a constructor's own operand member)
+               cdna5 only: ('u64', a) `static_cast<uint64_t>`, ('tag', name) `Operand::UnpackedVgpr{}`
   pointers     ('ptr', struct, word_offset)
+
+The cdna5 dialect (a Ctx built with a family map) also reads typed locals, `sizeof`, braced integer
+initialisers, constant-folded word indices and the cdna5 helper calls.
 """
 import re
 
@@ -53,13 +57,17 @@ BINOPS = [
 class Ctx:
     """Name resolution for one class: struct layouts, constants, local pointer bindings."""
 
-    def __init__(self, structs, consts, fam_struct, inst_off):
+    def __init__(self, structs, consts, fam_struct, inst_off, fam_map=None):
         self.structs = structs          # struct -> {field: (bitoff, width)}
         self.consts = consts            # qualified constant name -> int
         self.fam_struct = fam_struct    # the class's OpEncoding struct
         self.inst_off = inst_off        # word offset of inst_ within the instruction window
         self.locals = {}                # local pointer variable -> ('ptr', struct, off)
         self.slots = ()                 # operand members `slot.decoded_vgpr()` may name
+        # Encoding class -> struct. A map other than cdna4's FAM_STRUCT selects the cdna5
+        # dialect (typed locals, sizeof, 64-bit literals, the cdna5 helper calls).
+        self.fam_map = FAM_STRUCT if fam_map is None else fam_map
+        self.cdna5 = fam_map is not None
 
     def struct_of(self, tname):
         t = tname.split('::')[-1]
@@ -67,9 +75,9 @@ class Ctx:
             # Fam::OpEncoding or the class's own OpEncoding
             if '::' in tname:
                 fam = tname.split('::')[0]
-                return FAM_STRUCT[fam]
+                return self.fam_map[fam]
             return self.fam_struct
-        if t == 'MachineInst':
+        if t == 'MachineInst' or (self.cdna5 and t == 'uint32_t'):
             return None
         if t not in self.structs:
             raise ParseError(f'unknown struct {tname}')
@@ -216,7 +224,7 @@ class Parser:
                     raise ParseError(f'. on {e}')
             elif self.at('['):
                 self.next()
-                idx = self.expr()
+                idx = fold(self.expr())
                 self.expect(']')
                 if e[0] == 'ptr' and idx[0] == 'c':
                     e = ('f', 32 * (e[2] + idx[1]), 32)
@@ -274,8 +282,30 @@ class Parser:
                 return ('u16', inner)
             if tname == 'bool':
                 return ('bin', '!=', inner, ('c', 0))
+            if tname == 'uint64_t' and self.ctx.cdna5:
+                return ('u64', inner)
             raise ParseError(f'static_cast<{tname}>')
+        if val == 'sizeof' and self.ctx.cdna5:
+            self.next()
+            self.expect('(')
+            tname = self.qualified()
+            self.expect(')')
+            if tname == 'OpEncoding':
+                return ('c', self.ctx.structs[self.ctx.fam_struct]['__bits__'] // 8)
+            if tname in ('uint32_t', 'MachineInst'):
+                return ('c', 4)
+            raise ParseError(f'sizeof({tname})')
         name = self.qualified()
+        if self.ctx.cdna5:
+            if name in ('uint32_t', 'uint64_t') and self.at('{'):
+                self.next()
+                e = self.expr()
+                self.expect('}')
+                return e
+            if name in ('Operand::UnpackedVgpr', 'Operand::UnpackedSource') and self.at('{'):
+                self.next()
+                self.expect('}')
+                return ('tag', name.split('::')[1])
         if name in ('true', 'false'):
             return ('c', 1 if name == 'true' else 0)
         if name in ('inst', 'opcode'):
@@ -290,6 +320,8 @@ class Parser:
             return ('f', 32, 32)
         if name in self.ctx.locals:
             return self.ctx.locals[name]
+        if self.ctx.cdna5 and name in self.ctx.consts and not self.at('('):
+            return ('c', self.ctx.consts[name])
         if name in self.ctx.slots and self.at('.'):
             self.next()
             if self.next()[1] != 'decoded_vgpr':
@@ -334,6 +366,30 @@ class Parser:
                 if f in fields:
                     return self.ctx.field(('ptr', self.ctx.fam_struct, self.ctx.inst_off), f)
             return ('c', 0)
+        if self.ctx.cdna5:
+            if short == 'src_dpp8_fi':
+                # amdgpu::dpp::src_dpp8_fi: 1 for SRC_DPP8_FI_1, else 0.
+                return ('ite', ('bin', '==', args[0], ('c', self.ctx.consts['amdgpu::SRC_DPP8_FI_1'])),
+                        ('c', 1), ('c', 0))
+            if short == 'vflat_vaddr_bits':
+                # SADDR == NULL selects a 64-bit vector address, otherwise a 32-bit offset.
+                saddr = self.ctx.field(args[0], 'saddr')
+                return ('ite', ('bin', '==', saddr, ('c', self.ctx.consts['OPR_SREG_NULL'])),
+                        ('c', 64), ('c', 32))
+            if short == 'vbuffer_vaddr_bits':
+                return self.call('buffer_vaddr_bits', args)
+            if short == 'gfx12_atomic_returns':
+                # TH[0] (GFX12_TH_ATOMIC_RETURN) requests the old value.
+                return ('bin', '!=', ('bin', '&', args[0], ('c', 1)), ('c', 0))
+            if short == 'cdna5_matrix_fmt_operand_size_bits':
+                return ('matBits', args[0], args[1][1], args[2][1])
+            if short == 'make_smem_offset':
+                # SOFFSET (OPR_SMEM_OFFSET) unless it is NULL, else the IOFFSET immediate.
+                soff = self.ctx.field(args[0], 'soffset')
+                ioff = self.ctx.field(args[0], 'ioffset')
+                c = ('bin', '!=', soff, ('c', self.ctx.consts['OPR_SMEM_OFFSET_NULL']))
+                return ('operand', [('c', 32), ('ite', c, ('ty', 'OPR_SMEM_OFFSET'), ('ty', 'OPR_SIMM32')),
+                                    ('ite', c, soff, ioff)])
         if short == 'make_smem_offset':
             return ('smemOff', args[0])
         if short == 'Operand':
@@ -341,6 +397,20 @@ class Parser:
         if short == 'make_literal32':
             return ('lit32', args)
         raise ParseError(f'unknown call {name}')
+
+
+FOLD = {'+': lambda a, b: a + b, '-': lambda a, b: a - b, '*': lambda a, b: a * b,
+        '/': lambda a, b: a // b}
+
+
+def fold(e):
+    """Fold constant arithmetic (an index such as `words[literal_word + 1]`)."""
+    if e[0] == 'bin' and e[1] in FOLD:
+        a, b = fold(e[2]), fold(e[3])
+        if a[0] == 'c' and b[0] == 'c':
+            return ('c', FOLD[e[1]](a[1], b[1]))
+        return ('bin', e[1], a, b)
+    return e
 
 
 def find_matching(text, start, open_='{', close='}'):

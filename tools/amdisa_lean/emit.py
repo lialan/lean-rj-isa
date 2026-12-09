@@ -302,7 +302,8 @@ def check_tables(inc, want):
 
 # ------------------------------------------------------------------------------------ Lean printing
 BIN = {'+': 'add', '-': 'sub', '*': 'mul', '&': 'band', '|': 'bor', '^': 'bxor', '<<': 'shl',
-       '>>': 'shr', '==': 'eq', '!=': 'ne', '<': 'lt', '<=': 'le', '&&': 'land', '||': 'lor'}
+       '>>': 'shr', '==': 'eq', '!=': 'ne', '<': 'lt', '<=': 'le', '&&': 'land', '||': 'lor',
+       '%': 'mod'}   # `%` only in cdna5 (emit_cdna5.py checks a power-of-two divisor)
 
 
 def simplify(e):
@@ -321,7 +322,7 @@ def simplify(e):
             if r and e[1] != '&&' or (r and e[1] == '&&'):
                 return ('inR', r[0], r[1]) if r else e
         return e
-    if e[0] in ('not', 'neg', 's32', 'u32', 'u16', 'isDpp8'):
+    if e[0] in ('not', 'neg', 's32', 'u32', 'u16', 'u64', 'isDpp8'):
         return (e[0], simplify(e[1])) + e[2:]
     if e[0] == 'ite':
         return ('ite', simplify(e[1]), simplify(e[2]), simplify(e[3]))
@@ -389,7 +390,7 @@ def lean_e(e):
         return f'(.sub (.c 0) {lean_e(e[1])})'
     if k == 'ite':
         return f'(.ite {lean_e(e[1])} {lean_e(e[2])} {lean_e(e[3])})'
-    if k in ('s32', 'u32', 'u16', 'isDpp8'):
+    if k in ('s32', 'u32', 'u16', 'u64', 'isDpp8'):
         return f'(.{k} {lean_e(e[1])})'
     if k == 'inR':
         rs = ', '.join(f'({lo}, {hi})' for lo, hi in e[2])
