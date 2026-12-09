@@ -86,6 +86,16 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:
 def ownsVgpr (c : WaveConfig) (reg words : Nat) : Bool :=
   c.numVgprs != 0 && (RegAllocation.mk 0 c.vgprBlock).contains reg words
 
+/-- `ownsVgpr` without building the `RegAllocation` record (one allocation per lane access). The
+compiled code runs it (`ownsVgpr_csimp`). -/
+def ownsVgprF (c : WaveConfig) (reg words : Nat) : Bool :=
+  c.numVgprs != 0 &&
+    (words != 0 && decide (reg < c.vgprBlock) && decide (words ≤ c.vgprBlock - reg))
+
+@[csimp] theorem ownsVgpr_csimp : @ownsVgpr = @ownsVgprF := by
+  funext c reg words
+  simp [ownsVgpr, ownsVgprF, RegAllocation.contains]
+
 /-- `valid_operand_vgpr_range`: the allocation on RDNA1/2, the storage block elsewhere.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1277-1283 @ e74d2436 -/

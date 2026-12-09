@@ -139,7 +139,8 @@ def jsonStr (s : String) : String :=
     if ch == '"' then "\\\"" else if ch == '\\' then "\\\\"
     else if ch.toNat < 32 then " " else ch.toString).foldl (· ++ ·) "" ++ "\""
 
-def replayMain (cap out : String) (reps maxRecords : Nat) : IO Unit := do
+def replayMain (cap out : String) (reps maxRecords : Nat) (only : Option Nat := none) :
+    IO Unit := do
   let bytes ← IO.FS.readBinFile cap
   let recs ← match parseCapture bytes with
     | .ok r => pure r
@@ -147,7 +148,8 @@ def replayMain (cap out : String) (reps maxRecords : Nat) : IO Unit := do
   -- Group by class, keeping capture order.
   let mut byClass : Array (Array Rec) := Array.replicate 1510 #[]
   for r in recs do
-    if r.cls.toNat < 1510 && byClass[r.cls.toNat]!.size < maxRecords then
+    if r.cls.toNat < 1510 && byClass[r.cls.toNat]!.size < maxRecords &&
+        only.all (· == r.cls.toNat) then
       byClass := byClass.modify r.cls.toNat (·.push r)
   -- Warm up: every record once.
   let warm ← IO.mkRef 0

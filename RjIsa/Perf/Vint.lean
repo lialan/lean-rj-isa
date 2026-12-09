@@ -168,6 +168,34 @@ def writeLanes64L (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat �
 
 /-! ## Publications -/
 
+/-- `outLaneR m name r` with the output looked up once (`outLaneP`). -/
+def outLaneRP (m : MirrorOut) (name : String) (r : Nat) : (Nat → BitVec 32) × Unit :=
+  match outVgpr? m name with
+  | some v => if h : r < v.layout.regs then (let x := v.rep[r]'h; fun l => x.lane l, ())
+    else (fun _ => 0, ())
+  | none => (fun _ => 0, ())
+
+theorem outLaneRP_fst (m : MirrorOut) (name : String) (r : Nat) :
+    (outLaneRP m name r).1 = outLaneR m name r := by
+  funext l
+  unfold outLaneRP outLaneR
+  cases outVgpr? m name with
+  | none => rfl
+  | some v =>
+    dsimp only
+    split <;> rfl
+
+/-- The 64-bit lanes of the low/high register pair of output `name`, looked up once. -/
+def outLanePairP (m : MirrorOut) (name : String) : (Nat → BitVec 64) × Unit :=
+  let hi := (outLaneRP m name 1).1
+  let lo := (outLaneRP m name 0).1
+  (fun l => pack (hi l) (lo l), ())
+
+theorem outLanePairP_fst (m : MirrorOut) (name : String) :
+    (outLanePairP m name).1 = fun l => pack (outLaneR m name 1 l) (outLaneR m name 0 l) := by
+  unfold outLanePairP
+  rw [outLaneRP_fst, outLaneRP_fst]
+
 /-- `vector32ResultP` in continuation-passing form. -/
 def vector32ResultC (c : WaveConfig) (name : String) (m : Mirror) (flags mods : BitVec 64)
     (dst : Opnd) (lanes : BitVec 64) (rs : List Write) (ops : List (String × Operand))
@@ -182,7 +210,7 @@ def vector32ResultC (c : WaveConfig) (name : String) (m : Mirror) (flags mods : 
   match out? with
   | none => return (rs ++ [.error .unsupportedOperandValue], none)
   | some out =>
-    let ws ← liftC (writeLanesBytesC c dst lanes (outLane out "d") bm)
+    let ws ← liftC (writeLanesBytesC c dst lanes (outLaneP out "d").1 bm)
     return (rs ++ ws, if failed ws then none else some out)
 
 theorem vector32Result_lift (c : WaveConfig) (name : String) (m : Mirror) (flags mods : BitVec 64)
@@ -206,7 +234,7 @@ theorem vector32Result_lift (c : WaveConfig) (name : String) (m : Mirror) (flags
   | none => rfl
   | some out =>
     dsimp only
-    rw [liftB_bind, liftB_liftRd, lift_writeLanesBytesP]
+    rw [liftB_bind, liftB_liftRd, lift_writeLanesBytesP, outLaneP_fst]
     rfl
 
 /-- `vector64ResultP` in continuation-passing form. -/
@@ -223,8 +251,7 @@ def vector64ResultC (c : WaveConfig) (name : String) (m : Mirror) (flags mods : 
   match out? with
   | none => return (rs ++ [.error .unsupportedOperandValue], none)
   | some out =>
-    let ws ← liftC (writeLanes64C c dst lanes
-      (fun l => pack (outLaneR out "d" 1 l) (outLaneR out "d" 0 l)))
+    let ws ← liftC (writeLanes64C c dst lanes (outLanePairP out "d").1)
     return (rs ++ ws, if failed ws then none else some out)
 
 theorem vector64Result_lift (c : WaveConfig) (name : String) (m : Mirror) (flags mods : BitVec 64)
@@ -248,7 +275,7 @@ theorem vector64Result_lift (c : WaveConfig) (name : String) (m : Mirror) (flags
   | none => rfl
   | some out =>
     dsimp only
-    rw [liftB_bind, liftB_liftRd, lift_writeLanes64P]
+    rw [liftB_bind, liftB_liftRd, lift_writeLanes64P, outLanePairP_fst]
     rfl
 
 /-! ## `execute_*` helpers -/
