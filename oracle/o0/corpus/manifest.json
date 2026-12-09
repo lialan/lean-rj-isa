@@ -1,6 +1,6 @@
 {
  "decoder": "rocjitsu cdna4 (Decoder::decode_window, rj_code_decoder_decode)",
- "identity": "d30d210ff0e44912e6bcfa357c929f79d326dd3bab57c5244dbb7c2fcd9da956",
+ "identity": "1e0d558f682a74959cdd172519a99b70c30e5b5d4637472dba1c85e6515dd118",
  "kernels": [
   {
    "text": "0e3cc6118a7b4812",
@@ -172,6 +172,13 @@
   }
  ],
  "sources": {
+  "RjIsa/Decode/Arch.lean": "1f615d64328d847eaca7ea7ba58aec37d52945ed6060401b433475ed8835eb91",
+  "RjIsa/Decode/Cdna5/Core.lean": "bfd5ecbb117ef8f7b40bbca3e28ceabc1649ff76a7bd490a045ef0c008862deb",
+  "RjIsa/Decode/Cdna5/Disasm.lean": "422a5b67232f2822880bce11abe65e3ca88fdc166ecd26c21bf8bff4d78ca845",
+  "RjIsa/Decode/Cdna5/Eval.lean": "91714a51537e899df3575f0fc601ee7edfe4d1a618333b5de7d46f9af3bee267",
+  "RjIsa/Decode/Cdna5/Types.lean": "8c1f269816a9d7c42a2e2989e42e7ebed6010d30b9127bc7630e589133577b81",
+  "RjIsa/Decode/Cdna5/Vopd.lean": "b1de4373393b14d34f8ef13268ada42077e801d59ffa3ff9d608c6f2ba235d73",
+  "RjIsa/Decode/Cdna5/Wmma.lean": "5f18325d59273dfaefca76355033b6d708292b2d85ed3bb8a0328591929fd9b0",
   "RjIsa/Decode/Core.lean": "571111b89ac5242bfc02878cc735f034c5d825bbe6dc8a05506536b5f16c2fd2",
   "RjIsa/Decode/Disasm.lean": "939746e3b241d180d67d9581185f5d72622559b2fbb3870533049698b7ca1e7c",
   "RjIsa/Decode/Eval.lean": "26fd01330ffe76a7ce98a9125cc7c6de9ac15f3e3ff44303fb34221dc037d625",
@@ -182,19 +189,26 @@
   "RjIsa/Decode/Gen/Cdna4Progs1.lean": "65a623b1375b4d62c7f0d161beb0f2141bcf517a208c6ca63b5609e5fb23f43d",
   "RjIsa/Decode/Gen/Cdna4Progs2.lean": "92ed5a32084070b16fc62549f6044125b4c30ac60b57d3e3b762f433cd87ec69",
   "RjIsa/Decode/Gen/Cdna4Tables.lean": "b69ba6e06ed446ce093ca4d0737d0f035f188be35a6cf1814e76f63ec1831cbe",
+  "RjIsa/Decode/Gen/Cdna5.lean": "7175a30094695dccfbbcbe31b78fc2a5965a5cde4aa37f7dc68ecfa6247cc3e2",
+  "RjIsa/Decode/Gen/Cdna5Checks.lean": "52164df1feb17201e603c167b5279c5dc5aca7006f37cc6a57b4da968e8832ab",
+  "RjIsa/Decode/Gen/Cdna5Oprs.lean": "5d23f09b9417d2522889b36612507be1261b628fadf6dbc24f8b09ca8b53a4b3",
+  "RjIsa/Decode/Gen/Cdna5Progs0.lean": "28a1f123adb70fe8b40536271f109804d0a4b33b73a186b293862005c787033b",
+  "RjIsa/Decode/Gen/Cdna5Progs1.lean": "e66ce2a08e5a3841dd4473338649232889a4e1671001f2d6dd92baab067eef02",
+  "RjIsa/Decode/Gen/Cdna5Progs2.lean": "875a13c275238884f9091a5e2d11b39853d1aa3a64790dfd4228aac3c5492261",
+  "RjIsa/Decode/Gen/Cdna5Tables.lean": "2a02503a56d5c7c29de9c2316f50eb397caec68a45e89adbfdea4a0c0c24d6f9",
   "RjIsa/Decode/Types.lean": "065cd56bafb4e6b0f90dd1754d669a340b59273d48e98fa0c3d1cc7187538e31",
   "RjIsaTest/DecodeReplay.lean": "a915d86db565d1be6a8f4967c68a224263c6e3f90e635691111971e97fc72ed2",
   "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
   "oracle/o0/build.sh": "afb20b0d6b8f2480c6046bbdb266e426880f074f4f41ed35d5f5a864437b85a1",
   "oracle/o0/build_args.py": "7ac0e34388e428611cf2476bb07deac16da8d12d95397c36485cd11bf86f70a2",
-  "oracle/o0/corpus.py": "57a7cbed3a6f8ceb2f8182a0af0aa88e860607dd54ee878f1ffceae47a8f8797",
+  "oracle/o0/corpus.py": "ec05ed47ea8ee34bc3e6ef1f3aad6061b8ae2765c93c46f726643ca2eeee0771",
   "oracle/o0/gen_fields.py": "a6fe3ebcac2b0f95fa3bb815a1ebbc5847de48754f910a810aed482cb03a2a15",
   "oracle/o0/gen_inputs.py": "bd5ab63a22b127ed138db92a0bcc4aa4d85d0f282ce53669e4a180fc1185b6c0",
   "oracle/o0/make_corpus.sh": "7e6aa1c6bf357cf4c0c4b781488532b7f1f1332e6a3ef7e3818954aba1eef46b",
   "oracle/o0/probe.cpp": "ca2b139a2fc4f914ec5a6e61032c24eb14f98cc45a7a465ef15d2f2aab3117c6",
-  "tools/amdisa_lean/cxx.py": "28dcbd84ffac6c7b68d22450ae4b6a2db5edb32731c017196f22dcd7a8072475",
-  "tools/amdisa_lean/emit.py": "0a83d5b62d25e0a3a9600ad4334bc38e35d0bedc40972312099ba9ebe0db11a7",
-  "tools/amdisa_lean/lowering.py": "4bc5e580bc6758c3bda66d8eac7804b79007e56adfe92d293f39b2523c2c277f"
+  "tools/amdisa_lean/cxx.py": "443ef31dab6500f9882ed19e7bbd7a9a075777e06689f31cdb64ae5fbc1aef86",
+  "tools/amdisa_lean/emit.py": "b071299afb498891cb992b900dd3b376b5ae929431d6e2d20bb74428a0a0bb04",
+  "tools/amdisa_lean/lowering.py": "72a46a8b581b8d2587c9278124ab7754ed760c6783d2f6246d3a03f1becf1625"
  },
  "target": "gfx950",
  "toolchain": {

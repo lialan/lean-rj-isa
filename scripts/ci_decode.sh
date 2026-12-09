@@ -1,14 +1,17 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Decoder checks, run by scripts/ci.sh (on nod):
-#   1. the generated decode tables (RjIsa/Decode/Gen) equal a fresh tools/amdisa_lean/emit.py run;
-#   2. the O0 corpus manifest (oracle/o0/corpus/manifest.json) matches the tree: generator,
-#      probe, emitter, decoder modules, comparator, upstream inputs, shard counts and hashes;
-#   3. decode_replay agrees with every native record of every shard;
+# Decoder checks, run by scripts/ci.sh (on nod), for the gfx950 (cdna4) and gfx1250 (cdna5)
+# decoders:
+#   1. the generated decode tables (RjIsa/Decode/Gen) equal fresh tools/amdisa_lean/emit.py and
+#      emit_cdna5.py runs;
+#   2. each O0 corpus manifest (oracle/o0/corpus/manifest.json, oracle/o0/corpus/cdna5/
+#      manifest.json) matches the tree: generator, probe, emitter, decoder modules, comparator,
+#      upstream inputs, shard counts and hashes;
+#   3. decode_replay (cdna4) and decode_replay_cdna5 agree with every native record of every shard;
 #   4. seeded tamperings (records, shards, manifest, sources, each compared observation) are
 #      each rejected by the manifest check or by the replay;
-#   5. the probe, rebuilt against the pinned rocjitsu build and rerun on regenerated inputs,
-#      reproduces the committed shards byte for byte (oracle/o0/make_corpus.sh --check).
+#   5. the probes, rebuilt against the pinned rocjitsu build and rerun on regenerated inputs,
+#      reproduce the committed shards byte for byte (make_corpus.sh --check).
 #      O0_NATIVE=0 skips this step.
 #
 #   RJ             emulation/rocjitsu of the pinned rocm-systems checkout
@@ -24,31 +27,42 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 step() { echo "-- $*"; }
 
-step "decode tables: regenerate RjIsa/Decode/Gen and compare"
+step "decode tables: regenerate RjIsa/Decode/Gen (cdna4, cdna5) and compare"
 mkdir "$tmp/gen"
 "$AMDISA_PYTHON" -I tools/amdisa_lean/emit.py "$RJ" "$tmp/gen" inventory/isa/cdna4/forms.jsonl
+"$AMDISA_PYTHON" -I tools/amdisa_lean/emit_cdna5.py "$RJ" "$tmp/gen" inventory/isa/cdna5/forms.jsonl
 if ! diff -r -x __pycache__ RjIsa/Decode/Gen "$tmp/gen" > "$tmp/gen.diff"; then
-  echo "RjIsa/Decode/Gen differs from a fresh emitter run:"
+  echo "RjIsa/Decode/Gen differs from fresh emitter runs:"
   head -20 "$tmp/gen.diff"
   exit 1
 fi
 
-step "O0 corpus: manifest identity"
-python3 -I oracle/o0/corpus.py check oracle/o0/corpus . "$RJ"
+lake build decode_replay decode_replay_cdna5
 
-step "O0 corpus: replay every record"
-lake build decode_replay
-for f in oracle/o0/corpus/*.jsonl.gz; do
-  gzip -dc "$f" > "$tmp/$(basename "$f" .gz)"
-done
-.lake/build/bin/decode_replay "$tmp"/*.jsonl
+# corpus check: ARCH CORPUS_DIR REPLAY_EXE MAKE_CORPUS
+corpus_checks() {
+  local arch=$1 corpus=$2 exe=$3 make=$4
+  step "O0 corpus ($arch): manifest identity"
+  python3 -I oracle/o0/corpus.py --arch "$arch" check "$corpus" . "$RJ"
 
-step "O0 corpus: tampering self-test"
-python3 -I oracle/o0/corpus.py selftest oracle/o0/corpus . "$RJ" .lake/build/bin/decode_replay
+  step "O0 corpus ($arch): replay every record"
+  mkdir "$tmp/$arch"
+  for f in "$corpus"/*.jsonl.gz; do
+    gzip -dc "$f" > "$tmp/$arch/$(basename "$f" .gz)"
+  done
+  "$exe" "$tmp/$arch"/*.jsonl
 
-if [ "${O0_NATIVE:-1}" = 1 ]; then
-  step "O0 corpus: native regeneration (probe rebuilt against RJB)"
-  O0_BUILD="$tmp/o0" oracle/o0/make_corpus.sh --check
-fi
+  step "O0 corpus ($arch): tampering self-test"
+  python3 -I oracle/o0/corpus.py --arch "$arch" selftest "$corpus" . "$RJ" "$exe"
+
+  if [ "${O0_NATIVE:-1}" = 1 ]; then
+    step "O0 corpus ($arch): native regeneration (probe rebuilt against RJB)"
+    O0_BUILD="$tmp/o0-$arch" "$make" --check
+  fi
+}
+
+corpus_checks cdna4 oracle/o0/corpus .lake/build/bin/decode_replay oracle/o0/make_corpus.sh
+corpus_checks cdna5 oracle/o0/corpus/cdna5 .lake/build/bin/decode_replay_cdna5 \
+  oracle/o0/cdna5/make_corpus.sh
 
 echo "PASSED: decode"
