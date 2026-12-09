@@ -152,11 +152,112 @@ theorem memForm_of_memFlat {cls : Nat} {f : Cdna4.Form} (h : Families.MemFlat.ta
 set_option maxRecDepth 8192 in
 theorem memForm_of_memBuf {cls : Nat} {f : Cdna4.Form} (h : Families.MemBuf.table cls = some f) :
     MemForm f := by
+  have hl : ∀ c e n r s lo hi p t i, NoRegWrites (mubufLoadRaw c e n r s lo hi p t i) := by
+    intros; unfold mubufLoadRaw mubufLdsDestination; no_reg_writes
+  have hs : ∀ c n i, NoRegWrites (mubufStoreDwords c n i) := by
+    intros; unfold mubufStoreDwords; no_reg_writes
+  have hp : ∀ c n o i, NoRegWrites (mubufStorePart c n o i) := by
+    intros; unfold mubufStorePart; no_reg_writes
+  have ha : ∀ c e n r o fl i, NoRegWrites (mubufAtomic c e n r o fl i) := by
+    intros; unfold mubufAtomic; no_reg_writes
+  have hfl : ∀ c a fm n r d h p t i, NoRegWrites (bufFormatLoad c a fm n r d h p t i) := by
+    intros; unfold bufFormatLoad mubufLdsDestination; no_reg_writes
+  have hfs : ∀ c a fm n d h i, NoRegWrites (bufFormatStore c a fm n d h i) := by
+    intros; unfold bufFormatStore; no_reg_writes
+  have hml : ∀ c n r d i, NoRegWrites (mtbufLoad c n r d i) := by
+    intros; unfold mtbufLoad; exact hfl _ _ _ _ _ _ _ _ _ _
+  have hms : ∀ c n d i, NoRegWrites (mtbufStore c n d i) := by
+    intros; unfold mtbufStore; exact hfs _ _ _ _ _ _ _
   unfold Families.MemBuf.table at h
   split at h <;> cases h
-  refine ⟨rfl, rfl, fun c i _ _ => ?_⟩
-  show NoRegWrites (bufferLoadDword c (mubufFields i))
-  exact bufferLoadDword_noRegWrites _
+  · exact ⟨rfl, rfl, fun _ i _ _ => bufferLoadDword_noRegWrites (mubufFields i)⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hp _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hp _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hp _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hp _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hs _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hs _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hs _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hs _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfl _ _ _ _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hfs _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => ha _ _ _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hml _ _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => hms _ _ _ _⟩
 
 /-- Every form of the memory families is a `MemForm`. -/
 theorem memFamilies_memForm {t : (Nat → Option Cdna4.Form) × List Nat} (ht : t ∈ Table.memFamilies)
