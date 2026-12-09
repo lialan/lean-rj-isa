@@ -33,8 +33,10 @@ extern "C" {
 /* Level B request/reply format (RjIsaFfi.execWireVersion). Version 2: apertures, LDS window and
  * wave identity in the request; pending ALU causes, NaN allowances, event and memory request
  * records in the reply. Version 3: run state, wait counters, trap fields, register block bases
- * and the CU view (HWREG view, clocks) in the request; the event kinds defined. */
-#define RJISA_EXEC_WIRE_VERSION 3u
+ * and the CU view (HWREG view, clocks) in the request; the event kinds defined. Version 4: the
+ * register batch (the values of every register the instruction names) replaces the operand
+ * records, `sgprs_per_wf` is a required field, the reply's flags byte marks a batch miss. */
+#define RJISA_EXEC_WIRE_VERSION 4u
 
 #define RJISA_ARITH_FRAME_MAGIC 0x46414A52u /* "RJAF" */
 #define RJISA_ARITH_REPLY_MAGIC 0x52414A52u /* "RJAR" */
