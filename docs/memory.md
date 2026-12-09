@@ -346,22 +346,24 @@ failing the check:
 
 ### Counts
 
-Full corpus (8374 records), with the forms on main at this merge: 142 classes (SMEM 74, FLAT 66
-including the 12 `*_LOAD_LDS`, `ds_write_b32`, `buffer_load_dword`), 2999 records. No failures.
+Full corpus (8374 records), with the forms on main at this merge: 229 classes (SMEM 74, FLAT 66
+including the 12 `*_LOAD_LDS`, MUBUF 72, MTBUF 16, `ds_write_b32`), 6261 records. No failures.
 
 | family | classes | issue pass | decided gap | complete | fault | cancel |
 |---|---|---|---|---|---|---|
 | SMEM | 74 | 1002 | 74 | 776 | 226 | 0 |
 | FLAT | 66 | 1759 | 115 | 1321 | 390 | 48 |
+| MUBUF | 72 | 2431 | 144 | 1946 | 461 | 24 |
+| MTBUF | 16 | 688 | 32 | 602 | 72 | 14 |
 | DS | 1 | 16 | 0 | 15 | 0 | 1 |
-| MUBUF | 1 | 31 | 2 | 26 | 5 | 0 |
 
-Every gap is a `retry` record (191). Among the passing records: 1623 vector records with a
-partial EXEC and 68 with EXEC zero, 120 sub-dword stores and atomics (neighbour bytes compared
-through the page runs), 130 `alias` (a destination or source on the address registers), 32 `same_addr` atomics
-(two lanes, one address), 36 `page_cross`, 1 GDS rejection, and 48 64-bit FLAT atomics to private
-memory rejected at issue. The issue verdict needs no per-class code: a class's records compare
-once its callback form lands.
+Every gap is a `retry` record (365). Among the passing records: 4507 vector records with a
+partial EXEC and 155 with EXEC zero, 623 sub-dword stores and atomics (neighbour bytes compared
+through the page runs), 217 `alias` (a destination or source on the address registers), 64
+`same_addr` atomics (two lanes, one address), 83 `page_cross`, 176 `swizzle`, 54 `dfmt0`, 77
+`dst_unowned`, 1 GDS rejection, 38 buffer-format body rejections, and 48 64-bit FLAT atomics to
+private memory rejected at issue. The issue verdict needs no per-class code: a class's records
+compare once its callback form lands.
 
 ### Lemmas (`RjIsa/Verify/MemSys.lean`)
 
