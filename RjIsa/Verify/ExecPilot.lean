@@ -182,6 +182,18 @@ theorem withEvents_writes {g : Loc → BitVec 64} {pre : Rd (List Event)}
   obtain ⟨r0, h0, es, rfl⟩ := withEvents_ok h
   exact ⟨r0, h0, rfl⟩
 
+/-- The writes of `Diag.withEventsIf c ops pre post b` are those of `b`. -/
+theorem withEventsIf_writes {c : WaveConfig} {ops : List Opnd} {g : Loc → BitVec 64}
+    {pre : Rd (List Event)} {post : Result → Rd (List Event)} {b : Body} {r : Result}
+    (h : (ExceptT.run (Glue.Diag.withEventsIf c ops pre post b)).run g = .ok r) :
+    ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ r.writes = r0.writes := by
+  unfold Glue.Diag.withEventsIf at h
+  cases hb : ops.any (fun o => scalarPairCrossesRegion c o.ev)
+  · simp only [hb, Bool.cond_false] at h
+    exact ⟨r, h, rfl⟩
+  · simp only [hb, Bool.cond_true] at h
+    exact withEvents_writes h
+
 theorem resolveSrcScalarP_locs (c : WaveConfig) (ev m0 : Nat) (g : Loc → BitVec 64) :
     writeSet ((resolveSrcScalarP c ev m0).run g).2 = [] := by
   unfold resolveSrcScalarP

@@ -428,6 +428,31 @@ theorem withStatic_done {i : Decode.DecodedInst} {o : Exec.Outcome c} {t : WaveS
     obtain ⟨rfl, rfl, rfl⟩ := h
     exact ⟨fx', rfl, rfl, rfl⟩
 
+/-- `withStatic` only puts the static diagnostics in front of a finished outcome's events. -/
+theorem withStatic_done_events {i : Decode.DecodedInst} {o : Exec.Outcome c} {t : WaveState c}
+    {fx : Effects} {al : List Allow} (h : Step.withStatic i o = .done t fx al) :
+    ∃ fx', o = Exec.Outcome.done t fx' al ∧ fx.events = Glue.Diag.staticUb i ++ fx'.events := by
+  cases o with
+  | gap g => simp [Step.withStatic] at h
+  | done t' fx' al' =>
+    simp only [Step.withStatic, Exec.Outcome.done.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+    exact ⟨fx', rfl, rfl⟩
+
+/-- The static diagnostics are no clock reads. -/
+theorem clockReads_staticUb (i : Decode.DecodedInst) (es : List Event) :
+    Step.clockReads (Glue.Diag.staticUb i ++ es) = Step.clockReads es := by
+  have h : Glue.Diag.staticUb i = [] ∨
+      Glue.Diag.staticUb i = Glue.Diag.ub Glue.Diag.mfmaBroadcast := by
+    unfold Glue.Diag.staticUb
+    split
+    · exact .inl rfl
+    · dsimp only
+      split
+      · exact .inr rfl
+      · exact .inl rfl
+  rcases h with h | h <;> rw [h] <;> simp [Step.clockReads, Glue.Diag.ub]
+
 /-- A `next` issue changes no location outside the callback's write footprint `P`, STATUS (the
 SCC the locked body may restore) and the PC, for a class that is neither a software trap nor an
 indirect PC write and whose locked body has no events. -/

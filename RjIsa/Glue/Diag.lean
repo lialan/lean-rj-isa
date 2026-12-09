@@ -180,6 +180,16 @@ def withEvents (pre : Rd (List Event)) (post : Result → Rd (List Event)) (b : 
   let e' ← liftRd (if failed r.writes then pure [] else post r)
   return { r with events := e ++ r.events ++ e' }
 
+/-- `withEvents pre post b` when an operand of `ops` has a crossing 64-bit scalar selector, else
+`b` itself: every accessor above reports only for such an operand, so with `ops` the operands
+`pre` and `post` read and write, the events are the same and an instruction without one runs `b`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:369-374 @ e74d2436 -/
+def withEventsIf (c : WaveConfig) (ops : List Opnd) (pre : Rd (List Event))
+    (post : Result → Rd (List Event)) (b : Body) : Body :=
+  bif ops.any (fun o => scalarPairCrossesRegion c o.ev) then withEvents pre post b else b
+
 /-- `b` with the diagnostics `es`, already computed, in front of its events (the calls change
 nothing else).
 

@@ -965,7 +965,7 @@ theorem withCondUb_writes {srcs dsts : List Opnd} {cond : Cond} {b : Body}
     (h : (ExceptT.run (withCondUb c srcs dsts cond b)).run g = .ok r) :
     ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ r.writes = r0.writes := by
   cases cond with
-  | sgpr s => exact withEvents_writes h
+  | sgpr s => exact withEventsIf_writes h
   | _ => exact ⟨r, h, rfl⟩
 
 /-- Every glue shape writes only its `ShapeCell`s. -/
@@ -977,12 +977,12 @@ theorem runShape_frame (sp : Shape) (entry : String) (c : WaveConfig) (i : Decod
   cases sp with
   | cmp m bA bB mods a b cm sd =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     exact commitCell_mask (executeCompare_frame c _ _ _ _ _ _ _ _ _ g r0 hr0 x hx)
   | fcmp m bits mods a b cm sd =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     rcases executeFloatCompare_frame c _ _ _ _ _ _ _ g r0 hr0 x hx with h | h
     · exact .inl (commitCell_mask h)
@@ -993,7 +993,7 @@ theorem runShape_frame (sp : Shape) (entry : String) (c : WaveConfig) (i : Decod
   | int16 => exact executeInteger16_frame c _ _ _ _ _ _ _ _ _ _ _ g r hr x hx
   | carry m mods d a b cin cm sd =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     simp only [run_bindX, run_liftRd] at hr0
     rcases executeCarry32_frame c _ _ _ _ _ _ _ _ _ _ (carryInRead_locs c srcs dsts cin g) g r0
@@ -1011,29 +1011,29 @@ theorem runShape_frame (sp : Shape) (entry : String) (c : WaveConfig) (i : Decod
         hr0 x hx
   | shift64 =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     exact executeShift64_frame c _ _ _ _ _ _ _ g r0 hr0 x hx
   | shiftAdd64 =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     exact executeShiftAdd64_frame c _ _ _ _ _ _ _ _ g r0 hr0 x hx
   | mad64 =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     rcases executeMad64_frame c _ _ _ _ _ _ _ _ _ g r0 hr0 x hx with h | h
     · exact .inl h
     · exact .inr (commitCell_mask h)
   | pairMove =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     exact executePairMove_frame c _ _ g r0 hr0 x hx
   | qsad =>
     simp only [runShape] at hr
-    obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    obtain ⟨r0, hr0, hw⟩ := withEventsIf_writes hr
     rw [hw] at hx
     exact executeQsad_frame c _ _ _ _ _ _ _ _ _ g r0 hr0 x hx
   | perm => exact executePermB32_frame c _ _ _ _ _ g r hr x hx
@@ -1558,7 +1558,7 @@ theorem vint_vcc_compare_w64 (hw : c.waveSize = .w64) {i : Decode.DecodedInst}
     simp only [Shape.maskCommit?, Option.some.injEq] at hm
     subst hm
     simp only [runShape] at hr'
-    obtain ⟨r0, hr0, hw0⟩ := withEvents_writes hr'
+    obtain ⟨r0, hr0, hw0⟩ := withEventsIf_writes hr'
     rw [hw0]
     rcases executeCompare_vcc_w64 hw _ _ _ _ _ _ _ _ _ _ (applyWrite s .clearError) r0 hr0
       with h0 | h0
@@ -1568,7 +1568,7 @@ theorem vint_vcc_compare_w64 (hw : c.waveSize = .w64) {i : Decode.DecodedInst}
     simp only [Shape.maskCommit?, Option.some.injEq] at hm
     subst hm
     simp only [runShape] at hr'
-    obtain ⟨r0, hr0, hw0⟩ := withEvents_writes hr'
+    obtain ⟨r0, hr0, hw0⟩ := withEventsIf_writes hr'
     rw [hw0]
     rcases executeFloatCompare_vcc_w64 hw _ _ _ _ _ _ _ _ (applyWrite s .clearError) r0 hr0
       with h0 | h0

@@ -216,12 +216,13 @@ def condUbP (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Rd (List Event)
   | .sgpr s => Glue.Diag.maskSrcP c (slotGet srcs dsts s)
   | _ => pure []
 
-/-- `b` with the diagnostics of its condition read (`condUbP`): only an SGPR-pair condition has
-any, so any other condition leaves `b` itself.
+/-- `b` with the diagnostics of its condition read (`condUbP`): only an SGPR-pair condition with
+a crossing selector has any, so any other condition leaves `b` itself.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1129-1131 @ e74d2436 -/
 def withCondUb (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Body → Body
-  | .sgpr s, b => Glue.Diag.withEvents (condUbP c srcs dsts (.sgpr s)) (fun _ => pure []) b
+  | .sgpr s, b => Glue.Diag.withEventsIf c [slotGet srcs dsts s]
+      (condUbP c srcs dsts (.sgpr s)) (fun _ => pure []) b
   | _, b => b
 
 /-- The byte offset of the LDS lane ops, `offset0 | offset1 << 8`.
@@ -244,12 +245,12 @@ def runShape (sp : Shape) (entry : String) (c : WaveConfig) (i : Decode.DecodedI
   let af := c.arithmeticFlags
   match sp with
   | .cmp m bA bB mods a b commit sd =>
-    Diag.withEvents (compareInputsUbP c (op a) (op b) bA bB (cmpConstant m))
+    Diag.withEventsIf c (srcs ++ dsts) (compareInputsUbP c (op a) (op b) bA bB (cmpConstant m))
       (fun _ => commitUbP c (op sd) commit)
       (executeCompare c entry m bA bB (evalMods i mods) (op a) (op b) (cmpConstant m)
         (runMaskCommit c (op sd) commit))
   | .fcmp m bits mods a b commit sd =>
-    Diag.withEvents (floatCompareInputsUbP c m bits (op a) (op b))
+    Diag.withEventsIf c (srcs ++ dsts) (floatCompareInputsUbP c m bits (op a) (op b))
       (fun _ => commitUbP c (op sd) commit)
       (executeFloatCompare c entry m bits (evalMods i mods) (op a) (op b)
         (runMaskCommit c (op sd) commit))
@@ -265,7 +266,7 @@ def runShape (sp : Shape) (entry : String) (c : WaveConfig) (i : Decode.DecodedI
   | .int16 m mods n zh full d a b cc =>
     executeInteger16 c entry m af (evalMods i mods) n zh full (op d) (op a) (op b) (op cc)
   | .carry m mods d a b cin commit sd =>
-    Diag.withEvents (carryInUbP c srcs dsts cin) (fun _ => commitUbP c (op sd) commit) do
+    Diag.withEventsIf c (srcs ++ dsts) (carryInUbP c srcs dsts cin) (fun _ => commitUbP c (op sd) commit) do
       let (ci, rs) ← liftRd (carryInRead c srcs dsts cin)
       executeCarry32 c entry m af (evalMods i mods) (op d) (op a) (op b) ci rs
         (runMaskCommit c (op sd) commit)
@@ -276,19 +277,19 @@ def runShape (sp : Shape) (entry : String) (c : WaveConfig) (i : Decode.DecodedI
       let (cv, rs) ← liftRd (condRead c srcs dsts cond)
       executeConditional c entry m af (evalMods i mods) (op d) (op a) (op b) cv rs
   | .shift64 m mods d a b =>
-    Diag.withEvents (vector64UbP c [op b]) (fun _ => pure [])
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op b]) (fun _ => pure [])
       (executeShift64 c entry m af (evalMods i mods) (op d) (op a) (op b))
   | .shiftAdd64 m mods d a b cc =>
-    Diag.withEvents (vector64UbP c [op a, op cc]) (fun _ => pure [])
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op a, op cc]) (fun _ => pure [])
       (executeShiftAdd64 c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc))
   | .mad64 m mods d a b cc sd =>
-    Diag.withEvents (vector64UbP c [op cc]) (fun _ => commitUbP c (op sd) .sdst)
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op cc]) (fun _ => commitUbP c (op sd) .sdst)
       (executeMad64 c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc)
         (runMaskCommit c (op sd) .sdst))
   | .pairMove d a =>
-    Diag.withEvents (vector64UbP c [op a]) (fun _ => pure []) (executePairMove c (op d) (op a))
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op a]) (fun _ => pure []) (executePairMove c (op d) (op a))
   | .qsad m mods d a b cc packed =>
-    Diag.withEvents (vector64UbP c (if packed then [op a, op cc] else [op a]) (masked := true))
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c (if packed then [op a, op cc] else [op a]) (masked := true))
       (fun _ => pure [])
       (executeQsad c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc) packed)
   | .perm mods d a b cc => executePermB32 c (evalMods i mods) (op d) (op a) (op b) (op cc)
