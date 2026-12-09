@@ -179,12 +179,13 @@ encoding; `wireKind_ne_zero` and `wirePayload_length_le` prove the two record co
 
 ## FFI (wire v2)
 
-Wire v2 applies storage writes, PC writes, FLAT_SCRATCH writes and pending ALU causes. It does
-not serialize events yet. Until it does, `RjIsaFfi/Cdna4.lean` (`ofExec`) returns a model gap
-("events are not serialized") for a result with events, so rocjitsu runs that instruction. That
-covers `s_endpgm*`, `s_waitcnt`, `s_sleep`, `s_wakeup`, `s_barrier`, `s_sendmsg*`, `s_sethalt`
-(when it halts), the trap returns, the branch-stack forms with a diagnostic, cache maintenance
-and the clock reads. A body that reads wave state the request does not carry (the trap and CU
-fields, the HWREG view) is also a model gap: `RjIsaFfi/Exec.lean` (`loc?`) maps such a location to
-`none`. Branches, `s_setpc_b64`/`s_swappc_b64`/`s_call_b64`, GPR indexing, `s_setvskip`,
-`s_setprio` and the no-op classes run in the model.
+Wire v2 applies storage writes, PC writes, FLAT_SCRATCH writes, pending ALU causes and memory
+request records (`RjIsaFfi.Mem`). It does not serialize events yet. Until it does,
+`RjIsaFfi/Cdna4.lean` (`ofExec`) returns a model gap ("events are not serialized") for a result
+with events, so rocjitsu runs that instruction. That covers `s_endpgm*`, `s_waitcnt`, `s_sleep`,
+`s_wakeup`, `s_barrier`, `s_sendmsg*`, `s_sethalt` (when it halts), the trap returns, the
+branch-stack forms with a diagnostic, cache maintenance and the clock reads. A body that reads
+wave state the request does not carry (the trap and CU fields, the HWREG view: `s_getreg_b32`,
+`s_setreg_b32`, `s_setreg_imm32_b32`) is also a model gap: `RjIsaFfi/Exec.lean` (`loc?`) maps
+such a location to `none`. Branches, `s_setpc_b64`/`s_swappc_b64`/`s_call_b64`, GPR indexing,
+`s_setvskip`, `s_setprio` and the no-op classes run in the model.

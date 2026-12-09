@@ -3,6 +3,7 @@ import RjIsa.Decode.Core
 import RjIsa.Exec.Cdna4
 import RjIsa.Exec.Table
 import RjIsaFfi.Exec
+import RjIsaFfi.Mem
 import RjIsaFfi.Gen.Cdna4Classes
 
 /-!
@@ -21,11 +22,14 @@ model (`Body.ofEff` of an `RjIsa.Operand.Eff`, a native-order `RjIsa.Operand.Pro
 (exported to the adapter at start-up) is derived from the same list, so the adapter skips the
 gather for every other class in `lean` mode.
 
-**Covered classes.** Every class of `RjIsa.Exec.Table.coveredClasses` (the pilot forms of
-`docs/pilot.md` and the Phase 2 family tables). Each handler is `RjIsa.Exec.Cdna4.Form.callback`,
-the definition the O1 executor runs inside `execute_instruction_locked`, converted by `ofExec`:
-its writes, pending ALU causes and NaN allowances go into the reply (wire version 2), its gaps
-stay model gaps.
+**Covered classes.** `servedClasses`: every class of `RjIsa.Exec.Table.coveredClasses` (the
+pilot forms of `docs/pilot.md` and the Phase 2 family tables) and of `RjIsa.Exec.Table.memClasses`
+(the memory forms of the Phase 3 sub-family tables, docs/memory.md), so a memory class is served
+as soon as its family table has a form. Each handler is `RjIsa.Exec.Cdna4.Form.callback`, the
+definition the O1 executor runs inside `execute_instruction_locked`, converted by `ofExec`: its
+writes, pending ALU causes, NaN allowances and memory request (`RjIsaFfi.Mem.records`) go into the
+reply (wire version 2), its gaps stay model gaps. The request is the callback's, before
+`qualify_cdna4_memory_destination`, which rocjitsu's compute unit applies after the callback.
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna4
 decoder (`RjIsa.Decode.decodeWindow`). The request is rejected (a malformed request, which fails
@@ -42,16 +46,18 @@ open RjIsa RjIsa.Operand RjIsaFfi.Slice RjIsaFfi.Exec
 
 /-- A body of the execution layer (`RjIsa.Exec.Body`, reads then a result or a gap) as a
 handler body: the same reads in the same order, then the result's writes, ending in its pending
-ALU causes and NaN allowances, or the gap's reason. A result with events (`RjIsa.Exec.Event`) is
-a model gap until the wire serializes them (`Event.wireKind`, `Event.wirePayload`). -/
+ALU causes, NaN allowances and memory request record, or the gap's reason. A result with events
+(`RjIsa.Exec.Event`) is a model gap until the wire serializes them (`Event.wireKind`,
+`Event.wirePayload`); so is a request the record cannot carry (`RjIsaFfi.Mem.records`). -/
 def ofExec (b : RjIsa.Exec.Body) : Body := go (ExceptT.run b)
 where
   go : Rd (Except RjIsa.Exec.Gap RjIsa.Exec.Result) → Body
     | .pure (.error g) => Body.gap g.reason
     | .pure (.ok r) =>
-      if r.events.isEmpty then
-        Body.ofEffWith { causes := r.causes, allow := r.allow } (.pure r.writes)
-      else Body.gap "events are not serialized"
+      if !r.events.isEmpty then Body.gap "events are not serialized" else
+      match Mem.records r.mem with
+      | .ok mem => Body.ofEffWith { causes := r.causes, allow := r.allow, mem } (.pure r.writes)
+      | .error why => Body.gap why
     | .get x k => .get x fun v => go (k v)
 
 /-- The handler of a class of a form table: its class callback (`Form.callback`). -/
@@ -60,10 +66,14 @@ def formHandler (table : Nat → Option Exec.Cdna4.Form) (cls : Nat) : Handler :
   | some f => ofExec (f.callback c i)
   | none => Body.gap s!"class {cls} has no Lean form"
 
-/-- Lean-covered cdna4 classes, by class name: every class of `RjIsa.Exec.Table.coveredClasses`
-(the pilot forms and the Phase 2 family tables), each running `Exec.Table.forms`. -/
+/-- The classes the backend serves: the ALU classes of `RjIsa.Exec.Table.coveredClasses` and the
+memory classes of `RjIsa.Exec.Table.memClasses` (both derived from the family tables). -/
+def servedClasses : List Nat := Exec.Table.coveredClasses ++ Exec.Table.memClasses
+
+/-- Lean-covered cdna4 classes, by class name: every class of `servedClasses`, each running
+`Exec.Table.forms`. -/
 def handlers : List (String × Handler) :=
-  Exec.Table.coveredClasses.filterMap fun cls =>
+  servedClasses.filterMap fun cls =>
     (Gen.Cdna4Classes.names[cls]?).map fun n => (n, formHandler Exec.Table.forms cls)
 
 /-- The class id of a class name. -/
@@ -79,8 +89,11 @@ def handlerTable : Array (Option Handler) := Id.run do
 -- Every handler names a class of the table.
 #guard handlers.all fun (n, _) => (classId? n).isSome
 
--- The handlers are the covered forms, each under its own class id.
-#guard handlers.map (classId? ·.1) == Exec.Table.coveredClasses.map some
+-- The handlers are the served forms, each under its own class id.
+#guard handlers.map (classId? ·.1) == servedClasses.map some
+
+-- The pilot memory classes are served (docs/memory.md).
+#guard [180, 1241, 1374, 1448, 1456].all (Exec.Table.memClasses.contains ·)
 
 /-- How Lean answers a class: the reply bytes for a checked request and its Lean decode. -/
 abbrev Answer := Request → Decode.DecodedInst → ByteArray
