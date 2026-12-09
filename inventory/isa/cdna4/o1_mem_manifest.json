@@ -3,12 +3,12 @@
   "path": "oracle/isarec/comparator_mem.json",
   "sha256": "1fca503add1fa86dfe38cb1372b3228f9363cc80436b7365d3f7fbd44f7ff2e4"
  },
- "corpus_identity": "0a5630178e85807dd1d7cff5b0bc00eb",
+ "corpus_identity": "f258fd2e725cd3c5b83319111ba6479a",
  "coverage": {
   "DS": {
    "classes": 122,
    "exercised": 122,
-   "records": 2129
+   "records": 2128
   },
   "FLAT": {
    "classes": 54,
@@ -68,7 +68,7 @@
   "generator": {
    "gen_mem.py": "f03d746558b2d976d0e49fd252eb1050eccb53df88fbf9bd4c2122a7723a8f2b",
    "plan_sha256": "4a4151aee1bcf587ee9fad64f04e8f4f0bf6b49645005b38207b1f97ce3333b9",
-   "recorder_sources_sha256": "f51897a481b933a3916c119964c02741b3b7688a26fc996484e3f2275d8cd9ca",
+   "recorder_sources_sha256": "8a6b238b069cb3b3283436c360ef9b058022ae39c6349086a728d0800fe7b03d",
    "seed": "0x6d656d2026"
   },
   "inputs": {
@@ -129,15 +129,15 @@
  "not_exercised": [],
  "note": "full corpus",
  "recorder": {
-  "binary_sha256": "ab627ea8edd08a4356e4a4456bdeefc5c975850428ce36b05023ec9cf8a7f99c",
+  "binary_sha256": "d357390ddded3a25c806453bb78a93c81abf561bad54f173658f9db2aca2e516",
   "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
  },
- "results_identity": "4b86e2bcd38d90e7385ffc4313d8085a",
+ "results_identity": "5b3741e05b0db47b265299ee136e5089",
  "schema": 1,
  "shards": [
   {
-   "bytes": 958719,
+   "bytes": 952640,
    "classes": [
     1228,
     1268
@@ -145,10 +145,10 @@
    "family": "DS",
    "path": "DS-00.jsonl.gz",
    "records": 690,
-   "sha256": "7e8758ab4369bbf37394f46e7f2f3f3cec7f5ced65237c59bd1252376365aaac"
+   "sha256": "045587458521c9b7f25d6dc23a39e3153a6bf5efce6856956b46e5a2dedcdcc0"
   },
   {
-   "bytes": 1185770,
+   "bytes": 1182994,
    "classes": [
     1269,
     1311
@@ -156,21 +156,21 @@
    "family": "DS",
    "path": "DS-01.jsonl.gz",
    "records": 702,
-   "sha256": "143fde8d1c9712a125c93d1296a0e61585dd0db003b1559a93228ec708bbc7e6"
+   "sha256": "cb4387040512266ffa55cfef43a2c99213eb00218b454383d7a57a36b9785e81"
   },
   {
-   "bytes": 1620500,
+   "bytes": 1616463,
    "classes": [
     1312,
     1351
    ],
    "family": "DS",
    "path": "DS-02.jsonl.gz",
-   "records": 705,
-   "sha256": "426f2eb02e9697d49965582e9f9da2c2709a6e2c40a4cdf771feed565321c14b"
+   "records": 704,
+   "sha256": "109b0f480374eda802f39137c1f55f7a7962a8551235557b7d300aeaea1b94a3"
   },
   {
-   "bytes": 76898,
+   "bytes": 76894,
    "classes": [
     1352,
     1353
@@ -178,10 +178,10 @@
    "family": "DS",
    "path": "DS-03.jsonl.gz",
    "records": 32,
-   "sha256": "a37545e33f7fc2f66de1757c6b3de47484837132ae8ada108256c58d761564cf"
+   "sha256": "ca8b80f9b880f1f74ed32c7fc9b1d15f9f624973a6865106fb77c91a894f803f"
   },
   {
-   "bytes": 3847951,
+   "bytes": 3841907,
    "classes": [
     1444,
     1483
@@ -189,10 +189,10 @@
    "family": "FLAT",
    "path": "FLAT-00.jsonl.gz",
    "records": 1290,
-   "sha256": "98d124beb8794122f177064c91a4d83922d8c706fec0b6e141a9d5f8c6206fc4"
+   "sha256": "c6b21bfdf8d9a8ddb55a0a2e1deec558615feb791728fa634d56a2c69cf3dd3f"
   },
   {
-   "bytes": 1786365,
+   "bytes": 1786457,
    "classes": [
     1484,
     1497
@@ -200,10 +200,10 @@
    "family": "FLAT",
    "path": "FLAT-01.jsonl.gz",
    "records": 428,
-   "sha256": "c4b744872a6aeed4b4845a584199f4cd5225e5120fabe108b8178843da920e64"
+   "sha256": "1915524abf186f1fe64c3fe6c95f66f7eca44078fd0d12a50a8f6b0d131af2d4"
   },
   {
-   "bytes": 220132,
+   "bytes": 220154,
    "classes": [
     1498,
     1509
@@ -211,10 +211,10 @@
    "family": "FLAT_LDS",
    "path": "FLAT_LDS-00.jsonl.gz",
    "records": 156,
-   "sha256": "d9ebf3f1eeee1820d78b29938bcf7a46577df63dd298e36e7cac77bd21b4c439"
+   "sha256": "e2e0a037b7b7a25dbaedebb3925fa1ea7fff115f3dca151aba622c6e7f04cb03"
   },
   {
-   "bytes": 1383406,
+   "bytes": 1383655,
    "classes": [
     1428,
     1443
@@ -222,10 +222,10 @@
    "family": "MTBUF",
    "path": "MTBUF-00.jsonl.gz",
    "records": 720,
-   "sha256": "9b54af58a3098055101d8d85b4ff3d12fda4670e882d7bfebed54324a3ba4efd"
+   "sha256": "e68d7de9d64ae40f3094ffc87673037199febbe3a0e8c01e93030be0ae0ea735"
   },
   {
-   "bytes": 2682833,
+   "bytes": 2683259,
    "classes": [
     1354,
     1393
@@ -233,10 +233,10 @@
    "family": "MUBUF",
    "path": "MUBUF-00.jsonl.gz",
    "records": 1503,
-   "sha256": "fcd060959177bbfdeda0338b2a1125b06466e37ed38ff63490ab040a572df724"
+   "sha256": "94774932c20a92ae32b2e49be7c0587d8cc008ccac3907b4186f5be4ca12597b"
   },
   {
-   "bytes": 3230699,
+   "bytes": 3230580,
    "classes": [
     1396,
     1427
@@ -244,10 +244,10 @@
    "family": "MUBUF",
    "path": "MUBUF-01.jsonl.gz",
    "records": 1072,
-   "sha256": "b70548e06ac263dbfcf096a15125a3f183e4c189bb148a94cb068733b5cd2004"
+   "sha256": "8120a86b14891b089a7943ab7d19dd77aecd106ce9f93927165b8ed724fa5ae2"
   },
   {
-   "bytes": 131251,
+   "bytes": 131281,
    "classes": [
     180,
     229
@@ -255,10 +255,10 @@
    "family": "SMEM",
    "path": "SMEM-00.jsonl.gz",
    "records": 584,
-   "sha256": "3058d7d9f40ad5af2d8febc949f1103866db11dcdb015cd1e303a7e86cdd7d1c"
+   "sha256": "e1fa8219abb07adb168af53283271dd0805bbc5a455d3d31884c3511f0b8d7f3"
   },
   {
-   "bytes": 101759,
+   "bytes": 101760,
    "classes": [
     230,
     263
@@ -266,14 +266,14 @@
    "family": "SMEM",
    "path": "SMEM-01.jsonl.gz",
    "records": 492,
-   "sha256": "c70dad729ff7e3aa740475290d9aa1fdc1bce3ad0d6a9ee3e23b40dad51547fa"
+   "sha256": "b54d1870a9d0a88a212890c67e8c796e9d5e040126bd2eea337e72c298d41596"
   }
  ],
  "skipped_cases": {},
  "totals": {
-  "bytes": 17226283,
+  "bytes": 17208044,
   "classes": 350,
-  "records": 8374,
+  "records": 8373,
   "shards": 12
  },
  "variant_classes": {
@@ -282,7 +282,7 @@
    "alias": 122,
    "basic": 122,
    "contig": 122,
-   "ds2_same": 13,
+   "ds2_same": 12,
    "exec_partial": 4,
    "exec_zero": 122,
    "fp": 20,

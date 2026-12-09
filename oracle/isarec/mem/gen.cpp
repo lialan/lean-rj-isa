@@ -100,7 +100,7 @@ Info info_of(const PlanClass &pc) {
                (vdata && in.atomic);
   in.load = pc.is_load == 1 && !in.atomic;
   in.store = pc.is_load == 0 && !in.atomic;
-  in.ds2 = in.enc == "DS" && (has(m, "2_") || has(m, "2ST64"));
+  in.ds2 = in.enc == "DS" && !has(m, "CONDXCHG") && (has(m, "2_") || has(m, "2ST64"));
   in.st64 = has(m, "ST64");
   in.addtid = has(m, "ADDTID");
   in.appcons = m == "DS_APPEND" || m == "DS_CONSUME";
@@ -547,8 +547,9 @@ bool Builder::build_ds() {
   fill_data(exec, lds_addrs, ~uint64_t{0}, dregs, d1regs);
   if (in.addr)
     decl_v("addr", "in", kAddrV, 1, false);
+  const bool alias_data = v("alias") && !in.vdst && in.data;
   if (in.data)
-    decl_v("data0", "in", kDataV, dregs, acc);
+    decl_v("data0", "in", alias_data ? kAddrV : kDataV, dregs, acc && !alias_data);
   if (in.data1)
     decl_v("data1", "in", kData1V, d1regs, acc);
   unsigned dst = kDstV;
@@ -556,7 +557,7 @@ bool Builder::build_ds() {
     if (v("alias"))
       dst = kAddrV;
     decl_v("vdst", "out", dst, regs_of(in.vdst), acc && dst != kAddrV);
-  } else if (v("alias") && in.data) {
+  } else if (alias_data) {
     // Store data from the address register.
     enc["data0"] = kAddrV;
   }
@@ -725,8 +726,9 @@ bool Builder::build_flat() {
     if (t == ~uint64_t{0})
       t = 0;
   fill_data(exec, targets, lds_lanes, dregs, 0);
+  const bool alias_data = v("alias") && in.data && !(in.vdst && !in.lds_load);
   if (in.data)
-    decl_v("data", "in", kDataV, dregs, acc);
+    decl_v("data", "in", alias_data ? kAddrV : kDataV, dregs, acc && !alias_data);
   unsigned dst = kDstV;
   if (in.vdst && !in.lds_load) {
     if (v("alias"))
@@ -734,7 +736,7 @@ bool Builder::build_flat() {
     if (v("dst_unowned"))
       dst = 32 - regs_of(in.vdst) / 2;
     decl_v("vdst", "out", dst, regs_of(in.vdst), acc && dst != kAddrV);
-  } else if (v("alias") && in.data) {
+  } else if (alias_data) {
     enc["data"] = kAddrV;
   }
   if (v("alias") && !in.data && (!in.vdst || in.lds_load))
