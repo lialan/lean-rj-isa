@@ -3,7 +3,7 @@
   "path": "oracle/isarec/comparator.json",
   "sha256": "55c6b5598abbf0abe5b16cf0713aa1702456beda5fcd331fc905d25077511eab"
  },
- "corpus_identity": "a351be249857aa8c8ec19437eefb3ae4",
+ "corpus_identity": "0223d702d007b662dc6cd612b83d9e32",
  "coverage": {
   "DS": {
    "classes": 4,
@@ -53,12 +53,12 @@
   "VOP1": {
    "classes": 88,
    "exercised": 88,
-   "records": 15033
+   "records": 22590
   },
   "VOP2": {
    "classes": 62,
    "exercised": 62,
-   "records": 7542
+   "records": 13691
   },
   "VOP3": {
    "classes": 510,
@@ -73,7 +73,7 @@
   "VOPC": {
    "classes": 198,
    "exercised": 198,
-   "records": 16601
+   "records": 21485
   }
  },
  "host_probe": {
@@ -106,9 +106,9 @@
  },
  "identity": {
   "generator": {
-   "gen.py": "bf3502ef81b333c41868ec571f7139338d573d4c59bfedcc71d9f17cedd414bf",
-   "plan_sha256": "aea3742a91bdff6903ba4e8b35f7e3fc4b44a78787e465de8c0899186e5fb7d8",
-   "recorder_sources_sha256": "c76095b4596d7b3bbd4b8c986401c40054f57b7f5c55877492bb45e25468e5b1",
+   "gen.py": "7bbcce4696ea03a9264ba6bbcbdab3d0f0ab3b9545fdaed571aec0cd381a9c49",
+   "plan_sha256": "c87679e66d32ee43429761bf37db2cf0ec1c24702fa3a874188b1ffcb8f71483",
+   "recorder_sources_sha256": "0e8a9ec0a8e677c4cad4c85e5cdb3c772f30253f255041bb891d9d7b215b89cd",
    "seed": "0x1a5ec0d2026"
   },
   "inputs": {
@@ -144,15 +144,15 @@
  "not_exercised": [],
  "note": "full corpus",
  "recorder": {
-  "binary_sha256": "7821e7b65d43ed02bb402ac615577b7e0de0f4af535909cc1d804151c23472ce",
+  "binary_sha256": "111afc86089830ad49ec18ab5b74b6b3841679769122211b94204a87ed991975",
   "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
  },
- "results_identity": "503d20212f6450c1c810769a15ffa302",
+ "results_identity": "88e90fcf0d274426ca7e380e3f41ed3d",
  "schema": 1,
  "shards": [
   {
-   "bytes": 194797,
+   "bytes": 194784,
    "classes": [
     1248,
     1286
@@ -160,10 +160,10 @@
    "family": "DS",
    "path": "DS-00.jsonl.gz",
    "records": 278,
-   "sha256": "2865d0250f1f8bb372a1acf6d2327ff1425b0c0ea20d8748c2c4f4dd6816c4af"
+   "sha256": "94eabb73e9d3810a34ec49d3228923bd3ffa5177bfd85f20fe151cea5291c8df"
   },
   {
-   "bytes": 16396327,
+   "bytes": 16395781,
    "classes": [
     650,
     689
@@ -171,10 +171,10 @@
    "family": "MFMA",
    "path": "MFMA-00.jsonl.gz",
    "records": 2325,
-   "sha256": "d58428a5b634ec03334b8d8f2b6f9cd041c12c4a3d1498de3dbc206d039fb7ba"
+   "sha256": "793c844d07b88da6a4db1e5d4be7bba7b9b8e5ba21495af8b22f764aab4d1017"
   },
   {
-   "bytes": 9020353,
+   "bytes": 9019945,
    "classes": [
     690,
     717
@@ -182,10 +182,10 @@
    "family": "MFMA",
    "path": "MFMA-01.jsonl.gz",
    "records": 1768,
-   "sha256": "68250666775a9c6c50f11f5229949ad7d757cba4b64902c7057499b1b04dbda1"
+   "sha256": "d612b2a23e33ac769680469556d9ddf30b9e2aa3a7e2f8fe659698ade230c0ee"
   },
   {
-   "bytes": 9848,
+   "bytes": 9836,
    "classes": [
     1394,
     1395
@@ -193,10 +193,10 @@
    "family": "MUBUF",
    "path": "MUBUF-00.jsonl.gz",
    "records": 124,
-   "sha256": "338083932c8fe9a2fbcd76f557ff59d05de54be8e5175135c5df2395c1dbca80"
+   "sha256": "1a7e5b6b99ec8ea7af2342efc5f60ed4128f752c32bb88afcd8a2d03600e6ca5"
   },
   {
-   "bytes": 63432,
+   "bytes": 63450,
    "classes": [
     202,
     211
@@ -204,10 +204,10 @@
    "family": "SMEM",
    "path": "SMEM-00.jsonl.gz",
    "records": 620,
-   "sha256": "eadef9e4210d8779c643f10c6faef51f66b46ea9227b91a06375ff53f0dcd862"
+   "sha256": "43862d7e3914b76d6a09edb117784e7709f151767ba269984d02096ccca0f4f4"
   },
   {
-   "bytes": 599532,
+   "bytes": 599525,
    "classes": [
     0,
     39
@@ -215,10 +215,10 @@
    "family": "SOP1",
    "path": "SOP1-00.jsonl.gz",
    "records": 4762,
-   "sha256": "2911a4ac126e1f2debbfd7e328e2100629fb62539ac6c905bff43705ffdd1df8"
+   "sha256": "605990390f8eba9359a038295945b309a392b53d8e4fcc18dcb21920165546a0"
   },
   {
-   "bytes": 269944,
+   "bytes": 269905,
    "classes": [
     40,
     53
@@ -226,10 +226,10 @@
    "family": "SOP1",
    "path": "SOP1-01.jsonl.gz",
    "records": 2148,
-   "sha256": "e1a52497a28f8a9c41a4dfe844f71e08d1483c38e0636ed19ffde7cf9b79e93c"
+   "sha256": "6fc8c8077a6a1af62291bb31b4398d70ebfa84f1e153bbb8745785b889cfb7ba"
   },
   {
-   "bytes": 768874,
+   "bytes": 768764,
    "classes": [
     127,
     166
@@ -237,10 +237,10 @@
    "family": "SOP2",
    "path": "SOP2-00.jsonl.gz",
    "records": 5526,
-   "sha256": "898e302b37e502db9452f4ba1e581e101650c5efeeb65696e43f12e2602be984"
+   "sha256": "4dcd492eca5ed86c2d28f14923558708602a0b8343035d2e9870711861e269c6"
   },
   {
-   "bytes": 219703,
+   "bytes": 219698,
    "classes": [
     167,
     179
@@ -248,10 +248,10 @@
    "family": "SOP2",
    "path": "SOP2-01.jsonl.gz",
    "records": 1671,
-   "sha256": "2dac8c5d141052f89b65a20340a79cc390aca3e7c6d98017c87bd665935ebc30"
+   "sha256": "99d8183a757ee8b6813d0ff089bec4b4e0d96c39ca22d60a662c9402530df041"
   },
   {
-   "bytes": 278035,
+   "bytes": 278023,
    "classes": [
     54,
     73
@@ -259,10 +259,10 @@
    "family": "SOPC",
    "path": "SOPC-00.jsonl.gz",
    "records": 2632,
-   "sha256": "5a2f0aed6ad18ac0e53632a9b8eed5f80d35c6f18c946282cef2d8dcfdd1d402"
+   "sha256": "cd945fb037cfdfb6de47ce99f83bde4e87d074cce92ff61fd128daf2dbf37864"
   },
   {
-   "bytes": 161538,
+   "bytes": 161532,
    "classes": [
     106,
     126
@@ -270,10 +270,10 @@
    "family": "SOPK",
    "path": "SOPK-00.jsonl.gz",
    "records": 1575,
-   "sha256": "b4ad2dfccb6023109549d733e5c45f5b1341d36d35491309de37f77e7671f895"
+   "sha256": "fb8988fb6820f7aa8cd7f3b807720f532e5b5a677209c66a4f35d702cefb1e41"
   },
   {
-   "bytes": 165255,
+   "bytes": 165242,
    "classes": [
     74,
     105
@@ -281,65 +281,65 @@
    "family": "SOPP",
    "path": "SOPP-00.jsonl.gz",
    "records": 1984,
-   "sha256": "8c048967a73371351279c3337d0737ff3ddf71b2205b9d79cd21179b7988aa8f"
+   "sha256": "473682920020afa1edf0ab677657ec395c6e1c11d1fbcbd02106f9b1b5f81215"
   },
   {
-   "bytes": 5837731,
+   "bytes": 7827680,
    "classes": [
     264,
     303
    ],
    "family": "VOP1",
    "path": "VOP1-00.jsonl.gz",
-   "records": 7186,
-   "sha256": "897be0200479ff91cacd60eb50def66182d31546f2a803f09f560c635f2f90a7"
+   "records": 10046,
+   "sha256": "c2f5161cd0e2664340bafa31e1ea84937305c87c75a661f7831d0f7a90623dc9"
   },
   {
-   "bytes": 4710307,
+   "bytes": 7781280,
    "classes": [
     304,
     343
    ],
    "family": "VOP1",
    "path": "VOP1-01.jsonl.gz",
-   "records": 6528,
-   "sha256": "e4edfafdb672ada67aca1ad82254e8b7980e4fbcaf3998865b08ab3a80dbb2c0"
+   "records": 10517,
+   "sha256": "5c4db11a683e1a9b36e04e7af6dda47eb59cf2174c5e2a6b7f28587f182cb0b2"
   },
   {
-   "bytes": 1066950,
+   "bytes": 1694066,
    "classes": [
     344,
     351
    ],
    "family": "VOP1",
    "path": "VOP1-02.jsonl.gz",
-   "records": 1319,
-   "sha256": "1c11df2e738f60cd98adacf2c451165033878c6cf10c0e68afc4012bebf47731"
+   "records": 2027,
+   "sha256": "367de5a3a88bcfd6e7c91c5137a813c537ce38b7447602b446e8bf3bec751888"
   },
   {
-   "bytes": 4393403,
+   "bytes": 8122191,
    "classes": [
     550,
     589
    ],
    "family": "VOP2",
    "path": "VOP2-00.jsonl.gz",
-   "records": 4987,
-   "sha256": "b5ec8e12c39f738956aa95b5b0ac07de5642ca728726bd0e52490e85c06ef902"
+   "records": 8899,
+   "sha256": "0bd86f1f4322bb01302cf02b079042d50ef04853ff6640194a155e72eb69b232"
   },
   {
-   "bytes": 2197882,
+   "bytes": 4359128,
    "classes": [
     590,
     611
    ],
    "family": "VOP2",
    "path": "VOP2-01.jsonl.gz",
-   "records": 2555,
-   "sha256": "a4eca310bfd883c60e7ec4a12af124ae71df972cbdd00852b7ed8aefa7dac10d"
+   "records": 4792,
+   "sha256": "5bb5ca5000fae72317a56b13f6d1b2f28275b041a65759e095139349b9e1269e"
   },
   {
-   "bytes": 6451721,
+   "bytes": 6452003,
    "classes": [
     718,
     757
@@ -347,10 +347,10 @@
    "family": "VOP3",
    "path": "VOP3-00.jsonl.gz",
    "records": 8144,
-   "sha256": "47f2ebca187bcfdb2aa989308cf9f573fd78f56455efa4454ae35dcc2c449c0d"
+   "sha256": "3de647e7a2d5244c560332753904b089752e392cd606275b2f8e11ef33429e04"
   },
   {
-   "bytes": 5117092,
+   "bytes": 5117284,
    "classes": [
     758,
     797
@@ -358,10 +358,10 @@
    "family": "VOP3",
    "path": "VOP3-01.jsonl.gz",
    "records": 7058,
-   "sha256": "aed791bab52253ba0ca9cfaebb65576b7833d2a09ac4a661b47f1c38487077dc"
+   "sha256": "8671557313e0c72667e873b62a9e103401ef8b3efdb2455c08613e710f217c6e"
   },
   {
-   "bytes": 5656424,
+   "bytes": 5657132,
    "classes": [
     798,
     837
@@ -369,10 +369,10 @@
    "family": "VOP3",
    "path": "VOP3-02.jsonl.gz",
    "records": 6851,
-   "sha256": "73c00bcade1f0c460b57b451cc993e3623662dc8cef38592c4c55c57f18860a2"
+   "sha256": "d32b630d4d05a7134d329fec3e4c80631a5ec8d7bb6cf12bfd29c971c86d55ec"
   },
   {
-   "bytes": 6427801,
+   "bytes": 6428023,
    "classes": [
     838,
     877
@@ -380,10 +380,10 @@
    "family": "VOP3",
    "path": "VOP3-03.jsonl.gz",
    "records": 7236,
-   "sha256": "93c637f6d74709fda2defa508150d3ffe0e3ee5a2ccde427278d3ec0f93fc9b1"
+   "sha256": "96af3a7a263835149b646a432b0383d90e24674eea20c43459b55894ef663012"
   },
   {
-   "bytes": 7234827,
+   "bytes": 7235431,
    "classes": [
     878,
     917
@@ -391,10 +391,10 @@
    "family": "VOP3",
    "path": "VOP3-04.jsonl.gz",
    "records": 6653,
-   "sha256": "c48be7ab8920b908e0dc365b6fda752b3ce3bf4fc801865b15daa69060670392"
+   "sha256": "11730596335f0955d2341e9325fab982b0cda06ceb44a38d0b008fecdb6a804c"
   },
   {
-   "bytes": 19224490,
+   "bytes": 19223334,
    "classes": [
     918,
     957
@@ -402,10 +402,10 @@
    "family": "VOP3",
    "path": "VOP3-05.jsonl.gz",
    "records": 11318,
-   "sha256": "2ae8a7eb11d07c586aad4e33ca10fcc2402698bae920c4712d481ac6f6ea1cfe"
+   "sha256": "013b5b7947e04650e8ac5e60e053b03f73930bbd994854c94df6b982a9c05323"
   },
   {
-   "bytes": 36259497,
+   "bytes": 36258828,
    "classes": [
     958,
     997
@@ -413,10 +413,10 @@
    "family": "VOP3",
    "path": "VOP3-06.jsonl.gz",
    "records": 9400,
-   "sha256": "b1da1fcd83b9ed5c8a095a1076c0d91b0e503830b51131bb57bab4adb1936944"
+   "sha256": "623fcf866eafc2927a0905931556ddd94966a4522304356fc65511dbc1a2a08a"
   },
   {
-   "bytes": 4995647,
+   "bytes": 4995397,
    "classes": [
     998,
     1037
@@ -424,10 +424,10 @@
    "family": "VOP3",
    "path": "VOP3-07.jsonl.gz",
    "records": 7698,
-   "sha256": "b64e52b94ba89bad89bf9d01a1acdd32894b92e1ed699218f9139be2fcb3acf0"
+   "sha256": "df9d0542fadf2aa565b900d3e747127ce4b0826f259e63083fb40fa8a6f65874"
   },
   {
-   "bytes": 1881108,
+   "bytes": 1881143,
    "classes": [
     1038,
     1077
@@ -435,10 +435,10 @@
    "family": "VOP3",
    "path": "VOP3-08.jsonl.gz",
    "records": 6134,
-   "sha256": "73bf29f8e4e8e147c5a23d4e18c3eebdb6f882d50f405482f920a2f1dfb31086"
+   "sha256": "0da6527a01c096a1488ebc17cbaa70ed59657af8a277cd20d9a7b010314b733f"
   },
   {
-   "bytes": 2342984,
+   "bytes": 2342832,
    "classes": [
     1078,
     1117
@@ -446,10 +446,10 @@
    "family": "VOP3",
    "path": "VOP3-09.jsonl.gz",
    "records": 6030,
-   "sha256": "893ea9119b506fe397c44e7a24bc3f4e3ebadeaca7e7e80e02f2fcbceca41f21"
+   "sha256": "4d76ff9d199f4504bc41a339059e70f579b952b68b453324c4e6321605817681"
   },
   {
-   "bytes": 1285549,
+   "bytes": 1285522,
    "classes": [
     1118,
     1157
@@ -457,10 +457,10 @@
    "family": "VOP3",
    "path": "VOP3-10.jsonl.gz",
    "records": 3623,
-   "sha256": "4727746a68e96e436788ec49c27698a26872d127edcb546c6e292f162ccab3d7"
+   "sha256": "7f788f69e5815e9efa24b40190a92ffa10a86d533500d672d3d3479db910ce01"
   },
   {
-   "bytes": 1595916,
+   "bytes": 1595768,
    "classes": [
     1158,
     1197
@@ -468,10 +468,10 @@
    "family": "VOP3",
    "path": "VOP3-11.jsonl.gz",
    "records": 4096,
-   "sha256": "830a0215defeec56a52913808c6bca6d3adb059713e40083f7dad5d872f97915"
+   "sha256": "2089e457fe2076b884f8a8c82092ff4cef330ef8729eddbfc8c598f2aca4522c"
   },
   {
-   "bytes": 3733749,
+   "bytes": 3733638,
    "classes": [
     1198,
     1227
@@ -479,10 +479,10 @@
    "family": "VOP3",
    "path": "VOP3-12.jsonl.gz",
    "records": 4164,
-   "sha256": "ac2eb1478d82d35b956ee9f88bb768c5099d5bc9e5417b1fcc5217e7d09448b6"
+   "sha256": "8d57e9e02b97bf1fa42e015ec14a9735a96a4c427c1f35536fc35614f3d28365"
   },
   {
-   "bytes": 8654499,
+   "bytes": 8654615,
    "classes": [
     612,
     649
@@ -490,62 +490,62 @@
    "family": "VOP3P",
    "path": "VOP3P-00.jsonl.gz",
    "records": 8773,
-   "sha256": "3b94fd3f7897d571e2f1733785bd63edeaede44c769a80e1ae4c2ae2287b00ff"
+   "sha256": "02e087e0d59166069df93a6a11d25c478f25ba9a502e4032e378d0e7a0a37821"
   },
   {
-   "bytes": 1239923,
+   "bytes": 2040977,
    "classes": [
     352,
     391
    ],
    "family": "VOPC",
    "path": "VOPC-00.jsonl.gz",
-   "records": 4240,
-   "sha256": "e9f06485555b3d1601ccab425c2fc8bc3d6c516eb6bd1476f81ed659b366a79e"
+   "records": 5646,
+   "sha256": "d902f469a85a126511f968b9da870cb12e50b014199573f2beacdf8db0d134af"
   },
   {
-   "bytes": 1244382,
+   "bytes": 1766542,
    "classes": [
     392,
     431
    ],
    "family": "VOPC",
    "path": "VOPC-01.jsonl.gz",
-   "records": 4060,
-   "sha256": "aa8f679c58d194971e009dc2150eec861faabb9e4a35ba4752d52d887d417521"
+   "records": 5170,
+   "sha256": "46e2418cd3ad6265660d1de7e39f3e1aea083409e88a60c3629d9330e0b9f654"
   },
   {
-   "bytes": 1282837,
+   "bytes": 1613796,
    "classes": [
     432,
     471
    ],
    "family": "VOPC",
    "path": "VOPC-02.jsonl.gz",
-   "records": 3227,
-   "sha256": "3baf94f4062f34fb214988954d71448bcadb607310fb35f96eb5eac075c35fe6"
+   "records": 3893,
+   "sha256": "037e753352b839e007bb6233267ace26bc56a34a7b47347bae46d04eb0267819"
   },
   {
-   "bytes": 898291,
+   "bytes": 1610725,
    "classes": [
     472,
     511
    ],
    "family": "VOPC",
    "path": "VOPC-03.jsonl.gz",
-   "records": 2765,
-   "sha256": "8649133dc7f164841704332b0701c293d2b64c13ad0b46200d9bbceecf0b4166"
+   "records": 4245,
+   "sha256": "82259fa681c72fae0067441fe4c57e9571c978b83fc3fc78d25a07aa7fcbffa2"
   },
   {
-   "bytes": 1221186,
+   "bytes": 1326264,
    "classes": [
     512,
     549
    ],
    "family": "VOPC",
    "path": "VOPC-04.jsonl.gz",
-   "records": 2309,
-   "sha256": "56b779799a7897fb7685ef54e8bd93b6d0a82fa70fac17b9f62a628551f7ae1e"
+   "records": 2531,
+   "sha256": "50f2fdca83a6c43dd798b0d190071ec34a1f1d6a7b5973c5c0a3c557b73eb3a3"
   }
  ],
  "skipped_cases": {
@@ -554,18 +554,139 @@
   "decode failed: Invalid instruction opcode: D3AD008A": 1,
   "decode failed: Invalid instruction opcode: D3AD05A2": 1,
   "decode failed: Invalid instruction opcode: D3AD789C": 1,
+  "decode failed: V_ACCVGPR_MOV_B32 requires an accumulator source": 4,
   "decode failed: invalid VGPR source selector": 18,
-  "not applicable: DPP needs a VGPR src0": 10,
-  "not applicable: SDWA needs a VGPR src0": 10,
+  "decode failed: v_accvgpr_mov_b32: reserved DPP control": 5,
+  "decode failed: v_add_co_u32: reserved DPP control": 5,
+  "decode failed: v_add_f16: reserved DPP control": 4,
+  "decode failed: v_add_f32: reserved DPP control": 4,
+  "decode failed: v_add_u16: reserved DPP control": 5,
+  "decode failed: v_add_u32: reserved DPP control": 5,
+  "decode failed: v_addc_co_u32: reserved DPP control": 5,
+  "decode failed: v_and_b32: reserved DPP control": 5,
+  "decode failed: v_ashrrev_i16: reserved DPP control": 5,
+  "decode failed: v_ashrrev_i32: reserved DPP control": 5,
+  "decode failed: v_bfrev_b32: reserved DPP control": 5,
+  "decode failed: v_ceil_f16: reserved DPP control": 4,
+  "decode failed: v_ceil_f32: reserved DPP control": 4,
+  "decode failed: v_cndmask_b32: reserved DPP control": 5,
+  "decode failed: v_cos_f16: reserved DPP control": 5,
+  "decode failed: v_cos_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_f16_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_f16_i16: reserved DPP control": 5,
+  "decode failed: v_cvt_f16_u16: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_bf16: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_bf8: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_fp8: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_i32: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_u32: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_ubyte0: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_ubyte1: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_ubyte2: reserved DPP control": 5,
+  "decode failed: v_cvt_f32_ubyte3: reserved DPP control": 5,
+  "decode failed: v_cvt_flr_i32_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_i16_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_i32_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_norm_i16_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_norm_u16_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_off_f32_i4: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_f32_bf8: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_f32_fp8: reserved DPP control": 5,
+  "decode failed: v_cvt_rpi_i32_f32: reserved DPP control": 5,
+  "decode failed: v_cvt_u16_f16: reserved DPP control": 5,
+  "decode failed: v_cvt_u32_f32: reserved DPP control": 5,
+  "decode failed: v_dot2c_f32_bf16: reserved DPP control": 5,
+  "decode failed: v_dot2c_f32_f16: reserved DPP control": 5,
+  "decode failed: v_dot2c_i32_i16: reserved DPP control": 5,
+  "decode failed: v_dot4c_i32_i8: reserved DPP control": 5,
+  "decode failed: v_dot8c_i32_i4: reserved DPP control": 5,
+  "decode failed: v_exp_f16: reserved DPP control": 5,
+  "decode failed: v_exp_f32: reserved DPP control": 5,
+  "decode failed: v_exp_legacy_f32: reserved DPP control": 5,
+  "decode failed: v_ffbh_i32: reserved DPP control": 5,
+  "decode failed: v_ffbh_u32: reserved DPP control": 5,
+  "decode failed: v_ffbl_b32: reserved DPP control": 5,
+  "decode failed: v_floor_f16: reserved DPP control": 4,
+  "decode failed: v_floor_f32: reserved DPP control": 4,
+  "decode failed: v_fmac_f32: reserved DPP control": 4,
+  "decode failed: v_fract_f16: reserved DPP control": 4,
+  "decode failed: v_fract_f32: reserved DPP control": 4,
+  "decode failed: v_frexp_exp_i16_f16: reserved DPP control": 4,
+  "decode failed: v_frexp_exp_i32_f32: reserved DPP control": 4,
+  "decode failed: v_frexp_mant_f16: reserved DPP control": 4,
+  "decode failed: v_frexp_mant_f32: reserved DPP control": 4,
+  "decode failed: v_ldexp_f16: reserved DPP control": 4,
+  "decode failed: v_log_f16: reserved DPP control": 5,
+  "decode failed: v_log_f32: reserved DPP control": 5,
+  "decode failed: v_log_legacy_f32: reserved DPP control": 5,
+  "decode failed: v_lshlrev_b16: reserved DPP control": 5,
+  "decode failed: v_lshlrev_b32: reserved DPP control": 5,
+  "decode failed: v_lshrrev_b16: reserved DPP control": 5,
+  "decode failed: v_lshrrev_b32: reserved DPP control": 5,
+  "decode failed: v_mac_f16: reserved DPP control": 4,
+  "decode failed: v_max_f16: reserved DPP control": 5,
+  "decode failed: v_max_f32: reserved DPP control": 5,
+  "decode failed: v_max_i16: reserved DPP control": 5,
+  "decode failed: v_max_i32: reserved DPP control": 5,
+  "decode failed: v_max_u16: reserved DPP control": 5,
+  "decode failed: v_max_u32: reserved DPP control": 5,
+  "decode failed: v_min_f16: reserved DPP control": 5,
+  "decode failed: v_min_f32: reserved DPP control": 5,
+  "decode failed: v_min_i16: reserved DPP control": 5,
+  "decode failed: v_min_i32: reserved DPP control": 5,
+  "decode failed: v_min_u16: reserved DPP control": 5,
+  "decode failed: v_min_u32: reserved DPP control": 5,
+  "decode failed: v_mov_b32: reserved DPP control": 5,
+  "decode failed: v_mul_f16: reserved DPP control": 4,
+  "decode failed: v_mul_f32: reserved DPP control": 4,
+  "decode failed: v_mul_hi_i32_i24: reserved DPP control": 5,
+  "decode failed: v_mul_hi_u32_u24: reserved DPP control": 5,
+  "decode failed: v_mul_i32_i24: reserved DPP control": 5,
+  "decode failed: v_mul_lo_u16: reserved DPP control": 5,
+  "decode failed: v_mul_u32_u24: reserved DPP control": 5,
+  "decode failed: v_not_b32: reserved DPP control": 5,
+  "decode failed: v_or_b32: reserved DPP control": 5,
+  "decode failed: v_pk_fmac_f16: reserved DPP control": 4,
+  "decode failed: v_prng_b32: reserved DPP control": 5,
+  "decode failed: v_rcp_f16: reserved DPP control": 5,
+  "decode failed: v_rcp_f32: reserved DPP control": 5,
+  "decode failed: v_rcp_iflag_f32: reserved DPP control": 5,
+  "decode failed: v_rndne_f16: reserved DPP control": 4,
+  "decode failed: v_rndne_f32: reserved DPP control": 4,
+  "decode failed: v_rsq_f16: reserved DPP control": 5,
+  "decode failed: v_rsq_f32: reserved DPP control": 5,
+  "decode failed: v_sat_pk_u8_i16: reserved DPP control": 5,
+  "decode failed: v_screen_partition_4se_b32: reserved DPP control": 5,
+  "decode failed: v_sin_f16: reserved DPP control": 5,
+  "decode failed: v_sin_f32: reserved DPP control": 5,
+  "decode failed: v_sqrt_f16: reserved DPP control": 5,
+  "decode failed: v_sqrt_f32: reserved DPP control": 5,
+  "decode failed: v_sub_co_u32: reserved DPP control": 5,
+  "decode failed: v_sub_f16: reserved DPP control": 4,
+  "decode failed: v_sub_f32: reserved DPP control": 4,
+  "decode failed: v_sub_u16: reserved DPP control": 5,
+  "decode failed: v_sub_u32: reserved DPP control": 5,
+  "decode failed: v_subb_co_u32: reserved DPP control": 5,
+  "decode failed: v_subbrev_co_u32: reserved DPP control": 5,
+  "decode failed: v_subrev_co_u32: reserved DPP control": 5,
+  "decode failed: v_subrev_f16: reserved DPP control": 4,
+  "decode failed: v_subrev_f32: reserved DPP control": 4,
+  "decode failed: v_subrev_u16: reserved DPP control": 5,
+  "decode failed: v_subrev_u32: reserved DPP control": 5,
+  "decode failed: v_trunc_f16: reserved DPP control": 4,
+  "decode failed: v_trunc_f32: reserved DPP control": 4,
+  "decode failed: v_xnor_b32: reserved DPP control": 5,
+  "decode failed: v_xor_b32: reserved DPP control": 5,
   "not applicable: literal not encodable": 1581,
   "not applicable: no VGPR range": 2,
   "not applicable: no register range for src1": 2,
   "not applicable: operand takes a VGPR or LDS direct only": 30
  },
  "totals": {
-  "bytes": 163101834,
+  "bytes": 177150084,
   "classes": 1160,
-  "records": 161767,
+  "records": 180357,
   "shards": 36
  }
 }

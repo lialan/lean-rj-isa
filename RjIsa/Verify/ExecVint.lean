@@ -3,6 +3,7 @@ import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.VintMask
 import RjIsa.Exec.Families.Vint
 import RjIsa.Exec.Table
+import RjIsa.Verify.ExecDppSdwa
 
 /-!
 # Lemmas about the integer VALU family (U-VINT)
@@ -20,7 +21,8 @@ every form of `RjIsa.Exec.Families.Vint.table` (`specForm` of a generated `Spec`
   and their scalar commit; `V_READLANE` to scalar words; `V_WRITELANE` to one VGPR word of any lane
   (it ignores EXEC); the floating compares and `V_CLREXCP` also to TRAPSTS.
 * Lanes outside the write mask unchanged: at the callback boundary of `RjIsa.Exec.Table.forms`
-  (which is the VINT table on every VINT class, `table_forms_vint`), every cell outside the shape's
+  (which is the VINT table with the DPP/SDWA modifier paths joined, `table_forms_vint`, so the
+  VINT table off those paths, `vint_exec_table`), every cell outside the shape's
   cells keeps its value (`vint_executeInstruction_frame`); every VGPR lane outside
   `EXEC & vgpr_write_mask` is unchanged for every shape but `V_WRITELANE` (`vint_inactive`).
 * SCC, VCC and EXEC unchanged unless declared: STATUS (so SCC) and MODE never change
@@ -60,12 +62,14 @@ theorem readLane64ExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc �
   split
   · rfl
   · split
-    · simp
+    · rfl
     · split
-      · rfl
+      · simp
       · split
         · rfl
-        · exact resolveSrcScalar64P_locs c o.ev _ g
+        · split
+          · rfl
+          · exact resolveSrcScalar64P_locs c o.ev _ g
 
 theorem readScalar64ExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
     writeSet ((readScalar64ExecP c o).run g).2 = [] := by
@@ -1234,15 +1238,26 @@ theorem vint_classes_tables : (Families.Vint.classes.all fun cls =>
   decide +kernel
 
 /-- On a VINT class the production table (`RjIsa.Exec.Table.forms`, which the O1 executor and
-the FFI backend run) is the VINT table. -/
+the FFI backend run) is the VINT table with the DPP/SDWA modifier paths joined. -/
 theorem table_forms_vint {cls : Nat} (h : cls ∈ Families.Vint.classes) :
-    Table.forms cls = Families.Vint.table cls := by
+    Table.forms cls = (Families.Vint.table cls).map (Families.DppSdwa.compose cls) := by
   have := List.all_eq_true.1 vint_classes_tables cls h
   simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at this
   obtain ⟨⟨h1, h2⟩, h3⟩ := this
   obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 h3
   simp [Table.forms, Table.formsWith, h1, Table.families, h2, List.findSome?_cons,
-    Families.Sctrl.table, hf]
+    Families.Sctrl.table, Families.DppSdwa.withModifiers, hf]
+
+/-- Off the DPP/SDWA modifier paths a VINT instruction executes as on the VINT table. -/
+theorem vint_exec_table {i : Decode.DecodedInst} {s : WaveState c}
+    (hc : i.cls ∈ Families.Vint.classes) (hm : Families.DppSdwa.modifierPath i = false) :
+    Step.executeInstruction c i s Table.forms =
+      Step.executeInstruction c i s Families.Vint.table := by
+  unfold Step.executeInstruction
+  rw [table_forms_vint hc]
+  cases Families.Vint.table i.cls with
+  | none => rfl
+  | some f => simp only [Option.map_some, DppSdwa.compose_lockedBody hm]
 
 theorem vint_table_spec {cls : Nat} {f : Cdna4.Form} (h : Families.Vint.table cls = some f) :
     ∃ sp, f = specForm sp := by
@@ -1254,11 +1269,12 @@ theorem vint_table_spec {cls : Nat} {f : Cdna4.Form} (h : Families.Vint.table cl
 outside its shape's cells (`ShapeCell` on the pre-state) keeps its value. -/
 theorem vint_executeInstruction_frame {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
     {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ sp : Spec, Families.Vint.table i.cls = some (specForm sp) ∧
       ∀ x : Cell, ¬ ShapeCell c (readLoc s) sp.shape (.cell x) → t.readCell x = s.readCell x := by
+  rw [vint_exec_table hc hm] at h
   unfold Step.executeInstruction at h
-  rw [table_forms_vint hc] at h
   split at h
   · cases h
   · rename_i f hf
@@ -1281,12 +1297,13 @@ theorem vint_executeInstruction_frame {i : Decode.DecodedInst} {s t : WaveState 
 execution of the locked body (`exec_eq_slice`), with the reported ALU causes raised. -/
 theorem vint_executeInstruction_eq_slice {i : Decode.DecodedInst} {s t : WaveState c}
     {e : Effects} {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ (sp : Spec) (r : Result), Families.Vint.table i.cls = some (specForm sp) ∧
       t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c (specForm sp) i).eff
         (project s (Step.lockedBody c (specForm sp) i).eff))) r.causes := by
+  rw [vint_exec_table hc hm] at h
   unfold Step.executeInstruction at h
-  rw [table_forms_vint hc] at h
   split at h
   · cases h
   · rename_i f hf
@@ -1347,9 +1364,10 @@ theorem shapeCell_kinds {g : Loc → BitVec 64} {sp : Shape} {x : Loc} (h : Shap
 /-- At the callback boundary a VINT instruction leaves STATUS (so SCC) and MODE unchanged. -/
 theorem vint_status_mode {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
     {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     t.readCell .status = s.readCell .status ∧ t.readCell .mode = s.readCell .mode := by
-  obtain ⟨sp, -, hu⟩ := vint_executeInstruction_frame hc h
+  obtain ⟨sp, -, hu⟩ := vint_executeInstruction_frame hc hm h
   constructor
   · refine hu _ fun hx => ?_
     rcases shapeCell_kinds hx with ⟨r, l, h⟩ | h | h
@@ -1407,12 +1425,13 @@ theorem shapeCell_vgpr {g : Loc → BitVec 64} {sp : Shape} (hw : sp.isWriteLane
 `EXEC & vgpr_write_mask` keeps its value in every VGPR. -/
 theorem vint_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
     {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ sp : Spec, Families.Vint.table i.cls = some (specForm sp) ∧
       (sp.shape.isWriteLane = false → ∀ l,
         ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).getLsbD l = false →
         ∀ reg, t.readCell (.vgpr reg l) = s.readCell (.vgpr reg l)) := by
-  obtain ⟨sp, hf, hu⟩ := vint_executeInstruction_frame hc h
+  obtain ⟨sp, hf, hu⟩ := vint_executeInstruction_frame hc hm h
   refine ⟨sp, hf, fun hw l hl reg => hu _ fun hx => ?_⟩
   obtain ⟨r', l', hx', h1, h2⟩ := shapeCell_vgpr hw hx
   simp only [Loc.cell.injEq, Cell.vgpr.injEq] at hx'
@@ -1463,11 +1482,12 @@ theorem shapeCell_not_scalar {g : Loc → BitVec 64} {sp : Shape} (hs : sp.write
 scalar word (SGPRs, VCC, EXEC, M0, FLAT_SCRATCH, TTMPs) unchanged. -/
 theorem vint_scalar_unchanged {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
     {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ sp : Spec, Families.Vint.table i.cls = some (specForm sp) ∧
       (sp.shape.writesScalar = false → ∀ x : Cell, ScalarCell (.cell x) →
         t.readCell x = s.readCell x) := by
-  obtain ⟨sp, hf, hu⟩ := vint_executeInstruction_frame hc h
+  obtain ⟨sp, hf, hu⟩ := vint_executeInstruction_frame hc hm h
   exact ⟨sp, hf, fun hs x hx => hu x (shapeCell_not_scalar hs hx)⟩
 
 theorem vccCell_ne_execLo (c : WaveConfig) (b : Bool) : c.vccCell b ≠ .execLo := by
@@ -1514,11 +1534,12 @@ theorem shapeCell_exec_vcc {g : Loc → BitVec 64} {sp : Shape} (hm : sp.maskCom
 EXEC unchanged. -/
 theorem vint_vcc_compare_exec {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
     {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ sp : Spec, Families.Vint.table i.cls = some (specForm sp) ∧
       (sp.shape.maskCommit? = some .vcc →
         t.readCell .execLo = s.readCell .execLo ∧ t.readCell .execHi = s.readCell .execHi) := by
-  obtain ⟨sp, hf, hu⟩ := vint_executeInstruction_frame hc h
+  obtain ⟨sp, hf, hu⟩ := vint_executeInstruction_frame hc hm h
   exact ⟨sp, hf, fun hm =>
     ⟨hu _ (shapeCell_exec_vcc hm (.inl rfl)), hu _ (shapeCell_exec_vcc hm (.inr rfl))⟩⟩
 
@@ -1622,12 +1643,13 @@ floating) in Wave64 either leaves VCC unchanged (the instruction wrote nothing: 
 failed read, an unsupported operand value) or leaves VCC 0 on every lane outside EXEC. -/
 theorem vint_vcc_compare_w64 (hw : c.waveSize = .w64) {i : Decode.DecodedInst}
     {s t : WaveState c} {e : Effects} {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
+    (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ sp : Spec, Families.Vint.table i.cls = some (specForm sp) ∧
       (sp.shape.maskCommit? = some .vcc →
         t.vccRaw = s.vccRaw ∨ t.vccRaw &&& ~~~s.execMask = 0) := by
+  rw [vint_exec_table hc hm] at h
   unfold Step.executeInstruction at h
-  rw [table_forms_vint hc] at h
   split at h
   · cases h
   rename_i f hf

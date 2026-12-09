@@ -63,10 +63,10 @@ def fNone : Cdna4.Form :=
     body := fun _ _ _ _ => pure { writes := [] } }
 
 /-- The table's form of class 127. -/
-def fAdd : Cdna4.Form := (Cdna4.forms 127).getD fNone
+def fAdd : Cdna4.Form := Families.DppSdwa.compose 127 ((Cdna4.forms 127).getD fNone)
 
-/-- The table's form of class 265. -/
-def fMov : Cdna4.Form := (Cdna4.forms 265).getD fNone
+/-- The table's form of class 265 (its DPP/SDWA modifier path joined). -/
+def fMov : Cdna4.Form := Families.DppSdwa.compose 265 ((Cdna4.forms 265).getD fNone)
 
 theorem forms_add : Table.forms iAdd.cls = some fAdd := Table.forms_of_pilot rfl
 theorem forms_mov : Table.forms iMov.cls = some fMov := Table.forms_of_pilot rfl
@@ -245,7 +245,7 @@ theorem writeLane_v0 {s : WaveState cfg} (h : s.gprIdxEn = false) (l : Nat) (v :
   have hw : vDst.writable = true := rfl
   by_cases hl : s.vgprWriteMaskView.getLsbD l = true <;>
     simp only [writeLane32P, hb, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, Rd.run_bind,
-      simdVgprBaseP, hrv, Bool.not_true, hv, Rd.run_map, gprIdx_off h, hr,
+      simdVgprBaseP, Bool.false_and, hrv, Bool.not_true, hv, Rd.run_map, gprIdx_off h, hr,
       vgprWriteMaskP_run_state, hl, Bool.not_false, writeLaneExecP, hw, writeVgprP, ho,
       Bool.and_true, Rd.run_pure']
 

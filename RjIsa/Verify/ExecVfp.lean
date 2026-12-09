@@ -164,6 +164,8 @@ theorem readLane64ExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc �
   unfold readLane64ExecP
   split
   · rfl
+  split
+  · rfl
   · split
     · simp
     · split
