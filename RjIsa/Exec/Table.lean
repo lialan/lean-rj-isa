@@ -11,9 +11,14 @@ import RjIsa.Exec.Families.MemSmem
 import RjIsa.Exec.Families.MemDs
 import RjIsa.Exec.Families.MemFlat
 import RjIsa.Exec.Families.MemBuf
+import RjIsa.Exec.Families.Cdna5Pilot
+import RjIsa.Exec.Families.Cdna5Assign
 
 /-!
-# The cdna4 execution table
+# The execution tables (cdna4, cdna5)
+
+`formsFor` selects the table of an ISA family: `forms` on cdna4, `forms5` on cdna5 (the last
+section), none elsewhere.
 
 `forms` is the table the O1 executor and the FFI backend run: the pilot forms
 (`RjIsa.Exec.Cdna4.formsWith`, unchanged so its lemmas keep applying) first, then one table per
@@ -228,5 +233,68 @@ theorem forms_of_memFamily {t : Nat → Option Cdna4.Form} {cs : List Nat}
       | some f => some f
       | none => memFamilies.findSome? fun q => q.1 c) = t c
   rw [hp, hn, hf]
+
+/-! ## The cdna5 (gfx1250) table
+
+The same shape as the cdna4 table: the walking-skeleton forms (`Hand.Cdna5.pilot`,
+`RjIsa/Exec/Families/Cdna5Pilot.lean`) first, then one table per family of
+`inventory/isa/cdna5/families.json` (`Cdna5.FamilyAssign.families`). No family has a form yet,
+so every class outside the skeleton is a reported gap (`Step.Cdna5.issue`). A family unit fills
+its own entry of `families5`; the guards check that a family table covers only its assigned
+classes and that exactly the listed classes have a form. cdna5 has no PILOT family: each skeleton
+class keeps its own family, whose unit takes the skeleton form over. -/
+
+/-- The cdna5 family tables with their class lists, in `Cdna5.FamilyAssign.families` order. -/
+def families5 : List ((Nat → Option Cdna5.Form) × List Nat) :=
+  Cdna5.FamilyAssign.families.map fun _ => (fun _ => none, [])
+
+/-- The owning family of each cdna5 family table, in `families5` order. -/
+def familyNames5 : List String := Cdna5.FamilyAssign.families
+
+/-- The cdna5 table: the skeleton forms, then the family tables. -/
+def forms5 (cls : Nat) : Option Cdna5.Form :=
+  match Hand.Cdna5.pilot cls with
+  | some f => some f
+  | none => families5.findSome? fun (t, _) => t cls
+
+/-- Every cdna5 class id with a form. -/
+def coveredClasses5 : List Nat := Hand.Cdna5.pilotClasses ++ families5.flatMap (·.2)
+
+/-- cdna5 class ids are 0-1622 (rocjitsu's cdna5 dispatch table, `inventory/isa/cdna5`). -/
+def classCount5 : Nat := 1623
+
+-- Every cdna5 class has a family, and only those.
+#guard (List.range classCount5).all fun c => (Cdna5.FamilyAssign.assigned c).isSome
+#guard (Cdna5.FamilyAssign.assigned classCount5).isNone
+-- Each family table covers only the classes assigned to it.
+#guard familyNames5.length == families5.length
+#guard (families5.zip familyNames5).all fun ((_, cs), n) =>
+  cs.all fun c => Cdna5.FamilyAssign.assigned c == some n
+-- The skeleton classes and their families: VOPD; S_NOP, S_SET_VGPR_MSB, S_SETREG_B32,
+-- S_SETREG_IMM32_B32 (SCTRL); S_ADD_CO_U32 (SALU); V_MOV_B32, V_ADD_NC_U32 (VINT).
+#guard Hand.Cdna5.pilotClasses.map Cdna5.FamilyAssign.assigned ==
+  [some "VOPD", some "SCTRL", some "SCTRL", some "SCTRL", some "SCTRL", some "SALU", some "VINT",
+   some "VINT"]
+-- No class is listed twice.
+#guard coveredClasses5.eraseDups.length == coveredClasses5.length
+-- Exactly the listed classes have a form.
+#guard (List.range classCount5).all fun c => (forms5 c).isSome == coveredClasses5.contains c
+-- No family has a form yet: the covered classes are the skeleton's.
+#guard coveredClasses5 == Hand.Cdna5.pilotClasses
+
+/-- A form of the cdna4 or the cdna5 table. -/
+inductive AnyForm where
+  | cdna4 (f : Cdna4.Form)
+  | cdna5 (f : Cdna5.Form)
+
+/-- The per-family execution table: the cdna4 table on cdna4, the cdna5 table on cdna5, nothing
+on the families without one. -/
+def formsFor : IsaFamily → Nat → Option AnyForm
+  | .cdna4, cls => (forms cls).map .cdna4
+  | .cdna5, cls => (forms5 cls).map .cdna5
+  | _, _ => none
+
+theorem formsFor_cdna4 (cls : Nat) : formsFor .cdna4 cls = (forms cls).map .cdna4 := rfl
+theorem formsFor_cdna5 (cls : Nat) : formsFor .cdna5 cls = (forms5 cls).map .cdna5 := rfl
 
 end RjIsa.Exec.Table

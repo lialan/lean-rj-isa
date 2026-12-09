@@ -1269,15 +1269,18 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
 |---|---|---|---|---|---|---|---|---|
 | U-SALU | scalar ALU reaching rj-arith | 201 | 201 | 201 | 0 | 0 | 0 | not-started |
-| U-SCTRL | control, program state, cache and no-op bodies | 81 | 81 | 81 | 0 | 0 | 0 | not-started |
-| U-VINT | VALU integer/bit/move/lane and compares | 566 | 566 | 566 | 0 | 0 | 0 | not-started |
-| U-VFP | VALU floating point | 364 | 364 | 364 | 0 | 0 | 0 | not-started |
+| U-SCTRL | control, program state, cache and no-op bodies | 67 | 67 | 67 | 0 | 0 | 0 | not-started |
+| U-VINT | VALU integer/bit/move/lane and compares | 539 | 539 | 539 | 0 | 0 | 0 | not-started |
+| U-VFP | VALU floating point | 394 | 394 | 394 | 0 | 0 | 0 | not-started |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 41 | 0 | 0 | 0 | not-started |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 1250 | 0 | 0 | 0 | not-started |
 | U-ADDR | memory address calculation (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-MEMSYS | functional memory (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-ATOM | atomics | 195 | 195 | 195 | 0 | 0 | 0 | not-started |
 | U-BUFFMT | buffer-format conversion | 0 | 0 | 0 | 0 | 0 | 0 | empty |
+| U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 1 | 0 | 0 | 0 | not-started |
+| U-BARRIER | named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics) | 10 | 10 | 10 | 0 | 0 | 0 | not-started |
+| U-VIMAGE | VIMAGE tensor load/store to LDS | 2 | 2 | 2 | 0 | 0 | 0 | not-started |
 
 | encoding | not-started | partial | passing | gap |
 |---|---|---|---|---|

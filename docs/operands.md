@@ -16,6 +16,8 @@ cites its exact lines.
 | `RjIsa/Operand/FromDecoded.lean` | adapter from `RjIsa.Decode.Opnd` / `DecodedInst` to `Opnd` (decoder-derived and caller-supplied setters), and the source slice of a decoded instruction |
 | `RjIsa/Verify/Operand.lean` | slice, write-set, snapshot, lane-mask and guard lemmas |
 | `RjIsa/Verify/OperandSmoke.lean`, `RjIsa/Verify/OperandFromDecoded.lean` | `#guard` smoke tests, the decoded-slice lemmas, and the agreement of the two adapter paths |
+| `RjIsa/Operand/Cdna5.lean`, `RjIsa/Verify/OperandCdna5.lean` | the gfx1250 operand layer and its lemmas and gate checks (section "gfx1250 (cdna5)" at the end) |
+| `RjIsa/Operand/Cdna5FromDecoded.lean` | adapter from `RjIsa.Decode.Cdna5.Opnd` / `DecodedInst` to the cdna5 `Opnd` |
 
 ## API
 
@@ -401,3 +403,60 @@ The port reproduces these behaviours as written. Each is pinned by a smoke test.
   memory units.
 - **The RDNA arms of `discards_valu_result`.** Only the CDNA arm is ported. The RDNA arm returns
   `false` here and is not used on gfx950.
+
+## gfx1250 (cdna5)
+
+`RjIsa/Operand/Cdna5.lean` (namespace `RjIsa.Operand.Cdna5`) ports the cdna5 operand backend
+(`generated/cdna5/operand_exec.cpp`, `operand.h`, `operand.cpp`) under the same typed
+`RegisterAccess` accessors, as read programs over `Loc`. The cdna4 layer above is unchanged; the
+cdna5 names shadow it inside the namespace. `RjIsa/Operand/Cdna5FromDecoded.lean` adapts the
+cdna5 decoder's operands (`RjIsa.Decode.Cdna5.Opnd`, below).
+
+| Topic | Lean | Upstream |
+|---|---|---|
+| Operand types | `OprType` (42 `OPR_*` tags, `name`, `ofName?`), `isImmediate`, `isVgprType`, `isVgprOnly` | `generated/cdna5/operand_types.h:13-54` |
+| Descriptor | `Opnd`: type, size, `ev`, 32-bit literal widening, `lit64` (`has_literal64_`), lane float format, VGPR-MSB `role`, capability flags, `packedSrc16`/`packedDst16`, byte window | `generated/cdna5/operand.h:19-151`, `isa/operand.h:509-560` |
+| VGPR resolution | `vgprIndex`, `staticVgprOffset` (`OPR_VGPR` 0-255, VGPR-typed `OPR_SRC*` 256-511), `resolvedVgprOffsetP t ev role` = offset + 256 x `vgprMsbForRole role` | `operand_exec.cpp:93-113` |
+| Roles | every access resolves the bank of its decoded role (`Src0`, `Src1`, `Src2`, `Dst`; `None` = bank 0). Writes use `writeRole` (`None` as `Dst`) only for GPR indexing, which gfx1250 does not have (`applyGprIdxP_run_cdna5`) | `operand_exec.cpp:271-300`, `wavefront.h:293-301` |
+| Bounds | the resolved register must be in the 1,024-VGPR block; a 64-bit pair continues across banks (dst bank 1, field 255: v511, v512); a 64-bit destination at v1023 is dropped without an error; a 64-bit source at v1023 reads 0 in both words | `register_access.h:1336-1338`, `:1487-1491`, `:2143-2150` |
+| Wave32 | lane loops over `c.lanes` (`writeLanes32P`, `vectorInput32P`); lane masks are the low EXEC/VCC words; `readWaveMaskScalarP`/`writeWaveMaskScalarP` keep the high word | `rj_arith_vector_exec.h:365-410`, `wavefront.h` `lane_mask()` |
+| Packed 16-bit | `packedSrc`/`packedDst`: selectors 0-127 low half, 128-255 high half of `sel - 128` (after the 256 offset for `OPR_SRC`); reads extract the half, writes merge it with byte mask 0x3 / 0xC | `operand_exec.cpp:23-60`, `:271-290` |
+| Literals | `OPR_SIMM32` with widening as on cdna4; `Opnd.literal64`: 32-bit reads see the low word, 64-bit reads the full value (`readImmediate64`) | `operand.cpp:807-813`, `operand_exec.cpp` `read_scalar64_exec` |
+| Inline constants | the shared resolvers: a BF16 lane read of a floating inline selector is the high half of the F32 pattern (1.0 = 0x3F80), F16 reads the F16 pattern; op_sel picks the half through `packedSrc`/`packedDst` and the decoder's byte masks | `scalar_operand_resolve.h` |
+| Special selectors | M0 = 125 (`m0Ev`, `kM0EncodingValue`), NULL = 124; `OPR_SRC` 237-239 and 251-252 are rejected by the decoder (`operand.cpp:127-131`), not here | `generated/cdna5/operand.cpp:127-131` |
+| VOPD | `VopdXy.ofWords` (opx/opy, src fields, `vdsty` from `vdstx`'s low bit, literal), `VopdXy.operands` (roles: dst `Dst`, src0 `Src0`, vsrc1 `Src1` or `Src2` for FMAMK); both slots read pre-instruction storage | `generated/cdna5/vopd.cpp:55-60`, `:298-337` |
+| SCC guard | `preserveSccP` (protected TTMP first destination of a SALU instruction) | `compute_unit.h:1692-1702` |
+| Decoded operands | `OprType.ofDecode` (the decoder's 40 `OPR_*` constructors; `name_ofDecode` keeps the name), `Opnd.ofDecoded` (type, size, `ev` as the unsigned 32-bit pattern, widening, `lit64` when `has64`, role, lane float format, packed flags, byte window; fieldless operands inert), `srcOperands`/`dstOperands`. The decoder's `waveMask` flag is not carried | `generated/cdna5/operand.h:19-151` |
+
+Lemmas (`RjIsa/Verify/OperandCdna5.lean`, V1 style): `applyGprIdxP_run_cdna5` (no GPR indexing),
+`vgprMsbForRoleP_run`, `resolvedVgprOffsetP_run`, `validOperandVgprRange_cdna5`,
+`readUnownedWordP_run_cdna5`, `simdVgprBaseP_run`; `readLane32P_banked` / `readLane32P_unowned`
+(a lane read is the banked register's cell, or 0 outside the block); `writeLane32P_banked`,
+`writeVgprMaskedP_lane`, `writeLaneExecP_lane`, `writeLaneMaskedP_lane`, `writeLane32P_lane`
+(a lane write touches only that lane of the banked register, under the VGPR write mask);
+`writeLanesAux_lane`, `writeLanes32_inactive` (lanes outside the mask, and lanes 32-63, are
+unchanged). `#guard` checks replay the p8-isarec gate facts (bank selection, the 64-bit
+bank-spanning and v1023 cases), wave32 lane 40, packed halves, literal64, the BF16 inline 1.0,
+M0/NULL and the VOPD fields.
+
+The walking skeleton (`RjIsa/Exec/Families/Cdna5Pilot.lean`, `Cdna5Step.lean`,
+`RjIsa/Verify/ExecCdna5Pilot.lean`) runs `s_add_co_u32`, `v_mov_b32`, `v_add_nc_u32`, VOPD
+(`v_dual_mov_b32`, `v_dual_add_nc_u32`), `s_nop`, `s_set_vgpr_msb` and `s_setreg(_imm32)_b32`
+through this layer. `Step.Cdna5.instOfDecoded` builds the skeleton's instruction from a decoded
+one, `issueWords` decodes a word window for gfx1250 and issues it. Checks pin that the decoder's
+operands equal the hand-built ones for every skeleton word (the decoder adds a fieldless SCC
+destination to `s_add_co_u32`) and replay the twelve native gate sequences from decoded words.
+
+Upstream behaviours the cdna5 port keeps:
+
+- **`None`-role VGPR writes use bank 0** (pinned by a check). `write_lane_exec` resolves the
+  bank with the decoded role and maps `None` to `Dst` only for `apply_gpr_idx`
+  (`operand_exec.cpp:271-300`), so a destination the decoder leaves at role `None` ignores the
+  dst selector.
+- **`write_lane_masked` does not place a packed half.** A byte-window destination goes to
+  `write_lane_masked`, which stores `value & mask` as given (`register_access.h:1469-1485`),
+  while `write_lane_exec` shifts a packed high half into place (`operand_exec.cpp:280-290`); a
+  body must pass the placed value. No skeleton form reaches it.
+
+Not modelled here: DPP16/DPP8 delegates (model gaps in the bodies), the SIMD bulk paths,
+observer notifications.

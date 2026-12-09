@@ -6,6 +6,7 @@ import RjIsa.State.Types
 import RjIsa.State.Word
 import RjIsa.State.Wave
 import RjIsa.State.Access
+import RjIsa.State.Cdna5
 import RjIsa.State.Hwreg
 import RjIsa.Env
 import RjIsa.Operand.Types
@@ -24,6 +25,9 @@ import RjIsa.Verify.DecodeCdna5
 import RjIsa.Verify.Operand
 import RjIsa.Verify.OperandSmoke
 import RjIsa.Verify.OperandFromDecoded
+import RjIsa.Operand.Cdna5
+import RjIsa.Operand.Cdna5FromDecoded
+import RjIsa.Verify.OperandCdna5
 import RjIsa.Exec.Event
 import RjIsa.Exec.Types
 import RjIsa.Exec.Mirror
@@ -31,6 +35,8 @@ import RjIsa.Glue.Vector
 import RjIsa.Exec.Hand.Cdna4.Pilot
 import RjIsa.Exec.Cdna4
 import RjIsa.Exec.FamilyAssign
+import RjIsa.Exec.Families.Cdna5Assign
+import RjIsa.Exec.Families.Cdna5Pilot
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
 import RjIsa.Mem.BufFmt
@@ -49,7 +55,9 @@ import RjIsa.Mem.Route
 import RjIsa.Mem.Issue
 import RjIsa.Verify.MemSys
 import RjIsa.Step
+import RjIsa.Exec.Families.Cdna5Step
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.ExecCdna5Pilot
 import RjIsa.Verify.Scalar
 import RjIsa.Verify.ExecVfpForms
 import RjIsa.Verify.ExecMfma

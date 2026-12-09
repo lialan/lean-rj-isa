@@ -80,6 +80,14 @@ FAMILY_TEXT = {
     'U-ATOM': 'atomics',
     'U-BUFFMT': 'buffer-format conversion',
 }
+# Units of the cdna5 families that cdna4 does not have, listed only in the cdna5 report.
+FAMILY_TEXT_ARCH = {
+    'cdna5': {
+        'U-VOPD': 'VOPD/VOPD3 dual issue',
+        'U-BARRIER': 'named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics)',
+        'U-VIMAGE': 'VIMAGE tensor load/store to LDS',
+    },
+}
 # Corpus manifests whose `corpus_identity` an O1 evidence row must name: memory classes use the
 # O1 memory corpus, every other class the O1 corpus.
 CORPUS_MANIFESTS = {'alu': 'o1_manifest.json', 'memory': 'o1_mem_manifest.json'}
@@ -87,7 +95,11 @@ REFRESH = 'scripts/evidence_refresh.sh'
 # families.json family (tools/inventory/families.py) -> plan unit; PILOT keeps the rules below.
 FAMILY_UNIT = {'SALU': 'U-SALU', 'SCTRL': 'U-SCTRL', 'VINT': 'U-VINT', 'VFP': 'U-VFP',
                'MFMA': 'U-MFMA', 'DPPSDWA': 'U-DPPSDWA', 'MEM_SMEM': 'U-MEMSYS',
-               'MEM_DS': 'U-MEMSYS', 'MEM_FLAT': 'U-MEMSYS', 'MEM_BUF': 'U-MEMSYS'}
+               'MEM_DS': 'U-MEMSYS', 'MEM_FLAT': 'U-MEMSYS', 'MEM_BUF': 'U-MEMSYS',
+               # cdna5 (inventory/isa/cdna5/families.json)
+               'WMMA': 'U-MFMA', 'VOPD': 'U-VOPD', 'BARRIER': 'U-BARRIER', 'VIMAGE': 'U-VIMAGE',
+               'MEM_VDS': 'U-MEMSYS', 'MEM_VFLAT': 'U-MEMSYS', 'MEM_VGLOBAL': 'U-MEMSYS',
+               'MEM_VSCRATCH': 'U-MEMSYS', 'MEM_VBUFFER': 'U-MEMSYS'}
 
 
 def family(r, assigned=None):
@@ -115,8 +127,9 @@ def family(r, assigned=None):
 
 def units(r, assigned=None):
     out = [family(r, assigned)]
-    if out == ['U-MEMSYS']:
-        out = ['U-ADDR', 'U-MEMSYS']
+    if out == ['U-MEMSYS'] or (out == ['U-BARRIER'] and r['kind'] == 'memory'):
+        # a memory class; the cdna5 DS barrier-arrive atomics also keep their BARRIER unit
+        out = [u for u in out if u != 'U-MEMSYS'] + ['U-ADDR', 'U-MEMSYS']
         if r['memory']['atomic_ops']:
             out.append('U-ATOM')
         if 'FORMAT' in r['mnemonic']:
@@ -272,7 +285,8 @@ def build(arch, lock, src):
             }
     fam = collections.OrderedDict((k, {'text': v, 'classes': 0, 'paths': 0,
                                        'by_status': {s: 0 for s in STATUSES}})
-                                  for k, v in FAMILY_TEXT.items())
+                                  for k, v in {**FAMILY_TEXT,
+                                               **FAMILY_TEXT_ARCH.get(arch, {})}.items())
     for c in classes:
         for u in c['units']:
             fam[u]['classes'] += 1

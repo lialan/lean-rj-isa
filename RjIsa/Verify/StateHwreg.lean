@@ -8,8 +8,8 @@ import RjIsa.Verify.State
 * failure outcomes: a failed field read yields 0 and a failed field write leaves the wave
   unchanged, which is exactly what `S_GETREG_B32` and `S_SETREG*` then commit;
 * policy outcomes: read-only, privileged and unknown registers;
-* a successful write changes only MODE, STATUS, TRAPSTS or the self-halt latch, and preserves
-  `WaveState.Valid`;
+* a write changes only what `HwFrame` allows and preserves `WaveState.Valid`; on the CDNA1-4
+  tables a successful write changes only MODE, STATUS, TRAPSTS or the self-halt latch;
 * MODE on gfx942/gfx950: `S_SETREG` then `S_GETREG` of the same field returns the written bits.
 -/
 
@@ -42,52 +42,138 @@ theorem readField_value_of_ne_success {cu : CuView} {s : WaveState c} {h : BitVe
       obtain ⟨rfl, rfl⟩ := hr
       first | rfl | exact absurd rfl hne
 
-/-- Every outcome of a field write: the state is unchanged unless the write succeeded, and a
-successful write is one of the three backed register writes. -/
-theorem writeField_cases {cu : CuView} {s : WaveState c} {h : BitVec 16} {src : BitVec 32}
+/-- What a HWREG field write leaves alone: the register files, EXEC, VCC, M0, PC, the TTMPs,
+scratch, the VGPR write mask, the wait counters, the run state and the wave identity. A write
+changes at most MODE, STATUS, TRAPSTS, the trap, sleep and barrier records and the
+arch-extension words. -/
+structure HwFrame (s t : WaveState c) : Prop where
+  sgpr : t.sgpr = s.sgpr
+  vgpr : t.vgpr = s.vgpr
+  exec : t.exec = s.exec
+  vcc : t.vcc = s.vcc
+  m0 : t.m0 = s.m0
+  pc : t.pc = s.pc
+  ttmp : t.ttmp = s.ttmp
+  scratch : t.scratch = s.scratch
+  writeMask : t.vgprWriteMask = s.vgprWriteMask
+  wait : t.wait = s.wait
+  run : t.run = s.run
+  ident : t.ident = s.ident
+
+theorem HwFrame.refl (s : WaveState c) : HwFrame s s :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem writeRaw_frame (s : WaveState c) (st : HwregState) (v : BitVec 32) :
+    HwFrame s (writeRaw s st v).2 := by
+  cases st <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem writeRaw_state_of_ne_success (s : WaveState c) (st : HwregState) (v : BitVec 32)
+    (hne : (writeRaw s st v).1 ≠ .success) : (writeRaw s st v).2 = s := by
+  cases st <;> simp [writeRaw] at hne ⊢
+
+/-- A field write changes only what `HwFrame` allows, on every ported table. -/
+theorem writeField_hwFrame {cu : CuView} {s : WaveState c} {h : BitVec 16} {src : BitVec 32}
     {k : HwregWriteKind} {r : HwregResult} {t : WaveState c}
-    (hw : writeField cu s h src k = some (r, t)) :
-    (r ≠ .success ∧ t = s) ∨
-    (r = .success ∧ ((∃ v, t = s.setModeRaw v) ∨ (∃ v, t = s.setTrapsts v) ∨
-      (∃ v, t = { s.setStatusRaw v with trap := { s.trap with selfHalted := false } }))) := by
-  unfold writeField writeRaw at hw
+    (hw : writeField cu s h src k = some (r, t)) : HwFrame s t := by
+  unfold writeField at hw
   cases ht : table c.family with
   | none => simp [ht] at hw
   | some tbl =>
     simp only [ht, Option.map, Option.some.injEq] at hw
     repeat' split at hw
     all_goals
-      simp only [Prod.mk.injEq] at hw
-      obtain ⟨rfl, rfl⟩ := hw
-    all_goals first
-      | exact Or.inl ⟨by decide, rfl⟩
-      | exact Or.inr ⟨rfl, Or.inl ⟨_, rfl⟩⟩
-      | exact Or.inr ⟨rfl, Or.inr (Or.inl ⟨_, rfl⟩)⟩
-      | exact Or.inr ⟨rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩
+      have e := congrArg Prod.snd hw
+      dsimp only at e
+      subst e
+      first
+        | exact HwFrame.refl _
+        | exact writeRaw_frame _ _ _
+        | exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A failed write (`Unsupported`, `ReadOnly`, `Privileged`) leaves the wave unchanged. -/
 theorem writeField_state_of_ne_success {cu : CuView} {s : WaveState c} {h : BitVec 16}
     {src : BitVec 32} {k : HwregWriteKind} {r : HwregResult} {t : WaveState c}
     (hw : writeField cu s h src k = some (r, t)) (hne : r ≠ .success) : t = s := by
-  rcases writeField_cases hw with ⟨_, rfl⟩ | ⟨hr, _⟩
-  · rfl
-  · exact absurd hr hne
+  unfold writeField at hw
+  cases ht : table c.family with
+  | none => simp [ht] at hw
+  | some tbl =>
+    simp only [ht, Option.map, Option.some.injEq] at hw
+    repeat' split at hw
+    all_goals
+      have e1 := congrArg Prod.fst hw
+      have e2 := congrArg Prod.snd hw
+      dsimp only at e1 e2
+      subst e1 e2
+      first
+        | rfl
+        | exact absurd rfl hne
+        | exact writeRaw_state_of_ne_success _ _ _ hne
+
+/-- The CDNA1-4 tables name only the legacy states. -/
+theorem table_legacy {f : IsaFamily} (hf : f ≠ .cdna5) {tbl : List HwregDescriptor}
+    (ht : table f = some tbl) : ∀ d ∈ tbl, d.state.legacy = true := by
+  cases f <;> simp [table] at ht hf <;> (subst ht; decide)
+
+theorem _root_.RjIsa.Arch.setregVgprMsbFixup_eq_false {a : Arch} (h : a.family ≠ .cdna5) :
+    a.setregVgprMsbFixup = false := by
+  cases a <;> simp_all [Arch.family, Arch.setregVgprMsbFixup]
+
+theorem writeRaw_cases_legacy {s t : WaveState c} {st : HwregState} {v : BitVec 32}
+    {r : HwregResult} (hl : st.legacy = true) (hw : writeRaw s st v = (r, t)) :
+    (r ≠ .success ∧ t = s) ∨
+    (r = .success ∧ ((∃ v, t = s.setModeRaw v) ∨ (∃ v, t = s.setTrapsts v) ∨
+      (∃ v, t = { s.setStatusRaw v with trap := { s.trap with selfHalted := false } }))) := by
+  cases st <;> (try exact absurd hl (by decide)) <;> simp only [writeRaw, Prod.mk.injEq] at hw <;>
+    obtain ⟨rfl, rfl⟩ := hw
+  all_goals first
+    | exact Or.inl ⟨by decide, rfl⟩
+    | exact Or.inr ⟨rfl, Or.inl ⟨_, rfl⟩⟩
+    | exact Or.inr ⟨rfl, Or.inr (Or.inl ⟨_, rfl⟩)⟩
+    | exact Or.inr ⟨rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩
+
+/-- Every outcome of a field write on the CDNA1-4 tables: the state is unchanged unless the write
+succeeded, and a successful write is one of the three backed register writes (gfx1250 adds the
+GFX12 views and the MODE fixup; `writeField_hwFrame` covers every table). -/
+theorem writeField_cases (hf : c.family ≠ .cdna5) {cu : CuView} {s : WaveState c}
+    {h : BitVec 16} {src : BitVec 32} {k : HwregWriteKind} {r : HwregResult} {t : WaveState c}
+    (hw : writeField cu s h src k = some (r, t)) :
+    (r ≠ .success ∧ t = s) ∨
+    (r = .success ∧ ((∃ v, t = s.setModeRaw v) ∨ (∃ v, t = s.setTrapsts v) ∨
+      (∃ v, t = { s.setStatusRaw v with trap := { s.trap with selfHalted := false } }))) := by
+  have hfix := Arch.setregVgprMsbFixup_eq_false hf
+  unfold writeField at hw
+  cases ht : table c.family with
+  | none => simp [ht] at hw
+  | some tbl =>
+    have hleg := table_legacy hf ht
+    simp only [ht, Option.map, Option.some.injEq] at hw
+    split at hw
+    · simp only [Prod.mk.injEq] at hw
+      obtain ⟨rfl, rfl⟩ := hw
+      exact Or.inl ⟨by decide, rfl⟩
+    · rename_i desc hd
+      have hl := hleg desc (List.mem_of_find?_eq_some hd)
+      repeat' split at hw
+      all_goals first
+        | (simp only [Prod.mk.injEq] at hw; obtain ⟨rfl, rfl⟩ := hw; exact Or.inl ⟨by decide, rfl⟩)
+        | exact absurd ‹(_ && _ && c.arch.setregVgprMsbFixup) = true› (by simp [hfix])
+        | exact writeRaw_cases_legacy hl hw
 
 /-- A field write never touches the register files, EXEC, VCC, M0, PC or the TTMPs. -/
 theorem writeField_frame {cu : CuView} {s : WaveState c} {h : BitVec 16} {src : BitVec 32}
     {k : HwregWriteKind} {r : HwregResult} {t : WaveState c}
     (hw : writeField cu s h src k = some (r, t)) :
     t.sgpr = s.sgpr ∧ t.vgpr = s.vgpr ∧ t.exec = s.exec ∧ t.vcc = s.vcc ∧ t.m0 = s.m0 ∧
-      t.pc = s.pc ∧ t.ttmp = s.ttmp ∧ t.scratch = s.scratch := by
-  rcases writeField_cases hw with ⟨_, rfl⟩ | ⟨_, ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩⟩ <;>
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      t.pc = s.pc ∧ t.ttmp = s.ttmp ∧ t.scratch = s.scratch :=
+  let f := writeField_hwFrame hw
+  ⟨f.sgpr, f.vgpr, f.exec, f.vcc, f.m0, f.pc, f.ttmp, f.scratch⟩
 
 theorem writeField_valid {cu : CuView} {s : WaveState c} {h : BitVec 16} {src : BitVec 32}
     {k : HwregWriteKind} {r : HwregResult} {t : WaveState c} (hs : s.Valid)
-    (hw : writeField cu s h src k = some (r, t)) : t.Valid := by
-  rcases writeField_cases hw with ⟨_, rfl⟩ | ⟨_, ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩⟩
-  · exact hs
-  all_goals exact hs.of_eq rfl rfl rfl rfl
+    (hw : writeField cu s h src k = some (r, t)) : t.Valid :=
+  let f := writeField_hwFrame hw
+  hs.of_eq f.writeMask f.wait f.run f.ident
 
 theorem writeField_unknown {cu : CuView} {s : WaveState c} {h : BitVec 16}
     {tbl : List HwregDescriptor} (ht : table c.family = some tbl)
@@ -166,10 +252,15 @@ theorem table_cdna34 (hf : c.family = .cdna3 ∨ c.family = .cdna4) :
     table c.family = some cdna34Table := by
   rcases hf with hf | hf <;> simp [hf, table]
 
+theorem family_ne_cdna5_of_cdna34 (hf : c.family = .cdna3 ∨ c.family = .cdna4) :
+    c.family ≠ .cdna5 := by
+  rcases hf with hf | hf <;> rw [hf] <;> decide
+
 theorem writeField_mode {cu : CuView} {s : WaveState c} (hf : c.family = .cdna3 ∨ c.family = .cdna4)
     {h : BitVec 16} (hid : (decode h).id = 1) (src : BitVec 32) (k : HwregWriteKind) :
     writeField cu s h src k = some (.success, s.setModeRaw (insertField s.mode src (decode h))) := by
-  simp [writeField, table_cdna34 hf, hid, find, cdna34Table, readRaw, writeRaw]
+  have hfix := Arch.setregVgprMsbFixup_eq_false (family_ne_cdna5_of_cdna34 hf)
+  simp [writeField, table_cdna34 hf, hid, find, cdna34Table, readRaw, writeRaw, hfix]
 
 theorem readField_mode {cu : CuView} {s : WaveState c} (hf : c.family = .cdna3 ∨ c.family = .cdna4)
     {h : BitVec 16} (hid : (decode h).id = 1) :
