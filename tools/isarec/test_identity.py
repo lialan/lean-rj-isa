@@ -30,6 +30,7 @@ COPY = [
     "inventory/isa/cdna4/execspec.jsonl",
     "inventory/isa/cdna4/arith_routes.jsonl",
     "tools/isarec/gen.py",
+    "tools/isarec/budgets",
     "tools/baseline/build_harness.py",
     "oracle/isarec/src",
     "oracle/isarec/comparator.json",

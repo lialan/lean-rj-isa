@@ -34,6 +34,7 @@ import RjIsa.Mem.BufFmt
 import RjIsa.Verify.BufFmt
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.ExecSalu
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
 import RjIsa.Logic.Equiv
