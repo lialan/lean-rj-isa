@@ -901,6 +901,8 @@ static void add_vfp_budget(const PlanClass &pc, unsigned S7, std::vector<Control
   for (int m : {0, 7})
     out.push_back({.label = lab("vfp_trapsts", m, 0), .mode = m, .random = true,
                    .trapsts = 0x5});
+}
+
 // The mfma budget (unit p2-mfma): the MFMA paths the Lean bodies distinguish
 // (RjIsa/Glue/Mfma.lean). Mode 7: every CBSZ/ABID/BLGP value, valid and invalid, with every
 // ACC/ACC_CD combination (F8F6F4: every format pair and three encodings the decoder rejects),
