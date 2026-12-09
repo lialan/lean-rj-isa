@@ -40,7 +40,7 @@ COUNTERS = ("calls", "guard", "not_covered", "model_gap", "served", "effect_unsu
             "effect_memory", "served_allowance", "served_memory", "served_events", "served_dpp",
             "served_sdwa", "shadow_compared", "shadow_mismatched", "shadow_allowed",
             "shadow_allowed_words", "shadow_events_uncompared", "ub_lean", "shadow_ub_native",
-            "shadow_ub_differ")
+            "shadow_ub_differ", "batch_miss")
 FALLBACKS = ("guard", "not_covered", "model_gap", "effect_unsupported")
 SERVED_TARGET = 0.99
 MAX_LISTED = 200
@@ -247,8 +247,11 @@ def build(out):
                         u = unserved.setdefault(key, {"class_id": cid, "class": row["class"],
                                                       "family": fam.get(cid), "suite": name,
                                                       "mode": mode, "reason": reason,
-                                                      "detail": detail, "count": 0, "units": []})
+                                                      "detail": detail, "count": 0, "batch_miss": 0,
+                                                      "units": []})
                         u["count"] += fb[reason]
+                        if reason == "model_gap":
+                            u["batch_miss"] += row.get("batch_miss", 0)
                         if len(u["units"]) < 5:
                             u["units"].append(r["unit"])
                 if mode == "shadow":
@@ -282,6 +285,8 @@ def build(out):
             m["lean_results"] = tot["calls"] - tot["guard"]
             m["fallback"] = {c: tot[c] for c in FALLBACKS}
             m["fallback"]["effect_memory"] = tot["effect_memory"]
+            # Wire version 4: model gaps that are reads outside the request's register batch.
+            m["fallback"]["batch_miss"] = tot["batch_miss"]
             m["fallback_total"] = sum(tot[c] for c in FALLBACKS) - (
                 tot["effect_unsupported"] if mode == "shadow" else 0)
             m["served_over_eligible"] = ratio(tot["served"], tot["calls"])
@@ -543,7 +548,7 @@ def render(doc):
         L += [""]
     L += ["## Per-suite counts", ""]
     hdr = ["suite", "mode", "runs (pass; with callbacks)", "issue attempts", "pre-callback exits", "eligible callbacks",
-           "Lean results", "served", "fallback guard / not covered / model gap / effect",
+           "Lean results", "served", "fallback guard / not covered / model gap (batch miss) / effect",
            "compared", "mismatched", "served / eligible", "served / dynamic"]
     rows = []
     for name, sd in doc["suites"].items():
@@ -563,8 +568,8 @@ def render(doc):
                              and m["issue_attempts_units"] < m["units_with_callbacks"] else ""),
                          n(m["pre_callback_exits"]), n(m["eligible"]), n(m["lean_results"]),
                          n(m["served"]),
-                         f"{n(fb['guard'])} / {n(fb['not_covered'])} / {n(fb['model_gap'])} / "
-                         f"{n(fb['effect_unsupported'])}",
+                         f"{n(fb['guard'])} / {n(fb['not_covered'])} / {n(fb['model_gap'])} "
+                         f"({n(fb.get('batch_miss', 0))}) / {n(fb['effect_unsupported'])}",
                          n(m["shadow_compared"]) if mode == "shadow" else "",
                          n(m["shadow_mismatched"]) if mode == "shadow" else "",
                          pct(m["served_over_eligible"]), pct(m["served_over_dynamic"])])
@@ -641,10 +646,10 @@ def render(doc):
         L += ["Executed but never compared: " + ", ".join(f"`{c}`" for c in st["executed_not_compared"]), ""]
     L += ["## Unserved paths (fallback by form, mode and reason)", ""]
     if doc["unserved"]:
-        L += [table(["suite", "mode", "class", "family", "reason", "calls", "detail", "classification",
-                     "approved", "units"],
+        L += [table(["suite", "mode", "class", "family", "reason", "calls (batch miss)", "detail",
+                     "classification", "approved", "units"],
                     [[u["suite"], u["mode"], f"{u['class']} ({u['class_id']})", u["family"], u["reason"],
-                      n(u["count"]), (u["detail"] or "").replace("|", "\\|")[:160],
+                      n(u["count"]) + (f" ({n(u.get('batch_miss', 0))})" if u["reason"] == "model_gap" else ""), (u["detail"] or "").replace("|", "\\|")[:160],
                       u.get("classification", ""), "yes" if u["approved"] else "no",
                       ", ".join(f"`{x}`" for x in u["units"][:2])]
                      for u in doc["unserved"][:MAX_LISTED]]), ""]
@@ -727,6 +732,8 @@ def verify(doc):
                 fb["effect_unsupported"] if mode == "lean" else 0)
             if parts != m["calls"]:
                 bad.append(f"{name} {mode}: callbacks {m['calls']} != served + fallbacks {parts}")
+            if fb.get("batch_miss", 0) > fb["model_gap"]:
+                bad.append(f"{name} {mode}: batch misses {fb['batch_miss']} > model gaps {fb['model_gap']}")
             if mode == "shadow" and m["served"] != m["shadow_compared"]:
                 bad.append(f"{name} shadow: served {m['served']} != compared {m['shadow_compared']}")
             if m["passed"] + m.get("time_boxed", 0) > m["runs"]:

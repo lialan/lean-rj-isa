@@ -44,6 +44,12 @@ HAND = [
     {"what": "the VOP e32 test and the DPP/SDWA extension-word test (src0 249/250) of the literal "
              "rule", "where": "ffi/rocjitsu/lean_backend_cdna4.cpp",
      "pattern": ("ffi/rocjitsu/lean_backend_cdna4.cpp", r"is_vop_e32\(")},
+    {"what": "the register batch of a request (wire version 4): the registers rocjitsu's "
+             "Operand::to_register_ref names for the decoded operands, not the locations ExecSpec's "
+             "bodies read (no GPR-index offset, no selectors 104/105, no MFMA/AccVGPR fields below "
+             "256: the batch misses tools/campaign/triage.json lists)",
+     "where": "ffi/rocjitsu/lean_backend_cdna4.cpp",
+     "pattern": ("ffi/rocjitsu/lean_backend_cdna4.cpp", r"^void gather_operand\(")},
     {"what": "the vector-memory request fields (checked against RjIsaTest/O1/MemCompare.lean by "
              "tools/ffi/check_mem_schema.py, not generated)", "where": "ffi/include/rjisa_wire.hpp",
      "pattern": ("ffi/include/rjisa_wire.hpp", r"kVectorMemFields")},

@@ -124,7 +124,9 @@ Per suite and mode (shadow, lean), over the runs' adapter reports:
 - each callback falls in exactly one class: **served** (Lean's reply applied in lean mode, compared
   in shadow mode) or a fallback by reason, **guard** (the native callback's own guards: an active
   operand delegate, a memory destination outside the allocation), **not covered**, **model gap**
-  (Lean declined), or in lean mode **effect unsupported** (a served reply whose effect the adapter
+  (Lean declined; at wire version 4 the report also counts the model gaps that are **batch
+  misses**, reads of a register outside the request's batch, as a part of them, not a separate
+  class), or in lean mode **effect unsupported** (a served reply whose effect the adapter
   cannot apply). `report.py verify` checks the partition per run and per class, and in shadow mode
   served = compared;
 - **Lean results** = callbacks minus guards (Lean is called for every other callback);
