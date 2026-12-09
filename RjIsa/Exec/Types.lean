@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Operand.Guard
+import RjIsa.Exec.Event
 import RjIsa.Decode.Core
 import RjArith.Core.Frame
 import RjIsa.Mem.Request
@@ -11,8 +12,10 @@ The execution model of plan §2.8 for whole instructions. An instruction body is
 over the wave's locations (`RjIsa.Operand.Rd`) that ends in one of
 
 * a `Result`: the writes in native order (`Write`), the ALU exception causes it raises
-  (`raise_alu_causes`, a wave field outside the register cells) and the NaN freedom of the words
-  it wrote (`Allow`), or
+  (`raise_alu_causes`, a wave field outside the register cells), the NaN freedom of the words
+  it wrote (`Allow`) and its events outside the storage words (`Event`: ending the program, wait
+  targets, trap-handler flags, messages, ...; applied after the writes, with which they commute),
+  or
 * a `Gap`: the Lean model does not cover this input (an arithmetic mirror that is not translated,
   a modifier path that is not implemented). A gap is never a result: test drivers count it as a
   fallback, the FFI adapter answers `modelGap`.
@@ -90,6 +93,8 @@ structure Result where
   /-- `raise_alu_causes`: ORed into the wave's pending ALU causes. -/
   causes : BitVec 32 := 0
   allow : List Allow := []
+  /-- Effects outside the storage words, in native order (`RjIsa.Exec.Event`). -/
+  events : List Event := []
   /-- The memory request the body hands to the memory pipeline (`set_data`); `none` when it
   hands over none (every ALU body, and a memory body that returns early). -/
   mem : Option Mem.MemRequest := none
@@ -140,8 +145,12 @@ structure Effects where
   sendmsg : List (Nat × Nat) := []
   /-- ALU exception causes delivered to the exception handler. -/
   aluExceptions : List Nat := []
-  /-- The issue step's return value (`false` at the callback boundary). -/
+  /-- The issue step's return value (`false` at the callback boundary): the wave is neither
+  halted nor paused afterwards (`has_runnable_wfs` of a one-wave CU). -/
   step : Bool := false
+  /-- The events of the boundary in order: the body's and the issue step's (trap-handler entry
+  is `trapEntries`). Not an O1 effect; it reports waits, sleeps, messages and cache requests. -/
+  events : List Event := []
   /-- The memory request the callback handed over (`Result.mem`). -/
   mem : Option Mem.MemRequest := none
   deriving Repr, DecidableEq

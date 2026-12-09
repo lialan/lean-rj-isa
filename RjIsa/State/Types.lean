@@ -388,6 +388,14 @@ structure CuView where
   tba : BitVec 64 := 0
   tma : BitVec 64 := 0
   multiwaveWorkgroup : Bool := false
+  /-- The resolver's `debug_enabled` for the wave's process (TTMP13 bit 23 at trap entry). -/
+  trapDebugEnabled : Bool := false
+  /-- The CU cycle counter an instruction issued now reads (`shader_cycles()`, `S_MEMTIME`); an
+  `RjIsa.Env` input (`RjIsa.Step.issueEnv`). -/
+  shaderCycles : BitVec 64 := 0
+  /-- The real-time clock in GPU clock units an instruction issued now reads
+  (`realtime_clock()`, `S_MEMREALTIME`); an `RjIsa.Env` input. -/
+  realtime : BitVec 64 := 0
   deriving DecidableEq, Repr, Inhabited
 
 end RjIsa

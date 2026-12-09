@@ -67,9 +67,10 @@ matrix rejects for a class (`arith_routes.jsonl`) keep two witnesses. The per-re
 | `words`, `decode` | encoded words; rocjitsu's decode: class `id`, `size`, `dis` |
 | `decl` | declared operands: `name`, `dir`, `kind` (vgpr sgpr special const literal imm implicit), `locs` (`v12`, `s3`, `t5`, `f:vcc`; AccVGPR n is `v(256+n)`), `value` |
 | `implicit` | frame locations the class body touches (execspec scan; informative) |
-| `pre`, `post` | `frame` (pc exec vcc m0 status mode trapsts flat_scratch vgpr_write_mask), `misc` (run, sleep_cycles, wait, wait_target, in_trap_handler, trap_id, trap_saved_status, trap_saved_exec, pending_alu, end_reason, self_halted), and the slice `s`/`t`/`v` over every declared location |
+| `pre`, `post` | `frame` (pc exec vcc m0 status mode trapsts flat_scratch vgpr_write_mask), `misc` (run, sleep_cycles, wait, wait_target, in_trap_handler, trap_id, trap_saved_status, trap_saved_exec, pending_alu, end_reason, self_halted, debug_halted, trap_interrupt_sent, debug_single_step), and the slice `s`/`t`/`v` over every declared location |
 | `diff` | independent full-state diff: every frame/misc field, SGPR, TTMP and VGPR that differs between the full pre- and post-state, with its post value |
 | `effects` | `result` (callback return), `exec_error`, `detail`, `halted`, `cancelled`, `slot_released`, `trap_entries`, `sendmsg` ([message, M0]), `alu_exceptions`, `isa_diagnostics`, `step`, `load_mismatch` |
+| `env` | the CU clocks after the boundary, the values `s_memtime` (`shader_cycles`, the CU cycle counter: 0 at the callback boundary, 1 after the one issue step) and `s_memrealtime` (`realtime`) read |
 
 Words are `0x`-prefixed lower-case hex (32-bit: 8 digits, 64-bit: 16); a VGPR is 512 hex digits,
 lane 0 first. The full pre-state is the background (every SGPR/TTMP/VGPR word not in the

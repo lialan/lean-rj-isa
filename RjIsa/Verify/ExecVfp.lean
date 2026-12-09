@@ -1005,7 +1005,7 @@ variable {sdOf : Nat → List Opnd → Option Opnd} {l : List (Nat × Cdna4.Form
 /-- The writes of a covered form's locked body at the callback boundary, through the frame. -/
 theorem FormsFrame.writes (hl : FormsFrame sdOf l) (ht : table i.cls = some f)
     (hlk : l.lookup i.cls = some f) (h : Step.executeInstruction c i s table = .done t e al) :
-    ∃ r : Result, t = Step.raiseAluCauses (applyWrites s r.writes) r.causes ∧
+    ∃ r : Result, t = Step.afterBody (applyWrites s r.writes) r ∧
       ∀ x ∈ writeSet r.writes, VfpFrame c (readLoc s) (sdOf i.cls (dstOperandsMeta i)) x := by
   obtain ⟨hs, hfr⟩ := hl.lookup hlk
   unfold Step.executeInstruction at h
@@ -1028,7 +1028,7 @@ theorem FormsFrame.inactive (hl : FormsFrame sdOf l) (ht : table i.cls = some f)
       false)
     (reg : Nat) : t.readCell (.vgpr reg lane) = s.readCell (.vgpr reg lane) := by
   obtain ⟨r, rfl, hw⟩ := hl.writes ht hlk h
-  rw [readCell_raiseAluCauses]
+  rw [Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
   apply readCell_applyWrites
   intro hm
   rcases hw _ hm with ⟨r', l', hx, h1, -⟩ | hx | ⟨sd, v, -, hx⟩
@@ -1046,7 +1046,7 @@ theorem FormsFrame.cell (hl : FormsFrame sdOf l) (ht : table i.cls = some f)
     (h : Step.executeInstruction c i s table = .done t e al) {x : Cell}
     (hv : ∀ r l, x ≠ .vgpr r l) (htr : x ≠ .trapsts) : t.readCell x = s.readCell x := by
   obtain ⟨r, rfl, hw⟩ := hl.writes ht hlk h
-  rw [readCell_raiseAluCauses]
+  rw [Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
   apply readCell_applyWrites
   intro hm
   have := hw _ hm
@@ -1083,12 +1083,13 @@ theorem FormsFrame.scalar_unchanged (hl : FormsFrame sdOf l) (ht : table i.cls =
     first | exact vccCell_not_vgpr _ | exact vccCell_ne_trapsts _ | simp
 
 /-- The callback boundary through the slice, for any execution table: the post-state is the
-slice execution of the locked body (`exec_eq_slice`), with the reported ALU causes raised. -/
+slice execution of the locked body (`exec_eq_slice`), with the reported ALU causes raised and the
+events applied (`Step.afterBody`). -/
 theorem executeInstruction_eq_slice_with
     (h : Step.executeInstruction c i s table = .done t e al) :
     ∃ (f : Cdna4.Form) (r : Result), table i.cls = some f ∧
-      t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c f i).eff
-        (project s (Step.lockedBody c f i).eff))) r.causes := by
+      t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c f i).eff
+        (project s (Step.lockedBody c f i).eff))) r := by
   unfold Step.executeInstruction at h
   split at h
   · cases h

@@ -5,6 +5,7 @@
 #include "values.h"
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -425,7 +426,42 @@ struct Builder {
     c.pre.f.m0 = static_cast<uint32_t>(ctl.m0) - base;
   }
 
+  /// The forced immediate of a U-SCTRL budget (`ctl.imm`), narrowed to the operand.
+  std::optional<uint32_t> forced_imm(const PlanOperand &o) const {
+    if (ctl.imm < 0)
+      return std::nullopt;
+    const uint32_t v = static_cast<uint32_t>(ctl.imm);
+    return o.type == "OPR_SIMM4" ? v & 15u : o.type == "OPR_SIMM8" ? v & 127u : v & 0xffffu;
+  }
+
+  /// U-SCTRL budgets, once the operands are chosen: the PC (callback boundary), VCC, STATUS
+  /// bits, the self-halt latch, the trap handler's saved STATUS/EXEC, and the value of the first
+  /// SGPR source.
+  void sctrl_frame() {
+    FullState &s = c.pre;
+    if (ctl.pc && c.boundary == "callback")
+      s.f.pc = *ctl.pc;
+    if (ctl.vcc)
+      s.f.vcc = *ctl.vcc;
+    s.f.status |= ctl.status_set;
+    if (ctl.self_halted)
+      s.w.self_halted = true;
+    if (ctl.trap_saved) {
+      s.w.trap_saved_status = rng.u32();
+      s.w.trap_saved_exec = rng.next();
+    }
+    if (ctl.sval)
+      for (const DeclOperand &d : c.decl)
+        if (d.dir != "out" && d.kind == "sgpr") {
+          for (size_t k = 0; k < d.locs.size(); ++k)
+            s.sgpr[d.locs[k].index] = static_cast<uint32_t>(*ctl.sval >> (32 * (k % 2)));
+          break;
+        }
+  }
+
   uint32_t imm16(const PlanOperand &o) {
+    if (auto v = forced_imm(o))
+      return *v;
     const std::string &mn = pc.mnemonic;
     if (o.type == "OPR_HWREG") {
       static constexpr unsigned ids[] = {1, 2, 3, 4, 5, 6, 7, 15, 16, 17, 18, 19, 20, 21, 22, 23};
@@ -585,7 +621,7 @@ std::optional<Case> Builder::build() {
       d.kind = "imm";
       d.value = hex(v);
     } else if (t == "OPR_SIMM4" || t == "OPR_SIMM8") {
-      const uint32_t v = rng.below(t == "OPR_SIMM4" ? 16 : 128);
+      const uint32_t v = forced_imm(o).value_or(rng.below(t == "OPR_SIMM4" ? 16 : 128));
       fields[fld] = v;
       d.kind = "imm";
       d.value = hex(v);
@@ -731,6 +767,7 @@ std::optional<Case> Builder::build() {
   }
 
   salu_frame();
+  sctrl_frame();
 
   // VOP3PX2 MFMA scale pair: A and B matrices (not in the inventory operand list) and the
   // v_mfma_ld_scale_b32 prefix.
@@ -1356,6 +1393,272 @@ static void add_salu_budget(const PlanClass &pc, std::vector<Control> &out) {
   }
 }
 
+// The U-SCTRL budgets (tools/isarec/budgets/sctrl.json); a class lists the kinds it takes:
+//   sctrl_branch   relative branches: each deciding condition (SCC, VCC, EXEC, STATUS.CDBG*)
+//                  forced both ways, on edge and random offsets, at the callback and the issue
+//                  boundary; PC edges (around 2^47, 2^48 and 2^64) at the callback boundary;
+//   sctrl_pc       S_SETPC/S_SWAPPC/S_CALL/S_RFE*: edge targets (48-bit wrap, sign bit 47, the
+//                  0x1FFFF relative form) and PC edges, the RFE forms in and out of the trap
+//                  handler with random saved STATUS/EXEC and STATUS.HALT;
+//   sctrl_fork     the branch stack: every MODE.CSP with uniform, divergent and random compare
+//                  masks under full, random and zero EXEC (S_CBRANCH_JOIN: small saved CSPs);
+//   sctrl_hwreg    every HWREG id 0-63 with the full field, bit 0, bit 31 and bits 19:8, the
+//                  full field in the trap handler and with a trap handler; S_SETREG of MODE,
+//                  STATUS and TRAPSTS at the issue boundary;
+//   sctrl_gpr_idx  every GPR_IDX mode (SIMM4 / SIMM16[3:0]) and index edges, MODE.GPR_IDX_EN off
+//                  and on, at both boundaries;
+//   sctrl_vskip    S_SETVSKIP with MODE.VSKIP off and on, every inline bit index, sources 0, ~0
+//                  and random, at both boundaries;
+//   sctrl_halt     S_SETHALT/S_SENDMSG(HALT)/S_TRAP: immediates with STATUS.HALT/FATAL_HALT, the
+//                  self-halt latch and the trap handler state, at both boundaries.
+static void add_sctrl_budget(const PlanClass &pc, std::vector<Control> &out) {
+  auto has = [&](const char *k) {
+    return std::find(pc.budget.begin(), pc.budget.end(), k) != pc.budget.end();
+  };
+  auto lab = [](std::string a, int m, unsigned i) {
+    return a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  auto base = [](std::string label, int mode, const char *boundary) {
+    Control k;
+    k.label = std::move(label);
+    k.mode = mode;
+    k.boundary = boundary;
+    k.random = true;
+    return k;
+  };
+  const std::string &mn = pc.mnemonic;
+  auto mn_has = [&](const char *s) { return mn.find(s) != std::string::npos; };
+  const char *bounds[] = {"callback", "issue"};
+  static constexpr uint64_t kPcEdges[] = {0x0,
+                                          0x7ffffffffffcull,
+                                          0x800000000000ull,
+                                          0xfffffffffffcull,
+                                          0x1000000000000ull,
+                                          0xfffffffffffffffcull};
+
+  if (has("sctrl_branch")) {
+    // The condition variants, as functions of a control.
+    std::vector<std::function<void(Control &)>> conds;
+    if (mn_has("SCC"))
+      for (int v = 0; v < 2; ++v)
+        conds.push_back([v](Control &k) { k.scc = v; });
+    else if (mn_has("VCC"))
+      for (uint64_t v : {0x0ull, 0x1ull, 0x8000000000000000ull, ~0ull, 0xffffffff00000000ull})
+        conds.push_back([v](Control &k) { k.vcc = v; });
+    else if (mn_has("EXEC"))
+      for (int e : {0, 1, 3})
+        conds.push_back([e](Control &k) { k.exec = e; });
+    else if (mn_has("CDBG"))
+      for (uint32_t v : {0u, 1u << 20, 1u << 21, 3u << 20})
+        conds.push_back([v](Control &k) { k.status_set = v; });
+    else
+      conds.push_back([](Control &) {});
+    static constexpr int64_t offs[] = {0, 1, 0xffff, 0xfffe, 0x7fff, 0x8000, -1};
+    unsigned n = 0;
+    for (const auto &cond : conds)
+      for (int64_t off : offs)
+        for (const char *b : bounds) {
+          Control k = base("sctrl_branch", 7, b);
+          k.label = lab(std::string("sctrl_branch_") + b, 7, n++);
+          k.imm = off;
+          cond(k);
+          out.push_back(k);
+        }
+    n = 0;
+    for (const auto &cond : conds)
+      for (uint64_t p : kPcEdges)
+        for (int64_t off : {0x7fff, 0x8000}) {
+          Control k = base("", n % 4 == 3 ? 3 : 7, "callback");
+          k.label = lab("sctrl_branch_pc", k.mode, n++);
+          k.imm = off;
+          k.pc = p;
+          cond(k);
+          out.push_back(k);
+        }
+  }
+  if (has("sctrl_pc")) {
+    const bool rfe = mn_has("RFE"), call = mn_has("CALL");
+    std::vector<std::optional<uint64_t>> targets = {std::nullopt};
+    if (!call)
+      for (uint64_t v : {0x0ull, 0x4ull, 0xfffffffffffcull, 0x800000000000ull, 0xffff800000000000ull,
+                         0x1fffffffffff0ull, 0x1ffff00000010ull, 0x1ffff80000000ull,
+                         0xfffffffffffffffcull})
+        targets.push_back(v);
+    std::vector<int64_t> offs = {-1};
+    if (call)
+      offs = {-1, 0, 0x7fff, 0x8000, 0xffff};
+    std::vector<std::optional<uint64_t>> pcs = {std::nullopt};
+    for (uint64_t p : kPcEdges)
+      pcs.push_back(p);
+    unsigned n = 0;
+    for (unsigned t = 0; t < (rfe ? 2u : 1u); ++t)
+      for (const auto &tv : targets)
+        for (int64_t off : offs) {
+          for (const auto &p : pcs) {
+            Control k = base("", n % 5 == 4 ? 3 : 7, "callback");
+            k.label = lab("sctrl_pc", k.mode, n++);
+            k.sval = tv;
+            k.imm = off;
+            k.pc = p;
+            k.in_trap = t == 1;
+            k.trap_saved = rfe;
+            k.status_set = rfe && n % 3 == 0 ? 1u << 13 : 0u;
+            out.push_back(k);
+          }
+          Control k = base("", 7, "issue");
+          k.label = lab("sctrl_pc_issue", 7, n++);
+          k.sval = tv;
+          k.imm = off;
+          k.in_trap = t == 1;
+          k.trap_saved = rfe;
+          k.trap_handler = n % 2 == 0;
+          out.push_back(k);
+        }
+  }
+  if (has("sctrl_fork")) {
+    const bool join = mn_has("JOIN");
+    std::vector<std::optional<uint64_t>> masks = {std::nullopt};
+    if (join)
+      for (uint64_t v : {0ull, 1ull, 2ull, 5ull, 6ull, 7ull, 8ull})
+        masks.push_back(v);
+    else
+      for (uint64_t v : {0x0ull, ~0ull, 0x5555555555555555ull, 0xffffffff00000000ull})
+        masks.push_back(v);
+    unsigned n = 0;
+    for (uint32_t csp = 0; csp < 8; ++csp)
+      for (const auto &m : masks)
+        for (int e : {0, 4, 1}) {
+          Control k = base("", n % 7 == 6 ? 3 : 7, "callback");
+          k.label = lab("sctrl_fork", k.mode, n++);
+          k.mode_reg = kModeBase | csp << 29;
+          k.sval = m;
+          k.exec = e;
+          out.push_back(k);
+        }
+    for (uint32_t csp = 0; csp < 8; ++csp)
+      for (unsigned i = 0; i < 2; ++i) {
+        Control k = base("", 7, "issue");
+        k.label = lab("sctrl_fork_issue", 7, n++);
+        k.mode_reg = kModeBase | csp << 29;
+        k.exec = i == 0 ? 0 : 4;
+        out.push_back(k);
+      }
+  }
+  if (has("sctrl_hwreg")) {
+    // (offset, size - 1) of each field shape.
+    static constexpr std::pair<unsigned, unsigned> shapes[] = {{0, 31}, {0, 0}, {31, 0}, {8, 11}};
+    unsigned n = 0;
+    for (unsigned id = 0; id < 64; ++id) {
+      for (const auto &[off, sz] : shapes) {
+        Control k = base("", n % 9 == 8 ? 3 : 7, "callback");
+        k.label = lab("sctrl_hwreg", k.mode, n++);
+        k.imm = id | off << 6 | sz << 11;
+        out.push_back(k);
+      }
+      for (unsigned v = 0; v < 2; ++v) {
+        Control k = base("", 7, "callback");
+        k.label = lab(v == 0 ? "sctrl_hwreg_in_trap" : "sctrl_hwreg_trap_handler", 7, id);
+        k.imm = id | 31u << 11;
+        k.in_trap = v == 0;
+        k.trap_handler = v == 1;
+        out.push_back(k);
+      }
+    }
+    if (mn_has("SETREG"))
+      for (unsigned id : {1u, 2u, 3u})
+        for (unsigned i = 0; i < 4; ++i) {
+          Control k = base("", 7, "issue");
+          k.label = lab("sctrl_hwreg_issue", 7, 4 * id + i);
+          k.imm = id | 31u << 11;
+          k.in_trap = i >= 2;
+          out.push_back(k);
+        }
+  }
+  if (has("sctrl_gpr_idx")) {
+    bool imm = false, src = false;
+    for (const PlanOperand &o : pc.operands) {
+      imm = imm || o.type == "OPR_SIMM4" || o.type == "OPR_SIMM16";
+      src = src || is_scalar_src(o.type);
+    }
+    std::vector<int64_t> imms = {-1};
+    if (imm) {
+      imms.clear();
+      for (int64_t v = 0; v < 16; ++v)
+        imms.push_back(v);
+      for (int64_t v : {0xfff0, 0x1235, 0x8009})
+        imms.push_back(v);
+    }
+    std::vector<std::optional<uint64_t>> idxs = {std::nullopt};
+    if (src)
+      for (uint64_t v : {0x0ull, 0x1ull, 0xffull, 0x100ull, 0x1ffull, 0xffffffffull})
+        idxs.push_back(v);
+    unsigned n = 0;
+    for (unsigned en = 0; en < 2; ++en)
+      for (int64_t im : imms)
+        for (const auto &ix : idxs)
+          for (const char *b : bounds) {
+            if (std::string(b) == "issue" && ix && im > 3)
+              continue;
+            Control k = base("", n % 6 == 5 ? 3 : 7, b);
+            k.label = lab(std::string("sctrl_gpr_idx_") + b, k.mode, n++);
+            k.mode_reg = kModeBase | en << 27;
+            k.imm = im;
+            k.sval = ix;
+            out.push_back(k);
+          }
+  }
+  if (has("sctrl_vskip")) {
+    unsigned n = 0;
+    for (unsigned on = 0; on < 2; ++on)
+      for (unsigned bit = 0; bit < 17; ++bit)
+        for (const std::optional<uint64_t> &v :
+             {std::optional<uint64_t>{}, std::optional<uint64_t>{0}, std::optional<uint64_t>{~0ull}})
+          for (const char *b : bounds) {
+            if (std::string(b) == "issue" && v)
+              continue;
+            Control k = base("", n % 5 == 4 ? 3 : 7, b);
+            k.label = lab(std::string("sctrl_vskip_") + b, k.mode, n++);
+            k.mode_reg = kModeBase | on << 28;
+            k.src = SrcMode::Inline;
+            k.src_role = 1;
+            k.src_k = bit;
+            k.phase = 0;
+            k.sval = v;
+            out.push_back(k);
+          }
+  }
+  if (has("sctrl_halt")) {
+    std::vector<int64_t> imms;
+    if (mn_has("SETHALT"))
+      imms = {0, 1, 2, 3, 4, 5, 0xffff};
+    else if (mn_has("SENDMSG"))
+      imms = {1, 2, 3, 0x11, 0x21, 0xf, -1};
+    else
+      imms = {0, 1, 0xff, 0xffff};
+    unsigned n = 0;
+    for (int64_t im : imms)
+      for (unsigned v = 0; v < 8; ++v) {
+        Control k = base("", n % 4 == 3 ? 3 : 7, "callback");
+        k.label = lab("sctrl_halt", k.mode, n++);
+        k.imm = im;
+        k.in_trap = v & 1;
+        k.self_halted = v & 2;
+        k.status_set = (v & 4 ? 1u << 13 : 0u) | (v == 6 ? 1u << 23 : 0u);
+        out.push_back(k);
+      }
+    for (int64_t im : imms)
+      for (unsigned v = 0; v < 4; ++v) {
+        Control k = base("", 7, "issue");
+        k.label = lab("sctrl_halt_issue", 7, n++);
+        k.imm = im;
+        k.in_trap = v & 1;
+        k.trap_handler = v & 2;
+        k.trap_saved = k.in_trap;
+        out.push_back(k);
+      }
+  }
+}
+
 std::vector<Control> schedule(const PlanClass &pc) {
   std::vector<Control> out;
   auto add = [&](Control c) { out.push_back(std::move(c)); };
@@ -1482,6 +1785,7 @@ std::vector<Control> schedule(const PlanClass &pc) {
   if (std::find(pc.budget.begin(), pc.budget.end(), "mfma") != pc.budget.end())
     add_mfma_budget(pc, out);
   add_salu_budget(pc, out);
+  add_sctrl_budget(pc, out);
   if (std::find(pc.budget.begin(), pc.budget.end(), "dppsdwa") != pc.budget.end())
     add_dppsdwa_budget(pc, out);
   return out;

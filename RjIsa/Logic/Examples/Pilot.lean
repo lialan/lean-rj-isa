@@ -161,11 +161,37 @@ theorem body_add (s : WaveState cfg) :
     (sAddU32Sop2_spec cfg (sSrc 1) (sSrc 2) (sDst 0) _ (read_s1 _) (read_s2 _) rfl rfl)]
   simp [write_s0, addWrites]
 
+theorem mem_writeSet_addWrites {s : WaveState cfg} {x : Loc} (h : x ∈ writeSet (addWrites s)) :
+    x = .cell (.sgpr 0) ∨ x = .cell .status := by
+  simpa [addWrites, writeSccW, Write.word, Write.locs] using h
+
+/-- `s_add_u32` changes only SCC in STATUS. -/
+theorem addWrites_status (u s : WaveState cfg) {i : Nat} (hi : i ≠ 0) :
+    (applyWrites u (addWrites s)).status.getLsbD i = u.status.getLsbD i := by
+  have h : (applyWrites u (addWrites s)).status =
+      (u.status &&& ~~~WaveState.bitMask 0) |||
+        ((if BitVec.uaddOverflow (s.readCell (.sgpr 1)) (s.readCell (.sgpr 2)) then 1 else 0) &&&
+          WaveState.bitMask 0) := rfl
+  rw [h, bitMask_zero, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+    BitVec.getLsbD_and, BitVec.getLsbD_one]
+  by_cases hlt : i < 32
+  · simp [hi, hlt]
+  · simp [hi, BitVec.getLsbD_of_ge u.status i (by omega)]
+
+/-- The wave can issue after `s_add_u32` iff it could before. -/
+theorem issuable_add (s : WaveState cfg) :
+    Step.issuable (issuePost s (addWrites s) 1) = Step.issuable s :=
+  issuable_issuePost 1 (addWrites_status _ _ (by decide)) (addWrites_status _ _ (by decide))
+    (addWrites_status _ _ (by decide))
+
 /-- Step equation: `s_add_u32 s0, s1, s2` at `b`. -/
-theorem step_add {b : BitVec 64} {s : WaveState cfg} (hpc : s.pc = b) :
+theorem step_add {b : BitVec 64} {s : WaveState cfg} (hpc : s.pc = b)
+    (hi : Step.issuable s = true) :
     (machine cfg).step b code s = .next (issuePost s (addWrites s) 1) := by
   rw [Wave.machine_step (by rw [hpc]; exact fetch_add b)]
-  exact issue_alu decode_add forms_add (by simp [fAdd_vskip]) (body_add s) rfl rfl
+  refine issue_alu decode_add forms_add rfl rfl (by simp [fAdd_vskip]) (body_add s) rfl rfl rfl
+    (fun x hx => ?_) (by rw [issuable_add]; exact hi)
+  rcases mem_writeSet_addWrites hx with rfl | rfl <;> simp [PcLoc]
 
 theorem addWrites_sgpr0 (u s : WaveState cfg) :
     (applyWrites u (addWrites s)).readCell (.sgpr 0) = s.readCell (.sgpr 1) + s.readCell (.sgpr 2) := by
@@ -178,10 +204,6 @@ theorem addWrites_scc (u s : WaveState cfg) :
       BitVec.uaddOverflow (s.readCell (.sgpr 1)) (s.readCell (.sgpr 2)) := by
   simp only [addWrites, writeSccW, applyWrites_cons, applyWrites_nil]
   exact readScc_applyWrite_writeScc _ _
-
-theorem mem_writeSet_addWrites {s : WaveState cfg} {x : Loc} (h : x ∈ writeSet (addWrites s)) :
-    x = .cell (.sgpr 0) ∨ x = .cell .status := by
-  simpa [addWrites, writeSccW, Write.word, Write.locs] using h
 
 /-! ## `v_mov_b32 v0, s0` -/
 
@@ -201,6 +223,33 @@ theorem executeUnary32_causes (c : WaveConfig) (name : String) (m : RjArith.Mirr
         | some out =>
           simp only [run_bindX, run_liftRd, run_pureX, Except.ok.injEq] at hr; subst hr; rfl
       · cases hr
+
+theorem executeUnary32_events (c : WaveConfig) (name : String) (m : RjArith.Mirror)
+    (flags mods : BitVec 64) (dst src : Opnd) (g : Loc → BitVec 64) (r : Result)
+    (hr : (ExceptT.run (Glue.executeUnary32 c name m flags mods dst src)).run g = .ok r) :
+    r.events = [] := by
+  simp only [Glue.executeUnary32, run_bindX, run_liftRd, runX_ite, run_pureX] at hr
+  split at hr
+  · simp only [Except.ok.injEq] at hr; subst hr; rfl
+  · split at hr
+    · simp only [Except.ok.injEq] at hr; subst hr; rfl
+    · split at hr
+      · rename_i out? _
+        cases out? with
+        | none => simp only [run_pureX, Except.ok.injEq] at hr; subst hr; rfl
+        | some out =>
+          simp only [run_bindX, run_liftRd, run_pureX, Except.ok.injEq] at hr; subst hr; rfl
+      · cases hr
+
+/-- The locked `v_mov_b32 v0, s0` has no events. -/
+theorem events_mov (g : Loc → BitVec 64) (r : Result)
+    (hr : (ExceptT.run (Step.lockedBody cfg fMov iMov)).run g = .ok r) : r.events = [] := by
+  rw [Step.lockedBody, callback_mov] at hr
+  refine lockedX_events _ _ _ _ g r (fun r' hr' => ?_) hr
+  have hm0 : Hand.Cdna4.isModifierSrc0 0 = false := rfl
+  simp only [Hand.Cdna4.vMovB32Vop1, hm0, Bool.false_eq_true, ↓reduceIte,
+    Glue.executeMove32] at hr'
+  exact executeUnary32_events _ _ _ _ _ _ _ _ r' hr'
 
 theorem execMaskP_run_state (s : WaveState cfg) :
     (execMaskP cfg).run (readLoc s) = s.execMask := by
@@ -403,24 +452,41 @@ theorem body_mov {s : WaveState cfg} (h : s.gprIdxEn = false) :
       simp only [BitVec.getLsbD_and, Bool.and_eq_true] at hm
       rw [hr2 l hl hm.1, readLoc_cell, setWidth_64_32]
 
-/-- Step equation: `v_mov_b32 v0, s0` at `b + 4`, with MODE.VSKIP and GPR indexing off. -/
-theorem step_mov {b : BitVec 64} {s : WaveState cfg} (hpc : s.pc = b + 4)
-    (hskip : s.mode.getLsbD Step.vskipBit = false) (h : s.gprIdxEn = false) :
-    (machine cfg).step b code s = .next (issuePost s (movWrites s) 1) := by
-  rw [Wave.machine_step (by rw [hpc]; exact fetch_mov b)]
-  obtain ⟨r, hr, hc, hw⟩ := body_mov h
-  rw [← hw]
-  refine issue_alu decode_mov forms_mov (by simp [hskip]) hr hc ?_
-  rw [hw]
-  have := failed_v0Writes (active s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)
-  simp only [failed] at this
-  simp [movWrites, failed, this, Write.isError]
-
 theorem mem_writeSet_movWrites {s : WaveState cfg} {x : Loc} (h : x ∈ writeSet (movWrites s)) :
     ∃ l < 64, (active s).getLsbD l = true ∧ x = .cell (.vgpr 0 l) := by
   simp only [movWrites, Operand.writeSet_cons, Write.locs, List.nil_append] at h
   obtain ⟨l, hl, h1, h2⟩ := mem_writeSet_v0Writes h
   exact ⟨l, List.mem_range.1 hl, h1, h2⟩
+
+/-- `v_mov_b32` keeps STATUS. -/
+theorem movWrites_status (u s : WaveState cfg) : (applyWrites u (movWrites s)).status = u.status :=
+  readCell_applyWrites (x := .status) fun hx => by
+    obtain ⟨_, _, _, hx⟩ := mem_writeSet_movWrites hx
+    cases hx
+
+/-- The wave can issue after `v_mov_b32` iff it could before. -/
+theorem issuable_mov (s : WaveState cfg) :
+    Step.issuable (issuePost s (movWrites s) 1) = Step.issuable s := by
+  refine issuable_issuePost 1 ?_ ?_ ?_ <;> rw [movWrites_status] <;> rfl
+
+/-- Step equation: `v_mov_b32 v0, s0` at `b + 4`, with MODE.VSKIP and GPR indexing off. -/
+theorem step_mov {b : BitVec 64} {s : WaveState cfg} (hpc : s.pc = b + 4)
+    (hskip : s.mode.getLsbD Step.vskipBit = false) (h : s.gprIdxEn = false)
+    (hi : Step.issuable s = true) :
+    (machine cfg).step b code s = .next (issuePost s (movWrites s) 1) := by
+  rw [Wave.machine_step (by rw [hpc]; exact fetch_mov b)]
+  obtain ⟨r, hr, hc, hw⟩ := body_mov h
+  rw [← hw]
+  refine issue_alu decode_mov forms_mov rfl rfl (by simp [hskip]) hr hc ?_
+    (events_mov _ r hr) ?_ (by rw [hw, issuable_mov]; exact hi)
+  · rw [hw]
+    have := failed_v0Writes (active s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)
+    simp only [failed] at this
+    simp [movWrites, failed, this, Write.isError]
+  · intro x hx
+    rw [hw] at hx
+    obtain ⟨_, _, _, rfl⟩ := mem_writeSet_movWrites hx
+    simp [PcLoc]
 
 /-! ## The region -/
 
@@ -429,9 +495,9 @@ def region (b : BitVec 64) (s₀ : WaveState cfg) :
     Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
   Wave.Region.ofRange b code (· = s₀)
 
-/-- MODE.VSKIP and GPR indexing off. -/
+/-- MODE.VSKIP and GPR indexing off, and the wave can issue. -/
 def Ready (s : WaveState cfg) : Prop :=
-  s.mode.getLsbD Step.vskipBit = false ∧ s.gprIdxEn = false
+  s.mode.getLsbD Step.vskipBit = false ∧ s.gprIdxEn = false ∧ Step.issuable s = true
 
 theorem exitTest_eq (b : BitVec 64) (s₀ s : WaveState cfg) :
     (region b s₀).exitTest (machine cfg) s = decide (s.pc = b + 8) := by
@@ -463,11 +529,11 @@ theorem addMov_total (b : BitVec 64) (s₀ : WaveState cfg) (h : Ready s₀) :
   have hne₂ : b + 4 ≠ b + 8 := by bv_omega
   refine total_step (R := (· = t₁)) ?_ (total_step (R := (· = t₂)) ?_ (total_exit ?_))
   · rintro s ⟨_, rfl, rfl⟩
-    refine ⟨?_, t₁, step_add rfl, rfl⟩
+    refine ⟨?_, t₁, step_add rfl h.2.2, rfl⟩
     rw [exitTest_eq]
     exact decide_eq_false hne₁
   · rintro s rfl
-    refine ⟨?_, t₂, step_mov hpc₁ h.1 h.2, rfl⟩
+    refine ⟨?_, t₂, step_mov hpc₁ h.1 h.2.1 (by rw [issuable_add]; exact h.2.2), rfl⟩
     rw [exitTest_eq, hpc₁]
     exact decide_eq_false hne₂
   · rintro s rfl
@@ -543,7 +609,8 @@ theorem addMov_modifies (b m : BitVec 64) (ex : WaveState cfg → Bool) :
     have hag : Agree readLoc (Footprint m) s t := by
       rcases fetch_cases hf with rfl | rfl
       · refine (issue_next_agree (fun x => x = .cell (.sgpr 0) ∨ x = .cell .status)
-          decode_add forms_add ?_ hst).mono ?_
+          decode_add forms_add rfl rfl ?_ (fun r hr => by rw [body_add] at hr; cases hr; rfl)
+          hst).mono ?_
         · intro r hr x hx
           rw [callback_add] at hr
           rcases sAddU32Sop2_frame cfg _ _ _ _ r hr x hx with ⟨v, hv⟩ | hv
@@ -556,7 +623,7 @@ theorem addMov_modifies (b m : BitVec 64) (ex : WaveState cfg → Bool) :
           · exact .inl (.inl (.inr hx))
           · exact .inl (.inr hx)
       · refine (issue_next_agree (LaneCell cfg (readLoc s) ((execMaskP cfg).run (readLoc s)))
-          decode_mov forms_mov ?_ hst).mono ?_
+          decode_mov forms_mov rfl rfl ?_ (events_mov _) hst).mono ?_
         · intro r hr
           rw [callback_mov] at hr
           exact vMovB32Vop1_frame cfg _ _ _ _ r hr

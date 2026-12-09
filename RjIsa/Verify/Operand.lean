@@ -173,6 +173,19 @@ theorem applyWrite_frame (s : WaveState c) (w : Write) :
   | error e => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | clearError => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- `applyWrite` keeps the CU view. -/
+theorem cu_applyWrite (s : WaveState c) (w : Write) : (applyWrite s w).cu = s.cu := by
+  cases w with
+  | bits x mask v => cases x <;> rfl
+  | error e => rfl
+  | clearError => rfl
+
+/-- `applyWrites` keeps the CU view. -/
+theorem cu_applyWrites (s : WaveState c) (ws : List Write) : (applyWrites s ws).cu = s.cu := by
+  induction ws generalizing s with
+  | nil => rfl
+  | cons w ws ih => rw [applyWrites_cons, ih, cu_applyWrite]
+
 /-- `applyWrites` keeps the trap state, the write mask, the LDS window, the identity, the wait
 counters, the run state, the later-target registers and the apertures. -/
 theorem applyWrites_frame (s : WaveState c) (ws : List Write) :
@@ -195,10 +208,13 @@ theorem applyWrites_frame (s : WaveState c) (ws : List Write) :
 
 theorem readLoc_applyWrite {s : WaveState c} {w : Write} {y : Loc} (h : y ∉ w.locs) :
     readLoc (applyWrite s w) y = readLoc s y := by
-  obtain ⟨h1, h2, h3, h4, -, -, -, h8, h9, h10, h11⟩ := applyWrite_frame s w
+  obtain ⟨h1, h2, h3, h4, h5, h6, -, h8, h9, h10, h11⟩ := applyWrite_frame s w
+  have hcu := cu_applyWrite s w
   cases y with
   | cell x => simp only [readLoc_cell, readCell_applyWrite h]
-  | _ => simp [readLoc, h1, h2, h3, h4, h8, h9, h10, h11]
+  | trapField f => cases f <;> simp [readLoc, h1]
+  | cu f => cases f <;> simp [readLoc, hcu]
+  | _ => simp [readLoc, h1, h2, h3, h4, h5, h6, h8, h9, h10, h11]
 
 /-- `applyWrites` leaves every location outside the write set alone. -/
 theorem readLoc_applyWrites {s : WaveState c} {ws : List Write} {y : Loc}

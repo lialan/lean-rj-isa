@@ -22,6 +22,7 @@ import RjIsa.Verify.Decode
 import RjIsa.Verify.Operand
 import RjIsa.Verify.OperandSmoke
 import RjIsa.Verify.OperandFromDecoded
+import RjIsa.Exec.Event
 import RjIsa.Exec.Types
 import RjIsa.Exec.Mirror
 import RjIsa.Glue.Vector
@@ -50,6 +51,7 @@ import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.ExecVfpForms
 import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
+import RjIsa.Verify.ExecSctrl
 import RjIsa.Verify.VintMask
 import RjIsa.Verify.ExecVint
 import RjIsa.Verify.ExecDppSdwa
@@ -67,6 +69,8 @@ import RjIsa.Logic.Examples.ToyLoops
 import RjIsa.Logic.Wave
 import RjIsa.Logic.WavePilot
 import RjIsa.Logic.Examples.Pilot
+import RjIsa.Logic.WaveSctrl
+import RjIsa.Logic.Examples.CountedLoop
 import RjIsa.Verify.MemSmem
 import RjIsa.Verify.V5Glue
 import RjIsa.Verify.V5Salu
