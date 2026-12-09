@@ -66,6 +66,20 @@ def executeLocked (c : WaveConfig) (f : Form) (i : Inst) (s : WaveState c) :
   if armed && f.setVgprMsb then .ok (s, { writes := [] })
   else runKernel c f i s
 
+/-- The drop: with the latch armed, an `S_SET_VGPR_MSB` form only clears the error and the
+latch. -/
+theorem executeLocked_drop (f : Form) (i : Inst) (s : WaveState c) (hf : f.setVgprMsb = true)
+    (h : s.ext.setregVgprMsbHazard = true) :
+    executeLocked c f i s = .ok (s.clearExecError.clearSetregVgprMsbHazard, { writes := [] }) := by
+  simp [executeLocked, WaveState.consumeSetregVgprMsbHazard, WaveState.clearExecError, h, hf]
+
+/-- Otherwise the kernel runs on the state with the error and the latch cleared: every
+instruction that reaches `execute_instruction_locked` consumes the latch. -/
+theorem executeLocked_run (f : Form) (i : Inst) (s : WaveState c)
+    (h : (s.ext.setregVgprMsbHazard && f.setVgprMsb) = false) :
+    executeLocked c f i s = runKernel c f i s.clearExecError.clearSetregVgprMsbHazard := by
+  simp [executeLocked, WaveState.consumeSetregVgprMsbHazard, WaveState.clearExecError, h]
+
 /-- The cdna5 table runs only on a cdna5 wave. -/
 def wrongFamily (c : WaveConfig) : Option Gap :=
   if c.family == .cdna5 then none
