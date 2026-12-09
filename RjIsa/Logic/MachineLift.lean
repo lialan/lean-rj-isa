@@ -23,7 +23,8 @@ The machine side of a region (`mregion b n`): entered at `b`, left at `b + 4n`, 
 
 The inputs complete no wait counter (`inp.releases k = []`), so no step of the region is spent on
 anything but the issue. Nothing is assumed about the instruction cache: a fetch is served or
-filled alike (`fetch_code`).
+filled alike (`fetch_code`). `Equiv.liftRel` ("Wait-counter releases") drops the condition on the
+inputs for regions whose steps do not depend on the wait counters (`WaitBlind`).
 
 Each issue-level step `aluStep … = .next t` is one machine step (`machine_step_alu`): the machine
 fetches the window at the PC (its first instruction is the issue-level window's,
