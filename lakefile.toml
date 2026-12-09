@@ -38,6 +38,10 @@ root = "RjIsaTest.O1.Main"
 name = "isatest_o1_mem"
 root = "RjIsaTest.O1.MemMain"
 
+[[lean_exe]]
+name = "isatest_o1_cdna5"
+root = "RjIsaTest.O1.Cdna5Main"
+
 [[lean_lib]]
 name = "RjIsaTestBufFmt"
 globs = ["RjIsaTest.BufFmt.+"]
