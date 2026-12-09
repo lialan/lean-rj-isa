@@ -327,4 +327,371 @@ def binaryEntryWave64Fast (op : BinaryOp) (t : Fp32Target) (sdwa : Bool)
     · rfl
   · rfl
 
+/-! ## FMA -/
+
+theorem wave64Halves_lanes3 (exec inst : BitVec 64) (d a b c : Vgpr 64)
+    (run : BitVec 64 → BitVec 32 → Vgpr 32 → Vgpr 32 → Vgpr 32 → Vgpr 32 →
+      Except RjError (Vgpr 32))
+    (G : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32)
+    (hrun : ∀ e D A B C, run inst e D A B C = .ok (Vgpr.mapExec e D (fun i => G A[i] B[i] C[i])))
+    (hdpp : (inst &&& dpp16 == 0) = true) :
+    Dpp.wave64Halves exec inst d
+      (fun h mode e => run mode e (d.half h) (a.half h) (b.half h) (c.half h)) Vgpr.ofHalves =
+      .ok (Vgpr.mapExec exec d (fun i => G a[i] b[i] c[i])) := by
+  have hh : ∀ h, Dpp.halfWaveFlags inst h = inst := by
+    intro h
+    unfold Dpp.halfWaveFlags
+    simp only [hdpp, ↓reduceIte]
+  unfold Dpp.wave64Halves
+  simp only [hh, hrun, bind, Except.bind, pure, Except.pure]
+  split
+  · rename_i he
+    rw [beq_iff_eq] at he
+    subst he
+    rw [Vgpr.mapExec_zero]
+  · have hf : (fun i : Fin 64 => G a[i] b[i] c[i]) =
+        fun i : Fin 64 => G (a.lane i.val) (b.lane i.val) (c.lane i.val) := by
+      funext i
+      simp only [Fin.getElem_fin, lane_of_lt a i.val i.isLt, lane_of_lt b i.val i.isLt,
+        lane_of_lt c i.val i.isLt]
+    have hx := ofHalves_mapExec exec d (fun j => G (a.lane j) (b.lane j) (c.lane j))
+    rw [hf, ← hx]
+    simp only [Vgpr.half, Vector.getElem_ofFn, Fin.getElem_fin, Nat.mul_zero, Nat.zero_add,
+      Nat.mul_one]
+
+/-- The controls under which `fmaWithDpp t false flags` is the exact lane-wise FMA. -/
+def fmaOk (t : Fp32Target) (flags inst : BitVec 64) : Bool :=
+  inst &&& dpp16 == 0 && !(inst >>> 32 != 0) &&
+    okB (validate flags ((inst &&& 0xffffffff) &&& ~~~kFma32InstructionFlags)
+      (kFmaGuestFpFlags ||| if t.isRdna3 then fpDx10ClampOff else 0)) &&
+    !reportsFpStatus flags && isExact flags
+
+/-- A lane-wise ternary operation on words over the EXEC lanes of a Wave64 VGPR. -/
+@[inline] def mapLanes3U (exec : BitVec 64) (d a b c : Vgpr 64)
+    (f : UInt32 → UInt32 → UInt32 → UInt32) : Vgpr 64 :=
+  let e := UInt64.ofBitVec exec
+  Vector.ofFn fun i =>
+    if execBit e i.val then
+      (f (UInt32.ofBitVec a[i]) (UInt32.ofBitVec b[i]) (UInt32.ofBitVec c[i])).toBitVec
+    else d[i]
+
+theorem mapLanes3U_eq (exec : BitVec 64) (d a b c : Vgpr 64)
+    (f : UInt32 → UInt32 → UInt32 → UInt32) (G : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32)
+    (h : ∀ x y z : UInt32, (f x y z).toBitVec = G x.toBitVec y.toBitVec z.toBitVec) :
+    mapLanes3U exec d a b c f = Vgpr.mapExec exec d (fun i => G a[i] b[i] c[i]) := by
+  unfold mapLanes3U Vgpr.mapExec
+  dsimp only
+  refine congrArg Vector.ofFn (funext fun i => ?_)
+  rw [execBit_eq exec i.val i.isLt, h]
+
+/-- `fmaEntryWave64` with a word kernel for the exact FMA without DX9. -/
+def fmaEntryWave64Fast (t : Fp32Target) (dx9 : Bool) (flags exec inst : BitVec 64)
+    (d a b c : Vgpr 64) : Except RjError (Vgpr 64) :=
+  match dx9 with
+  | false =>
+    let f := resolveCompatibility flags semStrict
+    if fmaOk t f inst then
+      let g := GuestFp.ofFlags f
+      let k := FmaCtl.of g (fmaCoreInst t g inst) t
+      .ok (mapLanes3U exec d a b c (fmaLaneU k))
+    else FmaFamily.fmaEntryWave64 t false flags exec inst d a b c
+  | true => FmaFamily.fmaEntryWave64 t true flags exec inst d a b c
+
+@[csimp] theorem fmaEntryWave64_fast :
+    @FmaFamily.fmaEntryWave64 = @fmaEntryWave64Fast := by
+  funext t dx9 flags exec inst d a b c
+  unfold fmaEntryWave64Fast
+  split
+  · dsimp only
+    split
+    · rename_i h
+      have h' := h
+      unfold fmaOk at h'
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at h'
+      obtain ⟨⟨⟨⟨hdpp, hd⟩, hv⟩, hs⟩, hx⟩ := h'
+      let f := resolveCompatibility flags semStrict
+      let g := GuestFp.ofFlags f
+      have hl := wave64Halves_lanes3 exec inst d a b c
+        (fun mode e D A B C => fmaWithDpp t false f e mode D A B C)
+        (fun x y z => fmaInstructionValue x y z g (fmaCoreInst t g inst) t false)
+        (fun e D A B C => fmaWithDppG_exact t f g e inst D A B C (okB_eq hv) hd hs hx) hdpp
+      have hm := mapLanes3U_eq exec d a b c (fmaLaneU (FmaCtl.of g (fmaCoreInst t g inst) t))
+        (fun x y z => fmaInstructionValue x y z g (fmaCoreInst t g inst) t false)
+        (fun x y z => fmaLaneU_eq _ _ t x y z)
+      unfold FmaFamily.fmaEntryWave64 FmaFamily.fmaWave64
+      rw [hl, hm]
+    · rfl
+  · rfl
+
+/-- `dppWrittenWave64` without DPP: the EXEC lanes. -/
+def dppWrittenWave64Fast (exec inst : BitVec 64) (a : Vgpr 64) : BitVec 64 :=
+  if inst &&& dpp16 == 0 && !(inst >>> 32 != 0) then exec
+  else FmaFamily.dppWrittenWave64 exec inst a
+
+@[csimp] theorem dppWrittenWave64_fast :
+    @FmaFamily.dppWrittenWave64 = @dppWrittenWave64Fast := by
+  funext exec inst a
+  unfold dppWrittenWave64Fast
+  split
+  · rename_i h
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+    have hh : ∀ h, Dpp.halfWaveFlags inst h = inst := by
+      intro h'
+      unfold Dpp.halfWaveFlags
+      simp only [h.1, ↓reduceIte]
+    have hw : ∀ (e : BitVec 32) (A : Vgpr 32), FmaFamily.dppWritten e inst A = e := by
+      intro e A
+      unfold FmaFamily.dppWritten Dpp.dispatch
+      simp only [h.2, Bool.false_eq_true, ↓reduceIte]
+    unfold FmaFamily.dppWrittenWave64
+    simp only [hh, hw, execHalf_append]
+    split
+    · rename_i he
+      rw [beq_iff_eq] at he
+      exact he.symm
+    · rfl
+  · rfl
+
+/-! ## MUL -/
+
+/-- The sign flip of an exact MUL lane's product. -/
+def mulNeg (inst : BitVec 64) : BitVec 32 :=
+  (if inst &&& aluNegA != 0 then 0x80000000 else 0) ^^^
+    (if inst &&& aluNegB != 0 then 0x80000000 else 0)
+
+/-- The C operand of an exact MUL lane: the zero of the modified product's sign. -/
+def mulExtra (inst : BitVec 64) (x y : BitVec 32) : BitVec 32 :=
+  ((if inst &&& aluAbsA != 0 then 0 else x) ^^^ (if inst &&& aluAbsB != 0 then 0 else y) ^^^
+    mulNeg inst) &&& 0x80000000
+
+/-- `mulExtra` on words, the controls decoded. -/
+@[inline] def mulExtraU (absA absB : Bool) (neg x y : UInt32) : UInt32 :=
+  ((if absA then 0 else x) ^^^ (if absB then 0 else y) ^^^ neg) &&& 0x80000000
+
+theorem mulExtraU_eq (inst : BitVec 64) (x y : UInt32) :
+    (mulExtraU (inst &&& aluAbsA != 0) (inst &&& aluAbsB != 0) (UInt32.ofBitVec (mulNeg inst))
+      x y).toBitVec = mulExtra inst x.toBitVec y.toBitVec := by
+  unfold mulExtraU mulExtra
+  cases (inst &&& aluAbsA != 0) <;> cases (inst &&& aluAbsB != 0) <;> rfl
+
+theorem binaryExactG_mul (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (e : BitVec 32)
+    (inst : BitVec 64) (D A B : Vgpr 32) (hs0 : reportsFpStatus flags = false)
+    (hv : validate (fmaFlags flags) ((inst &&& 0xffffffff) &&& ~~~kFma32InstructionFlags)
+      (kFmaGuestFpFlags ||| if t.isRdna3 then fpDx10ClampOff else 0) = .ok ())
+    (hd : (inst >>> 32 != 0) = false) (hs : reportsFpStatus (fmaFlags flags) = false)
+    (hx : isExact (fmaFlags flags) = true) :
+    binaryExactG true t flags g e inst D A B =
+      .ok ⟨Vgpr.mapExec e D fun i =>
+        fmaInstructionValue A[i] B[i] (mulExtra inst A[i] B[i]) g (fmaCoreInst t g inst) t false,
+        e, 0⟩ := by
+  unfold binaryExactG fmaEntryG
+  simp only [↓reduceIte, hs0, Bool.false_eq_true]
+  unfold fmaFlags at *
+  rw [fmaWithDppG_exact t _ g e _ D A B _ hv hd hs hx]
+  simp only [bind, Except.bind, pure, Except.pure, Fin.getElem_fin, Vector.getElem_ofFn]
+  rfl
+
+theorem binaryBodyG_mul (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (e : BitVec 32)
+    (inst : BitVec 64) (D A B : Vgpr 32)
+    (hv1 : validate flags (inst &&& ~~~binaryKnown) (binaryFpFlags t) = .ok ())
+    (hx1 : isExact flags = true) (hs0 : reportsFpStatus flags = false)
+    (hv : validate (fmaFlags flags) ((binaryInst t g inst &&& 0xffffffff) &&&
+      ~~~kFma32InstructionFlags) (kFmaGuestFpFlags ||| if t.isRdna3 then fpDx10ClampOff else 0) =
+      .ok ())
+    (hd : (binaryInst t g inst >>> 32 != 0) = false)
+    (hs : reportsFpStatus (fmaFlags flags) = false) (hx : isExact (fmaFlags flags) = true) :
+    binaryBodyG .mul t flags g e inst D A B =
+      .ok ⟨Vgpr.mapExec e D fun i => fmaInstructionValue A[i] B[i]
+        (mulExtra (binaryInst t g inst) A[i] B[i]) g (fmaCoreInst t g (binaryInst t g inst)) t
+        false, e, 0⟩ := by
+  unfold binaryBodyG
+  unfold binaryKnown binaryFpFlags at hv1
+  simp only [hv1, hx1, bind, Except.bind, pure, Except.pure, BinaryOp.isArithmetic,
+    Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  rw [show (if t.isRdna3 = true then rdna3OutputModifiers g inst else inst) = binaryInst t g inst
+    from rfl]
+  split
+  · rename_i he
+    rw [beq_iff_eq] at he
+    subst he
+    rw [Vgpr.mapExec_zero]
+    rfl
+  · exact binaryExactG_mul t flags g e _ D A B hs0 hv hd hs hx
+
+/-- The controls under which `binaryG .mul` with resolved flags `flags` is the exact lane-wise
+MUL without SDWA or DPP. -/
+def mulOk (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (inst : BitVec 64) : Bool :=
+  inst &&& aluSdwa == 0 && inst &&& dpp16 == 0 && !(inst >>> 32 != 0) &&
+    inst &&& 0xffffffff == inst &&
+    okB (validate flags (inst &&& ~~~binaryKnown) (binaryFpFlags t)) && isExact flags &&
+    !reportsFpStatus flags &&
+    okB (validate (fmaFlags flags) ((binaryInst t g inst &&& 0xffffffff) &&&
+      ~~~kFma32InstructionFlags) (kFmaGuestFpFlags ||| if t.isRdna3 then fpDx10ClampOff else 0)) &&
+    !(binaryInst t g inst >>> 32 != 0) && !reportsFpStatus (fmaFlags flags) &&
+    isExact (fmaFlags flags)
+
+/-- The lane function of the exact MUL. -/
+def mulLane (t : Fp32Target) (g : GuestFp) (inst : BitVec 64) (x y : BitVec 32) : BitVec 32 :=
+  fmaInstructionValue x y (mulExtra (binaryInst t g inst) x y) g
+    (fmaCoreInst t g (binaryInst t g inst)) t false
+
+theorem binaryG_mul (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (inst : BitVec 64)
+    (h : mulOk t flags g inst = true) (e : BitVec 32) (D A B : Vgpr 32) :
+    binaryG .mul t flags g e inst D A B =
+      .ok ⟨Vgpr.mapExec e D (fun i => mulLane t g inst A[i] B[i]), e, 0⟩ := by
+  unfold mulOk at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, hd⟩, _⟩, hv1⟩, hx1⟩, hs0⟩, hv⟩, hd2⟩, hs2⟩, hx⟩ := h
+  rw [binaryG_body _ _ _ _ _ _ _ _ _ hs0 hd]
+  exact binaryBodyG_mul t flags g e inst D A B (okB_eq hv1) hx1 hs0 (okB_eq hv) hd2 hs2 hx
+
+/-- The Compatibility causes of one Wave32 half of `binaryPolicyCoreG .mul` without DPP and with
+every lane published. -/
+def mulHalfCauses (t : Fp32Target) (g : GuestFp) (e : BitVec 32) (inst : BitVec 64)
+    (A B : Vgpr 32) : BitVec 32 :=
+  if e == 0 then 0
+  else compatibilityBinaryCauses .mul t g e e
+    (if t.isRdna3 then rdna3OutputModifiers g (inst &&& 0xffffffff) else inst &&& 0xffffffff) A B
+
+theorem binaryPolicyG_mul (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (inst : BitVec 64)
+    (h1250 : t.isGfx1250 = false)
+    (hsem : validateSemantics (resolveCompatibility flags semStrict) = .ok ())
+    (h : mulOk t (resolveCompatibility flags semStrict) g inst = true) (e : BitVec 32)
+    (D A B : Vgpr 32) :
+    binaryPolicyG .mul t flags g e inst D A B (BitVec.allOnes 32) =
+      .ok ⟨Vgpr.mapExec e D (fun i => mulLane t g inst A[i] B[i]), e,
+        if flags &&& semanticsMask == semCompatibility then mulHalfCauses t g e inst A B
+        else 0⟩ := by
+  have h' := h
+  unfold mulOk at h'
+  simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h'
+  have hsd : (inst &&& aluSdwa != 0) = false := by simp [h'.1.1.1.1.1.1.1.1.1.1]
+  have hd : (inst >>> 32 != 0) = false := h'.1.1.1.1.1.1.1.1.2
+  have hm : inst &&& 0xffffffff = inst := h'.1.1.1.1.1.1.1.2
+  have hrun := binaryG_mul t _ g inst h
+  unfold binaryPolicyG binaryPolicyCoreG
+  simp only [hsd, h1250, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Bool.not_false,
+    Bool.true_or, Bool.true_and, hsem, hrun, bind, Except.bind, pure, Except.pure, hd, hm,
+    BitVec.and_allOnes, bne_self_eq_false, Bool.false_and]
+  unfold mulHalfCauses
+  by_cases hc : (flags &&& semanticsMask == semCompatibility) = true
+  · simp only [hc, Bool.not_true, Bool.false_or, ↓reduceIte, hm]
+    by_cases he : (e == 0) = true
+    · simp only [he, ↓reduceIte]
+    · have hz : ∀ x : BitVec 32, (0 : BitVec 32) ||| x = x := fun x => by simp
+      simp only [he, ↓reduceIte, Bool.false_eq_true, hz]
+  · simp only [hc, Bool.not_false, Bool.true_or, ↓reduceIte, Bool.false_eq_true]
+
+theorem execHalf_allOnes (h : Nat) (hh : h < 2) : execHalf (BitVec.allOnes 64) h = BitVec.allOnes 32 := by
+  rcases h with _ | _ | h
+  · rfl
+  · rfl
+  · omega
+
+/-- `binaryPolicyWave64` with a word kernel for the exact MUL (every lane published, no gfx1250);
+in Compatibility the causes are the specification's. -/
+def binaryPolicyWave64Fast (op : BinaryOp) (t : Fp32Target) (flags exec mode : BitVec 64)
+    (d a b : Vgpr 64) (allowed : BitVec 64) : Except RjError (BinaryResult 64) :=
+  match op with
+  | .mul =>
+    let f := resolveCompatibility flags semStrict
+    let g := GuestFp.ofFlags flags
+    if !t.isGfx1250 && allowed == BitVec.allOnes 64 && okB (validateSemantics f) &&
+        !reportsFpStatus flags && mulOk t f g mode then
+      let inst := binaryInst t g mode
+      let k := FmaCtl.of g (fmaCoreInst t g inst) t
+      let absA := inst &&& aluAbsA != 0
+      let absB := inst &&& aluAbsB != 0
+      let neg := UInt32.ofBitVec (mulNeg inst)
+      let d' := mapLanesU exec d a b fun x y => fmaLaneU k x y (mulExtraU absA absB neg x y)
+      let causes := if flags &&& semanticsMask == semCompatibility then
+          (if exec == 0 then 0 else
+            mulHalfCauses t g (execHalf exec 0) mode (a.half 0) (b.half 0) |||
+              mulHalfCauses t g (execHalf exec 1) mode (a.half 1) (b.half 1))
+        else 0
+      .ok ⟨d', exec, causes⟩
+    else binaryPolicyWave64 .mul t flags exec mode d a b allowed
+  | op => binaryPolicyWave64 op t flags exec mode d a b allowed
+
+theorem wave64Halves_binary (exec inst : BitVec 64) (d a b : Vgpr 64)
+    (run : Nat → BitVec 64 → BitVec 32 → Except RjError (BinaryResult 32))
+    (G : BitVec 32 → BitVec 32 → BitVec 32) (C : Nat → BitVec 32 → BitVec 32)
+    (hrun : ∀ h e, h < 2 → run h inst e =
+      .ok ⟨Vgpr.mapExec e (d.half h) (fun i => G (a.half h)[i] (b.half h)[i]), e, C h e⟩)
+    (hdpp : (inst &&& dpp16 == 0) = true) :
+    Dpp.wave64Halves exec inst (.unchanged d) run BinaryResult.ofHalves =
+      .ok ⟨Vgpr.mapExec exec d (fun i => G a[i] b[i]), exec,
+        if exec == 0 then 0 else C 0 (execHalf exec 0) ||| C 1 (execHalf exec 1)⟩ := by
+  have hh : ∀ h, Dpp.halfWaveFlags inst h = inst := by
+    intro h
+    unfold Dpp.halfWaveFlags
+    simp only [hdpp, ↓reduceIte]
+  unfold Dpp.wave64Halves
+  simp only [hh, hrun 0 _ (by decide), hrun 1 _ (by decide), bind, Except.bind, pure,
+    Except.pure]
+  split
+  · rename_i he
+    rw [beq_iff_eq] at he
+    subst he
+    rw [Vgpr.mapExec_zero]
+    rfl
+  · rename_i he
+    simp only [BinaryResult.ofHalves, execHalf_append, he, Bool.false_eq_true, ↓reduceIte]
+    have hf : (fun i : Fin 64 => G a[i] b[i]) =
+        fun i : Fin 64 => G (a.lane i.val) (b.lane i.val) := by
+      funext i
+      simp only [Fin.getElem_fin, lane_of_lt a i.val i.isLt, lane_of_lt b i.val i.isLt]
+    have hx := ofHalves_mapExec exec d (fun j => G (a.lane j) (b.lane j))
+    rw [hf, ← hx]
+    simp only [Vgpr.half, Vector.getElem_ofFn, Fin.getElem_fin, Nat.mul_zero, Nat.zero_add,
+      Nat.mul_one]
+
+@[csimp] theorem binaryPolicyWave64_fast : @binaryPolicyWave64 = @binaryPolicyWave64Fast := by
+  funext op t flags exec mode d a b allowed
+  unfold binaryPolicyWave64Fast
+  split
+  · dsimp only
+    split
+    · rename_i h
+      simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
+      obtain ⟨⟨⟨⟨h1250, hal⟩, hsem⟩, hrs⟩, hok⟩ := h
+      subst hal
+      have hok' := hok
+      unfold mulOk at hok'
+      simp only [Bool.and_eq_true] at hok'
+      have hdpp := hok'.1.1.1.1.1.1.1.1.1.2
+      let g := GuestFp.ofFlags flags
+      let compat := flags &&& semanticsMask == semCompatibility
+      have hrun : ∀ h e, h < 2 → binaryPolicyG .mul t flags g e mode (d.half h) (a.half h)
+          (b.half h) (execHalf (BitVec.allOnes 64) h) =
+          .ok ⟨Vgpr.mapExec e (d.half h) (fun i => mulLane t g mode (a.half h)[i] (b.half h)[i]),
+            e, if compat then mulHalfCauses t g e mode (a.half h) (b.half h) else 0⟩ := by
+        intro h e hlt
+        rw [execHalf_allOnes h hlt]
+        exact binaryPolicyG_mul t flags g mode h1250 (okB_eq hsem) hok e _ _ _
+      have hw := wave64Halves_binary exec mode d a b
+        (fun h mode e => binaryPolicyG .mul t flags g e mode (d.half h) (a.half h) (b.half h)
+          (execHalf (BitVec.allOnes 64) h))
+        (mulLane t g mode)
+        (fun h e => if compat then mulHalfCauses t g e mode (a.half h) (b.half h) else 0)
+        hrun hdpp
+      have hm := mapLanesU_eq exec d a b
+        (fun x y => fmaLaneU (FmaCtl.of g (fmaCoreInst t g (binaryInst t g mode)) t) x y
+          (mulExtraU (binaryInst t g mode &&& aluAbsA != 0) (binaryInst t g mode &&& aluAbsB != 0)
+            (UInt32.ofBitVec (mulNeg (binaryInst t g mode))) x y))
+        (mulLane t g mode)
+        (fun x y => by rw [fmaLaneU_eq, mulExtraU_eq]; rfl)
+      unfold binaryPolicyWave64 binaryPolicyWave64G
+      rw [hw]
+      simp only [bind, Except.bind, pure, Except.pure, hrs, h1250, Bool.not_false, Bool.true_or,
+        Bool.true_and, Bool.or_false]
+      rw [hm]
+      by_cases hc : (flags &&& semanticsMask == semCompatibility) = true
+      · have hc' : compat = true := hc
+        simp only [hc', hc, ↓reduceIte]
+        rfl
+      · simp only [hc, Bool.false_eq_true, ↓reduceIte]
+    · rfl
+  · rfl
+
 end RjIsa.Perf.Fp32

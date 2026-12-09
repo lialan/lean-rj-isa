@@ -546,4 +546,93 @@ theorem fmaFiniteU_eq (a b c : UInt32) (rm : RoundingMode) (flush : Bool) :
       ← round_roundOdd .f32 _ (p := 53) (by decide) ⟨r.2.1, r.1.toNat, (r.2.2.toNat : Int) - 1024⟩,
       hro, round_roundOdd .f32 _ (p := 53) (by decide)]
 
+
+/-! ## The compiled finite FMA
+
+`fmaFiniteU` with its pairs and triples split into word-valued projections, so the compiled code
+keeps every intermediate in registers (`@[csimp]` `fmaFiniteU_csimp`). -/
+
+/-- `(decodeU x).1`. -/
+@[inline] def decSig (x : UInt32) : UInt64 :=
+  let e := (x.toUInt64 >>> (23 : UInt64)) &&& (0xff : UInt64)
+  let f := x.toUInt64 &&& (0x7fffff : UInt64)
+  if e ≠ 0 then f ||| 0x800000 else f
+
+/-- `(decodeU x).2`. -/
+@[inline] def decExp (x : UInt32) : UInt64 :=
+  let e := (x.toUInt64 >>> (23 : UInt64)) &&& (0xff : UInt64)
+  if e ≠ 0 then e + 874 else 875
+
+theorem decodeU_fst (x : UInt32) : (decodeU x).1 = decSig x := by
+  unfold decodeU decSig
+  dsimp only
+  split <;> rfl
+
+theorem decodeU_snd (x : UInt32) : (decodeU x).2 = decExp x := by
+  unfold decodeU decExp
+  dsimp only
+  split <;> rfl
+
+/-- `(normU v e).1`. -/
+@[inline] def normV (v : UInt64) : UInt64 := if v = 0 then v else v <<< (62 - bitLenW v)
+
+/-- `(normU v e).2`. -/
+@[inline] def normE (v e : UInt64) : UInt64 := if v = 0 then e else e - (62 - bitLenW v)
+
+theorem normU_fst (v e : UInt64) : (normU v e).1 = normV v := by
+  unfold normU normV
+  split <;> rfl
+
+theorem normU_snd (v e : UInt64) : (normU v e).2 = normE v e := by
+  unfold normU normE
+  split <;> rfl
+
+/-- `(signedSumU np nc P C).1`. -/
+@[inline] def ssV (np nc : Bool) (P C : UInt64) : UInt64 :=
+  if np == nc then P + C else if P > C then P - C else C - P
+
+/-- `(signedSumU np nc P C).2`. -/
+@[inline] def ssN (np nc : Bool) (P C : UInt64) : Bool :=
+  if np == nc then np else if P > C then np else if C > P then nc else false
+
+theorem signedSumU_fst (np nc : Bool) (P C : UInt64) : (signedSumU np nc P C).1 = ssV np nc P C := by
+  unfold signedSumU ssV
+  split
+  · rfl
+  · split <;> rfl
+
+theorem signedSumU_snd (np nc : Bool) (P C : UInt64) : (signedSumU np nc P C).2 = ssN np nc P C := by
+  unfold signedSumU ssN
+  split
+  · rfl
+  · split <;> rfl
+
+/-- `finishU (v, n, e)`. -/
+@[inline] def finishW (v : UInt64) (n : Bool) (e : UInt64) (zneg : Bool) (rm : RoundingMode)
+    (flush : Bool) : UInt64 :=
+  if v = 0 then signW zneg
+  else
+    let k := 63 - bitLenW v
+    narrowU n (v <<< k) (e - k) rm flush
+
+/-- `fmaFiniteU` without pairs. -/
+def fmaFiniteW (a b c : UInt32) (rm : RoundingMode) (flush : Bool) : UInt64 :=
+  let pv0 := decSig a * decSig b
+  let pe0 := decExp a + decExp b - 1024
+  let pv := normV pv0
+  let pe := normE pv0 pe0
+  let qv := normV (decSig c)
+  let qe := normE (decSig c) (decExp c)
+  let np := signU (a ^^^ b)
+  let nc := signU c
+  let e := if pv = 0 then qe else if qv = 0 then pe else if pe > qe then pe else qe
+  let P := if pv ≠ 0 then shiftJamU pv (e - pe) else pv
+  let C := if qv ≠ 0 then shiftJamU qv (e - qe) else qv
+  finishW (ssV np nc P C) (ssN np nc P C) e (zeroSign np nc rm) rm flush
+
+@[csimp] theorem fmaFiniteU_csimp : @fmaFiniteU = @fmaFiniteW := by
+  funext a b c rm flush
+  unfold fmaFiniteU fmaFiniteW alignedSumU finishU finishW
+  simp only [decodeU_fst, decodeU_snd, normU_fst, normU_snd, signedSumU_fst, signedSumU_snd]
+
 end RjIsa.Perf.Fp32
