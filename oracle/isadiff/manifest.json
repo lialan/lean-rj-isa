@@ -1,0 +1,183 @@
+{
+ "entries": [
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3f32_v2f32__1_0_0",
+   "region": "r0",
+   "sha256": {
+    "case.json": "dad08d775449830027614ce1c86681b40e57b08a5e98db3c4504c2e0f45d71da",
+    "results.json": "3316cd9a57b294149e7203f1ff9d41376fe4279dc5990ff9c4ed1d816586d679"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus llvm/test/CodeGen/AMDGPU/shufflevector.v3f32.v2f32.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr237629_v3f32_v2f32_1_0_0",
+   "title": "PR #237629 v_shuffle_v3f32_v2f32__1_0_0 (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3f32_v2f32__3_2_2",
+   "region": "r0",
+   "sha256": {
+    "case.json": "ffb1e43ab2bb9f0b1b7b723aa4c13056aa2b0ec29bb9d401a13292979ce79952",
+    "results.json": "404c49b8438c42d5f2822c9a215a204f8494e93347645c207aea4d596c405226"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus llvm/test/CodeGen/AMDGPU/shufflevector.v3f32.v2f32.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr237629_v3f32_v2f32_3_2_2",
+   "title": "PR #237629 v_shuffle_v3f32_v2f32__3_2_2 (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3i32_v2i32__1_0_0",
+   "region": "r0",
+   "sha256": {
+    "case.json": "abdd9953ed13cb4b64d51d3439b9026921e0d1b0871e6a5dfa14ac4289f467cc",
+    "results.json": "7f9b49408d01857816108c775a699730fafe6a248b75b0c61136b53187de0dcd"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus llvm/test/CodeGen/AMDGPU/shufflevector.v3i32.v2i32.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr237629_v3i32_v2i32_1_0_0",
+   "title": "PR #237629 v_shuffle_v3i32_v2i32__1_0_0 (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3i32_v2i32__3_2_2",
+   "region": "r0",
+   "sha256": {
+    "case.json": "094f6745504d91598b0e15c5c4cc174ad0f363f3ee850848ad140615c7806eaa",
+    "results.json": "b554a7c2bc4b7423686eb2952f17360d0efdfe8fbd14b176511e4c665341d96c"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus llvm/test/CodeGen/AMDGPU/shufflevector.v3i32.v2i32.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr237629_v3i32_v2i32_3_2_2",
+   "title": "PR #237629 v_shuffle_v3i32_v2i32__3_2_2 (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3p3_v2p3__1_0_0",
+   "region": "r0",
+   "sha256": {
+    "case.json": "19f120b339ad215f3391121082917446b53b5b0d9f62e8153974bc7c25e4b3e8",
+    "results.json": "2d7c80fa1b3db3a09e9b999587dd2ef0a5c66b623412c53a8aa550f88d42d3dd"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus llvm/test/CodeGen/AMDGPU/shufflevector.v3p3.v2p3.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr237629_v3p3_v2p3_1_0_0",
+   "title": "PR #237629 v_shuffle_v3p3_v2p3__1_0_0 (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3p3_v2p3__3_2_2",
+   "region": "r0",
+   "sha256": {
+    "case.json": "7ed0665727af1923f170519fffa802b742229c15c367e72e996f1595af26255d",
+    "results.json": "57dddfe3db2b796d83594023cc5510351b7ddace6949a596df1d502176fc98f6"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus llvm/test/CodeGen/AMDGPU/shufflevector.v3p3.v2p3.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr237629_v3p3_v2p3_3_2_2",
+   "title": "PR #237629 v_shuffle_v3p3_v2p3__3_2_2 (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3bf16_v2bf16__3_0_1",
+   "region": "r0",
+   "sha256": {
+    "case.json": "e507c9d64f1b07624aec42d8f96d95cf6c9b27caa77f3e80ac70ffd4d2049997",
+    "results.json": "9359bd9cfec5d7a2f69d0d9e6f37530b70ba1b209d1bc848a3c6cec8fddc131b"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); corpus shufflevector.v3bf16.v2bf16.ll, --corpus-mcpu gfx950."
+   ],
+   "refused": "memory in the region"
+  },
+  {
+   "case": "oracle/isadiff/pr237629/v_shuffle_v3bf16_v2bf16__3_0_1-gfx908",
+   "region": "r0",
+   "sha256": {
+    "case.json": "74b4b8a66f633ae5bbbb3313ac327437d0086293bc0f003cc5dd34ab0de4ebb0",
+    "results.json": "486b421b0bd2105763ef80c3d96006868def7b5c1c6209d1cd27ba4ec0b885f0"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 805c6514dcfc (base) and 647de95be405 (head of PR #237629); the test file's gfx900 RUN line, run as gfx908."
+   ],
+   "refused": "target gfx908"
+  },
+  {
+   "case": "oracle/isadiff/pr230701/and_anyext_bool",
+   "region": "r0",
+   "sha256": {
+    "case.json": "e6726aeb50a23dabfedcfb57ea15278f3624ece462eb972bf10d05415c7b40b6",
+    "results.json": "b53ad2be8f4c7d4dd27dffeefa320defca11e8f0ce3032a51a17016d709196d3"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project c7886d5a6fa8 (base) and 23f90e54e708 (head of PR #230701); corpus llvm/test/CodeGen/AMDGPU/combine-and-sext-bool.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr230701_and_anyext_bool",
+   "title": "PR #230701 and_anyext_bool (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr230701/and_anyext_bool",
+   "region": "f0",
+   "sha256": {
+    "case.json": "e6726aeb50a23dabfedcfb57ea15278f3624ece462eb972bf10d05415c7b40b6",
+    "results.json": "b53ad2be8f4c7d4dd27dffeefa320defca11e8f0ce3032a51a17016d709196d3"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project c7886d5a6fa8 (base) and 23f90e54e708 (head of PR #230701); corpus combine-and-sext-bool.ll, --corpus-mcpu gfx950."
+   ],
+   "refused": "no test result"
+  },
+  {
+   "case": "oracle/isadiff/pr230701/setcc_multiple_use_f",
+   "region": "r0",
+   "sha256": {
+    "case.json": "1a243b489c5b09c82142645a1acf6164e3c1c976b23258c5aa203f62435c87cd",
+    "results.json": "cc8049c630ca57c921eed427a99498afff8e9874ca423f1a2dbcf2625faf4729"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project c7886d5a6fa8 (base) and 23f90e54e708 (head of PR #230701); corpus llvm/test/CodeGen/AMDGPU/setcc-multiple-use.ll at the head, --corpus-mcpu gfx950."
+   ],
+   "module": "Pr230701_setcc_multiple_use_f",
+   "title": "PR #230701 setcc-multiple-use f (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr230701/and_anyext_bool_uniform_cond",
+   "region": "r0",
+   "sha256": {
+    "case.json": "5fcdc8417b11fe4d9341a9a4bb7169fb8a626d1f8d552b96a9cc11ff2373fc1c",
+    "results.json": "1ebaf709c53cade0eb9aa697f1ca17ac50bcae43e1dbde31091604d058a4124f"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project c7886d5a6fa8 (base) and 23f90e54e708 (head of PR #230701); corpus oracle/isadiff/corpus/and_v5.ll (combine-and-sext-bool.ll's and_anyext_bool with an inreg operand), --corpus-mcpu gfx950."
+   ],
+   "module": "Pr230701_and_anyext_bool_uniform_cond",
+   "title": "PR #230701 and_anyext_bool_uniform_cond (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr243196/or_sext_bool",
+   "region": "r0",
+   "sha256": {
+    "case.json": "4d8f31b8441788debef1ad79ceaf15bf19438cd236b977a2620882aecd8e0edf",
+    "results.json": "7d6a37b99025f17032b36253f545f850941b1f8a552d4502c5190ee44d326a74"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 734611009f68 (base) and 94ae05ac4149 (head of PR #243196); corpus oracle/isadiff/corpus/or_v5.ll (or.ll's or_sext_bool at the head, without the amdgpu_ps functions), --corpus-mcpu gfx950."
+   ],
+   "module": "Pr243196_or_sext_bool",
+   "title": "PR #243196 or_sext_bool (gfx950)"
+  },
+  {
+   "case": "oracle/isadiff/pr243196/or_sext_bool_uniform_cond",
+   "region": "r0",
+   "sha256": {
+    "case.json": "3b6da5337ff5954d9c11052f876e7e37484fbd45317a7ff125367f67fac97d55",
+    "results.json": "7f41c3c91346110cd9c3314f171c24a72e48bbc471579552746482c45b362ae9"
+   },
+   "provenance": [
+    "rj_isa_diff_pr.py and rj_isa_diff from rocjitsu ce654d8c9eeb (branch users/lialan/rj/incremental-isa-diff); llc at llvm/llvm-project 734611009f68 (base) and 94ae05ac4149 (head of PR #243196); corpus oracle/isadiff/corpus/or_v5.ll (or.ll's or_sext_bool_uniform_cond at the head, without the amdgpu_ps functions), --corpus-mcpu gfx950."
+   ],
+   "module": "Pr243196_or_sext_bool_uniform_cond",
+   "title": "PR #243196 or_sext_bool_uniform_cond (gfx950)"
+  }
+ ]
+}

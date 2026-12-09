@@ -1,0 +1,259 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "c6556a5e3619c20c8e81dc035216b285f40f426f",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "06776241e591efe7f0609a1a55dc4730681d7c96a4a0e73d15614c54df02917d",
+      "target": "gfx908",
+      "wave_size": 64,
+      "kernel": "v_shuffle_v3bf16_v2bf16__3_0_1",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x2c",
+      "kernel_bytes": 44,
+      "reachable_insts": 10,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x000003f0"
+      },
+      "entry_vgprs": 0,
+      "entry_sgprs": 18,
+      "inline_asm": [
+        {
+          "offset": "0x4",
+          "text": "; def v1"
+        },
+        {
+          "offset": "0x4",
+          "text": "; def v2"
+        }
+      ]
+    },
+    "new": {
+      "label": "case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "19fbb701e29b3c4ea025ba0c4fc71ccb8cdfdfeb95b42ce35e5290b54cd03d30",
+      "target": "gfx908",
+      "wave_size": 64,
+      "kernel": "v_shuffle_v3bf16_v2bf16__3_0_1",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x28",
+      "kernel_bytes": 40,
+      "reachable_insts": 9,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x000003f0"
+      },
+      "entry_vgprs": 0,
+      "entry_sgprs": 18,
+      "inline_asm": [
+        {
+          "offset": "0x8",
+          "text": "; def v1"
+        },
+        {
+          "offset": "0x8",
+          "text": "; def v2"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "before.s",
+      "input_sha256": "de1c2176734ea3d4ac4997dc7030f1ce99847632798912df705b16d322d1935a",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx908",
+      "wave_size": 64,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/opt/rocm-7.2.3/lib/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx908", "-filetype=obj", "-o", "case/artifacts/old.o", "case/artifacts/old.marked.s"],
+          "exit_code": 0,
+          "elapsed_ns": 3808940
+        },
+        {
+          "argv": ["/opt/rocm-7.2.3/lib/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 12530520
+        }
+      ],
+      "compile_ns": 16339460,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "inline_asm_blocks_marked": 2,
+      "toolchain": {
+        "bin_dir": "/opt/rocm-7.2.3/lib/llvm/bin",
+        "version": "AMD LLVM version 22.0.0git",
+        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)"
+      }
+    },
+    "new": {
+      "input": "after.s",
+      "input_sha256": "8eb78345994741e6bc76cf26eda896c78bd797c26f64fd66b551a34810c860bc",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx908",
+      "wave_size": 64,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/opt/rocm-7.2.3/lib/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx908", "-filetype=obj", "-o", "case/artifacts/new.o", "case/artifacts/new.marked.s"],
+          "exit_code": 0,
+          "elapsed_ns": 3856611
+        },
+        {
+          "argv": ["/opt/rocm-7.2.3/lib/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 28781777
+        }
+      ],
+      "compile_ns": 32638388,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "inline_asm_blocks_marked": 2,
+      "toolchain": {
+        "bin_dir": "/opt/rocm-7.2.3/lib/llvm/bin",
+        "version": "AMD LLVM version 22.0.0git",
+        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "overall": {
+    "test_status": "NO_MISMATCH_FOUND",
+    "dont_care_masked_cases": 0,
+    "contract_status": "ESTABLISHED",
+    "witness_scope": "NONE",
+    "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "proof_status": "NOT_RUN",
+    "note": "NO_MISMATCH_FOUND means no counterexample under the given seed, budget and contract; it is not proven equivalence"
+  },
+  "options": {
+    "seed": 1,
+    "cases": 1000,
+    "boundary_sweep": "mandatory",
+    "max_boundary_cases": 250000,
+    "policy": "baseline-v1"
+  },
+  "unresolved": [],
+  "regions": [
+    {
+      "region": "r0",
+      "synthetic": false,
+      "test_status": "NO_MISMATCH_FOUND",
+      "contract_status": "ESTABLISHED",
+      "witness_scope": "NONE",
+      "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+      "proof_status": "NOT_RUN",
+      "prepared_key": "9560d5c0f1e12bc8c925420f758d5a9b16828debc7784b09879b7822e30a1f71",
+      "pending_effects": "NONE",
+      "composition": "HOLDS",
+      "policy": "baseline-v1",
+      "seed": 1,
+      "comparison": {
+        "nan": "llvm",
+        "poison_filter": ""
+      },
+      "counts": {
+        "attempted": 2128,
+        "accepted": 1396,
+        "executed_pairs": 1396,
+        "valid_pairs": 1396,
+        "mismatches": 0,
+        "harness_errors": 0,
+        "step_limit_divergences": 0,
+        "step_limit_reruns": 0,
+        "nan_tolerated": 0,
+        "undef_masked": 1396,
+        "dont_care_masked": 0,
+        "rejections": {
+          "boundary constraint: EXEC is zero (exec_nonzero)": 304,
+          "boundary constraint: known_one violated on s17": 20,
+          "boundary constraint: known_zero violated on s16": 194,
+          "boundary constraint: known_zero violated on s17": 214
+        },
+        "mismatch_kinds": {}
+      },
+      "boundary_sweep": {
+        "cases": 1128,
+        "accepted": 396,
+        "valid": 396,
+        "mismatches": 0,
+        "mandatory": true,
+        "generated": 1128,
+        "duplicates_dropped": 0,
+        "truncated": false,
+        "valid_by_family": {
+          "bf16": 10,
+          "bf16x2": 6,
+          "bit": 28,
+          "bits": 16,
+          "constraint_edge": 6,
+          "edge": 40,
+          "f16": 34,
+          "f16x2": 26,
+          "f32": 56,
+          "int": 24,
+          "small": 14,
+          "vector.constrel": 1,
+          "vector.cross": 124,
+          "vector.exec": 3,
+          "vector.lanes": 8
+        }
+      },
+      "random_phase": {
+        "cases": 1000,
+        "accepted": 1000,
+        "valid": 1000,
+        "mismatches": 0
+      },
+      "novelty": {
+        "distinct_buckets": 2,
+        "first_seen_in_boundary": 2,
+        "first_seen_in_random": 0
+      },
+      "execution": {
+        "old_region_insts": 6,
+        "new_region_insts": 5,
+        "old_insts_executed": 8376,
+        "new_insts_executed": 6980
+      },
+      "timing": {
+        "setup_ns": 872050,
+        "propose_ns": 40781918,
+        "state_load_ns": 36082439,
+        "old_execute_ns": 49711246,
+        "new_execute_ns": 37558415,
+        "compare_ns": 371225079,
+        "triage_ns": 0
+      },
+      "counterexamples": []
+    }
+  ]
+}

@@ -1,0 +1,602 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""export_lean.py: rj_isa_diff region pairs as Lean goals (docs/logic.md, "rj_isa_diff export").
+
+rj_isa_diff (rocjitsu `tools/isa_diff`) writes, per compared function, `case.json` (the regions:
+each side's words and PCs, and the region's contract) and `results.json` (the test result per
+region). This tool turns one region pair into a Lean module that defines both regions from the
+words, the contract's precondition and observation (`RjIsa.Logic.Export.Contract`), and states
+
+    def goal : Prop := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew
+
+or refuses the region with a reason when the contract has a feature without a Lean counterpart
+(the goal would otherwise be weaker than the contract, or not the contract at all).
+
+Commands (run on nod, from the repository root):
+
+    export CASE_DIR --module NAME [--region ID] [--source TEXT] [--out FILE]
+        one region (default: the first region) of CASE_DIR/case.json; prints the module or the
+        refusal; --out writes the module.
+    scan DIR... [--md FILE]
+        every function of rj_isa_diff_pr outputs (DIR/summary.json): each region exported or
+        refused, as a Markdown table.
+    gen [--check]
+        regenerate the modules listed in oracle/isadiff/manifest.json from the committed
+        fixtures (RjIsa/Logic/Export/Gen/*.lean and the RjIsa/Logic/Export/Gen.lean index), and
+        check every listed refusal; --check compares byte for byte and writes nothing.
+    add CASE_DIR --name DIR [--region ID] (--module NAME [--title T] | --refused PREFIX)
+            [--provenance LINE]...
+        copy CASE_DIR's case.json and results.json to oracle/isadiff/DIR and list them in the
+        manifest, as a module to generate or as a refusal (its reason starts with PREFIX).
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import textwrap
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / "oracle/isadiff/manifest.json"
+GEN_DIR = ROOT / "RjIsa/Logic/Export/Gen"
+GEN_INDEX = ROOT / "RjIsa/Logic/Export/Gen.lean"
+FULL = 0xFFFFFFFF
+
+# Contract fields the exporter reads, and those it knows to carry no obligation of the goal
+# (provenance and test bookkeeping). Any other field is refused: it may say something the goal
+# does not.
+CONTRACT_FIELDS = {
+    "target", "wave", "arithmetic", "mapping", "entry_equal", "canary", "observable",
+    "declared_writes_old", "declared_writes_new", "wide_reads", "constraints", "exit_mapping",
+    "pending_effects", "composition", "frame_preserved", "status", "depends_on", "sources",
+    "vgpr_count", "vgpr_entry_equal", "vgpr_observable", "vgpr_writes_old", "vgpr_writes_new",
+    "vgpr_wide_reads", "mode_old", "mode_new", "downstream_changed", "downstream_reads",
+    "vgpr_downstream_reads", "downstream_memory_reads", "vgpr_undef_old", "vgpr_undef_new",
+    "exec_nonzero", "vgpr_active_lanes_only", "vgpr_exit_masks", "exit_masks", "undef_old",
+    "undef_new", "vgpr_input_masks", "exits",
+    # refused when present and set:
+    "memory_reads", "memory_writes", "memory_dead_at_exit", "inline_asm", "entry_map",
+    "exit_map",
+}
+
+# frame_preserved entries -> RjIsa.Logic.Export.FrameItem
+FRAME_ITEMS = {
+    "status_except_scc": ".statusExceptScc",
+    "mode": ".mode",
+    "trapsts": ".trapstsExceptExcp",
+    "ttmp[0:15]": ".ttmp",
+    "scratch_base": ".scratch",
+    "wait_counters": ".wait",
+    "in_trap_handler": ".inTrapHandler",
+    "wave_state": ".run",
+    "sleep_cycles": ".sleepCycles",
+}
+
+SCALAR_CELLS = {
+    "exec_lo": ".execLo", "exec_hi": ".execHi", "vcc_lo": ".vccLo", "vcc_hi": ".vccHi",
+    "m0": ".m0",
+}
+
+
+class Refused(Exception):
+    """The region has a contract feature without a Lean counterpart."""
+
+
+def locs(text):
+    return [x for x in (text or "").split(",") if x]
+
+
+def cell(loc):
+    """A contract location (not scc) as a Lean `Cell`."""
+    m = re.fullmatch(r"s(\d+)", loc)
+    if m:
+        return f"(.sgpr {int(m.group(1))})"
+    if loc in SCALAR_CELLS:
+        return SCALAR_CELLS[loc]
+    raise Refused(f"location {loc!r} has no Lean cell")
+
+
+def key(loc):
+    return ".scc" if loc == "scc" else f"(.cell {cell(loc)})"
+
+
+def vgpr(name):
+    m = re.fullmatch(r"v(\d+)", name)
+    if not m:
+        raise Refused(f"register {name!r}: AGPRs are not mapped to the unified VGPR block "
+                      "(the accumulation offset is not part of the contract)")
+    return int(m.group(1))
+
+
+def hex32(text):
+    v = int(text, 16)
+    if not 0 <= v <= FULL:
+        raise Refused(f"value {text} is not 32-bit")
+    return v
+
+
+def bv32(v):
+    return f"0x{v:08X}#32"
+
+
+def region_result(results, rid):
+    for r in (results or {}).get("regions", []):
+        if r.get("region") == rid:
+            return r
+    return None
+
+
+def all_regions(case):
+    regs = list(case.get("regions", []))
+    wf = case.get("whole_function")
+    if isinstance(wf, dict) and wf.get("id"):
+        regs.append(wf)
+    return regs
+
+
+def side_code(region, side):
+    s = region.get(side) or {}
+    insts = s.get("insts", [])
+    words, lines = [], []
+    pc0 = None
+    pc = None
+    for i in insts:
+        if not i.get("words"):
+            raise Refused(f"{side} has a comment-only inline-asm block at {i.get('pc')}: a def "
+                          "block writes per-case values the Lean machine has no input for")
+        p = int(i["pc"], 16)
+        if pc0 is None:
+            pc0 = pc = p
+        if p != pc:
+            raise Refused(f"{side} is not one contiguous PC range ({i['pc']} after "
+                          f"{pc:#x})")
+        ws = [int(w, 16) for w in i["words"]]
+        words += ws
+        lines.append((i["pc"], " ".join(f"{w:08x}" for w in ws), i.get("asm", "")))
+        pc += 4 * len(ws)
+    if pc0 is None:
+        pc0 = 0
+    return pc0, words, lines
+
+
+def plan(case, results, rid):
+    """The goal data of region `rid`, or Refused."""
+    regs = {r.get("id"): r for r in all_regions(case)}
+    if rid not in regs:
+        raise Refused(f"no region {rid!r}")
+    reg = regs[rid]
+    if reg.get("status") != "READY":
+        raise Refused(f"region status {reg.get('status')}: {reg.get('reason', '')}".rstrip(": "))
+    if reg.get("synthetic"):
+        raise Refused("synthetic region (an injected or mutated side)")
+    c = reg.get("contract") or {}
+    unknown = sorted(set(c) - CONTRACT_FIELDS)
+    if unknown:
+        raise Refused(f"contract fields the exporter does not know: {', '.join(unknown)}")
+    if c.get("status") == "UNRESOLVED":
+        raise Refused("contract UNRESOLVED")
+    if c.get("target") != "gfx950":
+        raise Refused(f"target {c.get('target')}: the Lean instruction table is CDNA4 "
+                      "(gfx950) only")
+    if c.get("wave") != "wave64":
+        raise Refused(f"{c.get('wave')}: the exported configuration is gfx950 wave64")
+    if c.get("arithmetic") != "default":
+        raise Refused(f"arithmetic {c.get('arithmetic')}")
+    if c.get("mapping") != "identity_at_common_cutpoint" or "entry_map" in c or "exit_map" in c:
+        raise Refused("register map between the sides: Equiv observes one location set for "
+                      "both sides")
+    if c.get("mode_old") != c.get("mode_new"):
+        raise Refused(f"entry MODE differs ({c.get('mode_old')} vs {c.get('mode_new')}): "
+                      "Equiv runs both sides from one state")
+    if c.get("pending_effects") != "NONE":
+        raise Refused(f"pending effects {c.get('pending_effects')}: memory in flight at the "
+                      "entry")
+    mem = [f for f in ("memory_reads", "memory_writes", "memory_dead_at_exit") if c.get(f)]
+    if mem:
+        raise Refused(f"memory in the region ({', '.join(mem)}): the contract's input domain "
+                      "excludes inputs on which old faults and compares stored bytes over the "
+                      "accessed addresses; the JSON gives neither the address set nor the "
+                      "memory window, so no Lean precondition states it")
+    if c.get("inline_asm"):
+        raise Refused("inline-asm def blocks: per-case values written inside the region")
+    exits = c.get("exits") or []
+    if len(exits) > 1 or any(int(e.get("old_pc", "0"), 16) or int(e.get("new_pc", "0"), 16)
+                             for e in exits):
+        raise Refused(f"control flow: {len(exits)} exit pair(s) with branch targets; the "
+                      "paired-exit observation is not exported yet")
+    if exits:
+        e = exits[0]
+        if (e.get("observable", "") != c.get("observable", "")
+                or e.get("vgpr_observable", "") != c.get("vgpr_observable", "")
+                or e.get("vgpr_active_lanes_only", "") != c.get("vgpr_active_lanes_only", "")):
+            raise Refused("the fall-through exit's live-outs differ from the region's")
+    old_pc, old_words, old_lines = side_code(reg, "old")
+    new_pc, new_words, new_lines = side_code(reg, "new")
+
+    res = region_result(results, rid)
+    if res is None:
+        raise Refused("no test result for the region (rj_isa_diff test did not run it), so "
+                      "whether the exact goal or a don't-care relaxation is meant is unknown")
+    if res.get("test_status") != "NO_MISMATCH_FOUND":
+        raise Refused(f"test status {res.get('test_status')}: no goal for a region the tester "
+                      "did not pass")
+    counts = res.get("counts", {})
+    if counts.get("nan_tolerated", 0):
+        raise Refused(f"{counts['nan_tolerated']} case(s) equal only as NaNs of one format: the "
+                      "loose NaN observation needs each output's FP format (FpTag), which "
+                      "the JSON does not carry")
+    if counts.get("dont_care_masked", 0):
+        raise Refused(f"{counts['dont_care_masked']} case(s) equal only under the undefined-"
+                      "input don't-care mask: a refinement over refills of undefined inputs, "
+                      "which an observation of the exit state cannot state")
+
+    cons = []
+    for k in c.get("constraints", []):
+        x = key(k["loc"])
+        extra = set(k) - {"loc", "known_zero", "known_one", "umin", "umax", "equal_to", "source"}
+        if extra:
+            raise Refused(f"constraint fields {sorted(extra)}")
+        if "known_zero" in k or "known_one" in k:
+            z = hex32(k.get("known_zero", "0x0"))
+            o = hex32(k.get("known_one", "0x0"))
+            cons.append(f".bits {x} {bv32(z)} {bv32(o)}")
+        if "umin" in k or "umax" in k:
+            lo = hex32(k.get("umin", "0x0"))
+            hi = hex32(k.get("umax", "0xffffffff"))
+            cons.append(f".range {x} {bv32(lo)} {bv32(hi)}")
+        if "equal_to" in k:
+            cons.append(f".eq {x} {key(k['equal_to'])}")
+        if not ({"known_zero", "known_one", "umin", "umax", "equal_to"} & set(k)):
+            raise Refused(f"constraint on {k['loc']} without a relation")
+    in_masks = [(vgpr(r), hex32(m)) for r, m in sorted((c.get("vgpr_input_masks") or {}).items(),
+                                                       key=lambda p: vgpr(p[0]))]
+
+    exit_masks = {l: hex32(m) for l, m in (c.get("exit_masks") or {}).items()}
+    vexit_masks = {vgpr(r): hex32(m) for r, m in (c.get("vgpr_exit_masks") or {}).items()}
+    items = []
+    for l in locs(c.get("observable")):
+        m = exit_masks.pop(l, FULL)
+        if m == FULL and l != "scc":
+            items.append(f".cell {cell(l)}")
+        else:
+            items.append(f".key {key(l)} {bv32(m)}")
+    if exit_masks:
+        raise Refused(f"exit masks on unobserved locations {sorted(exit_masks)}")
+    active = {vgpr(r) for r in locs(c.get("vgpr_active_lanes_only"))}
+    vobs = [vgpr(r) for r in locs(c.get("vgpr_observable"))]
+    if not active <= set(vobs):
+        raise Refused("vgpr_active_lanes_only names unobserved VGPRs")
+    for r in vobs:
+        items.append(f".lanes {r} {bv32(vexit_masks.pop(r, FULL))} "
+                     f"{'true' if r in active else 'false'}")
+    if vexit_masks:
+        raise Refused(f"VGPR exit masks on unobserved VGPRs {sorted(vexit_masks)}")
+    frame = []
+    for f in c.get("frame_preserved", []):
+        m = re.fullmatch(r"s(\d+)", f)
+        if m:
+            frame.append(f".sgpr {int(m.group(1))}")
+        elif f in FRAME_ITEMS:
+            frame.append(FRAME_ITEMS[f])
+        else:
+            raise Refused(f"frame item {f!r} has no Lean counterpart")
+    notes = []
+    if c.get("status") == "ASSUMED":
+        notes.append("The contract is ASSUMED (it relies on upstream regions or an unchecked "
+                     "single-entry assumption).")
+    undef = [f"{n} {c[f]}" for f, n in (("undef_old", "old"), ("vgpr_undef_old", "old"),
+                                        ("undef_new", "new"), ("vgpr_undef_new", "new"))
+             if c.get(f)]
+    if undef:
+        notes.append("Undefined inputs (" + "; ".join(undef) + "): the goal compares them "
+                     "exactly (no case needed the don't-care mask).")
+    return {
+        "region": rid,
+        "old": (old_pc, old_words, old_lines),
+        "new": (new_pc, new_words, new_lines),
+        "mode": hex32(c["mode_old"]),
+        "exec_nonzero": bool(c.get("exec_nonzero")),
+        "constraints": cons,
+        "in_masks": in_masks,
+        "items": items,
+        "frame": frame,
+        "notes": notes,
+        "status": c.get("status"),
+        "valid": res.get("counts", {}).get("valid_pairs"),
+        "target": c.get("target"),
+    }
+
+
+def lean_list(xs, indent, width=100):
+    """A Lean list literal, items packed into lines of at most `width` columns."""
+    if not xs:
+        return "[]"
+    pad = " " * indent
+    lines, line = [], pad
+    for i, x in enumerate(xs):
+        piece = x + ("," if i + 1 < len(xs) else "]")
+        if line != pad and len(line) + 1 + len(piece) > width:
+            lines.append(line)
+            line = pad
+        line += ("" if line == pad else " ") + piece
+    lines.append(line)
+    return "[\n" + "\n".join(lines)
+
+
+def lean_words(ws, width=100):
+    """An `Array (BitVec 32)` literal on the lines after `:=`, indented by 2."""
+    if not ws:
+        return " #[]"
+    parts = [f"0x{w:08x}#32" for w in ws]
+    out, line = [], "  #["
+    for i, p in enumerate(parts):
+        piece = p + ("," if i + 1 < len(parts) else "]")
+        if not line.endswith("[") and len(line) + 1 + len(piece) > width:
+            out.append(line)
+            line = "    "
+        line += ("" if line.endswith("[") or line == "    " else " ") + piece
+    out.append(line)
+    return "\n" + "\n".join(out)
+
+
+def wrap(text, width=100):
+    """Prose wrapped to `width` columns (code spans and paths are not split)."""
+    return textwrap.wrap(text, width=width, break_long_words=False, break_on_hyphens=False)
+
+
+def render(g, module, source):
+    ns = f"RjIsa.Logic.Export.Gen.{module}"
+    doc = [f"# rj_isa_diff export: {source['title']}", ""]
+    doc += wrap(f"Generated by `tools/isadiff/export_lean.py` from `{source['case']}` (region "
+                f"`{g['region']}`); do not edit.")
+    for line in source.get("provenance", []):
+        doc += [""] + wrap(line)
+    doc += [""] + wrap(f"Contract {g['status']}, target {g['target']} wave64; rj_isa_diff test: "
+                       f"NO_MISMATCH_FOUND on {g['valid']} valid case(s).") + [""]
+    for side in ("old", "new"):
+        pc, _, lines = g[side]
+        doc.append(f"{side} (from 0x{pc:x}):")
+        doc.append("")
+        if not lines:
+            doc.append("    (empty)")
+        for p, ws, asm in lines:
+            doc.append(f"    {p}  {ws:<18} {asm}")
+        doc.append("")
+    for n in g["notes"]:
+        doc += wrap(n) + [""]
+    while doc and doc[-1] == "":
+        doc.pop()
+    body = "\n".join(doc)
+    (old_pc, old_words, _), (new_pc, new_words, _) = g["old"], g["new"]
+    con = (f"  mode := {bv32(g['mode'])}\n"
+           f"  execNonzero := {'true' if g['exec_nonzero'] else 'false'}\n")
+    if g["constraints"]:
+        con += f"  constraints := {lean_list(g['constraints'], 4)}\n"
+    if g["in_masks"]:
+        con += "  inputMasks := [" + ", ".join(f"({r}, {bv32(m)})" for r, m in g["in_masks"]) + "]\n"
+    con += f"  liveOut := {lean_list(g['items'], 4)}"
+    return f"""-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Export
+
+/-!
+{body}
+-/
+
+namespace {ns}
+
+open RjIsa RjIsa.Logic RjIsa.Logic.Export
+
+/-- The old side's words. -/
+def oldCode : Array (BitVec 32) :={lean_words(old_words)}
+
+/-- The new side's words. -/
+def newCode : Array (BitVec 32) :={lean_words(new_words)}
+
+/-- The old region's first PC. -/
+def oldBase : BitVec 64 := 0x{old_pc:x}#64
+
+/-- The new region's first PC. -/
+def newBase : BitVec 64 := 0x{new_pc:x}#64
+
+/-- The region's contract. -/
+def contract : Contract where
+{con}
+
+/-- The old region: entered at `oldBase`, left at its end. -/
+def rOld : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
+  Wave.Region.ofRange oldBase oldCode contract.Pre
+
+/-- The new region. -/
+def rNew : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
+  Wave.Region.ofRange newBase newCode contract.Pre
+
+/-- The contract's `frame_preserved`. -/
+def frameItems : List FrameItem := {lean_list(g['frame'], 4)}
+
+/-- **The exported goal.** From every state satisfying the contract's precondition both regions
+reach their exit, and the exit states permit the same live-out observations. -/
+def goal : Prop := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew
+
+/-- The contract's frame clause: each side keeps `frameItems`. -/
+def frame : Prop :=
+  Preserves (WavePilot.machine cfg) contract.Pre frameItems rOld ∧
+    Preserves (WavePilot.machine cfg) contract.Pre frameItems rNew
+
+end {ns}
+"""
+
+
+def load(case_dir):
+    d = Path(case_dir)
+    case = json.loads((d / "case.json").read_text())
+    rp = d / "results.json"
+    results = json.loads(rp.read_text()) if rp.exists() else None
+    return case, results
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def cmd_export(a):
+    case, results = load(a.case_dir)
+    rid = a.region or (all_regions(case)[0]["id"] if all_regions(case) else "r0")
+    try:
+        g = plan(case, results, rid)
+    except Refused as e:
+        print(f"refused: {e}")
+        return 1
+    text = render(g, a.module, {"title": a.source or a.module, "case": a.case_dir,
+                                "provenance": []})
+    if a.out:
+        Path(a.out).write_text(text)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def cmd_scan(a):
+    rows = []
+    for root in a.dirs:
+        summ = json.loads((Path(root) / "summary.json").read_text())
+        for f in summ.get("functions", []):
+            cdir = Path(f["dir"]) / "case"
+            name = f"{Path(f['file']).name} {f['function']} ({f['target']})"
+            if not (cdir / "case.json").exists():
+                rows.append((root, name, "-", "refused", f"no case.json ({f.get('status')})"))
+                continue
+            case, results = load(cdir)
+            for reg in all_regions(case):
+                try:
+                    g = plan(case, results, reg["id"])
+                    rows.append((root, name, reg["id"], "exported",
+                                 f"{len(g['old'][1])}/{len(g['new'][1])} words"))
+                except Refused as e:
+                    rows.append((root, name, reg["id"], "refused", str(e)))
+    out = ["| run | function | region | export | detail |", "|---|---|---|---|---|"]
+    for r in rows:
+        out.append("| " + " | ".join(str(x).replace("|", "\\|") for x in r) + " |")
+    n_exp = sum(1 for r in rows if r[3] == "exported")
+    out.append("")
+    out.append(f"{n_exp} exported, {len(rows) - n_exp} refused")
+    tally = {}
+    for r in rows:
+        if r[3] == "refused":
+            why = r[4].split(":")[0]
+            tally[why] = tally.get(why, 0) + 1
+    if tally:
+        out += ["", "| refusals | reason |", "|---|---|"]
+        out += [f"| {n} | {w} |" for w, n in sorted(tally.items(), key=lambda p: (-p[1], p[0]))]
+    text = "\n".join(out) + "\n"
+    if a.md:
+        Path(a.md).write_text(text)
+    sys.stdout.write(text)
+    return 0
+
+
+def cmd_gen(a):
+    man = json.loads(MANIFEST.read_text())
+    bad = []
+    want = {}
+    modules = []
+    for e in man["entries"]:
+        cdir = ROOT / e["case"]
+        case, results = load(cdir)
+        for f in ("case.json", "results.json"):
+            h = sha(cdir / f)
+            if h != e["sha256"][f]:
+                bad.append(f"{e['case']}/{f}: sha256 {h} is not the manifest's")
+        try:
+            g = plan(case, results, e["region"])
+            got = None
+        except Refused as ex:
+            g, got = None, str(ex)
+        if "refused" in e:
+            if got is None or not got.startswith(e["refused"]):
+                bad.append(f"{e['case']} {e['region']}: expected refusal {e['refused']!r}, "
+                           f"got {got or 'an exported goal'}")
+            continue
+        if got is not None:
+            bad.append(f"{e['case']} {e['region']}: refused: {got}")
+            continue
+        src = {"title": e["title"], "case": e["case"] + "/case.json",
+               "provenance": e.get("provenance", [])}
+        want[GEN_DIR / f"{e['module']}.lean"] = render(g, e["module"], src)
+        modules.append(e["module"])
+    index = ("-- SPDX-License-Identifier: MIT\n"
+             + "".join(f"import RjIsa.Logic.Export.Gen.{m}\n" for m in sorted(modules))
+             + "\n/-! The exported rj_isa_diff goals (`tools/isadiff/export_lean.py gen`); do "
+             "not edit. -/\n")
+    want[GEN_INDEX] = index
+    stale = sorted(p for p in GEN_DIR.glob("*.lean") if p not in want)
+    for p in stale:
+        bad.append(f"{p.relative_to(ROOT)}: not in the manifest")
+    for p, text in sorted(want.items()):
+        if a.check:
+            if not p.exists() or p.read_text() != text:
+                bad.append(f"{p.relative_to(ROOT)}: differs from the regenerated module")
+        else:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+    for b in bad:
+        print(b)
+    n_ref = sum(1 for e in man["entries"] if "refused" in e)
+    print(f"{len(modules)} exported module(s), {n_ref} refusal(s) checked, {len(bad)} problem(s)")
+    return 1 if bad else 0
+
+
+def cmd_add(a):
+    """Copy a case dir's JSON into oracle/isadiff/NAME and add (or replace) its manifest entry."""
+    src = Path(a.case_dir)
+    dst = MANIFEST.parent / a.name
+    dst.mkdir(parents=True, exist_ok=True)
+    hashes = {}
+    for f in ("case.json", "results.json"):
+        data = (src / f).read_bytes()
+        (dst / f).write_bytes(data)
+        hashes[f] = hashlib.sha256(data).hexdigest()
+    man = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"entries": []}
+    e = {"case": str(dst.relative_to(ROOT)), "region": a.region, "sha256": hashes,
+         "provenance": a.provenance or []}
+    if a.refused:
+        e["refused"] = a.refused
+    else:
+        e["module"], e["title"] = a.module, a.title or a.module
+    man["entries"] = [x for x in man["entries"]
+                      if (x["case"], x["region"]) != (e["case"], e["region"])] + [e]
+    MANIFEST.write_text(json.dumps(man, indent=1) + "\n")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("export")
+    e.add_argument("case_dir")
+    e.add_argument("--module", required=True)
+    e.add_argument("--region")
+    e.add_argument("--source")
+    e.add_argument("--out")
+    s = sub.add_parser("scan")
+    s.add_argument("dirs", nargs="+")
+    s.add_argument("--md")
+    g = sub.add_parser("gen")
+    g.add_argument("--check", action="store_true")
+    d = sub.add_parser("add")
+    d.add_argument("case_dir")
+    d.add_argument("--name", required=True)
+    d.add_argument("--region", default="r0")
+    d.add_argument("--module")
+    d.add_argument("--title")
+    d.add_argument("--refused")
+    d.add_argument("--provenance", action="append")
+    a = ap.parse_args(argv)
+    if a.cmd == "add" and not (a.module or a.refused):
+        ap.error("add needs --module or --refused")
+    return {"export": cmd_export, "scan": cmd_scan, "gen": cmd_gen, "add": cmd_add}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
