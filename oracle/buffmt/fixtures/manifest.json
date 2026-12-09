@@ -1,0 +1,155 @@
+{
+ "corpus_identity": "c35557c6b57e7f768f6c0182319a23a3",
+ "identity": {
+  "generator": {
+   "gen.py": "fa8f669c0915a94aafc11329adb5fe02a575aa151b06621631a82fd6b28f49b5",
+   "kinds": [
+    "decode",
+    "f16",
+    "f32to16",
+    "unorm",
+    "ucomp",
+    "load",
+    "store",
+    "prep",
+    "cload",
+    "cstore"
+   ],
+   "oracle_sources_sha256": "804189c47a9a4b237b478a627d409bf971c7abe03389c4b0538ca1c5694bc4b9",
+   "seed": "0xb0ff3a7d2026"
+  },
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "target": {
+   "also": [
+    "rdna1",
+    "rdna2",
+    "gfx11 numberings",
+    "gfx908 CU (no SRAM ECC)"
+   ],
+   "arch": "cdna4",
+   "numbering": "gfx9",
+   "target": "gfx950"
+  },
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "note": "fixtures: Boundary records of the GFX9 numbering and the numbering-independent kinds",
+ "oracle": {
+  "binary_sha256": "46662c2f5d13aaaba55801106e74e15bd141032c96830781ad3352714b58a162",
+  "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+ },
+ "records_by_kind_and_set": {
+  "cload": {
+   "b": 963
+  },
+  "cstore": {
+   "b": 708
+  },
+  "decode": {
+   "b": 24
+  },
+  "f16": {
+   "b": 16
+  },
+  "f32to16": {
+   "b": 96
+  },
+  "load": {
+   "b": 823
+  },
+  "prep": {
+   "b": 7168
+  },
+  "store": {
+   "b": 3196
+  },
+  "ucomp": {
+   "b": 41
+  },
+  "unorm": {
+   "b": 18
+  }
+ },
+ "results_identity": "241c6c60783811d0259d03867becd5d1",
+ "schema": 1,
+ "shards": [
+  {
+   "bytes": 2856,
+   "kind": "decode",
+   "path": "decode-00.jsonl.gz",
+   "records": 24,
+   "sha256": "1a37d96ef8419c0a1ecfe0ac8f6f5d7e9bd91401bf8a2b7f73d528f549173c20"
+  },
+  {
+   "bytes": 6501,
+   "kind": "f16",
+   "path": "f16-00.jsonl.gz",
+   "records": 16,
+   "sha256": "74aa42ab1368a8e243b7edf3d72f3c760cc2614015acad9c619aeb1d517dc03b"
+  },
+  {
+   "bytes": 35003,
+   "kind": "f32to16",
+   "path": "f32to16-00.jsonl.gz",
+   "records": 96,
+   "sha256": "ae7296bb43c2cfc9a513d96a5977f6f575383e74d4cf400a5f499c8dac3325eb"
+  },
+  {
+   "bytes": 2372,
+   "kind": "unorm",
+   "path": "unorm-00.jsonl.gz",
+   "records": 18,
+   "sha256": "145e4bfc06f395e55861567bb0b3274a66a9a1dbfde6506726b7726ba4e50651"
+  },
+  {
+   "bytes": 2293,
+   "kind": "ucomp",
+   "path": "ucomp-00.jsonl.gz",
+   "records": 41,
+   "sha256": "8b4bc86cf7b95d35581ff1b607d933d764f850423f2b0d2f584b67f0ced35128"
+  },
+  {
+   "bytes": 144346,
+   "kind": "load",
+   "path": "load-00.jsonl.gz",
+   "records": 823,
+   "sha256": "d6bf5060dd803c455483bd196a8aa4e74f6a14e43f39d08fbcd1337fd17b3162"
+  },
+  {
+   "bytes": 802623,
+   "kind": "store",
+   "path": "store-00.jsonl.gz",
+   "records": 3196,
+   "sha256": "956ef5ee6e8c7c3096bd469df9f93e38a31735d040db5cb2804794af34460f2d"
+  },
+  {
+   "bytes": 81055,
+   "kind": "prep",
+   "path": "prep-00.jsonl.gz",
+   "records": 7168,
+   "sha256": "83c1e0f3d46eb8c23bcf6c4af801920ec0a493df170e915334563a5e2c4e407f"
+  },
+  {
+   "bytes": 883157,
+   "kind": "cload",
+   "path": "cload-00.jsonl.gz",
+   "records": 963,
+   "sha256": "3fbc0b7dda83cd79f018b3f58043770a269865a630bf63d524cc9a9e4a571620"
+  },
+  {
+   "bytes": 332240,
+   "kind": "cstore",
+   "path": "cstore-00.jsonl.gz",
+   "records": 708,
+   "sha256": "ae71c93de64ff986f799be3bc51934716a41d3e6b1e9264928959ee218d899c9"
+  }
+ ],
+ "totals": {
+  "bytes": 2292446,
+  "records": 13053,
+  "shards": 10
+ }
+}

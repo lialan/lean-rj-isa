@@ -1,0 +1,195 @@
+{
+ "corpus_identity": "c35557c6b57e7f768f6c0182319a23a3",
+ "identity": {
+  "generator": {
+   "gen.py": "fa8f669c0915a94aafc11329adb5fe02a575aa151b06621631a82fd6b28f49b5",
+   "kinds": [
+    "decode",
+    "f16",
+    "f32to16",
+    "unorm",
+    "ucomp",
+    "load",
+    "store",
+    "prep",
+    "cload",
+    "cstore"
+   ],
+   "oracle_sources_sha256": "804189c47a9a4b237b478a627d409bf971c7abe03389c4b0538ca1c5694bc4b9",
+   "seed": "0xb0ff3a7d2026"
+  },
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "target": {
+   "also": [
+    "rdna1",
+    "rdna2",
+    "gfx11 numberings",
+    "gfx908 CU (no SRAM ECC)"
+   ],
+   "arch": "cdna4",
+   "numbering": "gfx9",
+   "target": "gfx950"
+  },
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "note": "full corpus",
+ "oracle": {
+  "binary_sha256": "46662c2f5d13aaaba55801106e74e15bd141032c96830781ad3352714b58a162",
+  "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+ },
+ "records_by_kind_and_set": {
+  "cload": {
+   "b": 1329,
+   "r": 2646
+  },
+  "cstore": {
+   "b": 708,
+   "r": 970
+  },
+  "decode": {
+   "b": 24
+  },
+  "f16": {
+   "b": 16,
+   "x": 1008
+  },
+  "f32to16": {
+   "b": 96,
+   "r": 512
+  },
+  "load": {
+   "b": 2216,
+   "r": 2072,
+   "x": 8192
+  },
+  "prep": {
+   "b": 7168,
+   "r": 2000
+  },
+  "store": {
+   "b": 10364,
+   "r": 2960,
+   "x": 81920
+  },
+  "ucomp": {
+   "b": 41,
+   "r": 448,
+   "x": 7534
+  },
+  "unorm": {
+   "b": 18,
+   "r": 256
+  }
+ },
+ "results_identity": "0df06eb2534cc30ba2d192179e398eca",
+ "schema": 1,
+ "shards": [
+  {
+   "bytes": 2856,
+   "kind": "decode",
+   "path": "decode-00.jsonl.gz",
+   "records": 24,
+   "sha256": "1a37d96ef8419c0a1ecfe0ac8f6f5d7e9bd91401bf8a2b7f73d528f549173c20"
+  },
+  {
+   "bytes": 438163,
+   "kind": "f16",
+   "path": "f16-00.jsonl.gz",
+   "records": 1024,
+   "sha256": "2cb965b4288fef53b0e29b8e9ffeabd42efd049da0dcb71882afbd7868781c79"
+  },
+  {
+   "bytes": 287127,
+   "kind": "f32to16",
+   "path": "f32to16-00.jsonl.gz",
+   "records": 608,
+   "sha256": "a29c3df954a258c9cd8e12783aefbda8542a645e0f1d4df32aedfd92e71c4693"
+  },
+  {
+   "bytes": 109620,
+   "kind": "unorm",
+   "path": "unorm-00.jsonl.gz",
+   "records": 274,
+   "sha256": "7c407bcc6ecde3a36671350e4dff665d7c73647c192c12b3481603e3cc24766b"
+  },
+  {
+   "bytes": 2794302,
+   "kind": "ucomp",
+   "path": "ucomp-00.jsonl.gz",
+   "records": 8023,
+   "sha256": "a317cdc23f84dede7318f721c8b51f81e2b0e5efa280e47e52ceb2cda368db06"
+  },
+  {
+   "bytes": 970868,
+   "kind": "load",
+   "path": "load-00.jsonl.gz",
+   "records": 12480,
+   "sha256": "5be54800a51bc31b77f2e72d357bf3675b0f941c2ce88c5b2bc602e43e64f9c4"
+  },
+  {
+   "bytes": 2873434,
+   "kind": "store",
+   "path": "store-00.jsonl.gz",
+   "records": 20000,
+   "sha256": "0ec85db5d61ca5a458ad289ff8fd0cf623338b1b1e9442f2470b5132668e72dc"
+  },
+  {
+   "bytes": 376669,
+   "kind": "store",
+   "path": "store-01.jsonl.gz",
+   "records": 20000,
+   "sha256": "2d5ffa155a92a77922e9eaed1e2724485fb15bc630253217926e4aaf5e4c44d7"
+  },
+  {
+   "bytes": 376571,
+   "kind": "store",
+   "path": "store-02.jsonl.gz",
+   "records": 20000,
+   "sha256": "65b3432fb4455375c6ac7dfc037dd36ae7296f2fc64e1f1b7d2eb7eacf079ac5"
+  },
+  {
+   "bytes": 379844,
+   "kind": "store",
+   "path": "store-03.jsonl.gz",
+   "records": 20000,
+   "sha256": "f4416afb6d1d534344d9165e786d5af0ffbb22de0813b46432cfe45f93b1da27"
+  },
+  {
+   "bytes": 307083,
+   "kind": "store",
+   "path": "store-04.jsonl.gz",
+   "records": 15244,
+   "sha256": "0bf70d0d3367d328fb9ef0e402ed47bc43252bc0acd5f6895da8ba891bcd5bda"
+  },
+  {
+   "bytes": 138606,
+   "kind": "prep",
+   "path": "prep-00.jsonl.gz",
+   "records": 9168,
+   "sha256": "660891f552cb0a6b58dcbecf18e3757e105c2a6a0f75089d05dfe7265bc58c62"
+  },
+  {
+   "bytes": 4158855,
+   "kind": "cload",
+   "path": "cload-00.jsonl.gz",
+   "records": 3975,
+   "sha256": "246f89488022954a684cdb951aa5e95e608e9343230c7636ad169e406bb39758"
+  },
+  {
+   "bytes": 815085,
+   "kind": "cstore",
+   "path": "cstore-00.jsonl.gz",
+   "records": 1678,
+   "sha256": "24098b468e13a9a2f685ca754dae7eaff0b81f88b595a2e03a7550d0060ed06a"
+  }
+ ],
+ "totals": {
+  "bytes": 14029083,
+  "records": 132498,
+  "shards": 14
+ }
+}
