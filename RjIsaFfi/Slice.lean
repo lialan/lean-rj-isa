@@ -96,6 +96,9 @@ structure Request where
   numSgprs : Nat
   numVgprs : Nat
   accumOffset : Nat
+  /-- The compute unit's `sgprs_per_wf()` (the wave's SGPR block); 0 when the request does not
+  give it. -/
+  sgprsPerWf : Nat := 0
   /-- `shared_aperture_base()`, `shared_aperture_limit()`, `private_aperture_base()`,
   `private_aperture_limit()`. -/
   sharedApertureBase : UInt64
@@ -209,7 +212,7 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let numSgprs ← u16
   let numVgprs ← u16
   let accumOffset ← u16
-  let reserved0 ← u16
+  let sgprsPerWf ← u16
   let sharedApertureBase ← u64
   let sharedApertureLimit ← u64
   let privateApertureBase ← u64
@@ -245,7 +248,7 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let tma ← u64
   let shaderCycles ← u64
   let realtime ← u64
-  unless reserved0 == 0 && reserved1 == 0 && reserved2 == 0 && reserved3 == 0 do
+  unless reserved1 == 0 && reserved2 == 0 && reserved3 == 0 do
     fail "reserved request header fields are not 0"
   unless cuFlags &&& 1 == 1 || xccId == 0 do fail s!"XCC id {xccId} without the XCC flag"
   let flag (b : UInt8) (i : UInt8) : Bool := (b >>> i) &&& 1 == 1
@@ -258,7 +261,7 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   return { target, classId, flags, waveSize := waveSize.toNat, inTrapHandler := waveFlags == 1,
            exec, vcc, vgprWriteMask, arithmeticFlags, pc, flatScratch, m0, status, mode, trapsts,
            numSgprs := numSgprs.toNat, numVgprs := numVgprs.toNat,
-           accumOffset := accumOffset.toNat, sharedApertureBase, sharedApertureLimit,
+           accumOffset := accumOffset.toNat, sgprsPerWf := sgprsPerWf.toNat, sharedApertureBase, sharedApertureLimit,
            privateApertureBase, privateApertureLimit, codeLoadBias, ldsBase, ldsSize, processId,
            wgId, waveSlot, run := run.toNat, waitCounters, trapSavedStatus, trapSavedExec,
            trapResumeExecEdited := flag trapFlags 0, selfHalted := flag trapFlags 1,

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Mirror
 import RjIsa.Exec.Cdna4
+import RjIsa.Glue.Diag
 import RjArith.Core.Flags
 
 /-!
@@ -456,6 +457,15 @@ def denseBody (c : WaveConfig) (entry : String) (m : Mirror) (instr : Bool) (fac
   execDense c entry m instr factor result f64 (flags mode arith) (controls cbsz abid blgp) dst a b
     s2 constC (aLanes cbsz abid blgp) (bLanes cbsz abid blgp) aRegs bRegs ws
 
+/-- The diagnostics of `denseBody`: an FP64 shape with a constant accumulator outside
+Compatibility semantics reads it with `read_scalar64` (`Glue.Diag.src64P`); nothing else reads a
+64-bit scalar selector. Nothing returns before that read in the FP64 shape.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p_exec.cpp:1822-1848 @ e74d2436 -/
+def denseUbP (c : WaveConfig) (f64 : Bool) (src2 : Opnd) : Rd (List Event) :=
+  if src2.decodedVgpr.isNone && f64 && c.arithmeticFlags &&& semanticsMask != semCompatibility
+  then Diag.src64P c src2 else pure []
+
 /-- The sparse SMFMAC body (`V_SMFMAC_*`): destination, A, B and index bases with GPR indexing
 (the index is `src2`), then `exec_sparse_matrix` with the FP16-overflow flags and the CBSZ/ABID
 index selection.
@@ -479,8 +489,9 @@ def denseForm (name entry : String) (m : Mirror) (instr : Bool) (factor result :
     (controls aLanes bLanes : Nat → Nat → Nat → BitVec 64) : Form :=
   { name, isValu := true, isSalu := false, vskip := true
     body := fun c i srcs dsts =>
-      denseBody c entry m instr factor result mixed f64 flags controls aLanes bLanes i
-        (opnd dsts 0) (opnd srcs 0) (opnd srcs 1) (opnd srcs 2) }
+      Diag.withEvents (denseUbP c f64 (opnd srcs 2)) (fun _ => pure [])
+        (denseBody c entry m instr factor result mixed f64 flags controls aLanes bLanes i
+          (opnd dsts 0) (opnd srcs 0) (opnd srcs 1) (opnd srcs 2)) }
 
 /-- A sparse SMFMAC class: VALU, VSKIP-affected; source 0 is the tied destination, then
 `src0`, `src1` and the index `src2`.

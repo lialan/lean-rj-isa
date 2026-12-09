@@ -326,14 +326,14 @@ compares every recorded memory field:
 - the `fetches`, `translation_faults`, `execution_failures` and `aperture_violations` counts;
 - `pages_touched`, and the final `pages` and `lds` runs against the pre-images.
 
-The effects keys beyond `Effects` (`compareExtraEffects`):
-- `detail`: compared as the issue model determines it (the pipeline's detail, empty without an
-  error). After a class body's execution error it is not compared: the Lean model drops body
-  details (`reportExecError`);
-- `slot_released`: compared, always false;
-- `isa_diagnostics`: not modeled. The bodies' undefined-behavior reports (the negative SMEM
-  offset, the cdna4 LDS transpose checks) are not counted; completion adds none, so the issue
-  count must equal the record's callback count;
+The effects keys beyond `Effects`:
+- `detail` (`compareExtraEffects`): compared as the issue model determines it (the pipeline's
+  detail, empty without an error). After a class body's execution error it is not compared: the
+  Lean model drops body details (`reportExecError`);
+- `slot_released` (`compareEffects`): compared, always false;
+- `isa_diagnostics` (`compareEffects`): the number of undefined-behavior events of the issue
+  (`Mem.Issue.issueWithEvents`: the class body's reports, such as the negative SMEM offset and the
+  cdna4 LDS transpose EXEC and alignment checks; completion adds none);
 - `load_mismatch`: the recorder's own pre-state check, required empty by the memory round trip.
 
 Each record also gets an outcome (`outcomeOf`): `complete`, `retry` (a step waited in

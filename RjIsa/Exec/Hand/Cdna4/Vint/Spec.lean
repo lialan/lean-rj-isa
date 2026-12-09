@@ -200,6 +200,31 @@ def condRead (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Rd (BitVec 64 �
     pure (v, [])
   | .sgpr s => readWaveMaskScalarP c (slotGet srcs dsts s)
 
+/-- The diagnostics of `carryInRead`: a VOP3 carry-in read on a non-empty EXEC.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:7139 @ e74d2436 -/
+def carryInUbP (c : WaveConfig) (srcs dsts : List Opnd) : CarryIn → Rd (List Event)
+  | .sgpr s => do
+    let exec ← execMaskP c
+    if exec == 0 then pure [] else Glue.Diag.maskSrcP c (slotGet srcs dsts s)
+  | _ => pure []
+
+/-- The diagnostics of `condRead`: a VOP3 condition read.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1129-1131 @ e74d2436 -/
+def condUbP (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Rd (List Event)
+  | .sgpr s => Glue.Diag.maskSrcP c (slotGet srcs dsts s)
+  | _ => pure []
+
+/-- `b` with the diagnostics of its condition read (`condUbP`): only an SGPR-pair condition with
+a crossing selector has any, so any other condition leaves `b` itself.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1129-1131 @ e74d2436 -/
+def withCondUb (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Body → Body
+  | .sgpr s, b => Glue.Diag.withEventsIf c [slotGet srcs dsts s]
+      (condUbP c srcs dsts (.sgpr s)) (fun _ => pure []) b
+  | _, b => b
+
 /-- The byte offset of the LDS lane ops, `offset0 | offset1 << 8`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds_exec.cpp:1761 @ e74d2436 -/
@@ -220,11 +245,15 @@ def runShape (sp : Shape) (entry : String) (c : WaveConfig) (i : Decode.DecodedI
   let af := c.arithmeticFlags
   match sp with
   | .cmp m bA bB mods a b commit sd =>
-    executeCompare c entry m bA bB (evalMods i mods) (op a) (op b) (cmpConstant m)
-      (runMaskCommit c (op sd) commit)
+    Diag.withEventsIf c (srcs ++ dsts) (compareInputsUbP c (op a) (op b) bA bB (cmpConstant m))
+      (fun _ => commitUbP c (op sd) commit)
+      (executeCompare c entry m bA bB (evalMods i mods) (op a) (op b) (cmpConstant m)
+        (runMaskCommit c (op sd) commit))
   | .fcmp m bits mods a b commit sd =>
-    executeFloatCompare c entry m bits (evalMods i mods) (op a) (op b)
-      (runMaskCommit c (op sd) commit)
+    Diag.withEventsIf c (srcs ++ dsts) (floatCompareInputsUbP c m bits (op a) (op b))
+      (fun _ => commitUbP c (op sd) commit)
+      (executeFloatCompare c entry m bits (evalMods i mods) (op a) (op b)
+        (runMaskCommit c (op sd) commit))
   | .unary m mods d a dB =>
     let mv := evalMods i mods
     executeUnary32B c entry m af mv (op d) (op a) (bytesEval i mv dB)
@@ -236,24 +265,33 @@ def runShape (sp : Shape) (entry : String) (c : WaveConfig) (i : Decode.DecodedI
       (if cb then i.opSel % 4 else 0)
   | .int16 m mods n zh full d a b cc =>
     executeInteger16 c entry m af (evalMods i mods) n zh full (op d) (op a) (op b) (op cc)
-  | .carry m mods d a b cin commit sd => do
-    let (ci, rs) ← liftRd (carryInRead c srcs dsts cin)
-    executeCarry32 c entry m af (evalMods i mods) (op d) (op a) (op b) ci rs
-      (runMaskCommit c (op sd) commit)
+  | .carry m mods d a b cin commit sd =>
+    Diag.withEventsIf c (srcs ++ dsts) (carryInUbP c srcs dsts cin) (fun _ => commitUbP c (op sd) commit) do
+      let (ci, rs) ← liftRd (carryInRead c srcs dsts cin)
+      executeCarry32 c entry m af (evalMods i mods) (op d) (op a) (op b) ci rs
+        (runMaskCommit c (op sd) commit)
   | .cndmask m mods d a b cond => do
     let exec ← liftRd (execMaskP c)
     if exec == 0 then return { writes := [] }
-    let (cv, rs) ← liftRd (condRead c srcs dsts cond)
-    executeConditional c entry m af (evalMods i mods) (op d) (op a) (op b) cv rs
-  | .shift64 m mods d a b => executeShift64 c entry m af (evalMods i mods) (op d) (op a) (op b)
+    withCondUb c srcs dsts cond do
+      let (cv, rs) ← liftRd (condRead c srcs dsts cond)
+      executeConditional c entry m af (evalMods i mods) (op d) (op a) (op b) cv rs
+  | .shift64 m mods d a b =>
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op b]) (fun _ => pure [])
+      (executeShift64 c entry m af (evalMods i mods) (op d) (op a) (op b))
   | .shiftAdd64 m mods d a b cc =>
-    executeShiftAdd64 c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc)
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op a, op cc]) (fun _ => pure [])
+      (executeShiftAdd64 c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc))
   | .mad64 m mods d a b cc sd =>
-    executeMad64 c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc)
-      (runMaskCommit c (op sd) .sdst)
-  | .pairMove d a => executePairMove c (op d) (op a)
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op cc]) (fun _ => commitUbP c (op sd) .sdst)
+      (executeMad64 c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc)
+        (runMaskCommit c (op sd) .sdst))
+  | .pairMove d a =>
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c [op a]) (fun _ => pure []) (executePairMove c (op d) (op a))
   | .qsad m mods d a b cc packed =>
-    executeQsad c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc) packed
+    Diag.withEventsIf c (srcs ++ dsts) (vector64UbP c (if packed then [op a, op cc] else [op a]) (masked := true))
+      (fun _ => pure [])
+      (executeQsad c entry m af (evalMods i mods) (op d) (op a) (op b) (op cc) packed)
   | .perm mods d a b cc => executePermB32 c (evalMods i mods) (op d) (op a) (op b) (op cc)
   | .readLane first d a lane => do
     if first then executeReadLane c true (op d) (op a) 0 []

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Mirror
+import RjIsa.Glue.Diag
 
 /-!
 # SALU arithmetic glue (`entry:scalar`)
@@ -225,6 +226,62 @@ def run (c : WaveConfig) (sp : Spec) (ops : List Opnd) : Body := do
   | some out =>
     let ws ← liftRd (writeOuts c ops (outVal out sp vals) sp.outs)
     return { writes := wr ++ ws }
+
+/-- The diagnostics of one local's read (`readIn`): its 64-bit operand read, if any.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436 -/
+def readInUb (c : WaveConfig) (ops : List Opnd) : In → Rd (List Event)
+  | .read64 k => Diag.src64P c (opAt ops k)
+  | .sel64 k onScc => do
+    let b ← sccP
+    if b == onScc then Diag.src64P c (opAt ops k) else pure []
+  | _ => pure []
+
+/-- The diagnostics of the locals' reads, in declaration order.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436 -/
+def readInsUb (c : WaveConfig) (ops : List Opnd) : List In → Rd (List Event)
+  | [] => pure []
+  | i :: is => do
+    let e ← readInUb c ops i
+    let es ← readInsUb c ops is
+    pure (e ++ es)
+
+/-- The diagnostics of the writes after a successful call: the 64-bit destination writes.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:369-374 @ e74d2436 -/
+def writeOutsUb (c : WaveConfig) (ops : List Opnd) : List Out → Rd (List Event)
+  | [] => pure []
+  | o :: os => do
+    let e ← match o with
+      | .scalar64 k _ => Diag.dst64P c (opAt ops k)
+      | _ => pure []
+    let es ← writeOutsUb c ops os
+    pure (e ++ es)
+
+/-- `run` with its diagnostics: after the SCC guard, the reads' (`readInsUb`); on the successful
+path, the 64-bit destination writes' (`writeOutsUb`). A crossing destination writes nothing, so
+the successful path is the one without an execution error.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:369-374 @ e74d2436 -/
+def runUb (c : WaveConfig) (sp : Spec) (ops : List Opnd) : Body :=
+  Diag.withEvents
+    (do
+      let go ← if sp.sccGuard then sccP else pure true
+      if go then readInsUb c ops sp.ins else pure [])
+    (fun _ => do
+      let go ← if sp.sccGuard then sccP else pure true
+      if go then writeOutsUb c ops sp.outs else pure [])
+    (run c sp ops)
+
+/-- The body of a generated class: `runUb` when an operand has a crossing 64-bit selector (the
+only operands with diagnostics), else `run`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:369-374 @ e74d2436 -/
+def runForm (c : WaveConfig) (sp : Spec) (ops : List Opnd) : Body :=
+  bif ops.any (fun o => scalarPairCrossesRegion c o.ev) then runUb c sp ops else run c sp ops
 
 /-! ## M0-relative selectors (`S_MOVRELS*`, `S_MOVRELD*`) -/
 

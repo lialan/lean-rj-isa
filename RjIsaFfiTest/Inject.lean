@@ -26,7 +26,7 @@ literal), and answer a model gap otherwise:
 - `event`: `copy`, plus a `setSleepCycles 7` event, which the native `v_mov_b32` never reports
   (lean mode applies it; shadow mode must detect the sleep count);
 - `ub`: `copy`, plus an `undefinedBehavior` event, which the native `v_mov_b32` never reports
-  (lean mode reports it; shadow mode must count the differing diagnostic, not a mismatch);
+  (lean mode reports it; shadow mode must detect the differing diagnostic count);
 - `gap`: a model gap;
 - `malformed`: the `value` reply truncated by 3 bytes (the adapter must fail);
 - `wmask`: class 551 only: the pilot handler with the seeded wrong VGPR write mask

@@ -61,7 +61,7 @@ def scaledConversion (c : WaveConfig) (e : Entry) (narrow ternary pairA pairD si
   let (vb, rb) ← match ternary, srcB with
     | true, some b => liftRd (vin32 c b bMask)
     | _, _ => pure (fun _ => 0, [])
-  runCall c (rs ++ ra ++ rb)
+  Diag.addEvents (if pairA then vin64Ub c [srcA] aMask else []) <| runCall c (rs ++ ra ++ rb)
     { entry := e, flags, mods,
       inputs := if ternary then [("a", a), ("b", v1 vb), ("c", v1 vs)]
         else [("a", a), ("b", v1 vs)],
@@ -155,7 +155,7 @@ def publishWords (c : WaveConfig) (dst : Opnd) (regs : Nat) (lanes : BitVec 64)
   to `sdst`; DIV_FMAS (which reads the old VCC) and DIV_FIXUP commit their FP status.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_division_exec.h:26-136 @ e74d2436 -/
-def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods : BitVec 64)
+def divisionCore (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods : BitVec 64)
     (dst a b cc : Opnd) (rdna3 : Bool) (sdst : Option Opnd := none) (preserveInactive : Bool := false) :
     Body := do
   let exec ← liftRd (execMaskP c)
@@ -236,5 +236,22 @@ def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods
           else lanesW m (fun l => stageLane32P c dst 0xF l (outLaneReg out "d" 0 l)) (List.range 64))
       let base ← liftRd (simdVgprBaseP c dst true)
       finish out ws (allowOf out "d" ws (base.getD 0))
+
+/-- `divisionCore` with its diagnostics: the FP64 sources on EXEC (`vin64Ub`), and DIV_SCALE's
+condition commit to `sdst` (`write_wave_mask_scalar`), which runs exactly on the path without an
+execution error (a crossing destination writes nothing).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_division_exec.h:26-136 @ e74d2436 -/
+def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods : BitVec 64)
+    (dst a b cc : Opnd) (rdna3 : Bool) (sdst : Option Opnd := none) (preserveInactive : Bool := false) :
+    Body :=
+  Diag.withEvents
+    (do
+      let exec ← execMaskP c
+      pure (if width == 64 then vin64Ub c [a, b, cc] exec else []))
+    (fun _ => match op, sdst with
+      | .scale, some s => Diag.maskDstP c s
+      | _, _ => pure [])
+    (divisionCore c e width op flags mods dst a b cc rdna3 sdst preserveInactive)
 
 end RjIsa.Glue.Vfp

@@ -272,7 +272,7 @@ word (VOP1, VOP2, VOPC with src0 249 or 250).
 | 88 | u16 | `num_sgprs()` |
 | 90 | u16 | `num_vgprs()` (ordinary plus AccVGPRs) |
 | 92 | u16 | `accum_vgpr_base()` |
-| 94 | u16 | 0 (reserved; a request with another value is rejected) |
+| 94 | u16 | the CU's `sgprs_per_wf()`, the wave's SGPR block (0: not given, the family's block) |
 | 96 | u64 | `shared_aperture_base()` |
 | 104 | u64 | `shared_aperture_limit()` |
 | 112 | u64 | `private_aperture_base()` |
@@ -309,7 +309,8 @@ Version 1 ended the header at offset 96 (header bytes 96); version 2 appends the
 code load bias, the LDS window and the wave identity (offsets 96..159); version 3 the run state,
 wait counters, trap fields, register block bases and CU view (offsets 160..247). Lean rejects a
 run state above 9, trap flags above 15, CU flags above 7, an XCC id without its flag and non-zero
-reserved bytes.
+reserved bytes. Offset 94 was reserved (0) until it carried `sgprs_per_wf`; the version did not
+change: an adapter that writes 0 there gets the family's SGPR block.
 
 One record per decoded source, then per decoded destination (`Instruction::src_operand(i)`,
 `dst_operand(i)`), unchanged from version 1:
@@ -353,7 +354,8 @@ from the header, so every location is mapped;
 `Cell.sgpr i`, `Cell.ttmp i` and `Cell.vgpr u lane` (unified index: `u < 256` is `v[u]`,
 `u ≥ 256` is `a[u - 256]`) from the resolved records; 0 for a cell outside the wave's storage
 (`Cell.InBounds`, as `WaveState.readCell`). The wave configuration is `RjIsaFfi.Exec.config`:
-gfx950, the wave size, `num_sgprs`, `num_vgprs`, `accum_vgpr_base`, and the semantics (bits
+gfx950, the wave size, `num_sgprs`, `num_vgprs`, `accum_vgpr_base`, the SGPR block
+`sgprs_per_wf` (`WaveConfig.sgprsPerWf`; 104 on mi350x, not the family's 112), and the semantics (bits
 18:16) and host CPU bits (15:0) of the arithmetic flags; a configuration `WaveConfig` cannot
 express (other flag bits, a reserved semantics) or that `WaveConfig.validate` rejects is a model
 gap.
@@ -504,11 +506,14 @@ adapter can read (wake, the scalar, vector and L2 cache calls) count per event a
 (`Wavefront::end` frees and resets it), shadow mode compares only the halt and the captured
 calls.
 
-**Diagnostics.** Undefined behavior is not a mismatch: shadow mode counts Lean's events
-(`ub_lean`), the native `report_undefined_behavior` calls of the same callback (the CU's
-`isa_diagnostic_count()` delta, `shadow_ub_native`) and the calls where the two differ
-(`shadow_ub_differ`, each logged as a `"shadow_ub_differ"` record with both counts, replayable).
-Static diagnostics rocjitsu reports before the callback are not in the delta.
+**Diagnostics.** Undefined behavior is compared as a count: shadow mode counts Lean's events
+(`ub_lean`) and the native `report_undefined_behavior` calls of the same callback (the CU's
+`isa_diagnostic_count()` delta, `shadow_ub_native`); a call where the two differ is a mismatch
+(detail `undefined_behavior`, logged as a `"shadow_mismatch"` record) and is also counted as
+`shadow_ub_differ` and logged as a `"shadow_ub_differ"` record with both counts (replayable).
+Static diagnostics rocjitsu reports before the callback (`check_static_isa_diagnostics`) are not
+in the delta, and the handler, which runs the locked body, does not report them
+(`RjIsa.Step.withStatic` adds them only at the O1 boundaries).
 
 The HWREG view runs in the model: `s_getreg_b32` reads MODE, STATUS (with its computed bits),
 TRAPSTS, HW_ID, GPR_ALLOC, LDS_ALLOC, IB_STS, TBA/TMA and XCC_ID from the request and writes the
@@ -535,12 +540,16 @@ word as the second encoding word (no literal); the report counts served calls of
 (one wave64, a full and a partial EXEC) runs DPP `row_shr`, `row_shl`, `row_ror`, `row_mirror`,
 `row_bcast:15`, `wave_shr` and `quad_perm` with and without `bound_ctrl`, full, partial and zero
 row masks and a zero bank mask, on `v_mov_b32`, `v_add_u32`, `v_add_f32`, `v_sub_f32` (with
-source modifiers), `v_max_i32`, `v_mul_f32` and `v_xor_b32`; SDWA byte and word selects, `sext`,
+source modifiers), `v_max_i32`, `v_mul_f32` (also with a write mask narrower than EXEC, the
+compatibility staged multiply) and `v_xor_b32`; SDWA byte and word selects, `sext`,
 `dst_sel` byte/word/dword and `dst_unused` pad/sext/preserve on `v_mov_b32`, `v_add_u32`,
 `v_mul_f32`, `v_add_f16`, `v_sub_u32`, `v_cmp_gt_u32` and `v_cvt_f32_ubyte0`. It also runs the
 before and after windows of each docs/v5.md case study with their exact encodings (PRs #243196,
-#230701, #243098 test_126 and test_12, #241946, #248230), on two condition values, and requires
-natively that each pair agrees on its live-out rows. The check requires lean and shadow equal to
+#230701, #243098 test_126 and test_12, #241946, #248230; the divergent variants of #243196 and
+#230701, `v_cmp` into VCC, `s_nop`, VOP3 `v_cndmask`; #237629, `v_pk_mov_b32`), on two condition
+values, and the O2 loop `loop_count` (`s_sub_u32`, `s_cmp_lg_u32`, `s_cbranch_scc1`, three
+trips), and requires natively that each pair agrees on its live-out rows and the loop on its
+unrolled result. The check requires lean and shadow equal to
 native, each DPP and SDWA class served on its path, every docs/v5.md class compared, no model
 gap and no mismatch. In lean mode the register callbacks are the adapter's (a read of each
 source operand on EXEC, one write per destination register): where they differ from native
@@ -743,7 +752,7 @@ an unparsable value fails initialization) answers one class with an injected rep
 | `causes` | served: `copy` plus the pending ALU cause INVALID, which the native `v_mov_b32` never raises |
 | `nanflip` | served: `copy`, except that f32 NaN lanes get the sign bit flipped, each written word with the allowance "any f32 NaN" (allowed differences, not mismatches) |
 | `event` | served: `copy` plus a sleep event of 7 cycles, which the native `v_mov_b32` never sets (a shadow mismatch) |
-| `ub` | served: `copy` plus the diagnostic "RJISA_STUB_INJECT ub" (lean: reported; shadow: a diagnostic difference, not a mismatch) |
+| `ub` | served: `copy` plus the diagnostic "RJISA_STUB_INJECT ub" (lean: reported; shadow: a diagnostic difference, a mismatch) |
 | `gap` | model gap |
 | `malformed` | the `value` reply truncated by 3 bytes |
 | `wmask` | class 551 only: the pilot handler with the seeded wrong VGPR write mask (every lane published; docs/pilot.md), which shadow mode must detect |
@@ -829,8 +838,9 @@ the production library's lack of an injection path, and builds `ffi/test/ffi_con
   the missing cell; a reserved semantics a configuration model gap; s_mov_b32 words under the
   v_mov_b32 class id a class mismatch; a request in the wire version 1 layout rejected as a
   version mismatch, versions 2 and 4 rejected, a truncated request, non-zero reserved header
-  fields (bytes 94, 156, 163, 174, 175) and out-of-range version 3 fields (run state 10, trap
+  fields (bytes 156, 163, 174, 175) and out-of-range version 3 fields (run state 10, trap
   flags 16, CU flags 8, an XCC id without its flag) rejected, the same fields in range accepted;
+  an SGPR block (`sgprs_per_wf`) below `num_sgprs` a configuration model gap;
 - every class the library reports uncovered answering "not covered" for a valid encoding of it
   (the probe table: one encoding per class from the O0 decode corpus, `oracle/o0/corpus`, with
   the literal the adapter would derive);
@@ -888,7 +898,7 @@ same way (`oracle/pilot/pilot_native.py compare` against `oracle/pilot/manifest.
 | baseline | test (`265:gap`) | lean | the manifest; model gaps, v_mov_b32 never served |
 | baseline | test (`265:causes`) | lean | the manifest (no trap enabled) |
 | baseline | test (`265:value`, `mask`, `causes`, `event`) | shadow | mismatches detected and logged; each log replayed byte for byte |
-| baseline | test (`265:ub`) | lean, shadow | the manifest; lean: diagnostics reported; shadow: diagnostic differences counted and logged (replayed), no mismatch |
+| baseline | test (`265:ub`) | lean, shadow | the manifest; lean: diagnostics reported; shadow: diagnostic differences detected as mismatches, counted and logged (replayed) |
 | pilot | test (`265:nanflip`) | lean, shadow | lean: as the loose case; shadow: the manifest, no mismatch, allowed differences counted |
 | pilot | test (`551:wmask`) | shadow | v_add_f32 VOP2 mismatches detected and logged (only that class); replayed |
 | baseline | test (`265:malformed`) | lean | fatal |
