@@ -254,6 +254,33 @@ def applyWrite (s : WaveState c) : Write → WaveState c
   | .error e => s.reportExecError e
   | .clearError => s.clearExecError
 
+/-- `applyWrite` with a VGPR lane updated inside its register (`Array.modify` takes the register
+out of the file first): `writeCell` reads the register while the file still holds it, so every
+lane write copied the whole register. The compiled code runs it (`applyWrite_csimp`). -/
+def applyWriteF (s : WaveState c) : Write → WaveState c
+  | .bits (.vgpr r l) mask v =>
+    { s with vgpr := ⟨s.vgpr.toArray.modify r fun row =>
+        row.setIfInBounds l ((row.lane l &&& ~~~mask) ||| (v &&& mask)), by simp⟩ }
+  | w => applyWrite s w
+
+@[csimp] theorem applyWrite_csimp : @applyWrite = @applyWriteF := by
+  funext c s w
+  cases w with
+  | bits x mask v =>
+    cases x with
+    | vgpr r l =>
+      simp only [applyWrite, applyWriteF, WaveState.writeCell, WaveState.readCell]
+      congr 1
+      apply Vector.ext
+      intro i hi
+      simp only [Vector.getElem_setIfInBounds, Vector.getElem_mk, Array.getElem_modify]
+      by_cases h : r = i
+      · subst h
+        simp [vget, hi]
+      · simp [h]
+    | _ => rfl
+  | _ => rfl
+
 /-- Apply a write list in native order. -/
 def applyWrites (s : WaveState c) (ws : List Write) : WaveState c := ws.foldl applyWrite s
 

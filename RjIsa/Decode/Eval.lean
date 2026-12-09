@@ -32,6 +32,26 @@ def fieldFast (win off w : Nat) : Nat :=
   · rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod]
   · rfl
 
+/-- The masks `2^w - 1` for `w < 63`, built once. -/
+def lowMasks : Array Nat := (Array.range 63).map fun w => 2 ^ w - 1
+
+/-- `fieldFast` with the mask from `lowMasks`: the runtime's `Nat` left shift (`1 <<< w`) goes
+through GMP even for a small result, so each field extraction allocated and freed a big number.
+The compiled code runs it (`field_csimp_masks`, which replaces `field_csimp` for every caller
+compiled after it). -/
+def fieldMasked (win off w : Nat) : Nat :=
+  if w < 63 then (win >>> off) &&& lowMasks.getD w 0 else (win >>> off) % 2 ^ w
+
+@[csimp] theorem field_csimp_masks : @field = @fieldMasked := by
+  funext win off w
+  unfold field fieldMasked
+  split
+  · rename_i h
+    have e : lowMasks.getD w 0 = 2 ^ w - 1 := by
+      simp [lowMasks, Array.getD_eq_getD_getElem?, h]
+    rw [e, Nat.and_two_pow_sub_one_eq_mod]
+  · rfl
+
 /-- Two's-complement 64-bit image of an integer. -/
 def toU64 (x : Int) : Nat := (x % 2 ^ 64).toNat
 
