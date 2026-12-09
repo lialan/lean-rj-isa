@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "arch": "cdna5",
+ "compare": ["frame", "misc", "s", "t", "v", "effects.result", "effects.exec_error", "effects.halted", "effects.cancelled", "effects.slot_released", "effects.trap_entries", "effects.sendmsg", "effects.alu_exceptions", "effects.step", "callback.post", "callback.diff", "callback.effects", "callback.request", "issue.request_delta", "issue.routed", "issue.accesses", "issue.faults", "issue.memviol", "issue.steps", "issue.fetches", "issue.translation_faults", "issue.execution_failures", "issue.aperture_violations", "issue.pages", "issue.lds", "deferred.targets_calls", "deferred.submits", "deferred.wait_steps", "deferred.at_wait", "deferred.at_wait_diff", "deferred.lds_at_wait", "deferred.delivered", "deferred.bytes_written", "deferred.after_steps", "deferred.after", "deferred.after_diff", "deferred.lds_after"],
+ "diagnostic": ["effects.detail", "effects.isa_diagnostics", "issue.pages_touched"],
+ "request_rules": {"exact": "callback.request against the Lean MemRequest rendered to the schema, every lane (wave32: lane masks are 64-bit with the upper 32 bits clear); TENSOR_LOAD_TO_LDS / TENSOR_STORE_FROM_LDS issue no MemRequest (callback.request is {})", "pipeline": "reset value at the callback boundary; issue.request_delta", "deferred": "gate_deferred records only: the held cluster-multicast transaction (deferred.submits) and the wave state at S_WAIT_ASYNCCNT and after delivery"},
+ "request_schema": "RjIsaTest.O1.MemCompare (vectorFields, scalarFields, observationFields, accessFields), unchanged from cdna4; docs/memory_oracle.md, \"cdna5 (gfx1250)\"",
+ "exact_modes": [2, 3],
+ "nan_allowance_modes": [0, 1, 7],
+ "nan_allowance": "hook: in modes 0, 1 and 7 a destination word (register or memory) whose recorded and replayed values are both NaNs of the class's declared format may compare equal; off until a unit enables it per class",
+ "masked": []
+}

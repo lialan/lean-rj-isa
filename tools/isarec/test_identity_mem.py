@@ -29,6 +29,7 @@ FIX = "oracle/isarec/fixtures/mem"
 COPY = [
     "inventory/isa/cdna4/forms.jsonl",
     "tools/isarec/gen_mem.py",
+    "tools/isarec/gen_mem_cdna4.py",
     "tools/baseline/build_harness.py",
     "oracle/isarec/mem",
     "oracle/isarec/comparator_mem.json",

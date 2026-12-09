@@ -209,3 +209,130 @@ seeds of one variant):
 Native rejections recorded as such: GDS DS forms (callback `unimplementedInstruction`, no request,
 issue cancelled), 64-bit FLAT atomics to private memory (`unsupportedOperandValue`,
 `memory_pipeline.cpp:2255-2261`), invalid buffer formats (`unsupportedOperandValue`).
+
+## cdna5 (gfx1250)
+
+The gfx1250 memory corpus is the same oracle for the cdna5 inventory (Phase 8): the 370 classes
+of `inventory/isa/cdna5/forms.jsonl` whose `memory` is set (SMEM 20, VDS 123, VGLOBAL 84 of which
+12 async/cluster LDS forms, VFLAT 61, VBUFFER 58, VSCRATCH 24) plus the two VIMAGE tensor-DMA
+classes 1447 `TENSOR_LOAD_TO_LDS` / 1448 `TENSOR_STORE_FROM_LDS`, whose forms carry no `memory`
+record although they move data between global memory and LDS (372 classes). The class list comes
+from forms.jsonl alone (no `families.json` dependency). cdna4 is untouched: its recorder,
+generator, manifests and fixtures are byte for byte those above.
+
+| Path | What |
+| --- | --- |
+| `oracle/isarec/mem/cdna5/` | gfx1250 memory recorder, self-contained (no includes from `oracle/isarec/mem/`): same file split as cdna4 |
+| `oracle/isarec/build_mem_cdna5.sh` | builds `$ISAREC_MEM_CDNA5_BUILD/isarec` (default `~/rjisa-builds/isarec-mem-cdna5`) |
+| `tools/isarec/gen_mem_cdna5.py` | the generator (`gen_mem.py --arch cdna5 run/check/fixtures/check-results/plan/digest`) |
+| `oracle/isarec/comparator_mem_cdna5.json` | comparator options (cdna4's plus the `deferred.*` fields) |
+| `oracle/isarec/fixtures/cdna5/mem/`, `oracle/isarec/records_mem_cdna5/` | fixtures (committed), full corpus (gitignored) |
+| `inventory/isa/cdna5/o1_mem_manifest.json` | committed full-corpus manifest |
+| `tools/isarec/test_identity_mem_cdna5.py` | identity self-test (six violations: input, record, shard, comparator, tensor form, recorder source) |
+| `scripts/ci_isarec_mem_cdna5.sh` | CI: manifest, fixtures, identity self-test, structural validation of every fixture record (no Lean replay yet) |
+| `scripts/isarec_mem_cdna5_full.sh` | on demand: build, re-record, compare with the manifest (`--update` rewrites it) |
+
+```
+oracle/isarec/build_mem_cdna5.sh
+python3 -I tools/isarec/gen_mem.py --arch cdna5 run --jobs 8
+python3 -I tools/isarec/gen_mem.py --arch cdna5 fixtures --jobs 8
+scripts/ci_isarec_mem_cdna5.sh
+```
+
+**Environment.** A fresh one-slot `ComputeUnitCore` per boundary: `IsaFamily::Cdna5`,
+`ROCJITSU_CODE_TARGET_GFX1250` (decoder GFX1250), 128-SGPR block, 1024 VGPRs per wave, 64 KiB
+LDS, functional mode, CPU baseline, every semantics mode. The wave is wave32, dispatched with 106
+SGPRs and 1024 VGPRs, no AGPRs (`cfg.accum` 0; `dst_unowned` uses 106/32/0). Address space,
+memory background, injected responses and boundaries are the cdna4 ones; scratch is swizzled by
+dword for 32 lanes (`base + (offset / 4) * 128 + lane * 4 + offset % 4`, 4 KiB per lane,
+`scratch_lane_size` 2048), FLAT private addresses are lane-encoded (`scratch_base + offset`,
+lane in address bits 56:52), and the shared aperture's upper half (offset bit 31) is the DDS
+window. Class id = index in `cdna5::execution_backend()`; a case is kept only if its words decode
+to the intended class.
+
+**Record.** The cdna4 record with `"arch":"cdna5"` right after `"v":1`. Registers: VGPRs have 32
+lanes (256 hex digits); locations run `v0..v1023` (bank `b` register `r` is `v(256 b + r)`);
+SGPRs are declared `s0..s105` only; no AGPRs. Register background key of VGPR `r` lane `l` is
+`0x10000 + 32 r + l` (SGPR `i`: `i`, TTMP `i`: `0x100 + i`). `exec` and `vcc` are the raw 64
+bits; their upper halves are random in every case and must be preserved. `frame` appends
+`trap_ctrl`, `excp_flag_user_extra`, `xnack_state_priv`, `xnack_mask`, `sched_mode`; `misc`
+appends `setreg_msb_hazard`. The request, observation and access schema is unchanged (per-lane
+arrays keep 64 entries; lanes 32..63 are inactive). `callback.request` is `{}` for the tensor
+classes (they issue no `MemRequest`; their accesses happen inside the instruction body under
+TENSORCNT, recorded at the issue boundary like every other access).
+
+**VGPR MSBs.** MODE[19:12] holds a 2-bit bank per operand role (dst@12, src0@14, src1@16,
+src2@18); a VGPR operand is `number + 256 * bank`, continuing linearly for tuples. Roles
+(rocjitsu, matching LLVM's `getVGPRLoweringOperandTables`): VDS `addr` src0, `data0` src1,
+`data1` src2, `vdst` dst; VGLOBAL/VFLAT/VSCRATCH `vaddr` src0, `vsrc` src1, `vdst` dst (the
+async LDS-address operand: `vdst` for loads, `vsrc` for stores); VBUFFER `vaddr` src0, `vdata`
+dst for loads, stores and atomics. Variants: `msb/0..2` put every role in bank 1..3, `msb/3`
+draws random banks (not all 0); `msb_span` encodes a multi-dword destination (else store data)
+at 255 so the tuple crosses into the next bank, the address sharing that bank. MODE's low bits
+start at 0x0f0 (RNE, denormals kept); FP variants use 0x0f0, 0x000, 0x0c0, 0x0ff.
+
+**Deferred gate** (`control` `gate_deferred/k`, every `CLUSTER_LOAD_ASYNC_TO_LDS_*` class). The
+wave gets cluster info (`Wavefront::set_cluster_info(rank, size)`); the CU gets
+`ClusterOperations` whose `lds_targets` returns one target per selected rank below the size (the
+issuing rank is this CU's workgroup; the others have no CU) and a recorder-owned
+`ClusterLdsMulticastEngine` that holds every submitted transaction and returns `Deferred`. M0[15:0]
+is the multicast mask, M0[31:16] random; the code is the instruction then `S_WAIT_ASYNCCNT 0`.
+k = 0: rank 1 of 4, mask selects rank 1 (and random peers); 1: rank 0 of 2, mask 0b11; 2: rank 2
+of 4, mask 0b1011 (does not select the issuing rank); 3: cluster size 1 (downgrade to a direct
+LDS write, no transaction). After the issue boundary the recorder steps twice (the wave reaches
+the wait), delivers every held transaction as the immediate engine would (only the issuing
+workgroup's LDS, only if the mask selects the source rank or is 0) and runs its completion, then
+steps until the wave runs past the wait (at most 3 steps). The record gains `deferred`:
+
+| Field | Content |
+| --- | --- |
+| `cluster` | `{rank, size}` |
+| `tail` | code words after the instruction |
+| `targets_calls` | `lds_targets` calls `{dispatch_id, wg_id, mask, returned}` |
+| `submits` | held transactions: `dispatch_id, source_wg_id, source_cluster_rank, source_lds_base, mcast_mask, source_rank_selected, wait_counter_type, bytes_per_lane, wf_size, lane_mask, per_lane_addr, per_lane_global_addr` (64 × 16 digits), `per_lane_lds_addr` (64 × 8), `payload`, `targets [{cu (self/none/other), wg_id, lds_base, cluster_rank}]`, `completion` |
+| `wait_steps` | the two steps after issue `{ret, run, pc, wait}` |
+| `at_wait`, `at_wait_diff`, `lds_at_wait` | state at the wait, its diff against the issue post-state, LDS runs against the initial LDS |
+| `delivered`, `bytes_written` | transactions delivered, LDS bytes the delivery wrote |
+| `after_steps`, `after`, `after_diff`, `lds_after` | steps after delivery, state, diff against `at_wait`, LDS runs against the LDS at the wait |
+
+Native results: with a multicast (k 0..2) the issue leaves ASYNCCNT at 1 and the wave in
+`waitcnt` at the wait; delivery writes the active lanes' bytes into the issuing workgroup's LDS
+when its rank is selected and nothing when it is not (k 2), and in both cases completion drops
+ASYNCCNT to 0 and the next step runs again (executing the instruction after the wait). k 3
+writes the LDS at issue, leaves ASYNCCNT at 0, calls neither `lds_targets` nor the engine, and
+the wait passes immediately.
+
+**Coverage.** `control` variants (every class gets the ones that apply):
+
+* VDS: `basic full exec_zero single same_addr pairs contig misaligned window oob wrap alias`,
+  `ds2_same`, `exec_partial` (transposes), `msb msb_span`, `fp mode_reg`.
+* VGLOBAL: `global global_saddr global_neg global_bigoff scale_offset full`, the FLAT global edge
+  set (`exec_zero single page_cross misaligned fault_hole fault_ro fault_unmapped retry retry2
+  inject_fault alias dst_unowned contig cache_bits`, atomics `same_addr pairs noret`),
+  `block_m0` (BLOCK), `exec_partial` (transposes), `msb msb_span fp mode_reg`; ADDTID: `addtid
+  full exec_zero single fault_hole retry inject_fault cache_bits global_neg msb`.
+* VGLOBAL_LDS (async/cluster LDS): `async full saddr exec_zero single window lds_oob lds_wrap
+  page_cross misaligned fault_hole fault_unmapped fault_ro retry inject_fault cache_bits msb`
+  (no multi-dword VGPR operand, so no `msb_span`), cluster `mcast` and `gate_deferred`.
+* VFLAT: `flat_global flat_saddr global_neg flat_lds flat_dds flat_private flat_mixed flat_null
+  full`, the FLAT global edge set, `msb msb_span fp mode_reg`.
+* VSCRATCH: `scratch_vaddr scratch_saddr scratch_both scratch_neg scratch_oob scale_offset full
+  exec_zero single misaligned retry retry2 inject_fault alias dst_unowned same_addr cache_bits
+  block_m0 msb msb_span`.
+* VBUFFER (CDNA5 descriptor: 57-bit base, 45-bit NUM_RECORDS, stride, stride scale, swizzle,
+  OOB_SELECT, TYPE): `basic full raw offen idxen both soffset_null soffset_m0 oob oob_index
+  oob_select stride_scale swizzle type_nonbuffer neg_ioffset raw_cross tfe`, the FLAT global
+  edge set, `msb msb_span fp mode_reg`.
+* SMEM (loads only on gfx1250): `imm soffset both soffset_m0 neg scale_offset misaligned alias
+  retry inject_fault cache_bits page_cross fault_hole fault_unmapped`, S_BUFFER `oob
+  buffer_stride`.
+* VIMAGE_TENSOR: 2D dense tiles, D0 in s[40:43], D1 in s[48:55], D2/D3 NULL: `tensor/0..3`
+  (data sizes 1/2/4/8 bytes), `tensor_oob tensor_null tensor_fault tensor_lds_oob tensor_window
+  tensor_retry`.
+
+Not driven, and why: FLAT DDS (`flat_dds`) reaches rocjitsu's "CDNA5 FLAT DDS backing is not
+implemented" (`memory_pipeline.cpp:2188-2189`), so every such case records the native
+cancellation; other cluster workgroups' LDS (targets without a CU: one CU per harness) and the
+cluster barrier/signal operations; tensor gather mode, 3D-5D tiles (D2/D3), padding and
+iteration (the 2D D0/D1 subset only); monitor state of `*_LOAD_MONITOR_*` (recorded as loads);
+GDS (no gfx1250 forms).

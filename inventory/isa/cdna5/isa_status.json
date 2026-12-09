@@ -50,8 +50,8 @@
  },
  "evidence_identity": {
   "corpus": {
-   "o1_manifest.json": null,
-   "o1_mem_manifest.json": null
+   "o1_manifest.json": "e4d9b492c81d6d1aea16c217dfd2fe25",
+   "o1_mem_manifest.json": "0bf923ccda3458c3d40c76c2bd123111"
   },
   "rows": 0,
   "stale": 0,
