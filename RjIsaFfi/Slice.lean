@@ -334,6 +334,12 @@ def encodeMemRecord (b : ByteArray) (m : MemRecord) : ByteArray :=
   let payload := m.fields.foldl encodeMemField (putU32 ByteArray.empty m.fields.size.toUInt32)
   putBytes (putU32 (putU16 (putU16 b m.kind) m.schema) payload.size.toUInt32) payload
 
+-- A global request holding `is_load` (vector field 8, encoding 4 = bool): record header, field
+-- count, field header, the value and three padding bytes.
+#guard (encodeMemRecord ByteArray.empty
+    { kind := memGlobal, fields := #[{ field := 8, enc := 4, value := ⟨#[1]⟩ }] }).toList ==
+  [1, 0, 1, 0, 16, 0, 0, 0, 1, 0, 0, 0, 8, 0, 4, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+
 def encodeReply (classId : UInt32) (r : Reply) : ByteArray :=
   let detail := r.detail.toUTF8
   let b := putU32 ByteArray.empty replyMagic
