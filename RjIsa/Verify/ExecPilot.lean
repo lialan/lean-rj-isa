@@ -368,12 +368,12 @@ theorem inactive_of_frame {s : WaveState c} {ws : List Write} (lanes : BitVec 64
 
 /-- The callback boundary through the slice: for every covered class, the post-state of
 `executeInstruction` is the slice execution of the locked body (`exec_eq_slice`), with the
-reported ALU causes raised. -/
+reported ALU causes raised and the events applied. -/
 theorem executeInstruction_eq_slice {i : Decode.DecodedInst} {s t : WaveState c}
     {e : Effects} {al : List Allow} (h : Step.executeInstruction c i s = .done t e al) :
-    ∃ (f : Cdna4.Form) (r : Result), Cdna4.forms i.cls = some f ∧
-      t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c f i).eff
-        (project s (Step.lockedBody c f i).eff))) r.causes := by
+    ∃ (f : Cdna4.Form) (r : Result), Table.forms i.cls = some f ∧
+      t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c f i).eff
+        (project s (Step.lockedBody c f i).eff))) r := by
   unfold Step.executeInstruction at h
   split at h
   · cases h
@@ -392,7 +392,7 @@ theorem executeInstruction_eq_slice {i : Decode.DecodedInst} {s t : WaveState c}
 vgpr_write_mask` and TRAPSTS: at the callback boundary, a lane outside that mask keeps its value
 in every VGPR. -/
 theorem executeInstruction_inactive_of {i : Decode.DecodedInst} {s t : WaveState c}
-    {e : Effects} {al : List Allow} {f : Cdna4.Form} (hf : Cdna4.forms i.cls = some f)
+    {e : Effects} {al : List Allow} {f : Cdna4.Form} (hf : Table.forms i.cls = some f)
     (hframe : ∀ r, (ExceptT.run (f.callback c i)).run (readLoc s) = .ok r →
       ∀ x ∈ writeSet r.writes,
         LaneCell c (readLoc s) ((execMaskP c).run (readLoc s) &&&
@@ -409,7 +409,7 @@ theorem executeInstruction_inactive_of {i : Decode.DecodedInst} {s t : WaveState
     simp only [Outcome.done.injEq] at h
     obtain ⟨rfl, -, -⟩ := h
     obtain ⟨hr, rfl⟩ := runBody_ok_iff.1 hrun
-    rw [readCell_raiseAluCauses]
+    rw [Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
     exact inactive_of_frame _ (lockedX_frame c _ _ _ _ _ _ r hframe hr) hl reg
 
 /-- `v_mov_b32` (VOP1, class 265) at the callback boundary: a lane outside `EXEC &
@@ -422,7 +422,7 @@ theorem vMovB32Vop1_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : E
   cases hfs : Cdna4.forms i.cls with
   | none => rw [hc] at hfs; cases hfs
   | some f =>
-    refine executeInstruction_inactive_of hfs ?_ h hl reg
+    refine executeInstruction_inactive_of (Table.forms_of_pilot hfs) ?_ h hl reg
     rw [hc] at hfs
     simp only [Cdna4.forms, Cdna4.formsWith, Option.some.injEq] at hfs
     subst hfs
@@ -444,7 +444,7 @@ theorem vAddF32Vop2_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : E
   cases hfs : Cdna4.forms i.cls with
   | none => rw [hc] at hfs; cases hfs
   | some f =>
-    refine executeInstruction_inactive_of hfs ?_ h hl reg
+    refine executeInstruction_inactive_of (Table.forms_of_pilot hfs) ?_ h hl reg
     rw [hc] at hfs
     simp only [Cdna4.forms, Cdna4.formsWith, Option.some.injEq] at hfs
     subst hfs
@@ -462,7 +462,7 @@ theorem vAddF32Vop3_inactive {i : Decode.DecodedInst} {s t : WaveState c} {e : E
   cases hfs : Cdna4.forms i.cls with
   | none => rw [hc] at hfs; cases hfs
   | some f =>
-    refine executeInstruction_inactive_of hfs ?_ h hl reg
+    refine executeInstruction_inactive_of (Table.forms_of_pilot hfs) ?_ h hl reg
     rw [hc] at hfs
     simp only [Cdna4.forms, Cdna4.formsWith, Option.some.injEq] at hfs
     subst hfs

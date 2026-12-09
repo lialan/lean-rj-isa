@@ -181,6 +181,22 @@ def slot (j : Json) (k : String) (i : Nat) : Option Json :=
   | .ok o => (o.getObjVal? (toString i)).toOption
   | .error _ => none
 
+/-- The recorder's trap handler (`TrapHandlerConfig{kTba, kTma, false}` when `trap_handler`). -/
+def recTba : BitVec 64 := 0x200000
+def recTma : BitVec 64 := 0x300000
+
+/-- What the CU supplies to the recorded wave: the trap handler addresses and the clocks the
+instruction read (`env`; 0 when the record has none). -/
+def cuOf (r : Rec) : Except String CuView := do
+  let th := (r.json.getObjValAs? Bool "trap_handler").toOption.getD false
+  let env := r.json.getObjValD "env"
+  let clock (k : String) : Except String (BitVec 64) :=
+    match env.getObjVal? k with
+    | .ok v => do hexBV 64 (← v.getStr?)
+    | .error _ => pure 0
+  pure { tba := if th then recTba else 0, tma := if th then recTma else 0,
+         shaderCycles := ← clock "shader_cycles", realtime := ← clock "realtime" }
+
 /-- The full pre-state of a record. -/
 def preState (c : WaveConfig) (r : Rec) : Except String (WaveState c) := do
   let pre ← r.json.getObjVal? "pre"
@@ -208,7 +224,7 @@ def preState (c : WaveConfig) (r : Rec) : Except String (WaveState c) := do
     match vg.getD reg.val none with
     | some lanes => Vector.ofFn fun l => lanes.getD l.val 0
     | none => Vector.ofFn fun l => background seed (keyVgpr reg.val l.val)
-  let base := WaveState.dispatchRaw c {} 0
+  let base := { WaveState.dispatchRaw c {} 0 with cu := ← cuOf r }
   applyFields { base with sgpr, ttmp, vgpr } (← pre.getObjVal? "frame") (← pre.getObjVal? "misc")
     false
 

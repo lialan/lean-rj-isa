@@ -22,6 +22,7 @@ import RjIsa.Verify.Decode
 import RjIsa.Verify.Operand
 import RjIsa.Verify.OperandSmoke
 import RjIsa.Verify.OperandFromDecoded
+import RjIsa.Exec.Event
 import RjIsa.Exec.Types
 import RjIsa.Exec.Mirror
 import RjIsa.Glue.Vector
