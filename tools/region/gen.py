@@ -166,7 +166,7 @@ def make_case(mod, a, region, c, seed):
     frame = {}
     if "exec" in c:
         frame["exec"] = hx(c["exec"], 16)
-    for k in ("vcc",):
+    for k in ("vcc", "flat_scratch"):
         if k in c:
             frame[k] = hx(c[k], 16)
     for k in ("m0", "status", "mode", "trapsts"):

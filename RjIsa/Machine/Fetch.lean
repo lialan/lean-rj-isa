@@ -65,17 +65,17 @@ def fetch (ic : ICache) (vm : Vm) (pc : Nat) : Except Vm (Array (BitVec 32) × I
   | .ok (ic, vm) => .ok (window vm pc, ic, vm)
   | .error vm => .error vm
 
-/-- Events that invalidate the instruction cache: `s_icache_inv`, and an L2 maintenance that
-bumps the device's instruction epoch (`DeviceCacheCoherence::complete_cache_maintenance`), which
-the next fetch observes (`synchronize_coherence_epoch`): `flush_all`, and a buffer-scope
-invalidate at system scope (a device-scope one is a no-op with one L2).
+/-- Events that invalidate the instruction cache: `s_icache_inv` only. The L2 maintenance of
+`buffer_wbl2` (`flush_all`) and `buffer_inv sc1` (`invalidate_buffer_scope`) takes the L2's own
+maintenance lock and discards L2 lines; it does not publish the device's instruction epoch
+(only a `DeviceCacheMaintenanceLease` does, `complete_cache_maintenance`), so a resident
+instruction line survives it (the O2 `cache_ops` region).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/instruction_cache.h:224-233 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/instruction_cache.h:289-294 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/instruction_cache.h:223-233 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/l2_cache.cpp:196-215 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/l2_cache.cpp:1730-1764 @ e74d2436 -/
 def invalidatesICache : Exec.Event → Bool
-  | .cache .icacheInvalidateAll | .cache (.l2FlushAll _) | .cache (.l2InvalidateBufferScope true) =>
-    true
+  | .cache .icacheInvalidateAll => true
   | _ => false
 
 end RjIsa.Machine

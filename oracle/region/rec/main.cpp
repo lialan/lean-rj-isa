@@ -109,7 +109,10 @@ Fields misc_fields(const WaveMisc &w) {
           {"trap_saved_exec", qh64(w.trap_saved_exec)},
           {"pending_alu", qh32(w.pending_alu)},
           {"end_reason", q(end_reason_name(w.end_reason))},
-          {"self_halted", jb(w.self_halted)}};
+          {"self_halted", jb(w.self_halted)},
+          {"debug_halted", jb(w.debug_halted)},
+          {"trap_interrupt_sent", jb(w.trap_interrupt_sent)},
+          {"debug_single_step", jb(w.debug_single_step)}};
 }
 
 std::string changed(const Fields &a, const Fields &b) {

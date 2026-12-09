@@ -92,6 +92,9 @@ struct WaveMisc {
   uint32_t pending_alu = 0;
   uint8_t end_reason = 0;
   bool self_halted = false;
+  bool debug_halted = false;        ///< stopped for the debugger (S_SETHALT, S_SENDMSGHALT)
+  bool trap_interrupt_sent = false; ///< the trap handler issued MSG_INTERRUPT
+  bool debug_single_step = false;
   bool operator==(const WaveMisc &) const = default;
 };
 

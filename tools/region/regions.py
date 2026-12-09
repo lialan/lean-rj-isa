@@ -53,6 +53,14 @@ HANDLERS = {
         s_mov_b32 ttmp3, 0xdead
         s_endpgm
     """,
+    # An s_trap inside the handler does not enter it again (it only advances the PC).
+    "nested": """
+        s_trap 9
+        s_add_u32 ttmp0, ttmp0, 4
+        s_addc_u32 ttmp1, ttmp1, 0
+        s_and_b32 ttmp1, ttmp1, 0xffff
+        s_rfe_b64 ttmp[0:1]
+    """,
 }
 
 REGIONS = [
@@ -421,6 +429,131 @@ REGIONS = [
             s_endpgm
         """,
         "cases": [case("n4", s={**gbase(), 2: (G + 0x4000) & 0xFFFFFFFF, 3: G >> 32, 4: 3, 5: 4},
-                       v={0: LANE})],
+                       v={0: LANE}),
+                  case("n4_retry", s={**gbase(), 2: (G + 0x4000) & 0xFFFFFFFF, 3: G >> 32, 4: 3,
+                                      5: 4},
+                       v={0: LANE}, script=[(1, "unavailable"), (5, "unavailable"),
+                                            (6, "unavailable")])],
+    },
+    {
+        "name": "cache_ops",
+        "asm": """
+            s_mov_b32 s2, 1
+            s_dcache_wb
+            s_dcache_inv
+            s_mov_b32 s3, 2
+            buffer_wbl2
+            s_mov_b32 s4, 3
+            buffer_inv
+            s_mov_b32 s5, 4
+            buffer_wbl2 sc1
+            s_mov_b32 s6, 5
+            buffer_inv sc1
+            s_mov_b32 s7, 6
+            s_endpgm
+        """,
+        "cases": [case("base")],
+    },
+    {
+        "name": "nested_loop",
+        "asm": """
+            s_mov_b32 s2, 0
+        outer:
+            s_mov_b32 s3, 0
+        inner:
+            v_add_u32 v1, v1, 1
+            s_add_u32 s3, s3, 1
+            s_cmp_lt_u32 s3, s5
+            s_cbranch_scc1 inner
+            v_add_u32 v2, v2, v1
+            s_add_u32 s2, s2, 1
+            s_cmp_lt_u32 s2, s4
+            s_cbranch_scc1 outer
+            s_endpgm
+        """,
+        "cases": [case("3x4", s={4: 3, 5: 4})],
+    },
+    {
+        "name": "scratch",
+        "asm": """
+            scratch_store_dword v0, v1, off
+            scratch_load_dword v2, v0, off
+            s_waitcnt vmcnt(0)
+            v_add_u32 v3, v2, 1
+            scratch_store_dword v0, v3, off offset:64
+            s_waitcnt vmcnt(0)
+            s_endpgm
+        """,
+        "cases": [case("base", v={0: lanes(lambda l: 0)}, flat_scratch=0x200000000)],
+    },
+    {
+        "name": "atomic_fault",
+        "asm": """
+            global_atomic_add v3, v0, v1, s[0:1] sc0
+            s_waitcnt vmcnt(0)
+            s_endpgm
+        """,
+        "cases": [case("read_only", s=gbase(RO & 0xFFFFFFFF), v={0: LANE4})],
+    },
+    {
+        "name": "smem_retry",
+        "asm": """
+            s_load_dwordx4 s[4:7], s[0:1], 0x20
+            s_mov_b32 s8, 1
+            s_waitcnt lgkmcnt(0)
+            s_store_dword s4, s[0:1], 0x100
+            s_waitcnt lgkmcnt(0)
+            s_endpgm
+        """,
+        "cases": [case("load", s=gbase(), script=[(0, "unavailable")]),
+                  case("store", s=gbase(), script=[(4, "unavailable"), (5, "unavailable")])],
+    },
+    {
+        "name": "store_retry",
+        "asm": """
+            global_store_dwordx2 v0, v[2:3], s[0:1] offset:128
+            v_add_u32 v4, v4, 1
+            s_waitcnt vmcnt(0)
+            s_endpgm
+        """,
+        "cases": [case("twice", s=gbase(), v={0: lanes(lambda l: 8 * l)},
+                       script=[(0, "unavailable"), (1, "unavailable")])],
+    },
+    {
+        "name": "trap_loop",
+        "asm": """
+            s_mov_b32 s2, 0
+        loop:
+            s_trap 4
+            s_add_u32 s2, s2, 1
+            s_cmp_lt_u32 s2, 3
+            s_cbranch_scc1 loop
+            s_endpgm
+        """,
+        "cases": [case("rfe", handler="rfe_skip"), case("nested", handler="nested")],
+    },
+    {
+        "name": "halt",
+        "asm": """
+            s_mov_b32 s2, 1
+            s_sethalt 1
+            s_mov_b32 s3, 2
+            s_endpgm
+        """,
+        "cases": [case("base")],
+    },
+    {
+        "name": "lane_ops",
+        "asm": """
+            v_readfirstlane_b32 s2, v1
+            v_readlane_b32 s3, v1, 5
+            v_writelane_b32 v2, s3, 7
+            v_mov_b32_dpp v3, v1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf
+            s_bcnt1_i32_b64 s4, exec
+            v_mbcnt_lo_u32_b32 v4, -1, 0
+            v_mbcnt_hi_u32_b32 v4, -1, v4
+            s_endpgm
+        """,
+        "cases": [case("base"), case("exec_sparse", exec=0x0123456789ABCDEF)],
     },
 ]

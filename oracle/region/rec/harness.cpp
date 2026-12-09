@@ -89,6 +89,9 @@ FullState capture(const ComputeUnitCore &cu, const Wavefront &wf, uint32_t sb, u
   w.pending_alu = wf.pending_alu_causes();
   w.end_reason = static_cast<uint8_t>(wf.end_reason());
   w.self_halted = wf.self_halted();
+  w.debug_halted = wf.debug_halted();
+  w.trap_interrupt_sent = wf.trap_interrupt_sent();
+  w.debug_single_step = wf.debug_single_step();
   return s;
 }
 
@@ -114,6 +117,9 @@ void load(ComputeUnitCore &cu, Wavefront &wf, const FullState &s, uint32_t sb, u
   wf.set_trap_saved_status(s.w.trap_saved_status);
   wf.set_trap_saved_exec(s.w.trap_saved_exec);
   wf.set_self_halted(s.w.self_halted);
+  wf.set_trap_interrupt_sent(s.w.trap_interrupt_sent);
+  wf.set_debug_single_step(s.w.debug_single_step);
+  wf.set_debug_halted(s.w.debug_halted);
   // Outstanding counters of the pre-state (operations the region does not own).
   auto &c = wf.wait_counters();
   c.vmcnt = s.w.wait[0];
