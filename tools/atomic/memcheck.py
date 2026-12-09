@@ -13,7 +13,7 @@ real pipeline evaluated, as isatest_atomic records (tools/atomic/gen.py format):
   `exchange: true`. The lane of an access is the next request lane, in lane order, whose address
   is the access address; `src`/`cmp` are the lane's data words (`store_data`, the second
   operand only for operations with two sources, as the pipeline reads them; scalar requests
-  pass dwords [2n, 4n) as the compare value for every operation).
+  pass dwords [n, 2n), n = elem_size / 4, as the compare value for every operation).
 * LDS (DS requests, FLAT lanes routed to LDS): the initial LDS image (background and overrides)
   and the final one (`issue.lds`) give the bytes of every region of overlapping cells before and
   after the instruction; its lanes run in execution order (the first address set in lane order,

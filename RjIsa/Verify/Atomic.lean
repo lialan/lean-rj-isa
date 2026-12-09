@@ -18,7 +18,8 @@ Properties of `RjIsa.Mem.Atomic` (`docs/atomic.md`):
   stored value is `apply`'s (`rmw_stored`), and the translated paths skip the compare-exchange
   exactly for a failed integer CMPSWAP, whose stored value is the old one (`rmw_exchanges`,
   `rmw_skip_stored`);
-* operations with one source ignore the compare operand (`apply_cmp_irrelevant`).
+* operations with one source ignore the compare operand (`apply_cmp_irrelevant`), and an
+  admitted operation never fails in the evaluator (`apply_ne_unsupported`).
 -/
 
 namespace RjIsa.Mem.Atomic
@@ -97,6 +98,12 @@ theorem apply_rejected (r : Route) (cfg : Cfg) (op : AtomicOp) (w : Width)
 /-! ## Integer operations -/
 
 variable (r : Route) (cfg : Cfg) (w : Width) (old src cmp : BitVec w.bits)
+
+/-- Admission guarantees the evaluator: `apply` never fails with `Fail.unsupported`, so the
+pipeline's `.value()` on the evaluator's `FailureOr` never fails on an admitted operation. -/
+theorem apply_ne_unsupported (op : AtomicOp) :
+    apply r cfg op w old src cmp ≠ .error .unsupported := by
+  cases op <;> cases r <;> cases w <;> (intro h; cases h)
 
 /-- Every path evaluates the integer operations with `intAtomic`. -/
 theorem apply_intOp (op : AtomicOp) (h : isIntOp op = true) :
