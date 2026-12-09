@@ -38,6 +38,12 @@ struct Control {
   uint32_t trapsts = 0;
   unsigned src_k = 0; ///< selects among inline constants / special registers / DPP controls
   bool wmask = false; ///< random VGPR write mask (otherwise all lanes)
+  // U-SALU budgets (gen.cpp add_salu_budget):
+  int scc = -1;          ///< STATUS.SCC forced to 0 or 1 (-1: random)
+  int64_t m0 = -1;       ///< M0 forced (-1: random); with m0_rel, the selector M0 indexes to
+  bool m0_rel = false;   ///< M0 = m0 - the OPR_SREG operand's selector (S_MOVREL), wrapping
+  int sreg_sel = -1;     ///< the selector of the OPR_SREG operands (-1: a free SGPR)
+  unsigned src_role = 0; ///< the source a non-default source kind applies to
 };
 
 /// The control cases of one class, in record order.
