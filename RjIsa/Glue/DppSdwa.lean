@@ -581,13 +581,40 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj
 def sdwaFloatMods (w : Decode.Sdwa) : BitVec 64 :=
   BitVec.ofNat 64 (w.omod * aluOmod2.toNat) ||| (if w.clamp then aluClamp else 0)
 
+/-- Whether the recorded word `v` of a lane SDWA write (byte mask `m` over the old word `old`)
+is the placement of a float result the mirror allows: the placed field of `v` (`dst_sel`) put in
+place of the low bits of the replay's result `u` must give an allowed result (`laneOk`), whose
+placement (`sdwa_dst_merge`, the masked write over `old`) is `v`. A byte or word selection shows
+low bits of a NaN payload, which the comparator cannot judge on the placed word alone. -/
+def sdwaPlacedOk (out : MirrorOut) (w : Decode.Sdwa) (u old m : BitVec 32) (l : Nat)
+    (v : BitVec 32) : Bool :=
+  let (shift, width) := if w.dstSel ≤ 3 then (w.dstSel * 8, 8) else ((w.dstSel % 2) * 16, 16)
+  let field : BitVec 32 := BitVec.ofNat 32 (2 ^ width - 1)
+  let u' := (u &&& ~~~field) ||| ((v >>> shift) &&& field)
+  laneOk out "d" 0 l u' && v == ((old &&& ~~~m) ||| (dstMerge u' 0 w.dstSel w.dstUnused &&& m))
+
+/-- The NaN allowances of the SDWA lane writes `ws` of the float result lanes `u` of output `d`:
+a whole-word result (`dst_sel` DWORD) the entry's (`allowOf`), a byte or word selection one per
+written VGPR word (`sdwaPlacedOk`, over the word before the write). -/
+def sdwaAllowP (out : MirrorOut) (w : Decode.Sdwa) (u : Nat → BitVec 32) (ws : List Write) :
+    Rd (List Allow) :=
+  if w.dstSel == 6 then pure (allowOf out "d" ws) else go ws
+where
+  go : List Write → Rd (List Allow)
+    | [] => pure []
+    | .bits (.vgpr r l) m _ :: ws => do
+      let old ← getCell (.vgpr r l)
+      let rest ← go ws
+      pure ({ cell := .vgpr r l, ok := sdwaPlacedOk out w (u l) old m l } :: rest)
+    | _ :: ws => go ws
+
 /-- The SDWA branch of `execute_sdwa_binary32` (`execute_float_binary32_with_writer`, no
 Compatibility MUL staging; the caller returned on an empty EXEC): the guest FP controls added to
 the flags; both sources on EXEC; nothing more after a failure; the entry with `modifiers |
 SDWA | OMOD/CLAMP` on `EXEC & vgpr_write_mask` (an empty mask only validates); an error code
 reports `UnsupportedOperandValue`; otherwise `sdwa::write_lane` on the mask and, without a
-failure, the reported causes into TRAPSTS and the pending ALU causes. A whole-word result
-(`dst_sel` DWORD) keeps the entry's NaN allowance.
+failure, the reported causes into TRAPSTS and the pending ALU causes; the NaN allowances of
+the placed results (`sdwaAllowP`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_sdwa_binary_exec.h:14-41 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:633-690 @ e74d2436 -/
@@ -614,7 +641,8 @@ def sdwaFloatBinary32 (c : WaveConfig) (w : Decode.Sdwa) (name : String) (m : Mi
     let ww ← liftRd (sdwaWriteLanesP c w dst mask (outLane out "d"))
     if failed ww then return { writes := rs ++ ww }
     let causes := outStatus out "trapsts"
+    let allow ← liftRd (sdwaAllowP out w (outLane out "d") ww)
     return { writes := rs ++ ww ++ (if causes == 0 then [] else [.bits .trapsts causes causes]),
-             causes, allow := if w.dstSel == 6 then allowOf out "d" ww else [] }
+             causes, allow }
 
 end RjIsa.Glue.DppSdwa

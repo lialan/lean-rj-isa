@@ -26,8 +26,8 @@ inductive Commit where
 /-- The staged SDWA publication after the source reads `reads` (nothing more after a failed
 read): the entry `k` on `k.mask` with destination words `d` (zero unless given); an error code
 reports `UnsupportedOperandValue`; otherwise `sdwa::write_lane` on the mask, then the FP status
-per `cm` (TRAPSTS and the pending ALU causes). A whole-word result (`dst_sel` DWORD) keeps the
-entry's NaN allowance.
+per `cm` (TRAPSTS and the pending ALU causes); the NaN allowances of the placed results
+(`sdwaAllowP`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:223-260 @ e74d2436 -/
 def sdwaRun (c : WaveConfig) (w : Decode.Sdwa) (dst : Opnd) (reads : List Write) (k : Call)
@@ -42,8 +42,9 @@ def sdwaRun (c : WaveConfig) (w : Decode.Sdwa) (dst : Opnd) (reads : List Write)
       | .never => 0
       | .always => outCauses out
       | .unlessFailed => if failed ww then 0 else outCauses out
+    let allow ← liftRd (sdwaAllowP out w (outLaneReg out "d" 0) ww)
     return { writes := reads ++ ww ++ (if cz == 0 then [] else [.bits .trapsts cz cz]),
-             causes := cz, allow := if w.dstSel == 6 then allowOf out "d" ww else [] }
+             causes := cz, allow }
 
 /-- A one-input entry call. -/
 def call1 (e : Entry) (flags mods : BitVec 64) (a : Nat → BitVec 32) (mask : BitVec 64) : Call :=
@@ -139,8 +140,9 @@ def sdwaCdnaFloatUnary (w : Decode.Sdwa) (c : WaveConfig) (e : Entry) (flags mod
   | some out =>
     let ww ← liftRd (sdwaWriteLanesP c w dst (mask &&& wm) (outLaneReg out "d" 0))
     let cz := if failed ww then 0 else outCauses out
+    let allow ← liftRd (sdwaAllowP out w (outLaneReg out "d" 0) ww)
     return { writes := ra ++ ww ++ (if cz == 0 then [] else [.bits .trapsts cz cz]),
-             causes := cz, allow := if w.dstSel == 6 then allowOf out "d" ww else [] }
+             causes := cz, allow }
 
 /-- `execute_exponent_sdwa`: nothing for an empty EXEC; the source on EXEC; the FP32 guest
 controls without rounding; the entry on `EXEC & vgpr_write_mask` without modifiers; no FP
