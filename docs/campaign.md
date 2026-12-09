@@ -156,7 +156,8 @@ it follows):
   `"semantic": false` (an input the two sides sample separately; the clock reads have their own
   allowance, below); they stay listed with their classification;
 - **shadow, supported subset**: no unapproved fallback in shadow mode and every executed class
-  compared at least once;
+  compared at least once, except a class whose every shadow call is an approved fallback (it is
+  outside the supported subset and listed as `executed_only_on_approved_fallback`);
 - **lean passes**: every lean run passes its output check and no unapproved fallback occurs in
   lean mode;
 - **Lean serves ≥ 99%** of the eligible callbacks in lean mode and in shadow mode, every unserved

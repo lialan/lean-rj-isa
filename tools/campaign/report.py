@@ -452,13 +452,25 @@ def done_when(doc):
         "semantic": mism - non_semantic, "mismatch_records": len(doc["mismatches"]),
         "ub_differ": sum(m["shadow_ub_differ"] for _n, m in sh),
         "clock_allowed": sum(m.get("shadow_clock_allowed", 0) for _n, m in sh)}
+    # A class executed in shadow mode only on approved fallback paths (every shadow call of it an
+    # approved unserved path) is outside the supported subset: it has no call to compare.
+    sh_calls = {c["class"]: sum(m.get("shadow", {}).get("calls", 0) for m in c["suites"].values())
+                for c in doc["classes"]}
+    approved_calls = {}
+    for u in doc["unserved"]:
+        if u["mode"] == "shadow" and u["approved"]:
+            approved_calls[u["class"]] = approved_calls.get(u["class"], 0) + u["count"]
+    only_approved = [c for c in doc["static"]["executed_not_compared"]
+                     if sh_calls.get(c) and approved_calls.get(c, 0) == sh_calls[c]]
+    uncompared = [c for c in doc["static"]["executed_not_compared"] if c not in only_approved]
     out["shadow_supported_zero_fallback"] = {
-        "met": not unapproved_sh and not doc["static"]["executed_not_compared"],
+        "met": not unapproved_sh and not uncompared,
         "unapproved_fallback_paths": len(unapproved_sh),
         "unapproved_fallback_calls": sum(u["count"] for u in unapproved_sh),
         "executed_classes": doc["static"]["classes_executed"],
         "compared_classes": doc["static"]["classes_compared"],
-        "executed_not_compared": doc["static"]["executed_not_compared"]}
+        "executed_not_compared": uncompared,
+        "executed_only_on_approved_fallback": only_approved}
     lean_fail = [f for n, s in doc["suites"].items() for f in s["failures"] if f["mode"] == "lean"]
     unapproved_ln = [u for u in doc["unserved"] if u["mode"] == "lean" and not u["approved"]]
     out["lean_passes"] = {
@@ -537,11 +549,16 @@ def render(doc):
                  f"{n(s.get('clock_allowed'))} clock allowances; "
                  f"{n(s.get('ub_differ'))} diagnostic differences"])
     s = dw.get("shadow_supported_zero_fallback", {})
+    extra = ""
+    if s.get("executed_only_on_approved_fallback"):
+        extra += f"; executed only on approved fallback paths: {', '.join(s['executed_only_on_approved_fallback'])}"
+    if s.get("executed_not_compared"):
+        extra += f"; executed, never compared: {', '.join(s['executed_not_compared'])}"
     rows.append(["shadow: supported subset has zero fallback and nonzero per-form comparisons",
                  "met" if s.get("met") else "NOT MET",
                  f"{n(s.get('unapproved_fallback_calls'))} unapproved fallback calls on "
                  f"{n(s.get('unapproved_fallback_paths'))} paths; {n(s.get('compared_classes'))} of "
-                 f"{n(s.get('executed_classes'))} executed classes compared"])
+                 f"{n(s.get('executed_classes'))} executed classes compared{extra}"])
     s = dw.get("lean_passes", {})
     rows.append(["lean: same workloads pass their native output and event checks; fully supported "
                  "fixtures without fallback", "met" if s.get("met") else "NOT MET",
@@ -682,7 +699,9 @@ def render(doc):
                 [[f, n(v["classes"]), n(v["executed"]), n(v["compared"]), n(v["paths"]), n(v["paths_compared"])]
                  for f, v in sorted(st.get("by_family", {}).items())]), ""]
     if st.get("executed_not_compared"):
-        L += ["Executed but never compared: " + ", ".join(f"`{c}`" for c in st["executed_not_compared"]), ""]
+        L += ["Executed but never compared: " + ", ".join(f"`{c}`" for c in st["executed_not_compared"])
+              + " (a class whose every shadow call is an approved fallback is outside the supported "
+              "subset; see \"Done when\").", ""]
     L += ["## Unserved paths (fallback by form, mode and reason)", ""]
     if doc["unserved"]:
         L += [table(["suite", "mode", "class", "family", "reason", "calls (batch miss)", "detail",
