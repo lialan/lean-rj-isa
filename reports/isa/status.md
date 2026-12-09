@@ -54,7 +54,7 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | DS | 122 | 2129 | 1 | 0 | 0 | 121 | 0 | 0 | 0 | 122 |
 | MUBUF | 72 | 2575 | 1 | 0 | 0 | 71 | 0 | 0 | 0 | 72 |
 | MTBUF | 16 | 720 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 16 |
-| FLAT | 66 | 1874 | 2 | 0 | 0 | 64 | 0 | 0 | 0 | 66 |
+| FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 0 | 0 | 0 | 66 |
 
 ### cdna4 U-SALU classes
 
