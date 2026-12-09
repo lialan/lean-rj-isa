@@ -3,7 +3,7 @@ import RjIsa.Mem.Request
 import RjIsaFfi.Slice
 
 /-!
-# Memory request records (wire version 2, schema 1)
+# Memory request records (wire version 2 and later, schema 1)
 
 `records m` encodes the request a class body hands over (`RjIsa.Exec.Result.mem`, a
 `RjIsa.Mem.MemRequest`) as the reply's memory request record (docs/ffi.md, "Memory requests").

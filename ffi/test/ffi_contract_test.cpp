@@ -26,6 +26,7 @@
 #include <iterator>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 using namespace rjisa;
@@ -241,17 +242,19 @@ uint64_t replace_words(uint64_t old, const wire::Write &w) {
   return old;
 }
 
-// A mock wave: VGPRs [reg][lane], SGPRs, PC, FLAT_SCRATCH, pending ALU causes.
+// A mock wave: VGPRs [reg][lane], SGPRs, PC, FLAT_SCRATCH, pending ALU causes, and the events
+// applied (kind, payload) in order.
 struct Mock {
   std::vector<std::vector<uint32_t>> v = std::vector<std::vector<uint32_t>>(8, std::vector<uint32_t>(64, 7));
   std::vector<uint32_t> s = std::vector<uint32_t>(16, 9);
   uint64_t pc = kPc, flat_scratch = 0;
   uint32_t causes = 0;
+  std::vector<std::pair<uint16_t, std::vector<uint32_t>>> events;
   bool operator==(const Mock &o) const = default;
 };
 
 // The lean-mode pipeline of the adapter on a mock wave without a memory pipeline: parse -> check
-// -> fall back on events and memory requests -> apply writes and causes.
+// -> fall back on memory requests -> apply writes and causes, then the events in reply order.
 bool commit(Mock &m, const std::vector<uint8_t> &bytes, uint32_t cls, std::string &why) {
   Reply r;
   if (!wire::parse_reply(bytes.data(), bytes.size(), cls, 64, r, why)) {
@@ -264,8 +267,8 @@ bool commit(Mock &m, const std::vector<uint8_t> &bytes, uint32_t cls, std::strin
   if (!wire::check_writes(r, {64, 16, 8, 0}, why)) {
     return false;
   }
-  if (!r.events.empty() || !r.mem.empty()) {
-    why = "events or memory requests: the native callback runs";
+  if (!r.mem.empty()) {
+    why = "memory requests: the native callback runs";
     return false;
   }
   for (const auto &w : r.writes) {
@@ -288,6 +291,9 @@ bool commit(Mock &m, const std::vector<uint8_t> &bytes, uint32_t cls, std::strin
     }
   }
   m.causes |= r.causes;
+  for (const auto &e : r.events) {
+    m.events.emplace_back(e.kind, e.payload);
+  }
   return true;
 }
 
@@ -424,7 +430,7 @@ void test_level_b() {
     Mock m, m0;
     check(!commit(m, rep, kVMovClass, why) && m == m0, "a malformed Lean reply commits nothing");
   } else if (mode == "copy" || mode == "value" || mode == "mask" || mode == "pc" ||
-             mode == "causes" || mode == "nanflip") {
+             mode == "causes" || mode == "nanflip" || mode == "event" || mode == "ub") {
     // The PC is one write of both words, ahead of the vector writes (RjIsaFfi.Exec.toReply).
     const size_t nwrites = mode == "pc" ? 2 : 1;
     check(parsed && r.status == wire::kServed && r.writes.size() == nwrites,
@@ -442,13 +448,22 @@ void test_level_b() {
       }
       check(ok, "the reply carries the " + mode + " write");
       check(r.causes == (mode == "causes" ? kCauseInvalid : 0u), "pending ALU causes (" + mode + ")");
-      check(r.allowances.empty() && r.events.empty() && r.mem.empty(),
-            "no allowances, events or memory requests (" + mode + ")");
+      check(r.allowances.empty() && r.events.size() == (mode == "event" || mode == "ub" ? 1u : 0u) &&
+                r.mem.empty(),
+            "no allowances or memory requests, events only when injected (" + mode + ")");
+      if (mode == "event") {
+        check(r.events[0].kind == wire::kEvSleepCycles && r.events[0].payload == std::vector<uint32_t>{7},
+              "the injected event: sleep cycles 7");
+      } else if (mode == "ub") {
+        check(r.events[0].kind == wire::kEvUndefinedBehavior &&
+                  wire::event_reason(r.events[0]) == "RJISA_STUB_INJECT ub",
+              "the injected event: a diagnostic");
+      }
       Mock m;
       check(commit(m, rep, kVMovClass, why) && m.v[1][0] == (mode == "mask" ? 7u : w.values[0]) &&
                 m.v[1][63] == (mode == "mask" ? w.values[63] : 7u) &&
-                m.causes == r.causes && m.pc == kPc,
-            "the reply commits only its lanes, its causes and the PC it writes: " + why);
+                m.causes == r.causes && m.pc == kPc && m.events.size() == r.events.size(),
+            "the reply commits only its lanes, its causes, the PC it writes and its events: " + why);
       if (mode == "pc") {
         // The injected PC write: the instruction's own PC (pcLo, pcHi).
         const auto &p = r.writes[0];
@@ -484,34 +499,55 @@ void test_level_b() {
         "class id / decode mismatch is a rejected request: " + r.detail);
   std::printf("level B: decode cross-check: %s\n", r.detail.c_str());
   // Requests of another wire version are rejected: a wire version 1 request (its own layout),
-  // and version 3.
+  // versions 2 and 4.
   check(exec_call(kVMovClass, kVMovWord, v1_request(kVMovClass, kExec), rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected &&
-            r.detail.find("request wire version 1, expected 2") != std::string::npos,
+            r.detail.find("request wire version 1, expected 3") != std::string::npos,
         "a wire version 1 request is rejected as a version mismatch: " + r.detail);
   std::printf("level B: v1 request: %s\n", r.detail.c_str());
+  check(exec_call(kVMovClass, kVMovWord, vmov_request(kVMovClass, ~0ull, 2), rep) &&
+            wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+            r.status == wire::kRejected &&
+            r.detail.find("request wire version 2, expected 3") != std::string::npos,
+        "a wire version 2 request is rejected: " + r.detail);
   check(exec_call(kVMovClass, kVMovWord, vmov_request(kVMovClass, ~0ull, RJISA_EXEC_WIRE_VERSION + 1),
                   rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
-            r.status == wire::kRejected && r.detail.find("wire version 3") != std::string::npos,
-        "a wire version 3 request is rejected: " + r.detail);
-  // Truncated requests and non-zero reserved header fields (bytes 94 and 156) are rejected.
+            r.status == wire::kRejected && r.detail.find("wire version 4") != std::string::npos,
+        "a wire version 4 request is rejected: " + r.detail);
+  // Truncated requests, non-zero reserved header fields (bytes 94, 156, 163, 174 and 175) and
+  // out-of-range wire version 3 fields (run state 10, trap flags 16, CU flags 8, an XCC id
+  // without the XCC flag) are rejected.
   auto cut = vmov_request(kVMovClass, ~0ull);
   cut.resize(cut.size() - 5);
   check(exec_call(kVMovClass, kVMovWord, cut, rep) &&
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected,
         "truncated request is rejected");
-  for (size_t at : {size_t{94}, size_t{156}}) {
+  const std::pair<size_t, uint8_t> bad_bytes[] = {{94, 1},  {156, 1}, {163, 1}, {174, 1},
+                                                  {175, 1}, {160, 10}, {161, 16}, {162, 8},
+                                                  {204, 1}};
+  for (const auto &[at, value] : bad_bytes) {
     auto bad = vmov_request(kVMovClass, ~0ull);
-    bad[at] = 1;
+    bad[at] = value;
     check(exec_call(kVMovClass, kVMovWord, bad, rep) &&
               wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
               r.status == wire::kRejected,
-          "a request with reserved header byte " + std::to_string(at) + " set is rejected: " +
-              r.detail);
+          "a request with header byte " + std::to_string(at) + " = " + std::to_string(value) +
+              " is rejected: " + r.detail);
   }
+  // The same fields in range are accepted: run state 9, every trap and CU flag, an XCC id with
+  // the flag (the malformed injection garbles every reply of the class).
+  auto in_range = vmov_request(kVMovClass, ~0ull);
+  in_range[160] = 9;
+  in_range[161] = 15;
+  in_range[162] = 7;
+  in_range[204] = 3;
+  check(exec_call(kVMovClass, kVMovWord, in_range, rep) &&
+            (mode == "malformed" || (wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+                                     r.status != wire::kRejected)),
+        "a request with every wire version 3 flag set is accepted: " + r.detail);
 }
 
 // Every class the library reports uncovered answers "not covered" for a valid encoding of it.
@@ -775,6 +811,131 @@ void test_memory_requests() {
   }
 }
 
+// Events, the HWREG view and the clocks of production bodies (docs/ffi.md, "Events"): s_endpgm
+// ends the wave; s_waitcnt waits; s_getreg_b32 reads HW_ID from the request's CU view (and gets 0
+// when the view cannot express CU_ID); s_setreg_imm32_b32 writes a MODE field; s_memtime writes
+// the request's shader clock and reports the read; s_dcache_discard with a negative combined
+// offset reports undefined behavior and discards; s_sleep and s_sendmsg report their values.
+void test_v3_events() {
+  std::vector<uint8_t> rep;
+  std::string why;
+  Reply r;
+  auto serve = [&](uint32_t cls, const std::vector<uint32_t> &w, wire::RequestHeader h,
+                   const std::vector<wire::OperandRecord> &ops) {
+    h.nwords = static_cast<uint8_t>(w.size());
+    const ClassRow &c = kClassRows[cls];
+    const uint64_t literal = wire::cdna4_literal(c.base_words, c.implied_literal, false, w.data(),
+                                                 static_cast<uint32_t>(w.size()));
+    return exec_call(cls, w.data(), static_cast<uint32_t>(w.size()), literal,
+                     wire::encode_request(h, ops), rep) &&
+           wire::parse_reply(rep.data(), rep.size(), cls, 64, r, why) && r.status == wire::kServed;
+  };
+  auto event = [&](size_t i, uint16_t kind, const std::vector<uint32_t> &payload) {
+    return i < r.events.size() && r.events[i].kind == kind && r.events[i].payload == payload;
+  };
+  // The reply's writes and events, for a failure message.
+  auto seen = [&]() {
+    std::string s = why + "status " + std::to_string(r.status) + " " + r.detail + " writes";
+    for (const auto &w : r.writes) {
+      s += " " + std::to_string(w.kind) + ":" + std::to_string(w.index) + "x" +
+           std::to_string(w.width) + "=" + (w.values.empty() ? "" : std::to_string(w.values[0]));
+    }
+    s += " events";
+    for (const auto &e : r.events) {
+      s += std::string(" ") + wire::event_name(e.kind) + "[";
+      for (uint32_t v : e.payload) {
+        s += std::to_string(v) + ",";
+      }
+      s += "]";
+    }
+    return s;
+  };
+  // A check whose message shows the reply (built after `ok` is evaluated).
+  auto verify = [&](bool ok, const std::string &what) { check(ok, what + ": " + seen()); };
+  constexpr uint32_t kEndpgm = 75, kSleep = 88, kSendmsg = 90, kWaitcnt = 86, kGetreg = 123,
+                     kSetregImm = 125, kMemtime = 206, kDiscard = 210;
+  for (uint32_t cls : {kEndpgm, kSleep, kSendmsg, kWaitcnt, kGetreg, kSetregImm, kMemtime, kDiscard}) {
+    if (injecting(cls)) {
+      return;
+    }
+  }
+  const auto h = [](uint32_t cls) { return header(cls, ~0ull, kCompat); };
+  // s_endpgm: end (normal), nothing written.
+  verify(serve(kEndpgm, {0xBF810000u}, h(kEndpgm), {}) && r.writes.empty() && r.events.size() == 1 &&
+            event(0, wire::kEvEnd, {1}),
+        "s_endpgm: one end event (normal)");
+  Mock m;
+  verify(commit(m, rep, kEndpgm, why) && m.events.size() == 1 && m.events[0].first == wire::kEvEnd,
+         "the end event commits");
+  // s_sleep 3 (64 cycles per unit, then a functional yield), s_sendmsg
+  // sendmsg(MSG_GS_ALLOC_REQ) with M0 0x5a5a.
+  verify(serve(kSleep, {0xBF8E0003u}, h(kSleep), {}) && r.events.size() == 2 &&
+             event(0, wire::kEvSleepCycles, {192}) && event(1, wire::kEvFunctionalYield, {}),
+         "s_sleep 3: sleep cycles 192, then a yield");
+  {
+    auto hm = h(kSendmsg);
+    hm.m0 = 0x5a5a;
+    verify(serve(kSendmsg, {0xBF900009u}, hm, {}) && r.events.size() == 1 &&
+              event(0, wire::kEvSendmsg, {9, 0x5a5a}),
+          "s_sendmsg: message 9 with M0");
+  }
+  // s_waitcnt lgkmcnt(0): one wait with vmcnt 63, lgkmcnt 0, expcnt 7.
+  verify(serve(kWaitcnt, {0xBF8CC07Fu}, h(kWaitcnt), {}) && r.events.size() == 1 &&
+            r.events[0].kind == wire::kEvWaitFor && r.events[0].payload.size() == 10 &&
+            r.events[0].payload[0] == 63 && r.events[0].payload[1] == 0 &&
+            r.events[0].payload[2] == 7,
+        "s_waitcnt lgkmcnt(0): a wait for vmcnt 63, lgkmcnt 0, expcnt 7");
+  // s_getreg_b32 s10, hwreg(HW_REG_HW_ID, 8, 8): CU_ID 3, SE_ID 2 from the CU view.
+  auto hw = h(kGetreg);
+  hw.shader_engine_id = 2;
+  hw.shader_array_cu_id = 3;
+  hw.cus_per_shader_array = 8;
+  hw.shader_engine_cu_count = 8;
+  const auto s10 = sgpr_operand(1, 0, 10, {0});
+  verify(serve(kGetreg, {0xB88A3A04u}, hw, {s10}) && r.events.empty() && r.writes.size() == 1 &&
+            r.writes[0].kind == wire::kSgpr && r.writes[0].index == 10 &&
+            r.writes[0].values == std::vector<uint32_t>{0x43},
+        "s_getreg_b32 HW_ID[15:8]: CU_ID 3 | SE_ID 2 << 5");
+  hw.shader_engine_cu_count = 16;
+  verify(serve(kGetreg, {0xB88A3A04u}, hw, {s10}) && r.writes.size() == 1 &&
+            r.writes[0].values == std::vector<uint32_t>{0},
+        "s_getreg_b32 HW_ID[15:8] with a CU view CU_ID cannot express: 0");
+  // s_setreg_imm32_b32 hwreg(HW_REG_MODE, 4, 4), 3 on MODE 0xa5: MODE 0x35.
+  auto hs = h(kSetregImm);
+  hs.mode = 0xa5;
+  bool mode_ok = serve(kSetregImm, {0xBA001901u, 3u}, hs, {});
+  bool mode_written = false;
+  for (const auto &w : r.writes) {
+    mode_written |= w.kind == wire::kMode && w.values == std::vector<uint32_t>{0x35};
+  }
+  verify(mode_ok && mode_written && r.events.empty(),
+        "s_setreg_imm32_b32 MODE[7:4] = 3: one MODE write 0x35");
+  // s_memtime s[12:13]: the request's shader clock, and a clock read event.
+  auto ht = h(kMemtime);
+  ht.shader_cycles = 0x0000000123456789ull;
+  verify(serve(kMemtime, {0xC0900300u, 0u}, ht, {sgpr_operand(1, 0, 12, {0, 0})}) &&
+            r.writes.size() == 2 && r.writes[0].kind == wire::kSgpr && r.writes[0].index == 12 &&
+            r.writes[0].values == std::vector<uint32_t>{0x23456789u} &&
+            r.writes[1].kind == wire::kSgpr && r.writes[1].index == 13 &&
+            r.writes[1].values == std::vector<uint32_t>{0x1u} && r.events.size() == 1 &&
+            event(0, wire::kEvShaderCycles, {}),
+        "s_memtime: s[12:13] = the request's shader clock, one clock event");
+  // s_dcache_discard s[4:5], -0x40: undefined behavior (negative combined offset), then the
+  // discard of one line at the wrapped address.
+  verify(serve(kDiscard, {0xC0A20002u, 0x001FFFC0u}, h(kDiscard),
+              {sgpr_operand(0, 0, 4, {0x300100u, 0})}) &&
+            r.writes.empty() && r.events.size() == 2 &&
+            r.events[0].kind == wire::kEvUndefinedBehavior &&
+            wire::event_reason(r.events[0]) == "negative combined scalar-memory offset" &&
+            r.events[1].kind == wire::kEvScalarDiscard && r.events[1].payload.size() == 4,
+        "s_dcache_discard with a negative offset: a diagnostic, then a discard");
+  if (r.events.size() == 2) {
+    std::printf("level B: s_dcache_discard s[4:5], -0x40: \"%s\", discard [%#x, %#x, %u, %u]\n",
+                wire::event_reason(r.events[0]).c_str(), r.events[1].payload[0],
+                r.events[1].payload[1], r.events[1].payload[2], r.events[1].payload[3]);
+  }
+}
+
 // wire::allowed: the native word, put in place of the representative's, must keep every element
 // equal or turn a free NaN into another NaN.
 void test_allowed() {
@@ -1009,17 +1170,22 @@ void test_replies() {
               wire::allowed(r.allowances[0], 0xffc00000u) && !wire::allowed(r.allowances[0], 0u),
           "the synthetic allowance parses and admits another NaN");
   }
-  // Events and memory requests parse; lean mode runs the native callback instead.
+  // Events parse and commit after the writes, in reply order; a memory request makes lean mode run
+  // the native callback instead.
   {
     Synth s = good_reply();
-    s.events.push_back(event_rec(1, 0, {1, 2, 3}));
-    Mock m, m0;
+    s.events.push_back(event_rec(wire::kEvShaderCycles, 0, {}));
+    s.events.push_back(event_rec(wire::kEvUndefinedBehavior, 0, {5, 0x64636261u, 0x65u}));
+    s.events.push_back(event_rec(wire::kEvEnd, 0, {1}));
+    Mock m;
     Reply r;
     const auto b = s.bytes();
-    check(wire::parse_reply(b.data(), b.size(), 7, 64, r, why) && r.events.size() == 1 &&
-              r.events[0].payload.size() == 3,
-          "an event record parses: " + why);
-    check(!commit(m, b, 7, why) && m == m0, "a reply with an event commits nothing (fallback)");
+    check(wire::parse_reply(b.data(), b.size(), 7, 64, r, why) && r.events.size() == 3 &&
+              wire::event_reason(r.events[1]) == "abcde" && r.events[2].payload.size() == 1,
+          "event records parse: " + why);
+    check(commit(m, b, 7, why) && m.s[3] == 0x55 && m.events.size() == 3 &&
+              m.events[0].first == wire::kEvShaderCycles && m.events[2].first == wire::kEvEnd,
+          "a reply with events commits its writes and its events in order: " + why);
   }
   {
     Synth s = good_reply();
@@ -1036,8 +1202,9 @@ void test_replies() {
   using Edit = std::function<void(Synth &)>;
   const std::vector<std::pair<const char *, Edit>> bad = {
       {"bad magic", [](Synth &s) { s.magic = 0x12345678u; }},
-      {"wire version 3", [](Synth &s) { s.version = 3; }},
-      {"wire version 1 in the v2 layout", [](Synth &s) { s.version = 1; }},
+      {"wire version 4", [](Synth &s) { s.version = 4; }},
+      {"wire version 2 in the v3 layout", [](Synth &s) { s.version = 2; }},
+      {"wire version 1 in the v3 layout", [](Synth &s) { s.version = 1; }},
       {"v1 header size", [](Synth &s) { s.header = 32; }},
       {"not served with writes", [](Synth &s) { s.status = wire::kNotCovered; }},
       {"model gap with causes",
@@ -1078,9 +1245,32 @@ void test_replies() {
       {"SGPR allowance with a lane",
        [](Synth &s) { s.allowances[0] = allow_rec(wire::kSgpr, 3, 1, wire::kF32, 0, 1, {0x55u}); }},
       {"event kind 0", [](Synth &s) { s.events.push_back(event_rec(0, 0, {})); }},
-      {"event padding", [](Synth &s) { s.events.push_back(event_rec(1, 1, {})); }},
+      {"event kind 24", [](Synth &s) { s.events.push_back(event_rec(24, 0, {})); }},
+      {"event padding", [](Synth &s) { s.events.push_back(event_rec(1, 1, {1})); }},
       {"event of 65 words",
-       [](Synth &s) { s.events.push_back(event_rec(1, 0, std::vector<uint32_t>(65))); }},
+       [](Synth &s) { s.events.push_back(event_rec(21, 0, std::vector<uint32_t>(65))); }},
+      {"end event of 2 words", [](Synth &s) { s.events.push_back(event_rec(1, 0, {1, 2})); }},
+      {"end reason 4", [](Synth &s) { s.events.push_back(event_rec(1, 0, {4})); }},
+      {"wait of 9 words",
+       [](Synth &s) { s.events.push_back(event_rec(2, 0, std::vector<uint32_t>(9))); }},
+      {"wait threshold 256",
+       [](Synth &s) { s.events.push_back(event_rec(2, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 256})); }},
+      {"run state 10", [](Synth &s) { s.events.push_back(event_rec(5, 0, {10})); }},
+      {"self-halt flag 2", [](Synth &s) { s.events.push_back(event_rec(9, 0, {2})); }},
+      {"message of 1 word", [](Synth &s) { s.events.push_back(event_rec(7, 0, {9})); }},
+      {"discard of 3 words", [](Synth &s) { s.events.push_back(event_rec(17, 0, {0, 0, 1})); }},
+      {"L2 buffer scope 2", [](Synth &s) { s.events.push_back(event_rec(20, 0, {2})); }},
+      {"clock read with a word", [](Synth &s) { s.events.push_back(event_rec(22, 0, {1})); }},
+      {"diagnostic of 253 bytes",
+       [](Synth &s) {
+         std::vector<uint32_t> p(64, 0x41414141u); // 64 words fit; the length does not
+         p[0] = 253;
+         s.events.push_back(event_rec(21, 0, p));
+       }},
+      {"diagnostic word count", [](Synth &s) { s.events.push_back(event_rec(21, 0, {5, 0x64636261u})); }},
+      {"diagnostic padding",
+       [](Synth &s) { s.events.push_back(event_rec(21, 0, {5, 0x64636261u, 0x6665u})); }},
+      {"diagnostic without a length", [](Synth &s) { s.events.push_back(event_rec(21, 0, {})); }},
       {"memory record kind 4",
        [](Synth &s) { s.mem.push_back(mem_rec(4, wire::kMemSchema, mem_fields())); }},
       {"memory record schema 2",
@@ -1150,11 +1340,11 @@ void test_replies() {
     w.raw(s3.data(), s3.size());
     Mock m, m0;
     const bool ok = commit(m, w.bytes, 7, why);
-    check(!ok && m == m0 && why.find("reply wire version 1, expected 2") != std::string::npos,
+    check(!ok && m == m0 && why.find("reply wire version 1, expected 3") != std::string::npos,
           "a wire version 1 reply is rejected as a version mismatch and commits nothing: " + why);
     std::printf("rejected replies: v1 reply: %s\n", why.c_str());
   }
-  std::printf("rejected replies: %d of %zu malformed v2 replies rejected, no committed write\n",
+  std::printf("rejected replies: %d of %zu malformed v3 replies rejected, no committed write\n",
               rejected, bad.size());
 }
 
@@ -1290,6 +1480,7 @@ int main(int argc, char **argv) {
   test_uncovered_classes();
   test_v2_effects();
   test_memory_requests();
+  test_v3_events();
   test_allowed();
   test_nanflip();
   test_replies();

@@ -27,8 +27,10 @@ pilot forms of `docs/pilot.md` and the Phase 2 family tables) and of `RjIsa.Exec
 (the memory forms of the Phase 3 sub-family tables, docs/memory.md), so a memory class is served
 as soon as its family table has a form. Each handler is `RjIsa.Exec.Cdna4.Form.callback`, the
 definition the O1 executor runs inside `execute_instruction_locked`, converted by `ofExec`: its
-writes, pending ALU causes, NaN allowances and memory request (`RjIsaFfi.Mem.records`) go into the
-reply (wire version 2), its gaps stay model gaps. The request is the callback's, before
+writes, pending ALU causes, NaN allowances, memory request (`RjIsaFfi.Mem.records`) and events
+(`RjIsa.Exec.Event`, as `eventRecord`s) go into the reply (wire version 3), its gaps stay model
+gaps. The request carries every location a body reads (`RjIsaFfi.Exec.loc?`), the HWREG view
+and the clocks included. The request is the callback's, before
 `qualify_cdna4_memory_destination`, which rocjitsu's compute unit applies after the callback.
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna4
@@ -46,17 +48,19 @@ open RjIsa RjIsa.Operand RjIsaFfi.Slice RjIsaFfi.Exec
 
 /-- A body of the execution layer (`RjIsa.Exec.Body`, reads then a result or a gap) as a
 handler body: the same reads in the same order, then the result's writes, ending in its pending
-ALU causes, NaN allowances and memory request record, or the gap's reason. A result with events
-(`RjIsa.Exec.Event`) is a model gap until the wire serializes them (`Event.wireKind`,
-`Event.wirePayload`); so is a request the record cannot carry (`RjIsaFfi.Mem.records`). -/
+ALU causes, NaN allowances, memory request record and event records (`eventRecord`, in the
+result's order), or the gap's reason. A request the record cannot carry (`RjIsaFfi.Mem.records`)
+is a model gap, and so is a result with more events than a reply carries. -/
 def ofExec (b : RjIsa.Exec.Body) : Body := go (ExceptT.run b)
 where
   go : Rd (Except RjIsa.Exec.Gap RjIsa.Exec.Result) → Body
     | .pure (.error g) => Body.gap g.reason
     | .pure (.ok r) =>
-      if !r.events.isEmpty then Body.gap "events are not serialized" else
+      if r.events.length > maxEvents then Body.gap s!"{r.events.length} events" else
       match Mem.records r.mem with
-      | .ok mem => Body.ofEffWith { causes := r.causes, allow := r.allow, mem } (.pure r.writes)
+      | .ok mem =>
+        Body.ofEffWith { causes := r.causes, allow := r.allow, mem,
+                         events := (r.events.map eventRecord).toArray } (.pure r.writes)
       | .error why => Body.gap why
     | .get x k => .get x fun v => go (k v)
 
