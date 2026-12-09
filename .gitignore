@@ -7,3 +7,4 @@ oracle/isarec/records/
 oracle/isarec/records_mem/
 oracle/buffmt/records/
 oracle/atomic/records/
+oracle/region/records/

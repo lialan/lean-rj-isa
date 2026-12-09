@@ -66,6 +66,14 @@ name = "isatest_atomic"
 root = "RjIsaTest.Atomic.Main"
 
 [[lean_lib]]
+name = "RjIsaTestO2"
+globs = ["RjIsaTest.O2.+"]
+
+[[lean_exe]]
+name = "isatest_o2"
+root = "RjIsaTest.O2.Main"
+
+[[lean_lib]]
 name = "RjIsaTestO3"
 globs = ["RjIsaTest.O3.+"]
 
