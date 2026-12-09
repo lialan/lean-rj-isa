@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import Lean.Data.Json
 import RjIsaTest.O1.Record
+import RjIsa.Mem.AtomicOp
 
 /-!
 # O1 memory records: typed field values
@@ -18,8 +19,11 @@ namespace RjIsaTest.O1.Mem
 
 open Lean RjIsaTest.O1
 
-/-- The atomic operations in `rocjitsu::amdgpu::AtomicOp` order (`atomic_op.h`). -/
-def atomicOpNames : Array String :=
+/-- The atomic operations in `rocjitsu::amdgpu::AtomicOp` order (`atomic_op.h`), from
+`RjIsa.Mem.AtomicOp`. -/
+def atomicOpNames : Array String := (RjIsa.Mem.AtomicOp.all.map (·.name)).toArray
+
+#guard atomicOpNames ==
   #["NONE", "SWAP", "CONDXCHG32", "CMPSWAP", "MSKOR", "ADD", "SUB", "SUB_CLAMP", "COND_SUB",
     "WRAP", "RSUB", "SMIN", "UMIN", "SMAX", "UMAX", "AND", "OR", "XOR", "INC", "DEC", "FCMPSWAP",
     "FADD", "PK_ADD_F16", "PK_ADD_BF16", "FMIN", "FMAX", "APPEND", "CONSUME", "BARRIER_ARRIVE",
