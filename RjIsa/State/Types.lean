@@ -360,17 +360,21 @@ structure WaveIdent where
   deriving DecidableEq, Repr, Inhabited
 
 /-- The slot is one of the target's simulated wave slots and the register blocks start at block
-boundaries of their files (`RegisterFile::allocate` returns `block * regs_per_block`). -/
-def WaveIdent.Placed (a : Arch) (i : WaveIdent) : Prop :=
-  i.slot < a.maxWaveSlots ∧ i.sgprBase % a.sgprBlock = 0 ∧ i.vgprBase % a.vgprBlock = 0
+boundaries of their files (`RegisterFile::allocate` returns `block * regs_per_block`): the SGPR
+blocks are the CU configuration's `sgprs_per_wf` words (`WaveConfig.sgprBlock`, 104 on mi350x),
+the VGPR blocks the family's.
 
-instance (a : Arch) (i : WaveIdent) : Decidable (i.Placed a) := by
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:465-466 @ e74d2436 -/
+def WaveIdent.Placed (c : WaveConfig) (i : WaveIdent) : Prop :=
+  i.slot < c.arch.maxWaveSlots ∧ i.sgprBase % c.sgprBlock = 0 ∧ i.vgprBase % c.arch.vgprBlock = 0
+
+instance (c : WaveConfig) (i : WaveIdent) : Decidable (i.Placed c) := by
   unfold WaveIdent.Placed; infer_instance
 
 /-- A placed identity of a dispatched occupant (generation never 0). -/
-def WaveIdent.Valid (a : Arch) (i : WaveIdent) : Prop := i.Placed a ∧ i.generation ≠ 0
+def WaveIdent.Valid (c : WaveConfig) (i : WaveIdent) : Prop := i.Placed c ∧ i.generation ≠ 0
 
-instance (a : Arch) (i : WaveIdent) : Decidable (i.Valid a) := by
+instance (c : WaveConfig) (i : WaveIdent) : Decidable (i.Valid c) := by
   unfold WaveIdent.Valid; infer_instance
 
 /-- Facts the CU supplies about a wave that are not wave state: CU topology, the trap handler

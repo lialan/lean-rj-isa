@@ -209,8 +209,8 @@ the record's inputs; the load outcome, gfx950 object count, image and memory siz
 triple, `.kd` offset, kernel object, descriptor bytes, metadata (version and kernel entry, or the
 error message), kernarg address and bytes; every recorded page against the image and every
 nonzero image byte against the recorded pages; the dispatch; then every wave, matched by
-workgroup id and wave index, field by field, with every SGPR (Lean's 112-word block: the 8 words
-past the native 104 must be 0) and every VGPR lane. A wave dispatched after an instruction ran is
+workgroup id and wave index, field by field, with every SGPR of the 104-word block and every
+VGPR lane. A wave dispatched after an instruction ran is
 a mismatch, except in the placement case: when Lean stops at a workgroup that does not fit, the
 resident waves are compared with the native waves dispatched before the first instruction and
 every wave of the grid must have been dispatched natively. A Lean rejection after loading must
@@ -331,12 +331,12 @@ the MODE round, denorm, DX10_CLAMP, IEEE and FP16_OVFL fields (not DEBUG_MODE).
 
 ## Issues
 
-* SGPR block size: the mi350x CU gives each slot a 104-word SGPR block
+* SGPR block size (fixed by p4-wg): the mi350x CU gives each slot a 104-word SGPR block
   (`configs/gfx950_mi350x.json:74`, `sgprs_per_wf`) and rocjitsu places slot k's SGPRs at
-  `104 · k`; the state model's block is 112 words for CDNA4 (`RjIsa/Arch.lean:248-250`), so
-  `WaveIdent.Placed` (`RjIsa/State/Types.lean:364-365`) fails for every wave in a slot other
-  than 0 (`slot1_mi350x_not_placed`), and `roundedSgprCount` (`RjIsa/State/Config.lean:95`)
-  lets a 104-SGPR wave reach s104-s111, which in rocjitsu belong to the next slot.
+  `104 · k`. The wave configuration now carries the CU's `sgprs_per_wf`
+  (`WaveConfig.sgprsPerWf`, set by `DispatchEntry.waveConfig`), so a launched wave's SGPR block
+  is the native 104 words, `roundedSgprCount` caps at 104 and `WaveIdent.Placed` holds for every
+  slot (`waveIdent_placed`, `slot1_mi350x_placed`).
 * With one dimension rocjitsu still multiplies the packet's y and z workgroup counts into the
   total and runs it all along x (`command_processor.cpp:4563-4570`, `:4860-4862`): `dims1_grid_y3`
   dispatches 6 workgroups for a 128-item grid, 4 of them with EXEC 0. The AQL rule says the

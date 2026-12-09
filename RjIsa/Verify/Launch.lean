@@ -15,8 +15,8 @@ rocjitsu; these pin the pieces:
 * LDS: the CDNA4 allocation is a whole number of 1280-byte granules covering the request, and an
   admitted dispatch's workgroup LDS fits the CU;
 * the memory image: a byte covered by the last segment reads from that segment;
-* wave identities: slot 0 is placed, and a wave in slot 1 of a 104-word SGPR block layout is
-  not `WaveIdent.Placed` (the state model assumes 112-word blocks; `docs/launch.md`, "Issues").
+* wave identities: slot 0 is placed, and every launched wave is placed in the launch's wave
+  configuration, whose SGPR block is the CU's 104-word `sgprs_per_wf` (`waveIdent_placed`).
 -/
 
 namespace RjIsa.Launch
@@ -137,15 +137,28 @@ theorem byte_push_of_mem (segs : Array Segment) (s : Segment) (a : Nat)
 /-! ## Wave identities -/
 
 /-- Slot 0 of a CU is placed whatever the block sizes. -/
-theorem slot0_placed (a : Arch) (h : 0 < a.maxWaveSlots) :
-    WaveIdent.Placed a { slot := 0, sgprBase := 0, vgprBase := 0 } := by
+theorem slot0_placed (c : WaveConfig) (h : 0 < c.arch.maxWaveSlots) :
+    WaveIdent.Placed c { slot := 0, sgprBase := 0, vgprBase := 0 } := by
   simp [WaveIdent.Placed, h]
 
 /-- rocjitsu's mi350x CU gives each slot a 104-word SGPR block (`sgprs_per_wf`), so slot 1
-starts at SGPR 104; the state model's `Placed` wants 112-word block boundaries. -/
-theorem slot1_mi350x_not_placed :
-    ¬ WaveIdent.Placed .gfx950 { slot := 1, sgprBase := 104, vgprBase := 512 } := by
+starts at SGPR 104; the launch's wave configuration carries that block, so the wave is placed. -/
+theorem slot1_mi350x_placed (e : DispatchEntry) :
+    WaveIdent.Placed (e.waveConfig {}) { slot := 1, sgprBase := 104, vgprBase := 512 } := by
+  show 1 < 32 ∧ 104 % 104 = 0 ∧ 512 % 512 = 0
   decide
+
+/-- Every launched wave in one of the 32 slots is placed in the launch's wave configuration:
+slot `k`'s blocks start at SGPR `k · sgprs_per_wf` (the configuration's `sgprBlock`) and VGPR
+`k · vgprs_per_wf`. -/
+theorem waveIdent_placed (dev : DeviceConfig) (e : DispatchEntry) (pl : WgPlacement) (wg w : Nat)
+    (hs : pl.firstSlot + w < 32) (hv : dev.vgprsPerWf % 512 = 0) :
+    (waveIdent dev e pl wg w).Placed (e.waveConfig dev) := by
+  refine ⟨hs, ?_, ?_⟩
+  · show (pl.firstSlot + w) * dev.sgprsPerWf % dev.sgprsPerWf = 0
+    exact Nat.mul_mod_left _ _
+  · show (pl.firstSlot + w) * dev.vgprsPerWf % 512 = 0
+    rw [Nat.mul_mod, hv, Nat.mul_zero, Nat.zero_mod]
 
 /-! ## Smoke tests
 
@@ -202,11 +215,12 @@ def imgSmoke : LaunchImage :=
     | .error _ => false
   | .error _ => false
 
--- The same wave in slot 1: the native identity (SGPR base 104) is not `Valid` in the model.
+-- The same wave in slot 1: the native identity (SGPR base 104, the CU's 104-word block) is
+-- `Valid`, and its SGPR block has the native 104 words.
 #guard match admit {} pktSmoke kdSmoke with
   | .ok e =>
     match initWave {} e imgSmoke { se := 0, cu := 5, ldsBase := 0, firstSlot := 1 } 5 0 with
-    | .ok s => s.ident.sgprBase == 104 && !decide s.Valid
+    | .ok s => s.ident.sgprBase == 104 && (e.waveConfig {}).sgprBlock == 104 && decide s.Valid
     | .error _ => false
   | .error _ => false
 
