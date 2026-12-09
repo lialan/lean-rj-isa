@@ -259,7 +259,9 @@ theorem form_frame {f : Cdna4.Form} (hf : MfmaForm f) (c : WaveConfig) (i : Deco
     ∃ dst count, ∀ x ∈ writeSet r.writes, DstCell c g dst count x := by
   rcases hf with ⟨_, _, _, _, _, _, _, _, _, _, _, _, rfl⟩ | ⟨_, _, _, _, _, _, _, rfl⟩ |
     ⟨_, _, _, _, rfl⟩
-  · exact ⟨_, _, denseBody_frame c _ _ _ _ _ _ _ _ _ _ _ i _ _ _ _ g r hr⟩
+  · obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+    rw [hw]
+    exact ⟨_, _, denseBody_frame c _ _ _ _ _ _ _ _ _ _ _ i _ _ _ _ g r0 hr0⟩
   · exact ⟨_, _, sparseBody_frame c _ _ _ _ _ _ i _ _ _ _ g r hr⟩
   · exact ⟨_, _, scaleBody_frame c _ _ _ i _ _ _ _ _ _ g r hr⟩
 

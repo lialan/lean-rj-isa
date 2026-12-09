@@ -179,7 +179,8 @@ theorem issue_alu_done {w : Array (BitVec 32)} {s : WaveState c}
       .ok (applyWrites (issuePre s) r.writes, r) := by
     simp only [runBody, readLoc_issuePre, hr]
   rw [hrun] at h
-  rw [finish_clockReads h, hev]
+  obtain ⟨fx', h', hev'⟩ := withStatic_done_events h
+  rw [hev', clockReads_staticUb, finish_clockReads h', hev]
   rfl
 
 /-- The plain ALU issue path on the restricted machine: `WavePilot.issue_alu` for a class that is

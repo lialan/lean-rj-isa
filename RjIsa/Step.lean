@@ -2,6 +2,7 @@
 import RjIsa.Exec.Table
 import RjIsa.Env
 import RjIsa.Glue.MemVector
+import RjIsa.Glue.Diag
 
 /-!
 # Executing one instruction
@@ -88,14 +89,28 @@ other waves.
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4271-4284 @ e74d2436 -/
 def issuable (s : WaveState c) : Bool := s.run == .running && !s.debugPaused
 
+/-- `check_static_isa_diagnostics`, the first check of `execute_instruction_locked`: its reports
+(`Glue.Diag.staticUb`) come before the body's events at both boundaries. They change nothing,
+so the locked body (which the FFI handler and the wave machine run) does not carry them.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1688 @ e74d2436 -/
+def withStatic (i : Decode.DecodedInst) : Outcome c → Outcome c
+  | .done t fx al => .done t { fx with events := Glue.Diag.staticUb i ++ fx.events } al
+  | .gap g => .gap g
+
+/-- Events reported before an outcome (`indirect`'s target read). -/
+def prependEvents (es : List Event) : Outcome c → Outcome c
+  | .done t fx al => .done t { fx with events := es ++ fx.events } al
+  | .gap g => .gap g
+
 /-- The callback-boundary effects of a body's events. -/
 def bodyEffects (s t : WaveState c) (r : Result) : Effects :=
   { halted := t.isHalted && !s.isHalted, sendmsg := Event.sendmsgs r.events, events := r.events }
 
 /-- `ComputeUnitCore::execute_instruction` on a decoded instruction: the locked body, its causes
-and events; the callback result is failure when the instruction reported an execution error. The
-memory request the body handed over is qualified after the body
-(`qualify_cdna4_memory_destination`, `Glue.Mem.qualifyMemRequest`).
+and events after the static diagnostics (`withStatic`); the callback result is failure when the
+instruction reported an execution error. The memory request the body handed over is qualified
+after the body (`qualify_cdna4_memory_destination`, `Glue.Mem.qualifyMemRequest`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1668-1677 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1716-1718 @ e74d2436 -/
@@ -109,7 +124,8 @@ def executeInstruction (c : WaveConfig) (i : Decode.DecodedInst) (s : WaveState 
     | .ok (t, r) =>
       let t := afterBody t r
       .done t { bodyEffects s t r with
-        result := t.execError.isNone, mem := r.mem.map (Glue.Mem.qualifyMemRequest c) } r.allow
+        result := t.execError.isNone, mem := r.mem.map (Glue.Mem.qualifyMemRequest c),
+        events := Glue.Diag.staticUb i ++ r.events } r.allow
 
 /-- MODE.VSKIP (bit 28).
 
@@ -185,22 +201,24 @@ def execute (c : WaveConfig) (f : Form) (i : Decode.DecodedInst) (s : WaveState 
     (size : BitVec 64) : Outcome c :=
   match runBody (lockedBody c f i) s with
   | .error g => .gap g
-  | .ok (t, r) => finish s size t r
+  | .ok (t, r) => withStatic i (finish s size t r)
 
-/-- An indirect PC write reads its target first (`src_operand(0)`, 64 bits): a failed read fails
-the instruction, target 0 ends the program like `s_endpgm` (no PC advance), any other target runs
-the body.
+/-- An indirect PC write reads its target first (`src_operand(0)`, 64 bits, with its
+diagnostics, `Glue.Diag.src64P`): a failed read fails the instruction, target 0 ends the program
+like `s_endpgm` (no PC advance), any other target runs the body.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3738-3755 @ e74d2436 -/
 def indirect (c : WaveConfig) (f : Form) (i : Decode.DecodedInst) (s : WaveState c)
     (size : BitVec 64) : Outcome c :=
-  let (target, s1) := readScalar64 s (opnd (srcOperandsMeta i) 0)
+  let o := opnd (srcOperandsMeta i) 0
+  let ub := (Glue.Diag.src64P c o).run (readLoc s)
+  let (target, s1) := readScalar64 s o
   if s1.execError.isSome then
-    .done { s1 with pc := s.pc, run := .halted } { cancelled := true } []
+    .done { s1 with pc := s.pc, run := .halted } { cancelled := true, events := ub } []
   else if target = 0 then
     let t := (Event.end_ .normal).apply s1
-    .done t { halted := t.isHalted, step := runnable t, events := [.end_ .normal] } []
-  else execute c f i s1 size
+    .done t { halted := t.isHalted, step := runnable t, events := ub ++ [.end_ .normal] } []
+  else prependEvents ub (execute c f i s1 size)
 
 /-- One issue of the instruction at PC (`window`: the words fetched at PC, at least four).
 

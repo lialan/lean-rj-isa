@@ -29,6 +29,9 @@ drives it (`issue`):
      handler, which declines (the recorder installs a declining one), and the dispatch is
      cancelled.
 
+`issue`'s effects leave out the class body's events (its undefined-behavior reports), as the
+wave machine's memory step does; `issueWithEvents` adds them (`bodyEvents`).
+
 `Trace` keeps what the recorder observes besides the states: the request tag and issue PC at
 the routing hook, the routed-access observations, the memory-violation offers, the per-step run
 state, PC and counters, and the execution failures.
@@ -287,5 +290,31 @@ def issue (c : WaveConfig) (table : Nat → Option Form) (maxSteps : Nat) (s : W
             | some req =>
               (issueRequest table maxSteps i s.pc size t req m).map fun d =>
                 { d with allow := r.allow ++ d.allow }
+
+/-- The events of the class body `issue` runs (once, in its first step, on the state it runs it
+on): its undefined-behavior reports. None when the body does not run (VSKIP) or `issue` stops
+before it. -/
+def bodyEvents (c : WaveConfig) (table : Nat → Option Form) (s : WaveState c) (m : MemSys) :
+    List Event :=
+  match Decode.decodeWindow (m.vm.fetch s.pc.toNat).1 with
+  | .error _ => []
+  | .ok (i, _) =>
+    match table i.cls with
+    | none => []
+    | some f =>
+      let s := s.clearExecError
+      if s.mode.getLsbD Step.vskipBit && f.vskip then []
+      else
+        match runBody (Step.lockedBody c f i) { s with trap := { s.trap with pendingAluCauses := 0 } }
+        with
+        | .error _ => []
+        | .ok (_, r) => r.events
+
+/-- `issue` with the class body's events (`bodyEvents`) on its effects; `issue` itself, which the
+wave machine's memory step matches (`RjIsa.Verify.Machine.issue_eq`), leaves them out. -/
+def issueWithEvents (c : WaveConfig) (table : Nat → Option Form) (maxSteps : Nat)
+    (s : WaveState c) (m : MemSys) : Except Gap (Done c) :=
+  (issue c table maxSteps s m).map fun d =>
+    { d with fx := { d.fx with events := bodyEvents c table s m ++ d.fx.events } }
 
 end RjIsa.Mem.Issue

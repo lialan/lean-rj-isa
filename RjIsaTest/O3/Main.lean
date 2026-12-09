@@ -140,17 +140,23 @@ def bump (m : Std.HashMap String Nat) (k : String) : Std.HashMap String Nat :=
 
 def baseName (p : String) : String := (p.splitOn "/").getLast!
 
-/-- The recorded configuration of a wave (gfx950 wave64, the CUs' arithmetic flags). -/
+/-- The recorded configuration of a wave (gfx950 wave64, the CUs' arithmetic flags). The SGPR
+block is the launch device's `sgprs_per_wf` (`deviceOf`, as the machine run), which the
+recorded placement must agree with (`sgpr_base` is the slot times the block). -/
 def configOf (rec : Recording) (w : WaveRec) : Except String RjIsa.WaveConfig := do
   let some (f, _) := rec.launch.config.cuArithmeticFlags[0]?
     | throw "no CU arithmetic flags"
   unless rec.launch.config.cuArithmeticFlags.size == 1 do throw "CUs with different flags"
   let flags ← bvOfHex 64 f
+  let dev ← deviceOf rec.launch
+  unless w.placement.sgprBase == w.placement.slot * dev.sgprsPerWf do
+    throw s!"sgpr_base {w.placement.sgprBase} is not slot {w.placement.slot} times \
+      sgprs_per_wf {dev.sgprsPerWf}"
   let c : RjIsa.WaveConfig := {
     arch := .gfx950, waveSize := .w64, numSgprs := w.numSgprs, numVgprs := w.numVgprs,
     accumOffset := w.accumBase,
     semantics := ← RjIsaTest.O1.semanticsOf ((flags.toNat >>> 16) % 8),
-    hostFlags := flags.setWidth 16 }
+    hostFlags := flags.setWidth 16, sgprsPerWf := some dev.sgprsPerWf }
   let _ ← c.validate
   unless c.arithmeticFlags == flags do
     throw s!"arithmetic flags {hex64 c.arithmeticFlags} != recorded {f}"

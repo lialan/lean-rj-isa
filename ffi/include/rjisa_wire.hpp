@@ -376,6 +376,7 @@ struct RequestHeader {
   uint64_t exec = 0, vcc = 0, vgpr_write_mask = 0, arithmetic_flags = 0, pc = 0, flat_scratch = 0;
   uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0;
   uint16_t num_sgprs = 0, num_vgprs = 0, accum_offset = 0;
+  uint16_t sgprs_per_wf = 0; // the CU's SGPR block (0: not given, the family's)
   uint64_t shared_aperture_base = 0, shared_aperture_limit = 0;
   uint64_t private_aperture_base = 0, private_aperture_limit = 0;
   uint64_t code_load_bias = 0;
@@ -427,7 +428,7 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   w.u16(h.num_sgprs);
   w.u16(h.num_vgprs);
   w.u16(h.accum_offset);
-  w.u16(0);
+  w.u16(h.sgprs_per_wf);
   w.u64(h.shared_aperture_base);
   w.u64(h.shared_aperture_limit);
   w.u64(h.private_aperture_base);

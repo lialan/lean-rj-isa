@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.Sctrl
+import RjIsa.Glue.Diag
 
 /-!
 # SCTRL bodies: branches and PC writes (cdna4)
@@ -100,8 +101,9 @@ def sCbranchCdbgsysAndUserSopp (simm16 size : Nat) : Body :=
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sop1_exec.cpp:514-522 @ e74d2436 -/
 def sSetpcB64Sop1 (c : WaveConfig) (ssrc0 : Opnd) (size : Nat) : Body := do
   let (enc, w) ← liftRd (readScalar64P c ssrc0)
+  let ub ← liftRd (Glue.Diag.src64P c ssrc0)
   let bias ← liftRd (get64 .codeLoadBias)
-  return { writes := w ++ jumpW (indirectTarget enc bias) size }
+  return { writes := w ++ jumpW (indirectTarget enc bias) size, events := ub }
 
 /-- `SSwappcB64Sop1::execute_impl`: jump to the source and write the return address to `sdst`;
 with a code-load bias a `0x1FFFF` source is relative to `pc + size - 20`.
@@ -111,12 +113,14 @@ def sSwappcB64Sop1 (c : WaveConfig) (sdst ssrc0 : Opnd) (size : Nat) : Body := d
   let pc ← liftRd pcP
   let next := returnAddress pc size
   let (enc, w) ← liftRd (readScalar64P c ssrc0)
+  let ub ← liftRd (Glue.Diag.src64P c ssrc0)
   let bias ← liftRd (get64 .codeLoadBias)
   let target := if enc >>> 32 == 0x1FFFF && bias != 0
     then pc + BitVec.ofNat 64 size - 20 + (enc.setWidth 32).signExtend 64
     else enc &&& pcAddressMask
   let ws ← liftRd (writeScalar64P c sdst next)
-  return { writes := w ++ jumpW target size ++ ws }
+  let ubw ← liftRd (Glue.Diag.dst64P c sdst)
+  return { writes := w ++ jumpW target size ++ ws, events := ub ++ ubw }
 
 /-- `SCallB64Sopk::execute_impl`: write the return address to `sdst`, then branch.
 
@@ -124,7 +128,8 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated
 def sCallB64Sopk (c : WaveConfig) (sdst : Opnd) (simm16 size : Nat) : Body := do
   let pc ← liftRd pcP
   let ws ← liftRd (writeScalar64P c sdst (returnAddress pc size))
-  return { writes := ws ++ jumpW (branchTarget pc simm16) size }
+  let ubw ← liftRd (Glue.Diag.dst64P c sdst)
+  return { writes := ws ++ jumpW (branchTarget pc simm16) size, events := ubw }
 
 /-- `execute_s_rfe_b64_sop1` (and `_restore_b64_sop2`, which ignores `ssrc1`): jump to the
 saved PC's address bits, then `returnFromTrapP`.
@@ -133,8 +138,9 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/execute_shared.h:555-585 @ e74d2436 -/
 def sRfeB64 (c : WaveConfig) (ssrc0 : Opnd) (size : Nat) : Body := do
   let (saved, w) ← liftRd (readScalar64P c ssrc0)
+  let ub ← liftRd (Glue.Diag.src64P c ssrc0)
   let (ws, ev) ← liftRd (returnFromTrapP c)
-  return { writes := w ++ jumpW (saved &&& pcAddressMask) size ++ ws, events := ev }
+  return { writes := w ++ jumpW (saved &&& pcAddressMask) size ++ ws, events := ub ++ ev }
 
 /-- `SCbranchGForkSop2::execute_impl`: fork on `ssrc0` to the indirect target `ssrc1`.
 
@@ -142,21 +148,24 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated
 def sCbranchGForkSop2 (c : WaveConfig) (ssrc0 ssrc1 : Opnd) (size : Nat) : Body := do
   let (cmp, w0) ← liftRd (readScalar64P c ssrc0)
   let (enc, w1) ← liftRd (readScalar64P c ssrc1)
+  let ub0 ← liftRd (Glue.Diag.src64P c ssrc0)
+  let ub1 ← liftRd (Glue.Diag.src64P c ssrc1)
   let bias ← liftRd (get64 .codeLoadBias)
   let pc ← liftRd pcP
   let (ws, ev, npc) ← liftRd
     (cbranchForkP c cmp (indirectTarget enc bias) (pc + BitVec.ofNat 64 size))
-  return { writes := w0 ++ w1 ++ ws ++ jumpW npc size, events := ev }
+  return { writes := w0 ++ w1 ++ ws ++ jumpW npc size, events := ub0 ++ ub1 ++ ev }
 
 /-- `SCbranchIForkSopk::execute_impl`: fork on `sdst` to `pc + 4 + int16(simm16) * 4`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/sopk_exec.cpp:302-307 @ e74d2436 -/
 def sCbranchIForkSopk (c : WaveConfig) (sdst : Opnd) (simm16 size : Nat) : Body := do
   let (cmp, w) ← liftRd (readScalar64P c sdst)
+  let ub ← liftRd (Glue.Diag.src64P c sdst)
   let pc ← liftRd pcP
   let (ws, ev, npc) ← liftRd
     (cbranchForkP c cmp (branchTarget pc simm16) (pc + BitVec.ofNat 64 size))
-  return { writes := w ++ ws ++ jumpW npc size, events := ev }
+  return { writes := w ++ ws ++ jumpW npc size, events := ub ++ ev }
 
 /-- `SCbranchJoinSop1::execute_impl`: join against the CSP saved in `ssrc0`.
 

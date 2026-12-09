@@ -218,8 +218,10 @@ rm -f "$OUT/runs/shadow-ub.log"
 check shadow-ub --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
   --env RJISA_STUB_INJECT=265:ub --env "RJISA_SHADOW_LOG=$OUT/runs/shadow-ub.log" \
   --env "RJISA_FFI_REPORT=$OUT/runs/shadow-ub.report.json"
-report "$OUT/runs/shadow-ub.report.json" "${clean[@]}" 'shadow_ub_logged>0' \
-  --class 'VMovB32Vop1:shadow_ub_differ>0' --class 'VMovB32Vop1:shadow_ub_native==0'
+report "$OUT/runs/shadow-ub.report.json" 'effect_unsupported==0' 'served_allowance==0' \
+  'shadow_allowed==0' 'shadow_mismatched>0' 'shadow_logged>0' 'shadow_ub_logged>0' \
+  --class 'VMovB32Vop1:shadow_ub_differ>0' --class 'VMovB32Vop1:shadow_ub_native==0' \
+  --class 'VMovB32Vop1:shadow_mismatched>0'
 head -c 400 "$OUT/runs/shadow-ub.log"; echo
 replay 265:ub "$OUT/runs/shadow-ub.log"
 

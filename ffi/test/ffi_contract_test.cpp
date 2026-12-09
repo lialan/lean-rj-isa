@@ -140,6 +140,7 @@ wire::RequestHeader header(uint32_t class_id, uint64_t exec, uint64_t arithmetic
   h.mode = mode;
   h.num_sgprs = 16;
   h.num_vgprs = 8;
+  h.sgprs_per_wf = 104;
   h.shared_aperture_base = 0x1000000000000ull;
   h.shared_aperture_limit = 0x10000ffffffffull;
   h.private_aperture_base = 0x2000000000000ull;
@@ -487,6 +488,14 @@ void test_level_b() {
               r.status == wire::kModelGap && r.detail.find("wave configuration") != std::string::npos,
           "an unmodelled wave configuration is a model gap: " + r.detail);
     std::printf("level B: configuration gap: %s\n", r.detail.c_str());
+    // And an SGPR block (sgprs_per_wf, header bytes 94-95) smaller than the wave's 16 SGPRs.
+    auto small_block = vmov_request(kVMovClass, kExec);
+    small_block[94] = 8;
+    small_block[95] = 0;
+    check(exec_call(kVMovClass, kVMovWord, small_block, rep) &&
+              wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
+              r.status == wire::kModelGap && r.detail.find("numSgprs 16 outside 1..8") != std::string::npos,
+          "an SGPR block below num_sgprs is a model gap: " + r.detail);
   } else if (mode == "gap") {
     check(parsed && r.status == wire::kModelGap, "injected model gap");
   } else {
@@ -516,7 +525,7 @@ void test_level_b() {
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected && r.detail.find("wire version 4") != std::string::npos,
         "a wire version 4 request is rejected: " + r.detail);
-  // Truncated requests, non-zero reserved header fields (bytes 94, 156, 163, 174 and 175) and
+  // Truncated requests, non-zero reserved header fields (bytes 156, 163, 174 and 175) and
   // out-of-range wire version 3 fields (run state 10, trap flags 16, CU flags 8, an XCC id
   // without the XCC flag) are rejected.
   auto cut = vmov_request(kVMovClass, ~0ull);
@@ -525,9 +534,8 @@ void test_level_b() {
             wire::parse_reply(rep.data(), rep.size(), kVMovClass, 64, r, why) &&
             r.status == wire::kRejected,
         "truncated request is rejected");
-  const std::pair<size_t, uint8_t> bad_bytes[] = {{94, 1},  {156, 1}, {163, 1}, {174, 1},
-                                                  {175, 1}, {160, 10}, {161, 16}, {162, 8},
-                                                  {204, 1}};
+  const std::pair<size_t, uint8_t> bad_bytes[] = {{156, 1}, {163, 1},  {174, 1}, {175, 1},
+                                                  {160, 10}, {161, 16}, {162, 8}, {204, 1}};
   for (const auto &[at, value] : bad_bytes) {
     auto bad = vmov_request(kVMovClass, ~0ull);
     bad[at] = value;
