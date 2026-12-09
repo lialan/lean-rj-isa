@@ -22,6 +22,7 @@
 // A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
 #include "lean_backend_cdna4.h"
 #include "lean_mem_cdna4.h"
+#include "lean_profile_cdna4.h"
 
 #include "rjisa_runtime.h"
 #include "rjisa_wire.hpp"
@@ -791,10 +792,30 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
 template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   State &s = state();
   const rj::Instruction::ExecuteFn native = rj::cdna4::execution_backend().instruction_callbacks[id];
+  const prof::Flags &pf = prof::flags();
+  // The native callback, timed when profiling (tools/perf/README.md, "Adapter profiling").
+  const auto run_native = [&] {
+    if (!pf.profile) {
+      native(inst, ctx);
+      return;
+    }
+    const uint64_t t = prof::now_ns();
+    native(inst, ctx);
+    prof::add(id, prof::kNativeNs, prof::now_ns() - t);
+    prof::add(id, prof::kNativeCalls, 1);
+  };
   count(id, kCalls);
+  if (M == Mode::Lean && pf.native_only) {
+    if (s.covered[id] && prof::want_capture(id)) {
+      const Request q = gather(id, inst, *static_cast<Wave *>(ctx));
+      prof::capture(id, q.words, q.nwords, q.literal, q.bytes.data(), q.bytes.size());
+    }
+    run_native();
+    return;
+  }
   if (M == Mode::Lean && !s.covered[id]) {
     count(id, kNotCovered);
-    native(inst, ctx);
+    run_native();
     return;
   }
   Wave &wf = *static_cast<Wave *>(ctx);
@@ -803,14 +824,20 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   if (rj::ScopedOperandDelegate::active() ||
       (inst.is_memory_op() && wf.memory_destination_out_of_range(inst))) {
     count(id, kGuard);
-    native(inst, ctx);
+    run_native();
     return;
   }
   if (!ffi::enter_thread(*s.api)) {
     fatal("rjisa_ffi_thread_enter failed");
   }
+  const uint64_t t0 = pf.profile ? prof::now_ns() : 0;
   const Request q = gather(id, inst, wf);
+  if (pf.capture) {
+    prof::capture(id, q.words, q.nwords, q.literal, q.bytes.data(), q.bytes.size());
+  }
+  const uint64_t t1 = pf.profile ? prof::now_ns() : 0;
   const std::vector<uint8_t> bytes = call_lean(q);
+  const uint64_t t2 = pf.profile ? prof::now_ns() : 0;
   wire::Reply r;
   std::string why;
   if (!wire::parse_reply(bytes.data(), bytes.size(), static_cast<uint32_t>(id), wf.wf_size(), r,
@@ -822,12 +849,12 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     fail_reply("rejected_request", wf, q, bytes, r.detail);
   case wire::kNotCovered:
     count(id, kNotCovered);
-    native(inst, ctx);
+    run_native();
     return;
   case wire::kModelGap:
     count(id, kModelGap);
     note_gap(id, r.detail);
-    native(inst, ctx);
+    run_native();
     return;
   default:
     break;
@@ -844,7 +871,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     if (!r.events.empty()) {
       count(id, kEffectUnsupported);
       count(id, kEffectEvent);
-      native(inst, ctx);
+      run_native();
       return;
     }
     // Build the request state before any effect, so a state the adapter cannot build falls back
@@ -856,7 +883,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
         count(id, kEffectUnsupported);
         count(id, kEffectMemory);
         note_gap(id, why);
-        native(inst, ctx);
+        run_native();
         return;
       }
     }
@@ -868,6 +895,14 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     count(id, kServed);
     if (!r.allowances.empty()) {
       count(id, kServedAllowance);
+    }
+    if (pf.profile) {
+      const uint64_t t3 = prof::now_ns();
+      prof::add(id, prof::kLeanCalls, 1);
+      prof::add(id, prof::kGatherNs, t1 - t0);
+      prof::add(id, prof::kCallNs, t2 - t1);
+      prof::add(id, prof::kReplyNs, t3 - t2);
+      prof::add(id, prof::kTotalNs, t3 - t0);
     }
     return;
   }
@@ -1005,6 +1040,13 @@ void write_report() {
   State &s = state();
   if (!s.api) {
     return;
+  }
+  {
+    std::vector<const char *> names(kCount);
+    for (size_t id = 0; id < kCount; ++id) {
+      names[id] = kClasses[id].cls;
+    }
+    prof::write(names.data(), kCount, s.covered.data());
   }
   uint64_t tot[kCounters] = {};
   std::string rows;

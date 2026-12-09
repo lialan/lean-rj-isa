@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Mirror
 import RjArith.Core.Flags
+import RjIsa.Perf.Rd
 
 /-!
 # VALU arithmetic glue
@@ -53,6 +54,30 @@ def readLanesP (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
     let r ← if lanes.getLsbD l then readLane32P c o l else pure (0, [])
     let rs ← readLanesP c o lanes ls
     pure (fun k => if k = l then r.1 else rs.1 k, r.2 ++ rs.2)
+
+/-- `readLanesP` with right-nested reads and an array-backed lane function (plan Phase 6,
+`RjIsa.Perf`); the compiled code runs it (`readLanesP_csimp`). -/
+def _root_.RjIsa.Perf.readLanesPFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
+    (ls : List Nat) :
+    Rd ((Nat → BitVec 32) × List Write) :=
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then readLane32P c o l else pure (0, []))
+    (Perf.readFinish 0) ls
+
+theorem _root_.RjIsa.Perf.readLanesP_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
+    ∀ ls, readLanesP c o lanes ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then readLane32P c o l else pure (0, []))
+        Perf.readComb (fun _ => 0, []) ls
+  | [] => rfl
+  | l :: ls => by
+    rw [readLanesP, Perf.readLanesP_eq c o lanes ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.readLanesP_csimp : @readLanesP = @Perf.readLanesPFast := by
+  funext c o lanes ls
+  rw [Perf.readLanesP_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (Perf.readFinish_eq 0) ls
 
 /-- `VectorInput32`: an empty mask reads nothing (all lanes 0); otherwise every lane of the mask
 reads the operand with `read_lane`.

@@ -4,8 +4,8 @@
 # Little-endian byte codec
 
 The FFI wire formats (`docs/ffi.md`) are little-endian byte strings. `Reader` decodes them with
-explicit bounds checks (every failure names the byte offset); the `put*` functions append to a
-`ByteArray`.
+explicit bounds checks (every failure names the byte offset; a multi-byte field is read at once
+when it is all there, byte by byte otherwise); the `put*` functions append to a `ByteArray`.
 -/
 
 namespace RjIsaFfi
@@ -32,20 +32,51 @@ def u8 : ReadM UInt8 := do
   else
     fail "truncated"
 
-def u16 : ReadM UInt16 := do
+/-- Byte `p` of `d` widened (0 past the end; the readers check the bounds first). -/
+@[inline] def byteAt (d : ByteArray) (p : Nat) : UInt32 := d[p]!.toUInt32
+
+/-- The little-endian 32-bit word at byte `p` of `d`. -/
+@[inline] def le32 (d : ByteArray) (p : Nat) : UInt32 :=
+  byteAt d p ||| (byteAt d (p + 1) <<< 8) ||| (byteAt d (p + 2) <<< 16) |||
+    (byteAt d (p + 3) <<< 24)
+
+/-- `u16` byte by byte: a failure names the first missing byte. -/
+def u16Bytes : ReadM UInt16 := do
   let a ← u8
   let b ← u8
   return a.toUInt16 ||| (b.toUInt16 <<< 8)
 
-def u32 : ReadM UInt32 := do
-  let a ← u16
-  let b ← u16
-  return a.toUInt32 ||| (b.toUInt32 <<< 16)
+/-- Two bytes, read at once when both are there (the same value and position as `u16Bytes`). -/
+def u16 : ReadM UInt16 := do
+  let r ← get
+  if r.pos + 2 ≤ r.data.size then
+    set { r with pos := r.pos + 2 }
+    return (byteAt r.data r.pos ||| (byteAt r.data (r.pos + 1) <<< 8)).toUInt16
+  else
+    u16Bytes
 
+/-- Four bytes, read at once when all are there; otherwise two `u16`, so a failure names the
+first missing byte. -/
+def u32 : ReadM UInt32 := do
+  let r ← get
+  if r.pos + 4 ≤ r.data.size then
+    set { r with pos := r.pos + 4 }
+    return le32 r.data r.pos
+  else
+    let a ← u16
+    let b ← u16
+    return a.toUInt32 ||| (b.toUInt32 <<< 16)
+
+/-- Eight bytes, read at once when all are there; otherwise two `u32`. -/
 def u64 : ReadM UInt64 := do
-  let a ← u32
-  let b ← u32
-  return a.toUInt64 ||| (b.toUInt64 <<< 32)
+  let r ← get
+  if r.pos + 8 ≤ r.data.size then
+    set { r with pos := r.pos + 8 }
+    return (le32 r.data r.pos).toUInt64 ||| ((le32 r.data (r.pos + 4)).toUInt64 <<< 32)
+  else
+    let a ← u32
+    let b ← u32
+    return a.toUInt64 ||| (b.toUInt64 <<< 32)
 
 /-- `n` raw bytes. -/
 def bytes (n : Nat) : ReadM ByteArray := do
@@ -61,8 +92,9 @@ def words (n : Nat) : ReadM (Array UInt32) := do
   let r ← get
   if r.pos + 4 * n ≤ r.data.size then
     let mut out := Array.mkEmpty n
-    for _ in [0:n] do
-      out := out.push (← u32)
+    for i in [0:n] do
+      out := out.push (le32 r.data (r.pos + 4 * i))
+    set { r with pos := r.pos + 4 * n }
     return out
   else
     fail s!"truncated: {n} words requested, {r.data.size - r.pos} bytes left"
