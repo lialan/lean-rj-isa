@@ -5,7 +5,9 @@
   inventory/isa/cdna4/families.json   {"rules": [...], "counts": {...}, "classes": {id: family}}
   RjIsa/Exec/FamilyAssign.lean        `assigned : Nat → Option String` for the table guards
 
-Families: PILOT (the Phase 1 pilot classes), SALU, SCTRL, VINT, VFP, MFMA, MEM (Phase 3).
+Families: PILOT (the Phase 1 pilot classes), SALU, SCTRL, VINT, VFP, MFMA, and the Phase 3 memory
+sub-families MEM_SMEM, MEM_DS, MEM_FLAT (FLAT/GLOBAL/SCRATCH, *_LOAD_LDS included) and MEM_BUF
+(MUBUF and MTBUF).
 DPP/SDWA modifier paths are not classes; the U-DPPSDWA unit fills them inside VINT/VFP classes.
 
 usage: families.py [--check]
@@ -24,9 +26,12 @@ SCALAR_ENC = {"SOP1", "SOP2", "SOPC", "SOPK", "SOPP", "SMEM"}
 NONMEM_CONTROL = {1248, 1394, 1395}  # DS_NOP, BUFFER_WBL2, BUFFER_INV
 DS_LANE = {1284, 1285, 1286}  # DS_SWIZZLE_B32, DS_PERMUTE_B32, DS_BPERMUTE_B32
 FLOAT_MN = ("F16", "F32", "F64", "BF16", "FP8", "BF8", "FP4", "FP6", "BF6")
+MEM_ENC = {"SMEM": "MEM_SMEM", "DS": "MEM_DS", "FLAT": "MEM_FLAT", "MUBUF": "MEM_BUF",
+           "MTBUF": "MEM_BUF"}
 
 RULES = [
-    "kind == memory -> MEM (Phase 3)",
+    "kind == memory -> by encoding: SMEM -> MEM_SMEM, DS -> MEM_DS, FLAT -> MEM_FLAT, "
+    "MUBUF/MTBUF -> MEM_BUF (Phase 3)",
     "class id in the pilot (127, 265, 551, 805) -> PILOT",
     "mnemonic V_MFMA* or V_SMFMAC* -> MFMA",
     "scalar encoding (SOP1/SOP2/SOPC/SOPK/SOPP/SMEM) or DS_NOP/BUFFER_WBL2/BUFFER_INV: "
@@ -45,7 +50,7 @@ def family(f):
     cid, mn, enc = f["id"], f["mnemonic"], f["encoding"]
     sc, dt = f["semantic_class"] or "", f["data_type"] or ""
     if f["kind"] == "memory":
-        return "MEM"
+        return MEM_ENC[enc]
     if cid in PILOT:
         return "PILOT"
     if mn.startswith(("V_MFMA", "V_SMFMAC")):
@@ -74,7 +79,7 @@ def render(forms):
            "classes": {str(k): v for k, v in sorted(classes.items())}}
     js = json.dumps(doc, indent=1, sort_keys=False) + "\n"
     code = {"PILOT": "P", "SALU": "S", "SCTRL": "C", "VINT": "I", "VFP": "F", "MFMA": "M",
-            "MEM": "-"}
+            "MEM_SMEM": "K", "MEM_DS": "D", "MEM_FLAT": "G", "MEM_BUF": "B"}
     ids = sorted(classes)
     assert ids == list(range(len(ids)))
     s = "".join(code[classes[i]] for i in ids)
@@ -87,13 +92,15 @@ def render(forms):
 # Unit assignment of cdna4 classes
 
 `assigned c` is the unit that owns class `c` (`inventory/isa/cdna4/families.json`, rules in
-`tools/inventory/families.py`): PILOT, SALU, SCTRL, VINT, VFP or MFMA; memory classes (Phase 3)
-are `none`. `RjIsa.Exec.Table` checks that each family table covers only its own classes.
+`tools/inventory/families.py`): PILOT, SALU, SCTRL, VINT, VFP or MFMA, or one of the Phase 3
+memory sub-families MEM_SMEM, MEM_DS, MEM_FLAT, MEM_BUF. `RjIsa.Exec.Table` checks that each
+family table covers only its own classes.
 -/
 
 namespace RjIsa.Exec.FamilyAssign
 
-/-- One letter per class id: P pilot, S SALU, C SCTRL, I VINT, F VFP, M MFMA, - memory. -/
+/-- One letter per class id: P pilot, S SALU, C SCTRL, I VINT, F VFP, M MFMA, K MEM_SMEM,
+D MEM_DS, G MEM_FLAT, B MEM_BUF. -/
 def codes : String :=
 {rows}
 
@@ -106,6 +113,10 @@ def assigned (c : Nat) : Option String :=
   | some 'I' => some "VINT"
   | some 'F' => some "VFP"
   | some 'M' => some "MFMA"
+  | some 'K' => some "MEM_SMEM"
+  | some 'D' => some "MEM_DS"
+  | some 'G' => some "MEM_FLAT"
+  | some 'B' => some "MEM_BUF"
   | _ => none
 
 end RjIsa.Exec.FamilyAssign

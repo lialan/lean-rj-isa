@@ -30,6 +30,10 @@ import RjIsa.Exec.Cdna4
 import RjIsa.Exec.FamilyAssign
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
+import RjIsa.Mem.BufFmt
+import RjIsa.Verify.BufFmt
+import RjIsa.Mem.Request
+import RjIsa.Mem.Fields
 import RjIsa.Mem.Atomic
 import RjIsa.Verify.Atomic
 import RjIsa.Step
@@ -38,6 +42,8 @@ import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
 import RjIsa.Verify.VintMask
 import RjIsa.Verify.ExecVint
+import RjIsa.Verify.MemAddr
+import RjIsa.Verify.MemPilot
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
 import RjIsa.Logic.Equiv
