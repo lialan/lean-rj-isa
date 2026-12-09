@@ -20,7 +20,10 @@ Environment: `RJ`, `RJB` as in `docs/units.md`; `RJISA_FFI_BUILD` is the rocjits
 `ffi/patches` and this checkout's adapter (default `~/rjisa-builds/ffi-p6-perf`, built by
 `ffi/build_rocjitsu.sh ROCM_CHECKOUT BUILD_DIR rocjitsu_tests`); the Lean library is the worktree's
 `lake build RjIsaFfi:shared` output; `RJISA_PERF_CPU` (default 6) is the CPU every timed process
-is pinned to with `taskset`.
+is pinned to with `taskset`. The launch harnesses and the memory pair's code object are cached in
+`OUT/harness`, each with a key (`<file>.key`: the wire versions of `ffi/include/rjisa_ffi.h`, the
+patched build directory and the hash of the harness source, `ffi/include`, `ffi/runtime` and the
+build scripts); a harness whose key changed is rebuilt.
 
 ## Fixtures
 

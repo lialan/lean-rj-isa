@@ -83,6 +83,49 @@ def mapped (a : Nat) : Bool := (l.runOf? a).isSome
 /-- Every byte of `[a, a + n)` is mapped and `n ≠ 0` (`MemModel::in_bounds`). -/
 def inBounds (a n : Nat) : Bool := n != 0 && (List.range n).all fun i => l.mapped (a + i)
 
+/-- `inBounds` without the per-byte run search when the run of the first byte holds the whole
+range (every access the machine makes); otherwise the per-byte check. The compiled code runs it
+(`inBounds_csimp`). -/
+def inBoundsF (a n : Nat) : Bool :=
+  n != 0 && match l.runOf? a with
+    | none => false
+    | some r => decide (a + n ≤ r.base + r.pages * l.pageBytes) ||
+      (List.range n).all fun i => l.mapped (a + i)
+
+theorem inBoundsF_eq (a n : Nat) : l.inBoundsF a n = l.inBounds a n := by
+  unfold inBoundsF inBounds
+  cases hn : (n != 0) with
+  | false => rfl
+  | true =>
+    simp only [Bool.true_and]
+    have hn' : 0 < n := by simp at hn; omega
+    cases hr : l.runOf? a with
+    | none =>
+      symm
+      rw [List.all_eq_false]
+      exact ⟨0, List.mem_range.2 hn', by simp [mapped, hr]⟩
+    | some r =>
+      simp only
+      by_cases hend : a + n ≤ r.base + r.pages * l.pageBytes
+      · simp only [hend, decide_true, Bool.true_or]
+        symm
+        rw [List.all_eq_true]
+        intro i hi
+        have hi' := List.mem_range.1 hi
+        unfold runOf? at hr
+        have hp := List.find?_some hr
+        have hm := List.mem_of_find?_eq_some hr
+        unfold mapped runOf?
+        rw [List.find?_isSome]
+        refine ⟨r, hm, ?_⟩
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hp ⊢
+        omega
+      · simp [hend]
+
+@[csimp] theorem inBounds_csimp : @inBounds = @inBoundsF := by
+  funext l a n
+  exact (inBoundsF_eq l a n).symm
+
 def pageOf (a : Nat) : Nat := a - a % l.pageBytes
 
 def isCode (a : Nat) : Bool := l.codePages.contains (l.pageOf a)
@@ -108,6 +151,19 @@ instance : Inhabited Backing := ⟨{ init := fun _ => 0 }⟩
 namespace Backing
 
 def get (b : Backing) (a : Nat) : BitVec 8 := b.over.getD a (b.init a)
+
+/-- `get` that reads the pre-image only for a byte never written (`getD` evaluates its default
+first). The compiled code runs it (`get_csimp`). -/
+def getF (b : Backing) (a : Nat) : BitVec 8 :=
+  match b.over[a]? with
+  | some v => v
+  | none => b.init a
+
+@[csimp] theorem get_csimp : @get = @getF := by
+  funext b a
+  unfold get getF
+  rw [Std.HashMap.getD_eq_getD_getElem?]
+  cases b.over[a]? <;> rfl
 
 def set (b : Backing) (a : Nat) (v : BitVec 8) : Backing := { b with over := b.over.insert a v }
 
