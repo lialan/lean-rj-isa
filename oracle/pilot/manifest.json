@@ -804,8 +804,8 @@
  "checks": {
   "rocm_systems_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
   "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
-  "harness_source_sha256": "dfd20c2474283d1223dfe4190dc35d22477430b98567d263a39d3af22f6db4a0",
-  "harness_binary_sha256": "844ddb082c1d8a5c48bd6545ae9b8661b9a7a5463091b2f398634b47b4e15592",
+  "harness_source_sha256": "f4c1b6f2cd424802fc599bca7aed6a000d6dec722e9f6aa4cca85ff538de0b3f",
+  "harness_binary_sha256": "f253a14522de73210320bccdd6caefef6fcadeea195d158fa98d1ae8d008fb7d",
   "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
   "kernel_source_sha256": "a98db921a8df9b41219a3487e5d347b61389ab131894146cd5f7a34d5b8cff0a",
   "kernel_object_sha256": "674eb22c263dd61dd27abcc1f7fc92a44a8b3651891a173867e15de5fcff8ca7",

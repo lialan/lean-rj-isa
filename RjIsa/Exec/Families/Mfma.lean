@@ -1,23 +1,27 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Exec.Cdna4
+import RjIsa.Exec.Gen.Cdna4.Mfma
+import RjIsa.Exec.Hand.Cdna4.Mfma.Scale
 
 /-!
-# Family U-MFMA (plan §4 Phase 2): MFMA and SMFMAC
+# Family table: MFMA (unit p2-mfma)
 
-Owned by the U-MFMA unit. `table` maps a cdna4 class id to its form (`RjIsa.Exec.Cdna4.Form`);
-`classes` lists exactly the ids `table` covers, all assigned to MFMA in
-`inventory/isa/cdna4/families.json` (`tools/inventory/families.py`). `RjIsa.Exec.Table` joins the families after the
-pilot table and checks that the lists are disjoint and match the tables. Bodies and glue live in
-their own modules (`RjIsa.Exec.Hand.Cdna4.*`, `RjIsa.Glue.*`) imported here; their per-class O1
-budgets live in `tools/isarec/budgets/mfma.json`.
+The 68 cdna4 classes assigned to MFMA (`inventory/isa/cdna4/families.json`, ids 650-717): 66
+generated from the ExecSpec (`RjIsa.Exec.Gen.Cdna4.Mfma`, `tools/exec_gen/mfma.py`: 38 dense
+`V_MFMA_*`, 28 sparse `V_SMFMAC_*`) and the two block-scaled VOP3PX2 forms 716 and 717 by hand
+(`RjIsa.Exec.Hand.Cdna4.Mfma`).
 -/
 
 namespace RjIsa.Exec.Families.Mfma
 
-/-- The forms of this family. -/
-def table : Nat → Option Cdna4.Form := fun _ => none
+open RjIsa.Exec
 
-/-- The class ids `table` covers. -/
-def classes : List Nat := []
+/-- The forms of this family by class id. -/
+def table : Nat → Option Cdna4.Form
+  | 716 => some Hand.Cdna4.Mfma.vMfmaScaleF3216x16x128F8f6f4Vop3px2
+  | 717 => some Hand.Cdna4.Mfma.vMfmaScaleF3232x32x64F8f6f4Vop3px2
+  | c => Gen.Cdna4.Mfma.table c
+
+/-- The class ids this family covers. -/
+def classes : List Nat := Gen.Cdna4.Mfma.classes ++ [716, 717]
 
 end RjIsa.Exec.Families.Mfma

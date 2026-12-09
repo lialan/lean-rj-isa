@@ -54,11 +54,15 @@ def memFamilies : List ((Nat → Option Cdna4.Form) × List Nat) :=
 def memFamilyNames : List String := ["MEM_SMEM", "MEM_DS", "MEM_FLAT", "MEM_BUF"]
 
 /-- The table, with the pilot's seeded write mask (`Cdna4.formsWith`); only the O1 test executor
-and the FFI test hook pass `some`. -/
+and the FFI test hook pass `some`. The memory families are a separate fallback so the ALU
+families' lookup keeps its shape. -/
 def formsWith (wrongMask : Option (BitVec 64 → BitVec 64)) (cls : Nat) : Option Cdna4.Form :=
   match Cdna4.formsWith wrongMask cls with
   | some f => some f
-  | none => (families ++ memFamilies).findSome? fun (t, _) => t cls
+  | none =>
+    match families.findSome? fun (t, _) => t cls with
+    | some f => some f
+    | none => memFamilies.findSome? fun (t, _) => t cls
 
 /-- The production table. -/
 def forms : Nat → Option Cdna4.Form := formsWith none

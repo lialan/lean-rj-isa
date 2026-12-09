@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Operand.FromDecoded
+import RjIsa.Exec.Types
 import RjIsaFfi.Slice
 
 /-!
@@ -11,12 +12,14 @@ a `Body`, a native-order program over the operand layer's locations and writes
 
 `runBody` runs a body against a request. A read of a location returns, in order of preference,
 the value the body wrote to that cell earlier (native order), the value the request holds
-(`Request.loc?`: the header registers and the cells of the gathered operand records), or 0 for a
-cell outside the wave's storage (`WaveState.readCell`). A read of any other location is a model
-gap: the request does not hold the slice the body needs, and the adapter runs the native callback.
-Writes are folded into final cell values (`Write.bits` is `(old & ~mask) | (v & mask)`); a write
-outside the wave's storage changes nothing (`WaveState.writeCell`). `toReply` turns the written
-cells and the final execution error into the reply's register writes.
+(`Request.loc?`: the header registers, apertures, LDS window and wave identity, and the cells of
+the gathered operand records), or 0 for a cell outside the wave's storage (`WaveState.readCell`).
+A read of a register cell the request does not hold is a model gap: the request does not hold the
+slice the body needs, and the adapter runs the native callback. Writes are folded into final cell
+values (`Write.bits` is `(old & ~mask) | (v & mask)`); a write outside the wave's storage changes
+nothing (`WaveState.writeCell`). A body ends in its other effects (`Fx`: pending ALU causes and
+NaN allowances). `toReply` turns the written cells, the final execution error and the effects into
+the reply.
 
 For an effect program `p` and a request whose locations agree with a wave state `s`, the written
 cells are those of `applyWrites s (p.run (readLoc s))` (`RjIsa.Operand.exec`) and every other cell
@@ -28,18 +31,35 @@ namespace RjIsaFfi.Exec
 
 open RjIsa RjIsa.Operand RjIsaFfi.Slice
 
-/-- What one instruction does: a native-order program over the operand slice model whose result
-is `none` when the instruction executed, or `some why` when Lean does not model this input (a
-model gap: the adapter runs the native callback and applies nothing). -/
-abbrev Body := Prog (Option String)
+/-- The effects of an executed instruction besides its register writes and execution error. -/
+structure Fx where
+  /-- `raise_alu_causes`: ORed into the wave's pending ALU causes. -/
+  causes : BitVec 32 := 0
+  /-- NaN allowances of written words (`RjIsa.Exec.Allow`). -/
+  allow : List RjIsa.Exec.Allow := []
+  deriving Inhabited
 
-/-- An effect program (every read sees the pre-state; `RjIsa.Operand.exec`) as a body. -/
-def Body.ofEff : Eff → Body
-  | .pure ws => ws.foldr (fun w k => .put w k) (.done none)
-  | .get x k => .get x fun v => Body.ofEff (k v)
+/-- What one instruction does: a native-order program over the operand slice model whose result
+is `.ok fx` when the instruction executed, with its other effects, or `.error why` when Lean does
+not model this input (a model gap: the adapter runs the native callback and applies nothing). -/
+abbrev Body := Prog (Except String Fx)
+
+/-- An effect program (every read sees the pre-state; `RjIsa.Operand.exec`) as a body that ends
+in `fx`. -/
+def Body.ofEffWith (fx : Fx) : Eff → Body
+  | .pure ws => ws.foldr (fun w k => .put w k) (.done (.ok fx))
+  | .get x k => .get x fun v => Body.ofEffWith fx (k v)
+
+/-- An effect program as a body without other effects. -/
+def Body.ofEff : Eff → Body := Body.ofEffWith {}
+
+/-- A read program that ends in writes and effects as a body (every read sees the pre-state). -/
+def Body.ofRd : Rd (List Operand.Write × Fx) → Body
+  | .pure (ws, fx) => ws.foldr (fun w k => .put w k) (.done (.ok fx))
+  | .get x k => .get x fun v => Body.ofRd (k v)
 
 /-- A model gap. -/
-def Body.gap (why : String) : Body := .done (some why)
+def Body.gap (why : String) : Body := .done (.error why)
 
 /-- The Lean semantics of one cdna4 class. It models the class's execution callback
 (`inst->execute(inst, &wf)`, the `IsaExecutionBackend` entry the adapter replaces), which runs
@@ -126,12 +146,22 @@ def cell? (r : Request) (c : WaveConfig) (x : Cell) : Option (BitVec 32) :=
   | .ttmp i => scalarCell? r kTtmp i
   | .vgpr u l => vgprCell? r u l
 
-/-- The value of a location in the request (`readLoc`), when the request holds it. -/
+/-- The value of a location in the request (`readLoc`), when the request holds it: every location
+but a register cell outside the gathered records. -/
 def loc? (r : Request) (c : WaveConfig) : Loc → Option (BitVec 64)
   | .cell x => (cell? r c x).map (·.setWidth 64)
   | .inTrapHandler => some (if r.inTrapHandler then 1 else 0)
   | .vgprWriteMask => some (BitVec.ofNat 64 r.vgprWriteMask.toNat)
-  | _ => none
+  | .sharedApertureBase => some (BitVec.ofNat 64 r.sharedApertureBase.toNat)
+  | .sharedApertureLimit => some (BitVec.ofNat 64 r.sharedApertureLimit.toNat)
+  | .privateApertureBase => some (BitVec.ofNat 64 r.privateApertureBase.toNat)
+  | .privateApertureLimit => some (BitVec.ofNat 64 r.privateApertureLimit.toNat)
+  | .ldsBase => some (BitVec.ofNat 64 r.ldsBase.toNat)
+  | .ldsSize => some (BitVec.ofNat 64 r.ldsSize.toNat)
+  | .codeLoadBias => some (BitVec.ofNat 64 r.codeLoadBias.toNat)
+  | .processId => some (BitVec.ofNat 64 r.processId.toNat)
+  | .wgId => some (BitVec.ofNat 64 r.wgId.toNat)
+  | .waveSlot => some (BitVec.ofNat 64 r.waveSlot.toNat)
 
 /-! ## Running a body -/
 
@@ -150,9 +180,9 @@ def Out.set (o : Out) (x : Cell) (v : BitVec 32) : Out :=
   | none => { o with cells := o.cells.push (x, v) }
 
 /-- Run a body against a request in native order. `.error why` is a model gap. -/
-def runBody (r : Request) (c : WaveConfig) : Body → Out → Except String Out
-  | .done none, o => .ok o
-  | .done (some why), _ => .error why
+def runBody (r : Request) (c : WaveConfig) : Body → Out → Except String (Out × Fx)
+  | .done (.ok fx), o => .ok (o, fx)
+  | .done (.error why), _ => .error why
   | .get x k, o =>
     let v? := match x with
       | .cell y => match o.get? y with
@@ -190,10 +220,62 @@ def errorCode : ExecError → UInt8
   | .pluginFailure => 8
   | .gwsFailure => 9
 
+/-- `RjArith.ElemFormat` codes of allowance descriptors (constructor order). -/
+def formatCode : RjArith.ElemFormat → UInt8
+  | .f16 => 0 | .bf16 => 1 | .f32 => 2 | .f64 => 3 | .fp8E4M3 => 4 | .bf8E5M2 => 5
+  | .fp8E4M3Fnuz => 6 | .bf8E5M2Fnuz => 7 | .fp6 => 8 | .fp4 => 9 | .int => 10
+
+/-- The reply location of a cell an allowance may name: (kind, register index, lane). Allowances
+name SGPR, VGPR, AccVGPR and TTMP words. -/
+def allowCell? : Cell → Option (UInt8 × Nat × Nat)
+  | .sgpr i => some (kSgpr, i, 0)
+  | .ttmp i => some (kTtmp, i, 0)
+  | .vgpr u l =>
+    if u < IsaFamily.accVgprOffset then some (kVgpr, u, l)
+    else some (kAccVgpr, u - IsaFamily.accVgprOffset, l)
+  | _ => none
+
+/-- Bit positions whose single flips probe an allowed set for another value: the sign bit of
+every 8-, 16- and 32-bit element and the two lowest bits (a NaN stays a NaN under a sign flip;
+the low word of an f64 NaN keeps one of the two). -/
+def probeBits : List Nat := [0, 1, 7, 15, 23, 31]
+
+/-- The allowance records of a served reply, or why they cannot be carried. Only allowances of
+written words with another allowed value are sent (`NanSet.nontrivial`). An allowance without a
+data form (`Allow.wire = none`) that admits another value on the probes, a nontrivial one on a
+word the wire cannot name, a group wider than the wire allows, or a data form that disagrees with
+`Allow.ok` on the probes is a model gap. -/
+def allowances (o : Out) (allow : List RjIsa.Exec.Allow) : Except String (Array Allowance) := do
+  let mut out : Array Allowance := #[]
+  for a in allow do
+    let some v := o.get? a.cell | continue
+    let probes := v :: probeBits.map fun b => v ^^^ (1#32 <<< b)
+    match a.wire with
+    | none =>
+      if probeBits.any fun b => a.ok (v ^^^ (1#32 <<< b)) then
+        throw s!"a NaN allowance of {repr a.cell} without a data form (Allow.wire)"
+    | some s =>
+      unless s.nontrivial do continue
+      for w in probes do
+        unless a.ok w == s.ok w do
+          throw s!"the data form of the allowance of {repr a.cell} disagrees with Allow.ok at {w}"
+      let some (kind, index, lane) := allowCell? a.cell
+        | throw s!"a NaN allowance of {repr a.cell}, which the wire cannot name"
+      unless 0 < s.reps.size && s.reps.size ≤ maxAllowWords && s.pos < s.reps.size &&
+          s.count ≤ maxAllowElems do
+        throw s!"the allowance of {repr a.cell} has {s.reps.size} words and {s.count} elements"
+      let free := (List.range s.count).foldl
+        (fun m e => if s.free e then m ||| ((1 : UInt64) <<< e.toUInt64) else m) 0
+      out := out.push { kind, index := index.toUInt16, lane := lane.toUInt8,
+                        format := formatCode s.fmt, pos := s.pos.toUInt8, free,
+                        reps := s.reps.map (·.toNat.toUInt32) }
+  return out
+
 /-- The reply of an executed body: one write per written scalar cell (EXEC, VCC, FLAT_SCRATCH and
 PC as both words), one vector write per written VGPR or AccVGPR with the written lanes as its lane
-mask, and the final execution error. -/
-def toReply (r : Request) (c : WaveConfig) (o : Out) (detail : String) : Except String Reply := do
+mask, the final execution error, the pending ALU causes and the allowances of written words. -/
+def toReply (r : Request) (c : WaveConfig) (o : Out) (fx : Fx) (detail : String) :
+    Except String Reply := do
   let word (x : Cell) : UInt32 :=
     ((match o.get? x with | some v => some v | none => cell? r c x).getD 0).toNat.toUInt32
   let pair (kind : UInt8) (l h : Cell) : Slice.Write :=
@@ -232,12 +314,13 @@ def toReply (r : Request) (c : WaveConfig) (o : Out) (detail : String) : Except 
     let (kind, n) := if u < IsaFamily.accVgprOffset then (kVgpr, u)
       else (kAccVgpr, u - IsaFamily.accVgprOffset)
     ws := ws.push { kind, index := n.toUInt16, width := 1, laneMask := m, values := vals }
-  return { status := .served, execError := (o.error.map errorCode).getD 0, writes := ws,
-           detail }
+  let allowances ← allowances o fx.allow
+  return { status := .served, execError := (o.error.map errorCode).getD 0,
+           causes := fx.causes.toNat.toUInt32, writes := ws, allowances, detail }
 
 /-- Execute a body on a request: the served reply, or a model gap with its reason. -/
 def execute (r : Request) (c : WaveConfig) (b : Body) (detail : String := "") : Reply :=
-  match runBody r c b {} >>= (toReply r c · detail) with
+  match runBody r c b {} >>= fun (o, fx) => toReply r c o fx detail with
   | .ok reply => reply
   | .error why => { status := .modelGap, detail := why }
 
