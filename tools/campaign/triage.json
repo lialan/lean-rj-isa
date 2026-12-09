@@ -5,6 +5,19 @@
    "what": "model_gap: the request does not hold RjIsa.Operand.Loc.cell (RjIsa.Cell.vgpr",
    "classification": "rocjitsu bug (upstream)",
    "evidence": "rocjitsu's two views of an OPR_SRC_ACCVGPR field below 256 disagree. The decoder keeps the raw src0 field when it is below 256 (generated/cdna4/vop3p.cpp:1166-1170, e.g. words 0xd3d80000 0x00000000, src0 = 0). Execution reads AccVGPR a<field> (generated/cdna4/operand_exec.cpp:47-55 vgpr_index: 256 + ev; Lean ports it, RjIsa/Operand/Access.lean:40) but Operand::to_register_ref names no register for it (generated/cdna4/operand.cpp:1419-1428 accepts only 768..1023), so def-use tracking misses the read and the FFI adapter, which gathers through to_register_ref (ffi/rocjitsu/lean_backend_cdna4.cpp:326-333), sends the operand unresolved; Lean declines (model gap) and the call falls back to native, so results stay native. Assemblers only emit src0 >= 256 for V_ACCVGPR_READ; the fuzz harness reaches the other encodings. Fix upstream in to_register_ref (or reject the field at decode); an adapter-side gather through resolved_vgpr_offset is p6-wire4's (ffi/**)"
+  },
+  {
+   "class": "VMovB32Vop1",
+   "what": "model_gap: the request does not hold RjIsa.Operand.Loc.cell (RjIsa.Cell.vgpr",
+   "classification": "harness bug (FFI adapter, p6-wire4)",
+   "evidence": "VGPR indexing (S_SET_GPR_IDX_ON) is not gathered. The unserved calls are words 0x7e000300 (V_MOV_B32 v0, v0) with MODE bit 27 (GPR_IDX_EN) set and M0 = 0x100N (SRC0 index mode, offset N) in the request; Lean applies the index like rocjitsu (RjIsa/Operand/Slice.lean:383-392 applyGprIdxP; rocjitsu vm/amdgpu/wavefront.h:685 gpr_idx_en, :715-716 gpr_idx_offset/mode) and reads v[N], but the adapter gathers the encoded register of Operand::to_register_ref without the index offset (ffi/rocjitsu/lean_backend_cdna4.cpp:314-360), so the request does not hold v[N]; Lean declines (model gap) and the call falls back to native, so results stay native. Fix in the adapter (p6-wire4's ffi/**): gather the index-adjusted VGPRs when GPR_IDX_EN is set"
+  },
+  {
+   "class": "SMemrealtimeSmem",
+   "what": "value",
+   "classification": "harness bug (FFI adapter, p6-wire4)",
+   "semantic": false,
+   "evidence": "A wall-clock read sampled twice, not a semantic difference. The adapter puts Wavefront::realtime_clock() in the request (ffi/rocjitsu/lean_backend_cdna4.cpp:506-508) and Lean writes that value (docs/ffi.md, events: a clock read takes the value the request carries); the native callback reads the clock again (generated/shared/execute_shared.h:347-353), which for KFD-queue dispatches is the host's monotonic clock (vm/amdgpu/wavefront.cpp:243-251 use_system_clock_, set by vm/amdgpu/command_processor.cpp:2903), so the native value is later (S_MEMREALTIME words 0xc0940080 0x00000000, s2: Lean 0x30d5d130 = the request's sample, native 0x30d6010e); shadow mode compares the written registers of clock reads (ffi/rocjitsu/lean_backend_cdna4.cpp:977). Fix in the adapter (p6-wire4): compare clock reads with an allowance (native >= the request's sample) or hold the wave's clock for the native callback"
   }
  ]
 }

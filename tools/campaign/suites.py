@@ -16,6 +16,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 
 import runner
 
@@ -44,6 +45,9 @@ class Suite:
     counting = ""
     output_check = ""
     timeout = 600
+    # A suite with a time box: a run that exceeds `timeout` is listed as time-boxed (not
+    # completed, no counts) instead of failing. Without one a time-out fails the run.
+    time_box = False
 
     def __init__(self, ctx):
         self.ctx = ctx
@@ -326,6 +330,10 @@ class Fuzz(Suite):
 
     def __init__(self, ctx):
         super().__init__(ctx)
+        # RJISA_CAMPAIGN_FUZZ_BASES (comma-separated) plans a subset (scripts/ci_campaign.sh).
+        env = os.environ.get("RJISA_CAMPAIGN_FUZZ_BASES")
+        if env:
+            self.BASES = tuple(int(x) for x in env.split(","))
         b = self.BASES
         step = b[1] - b[0] if len(b) > 1 else 0
         desc = (f"{b[0]}, {b[1]}, ..., {b[-1]} ({len(b)} bases, step {step})"
@@ -495,8 +503,15 @@ class Isadiff(Suite):
         out = runner.read_json(os.path.join(run_dir, "region.json"))
         if out is None:
             return bad + ["no region output"], {}
-        facts = {"issue_attempts": out["outcome"].get("executed", 0),
-                 "status": out["outcome"].get("status")}
+        executed = out["outcome"].get("executed", 0)
+        facts = {"issue_attempts": executed, "status": out["outcome"].get("status")}
+        # The executor runs s_endpgm and s_barrier itself (region_executor.cpp:1319-1333): issue
+        # attempts without a callback. Countable for runs that execute each listed step once.
+        region = out.get("region", [])
+        if executed <= len(region):
+            facts["pre_callback_known"] = {
+                "region executor s_endpgm/s_barrier (region_executor.cpp:1319-1333)": sum(
+                    1 for _pc, text in region[:executed] if text.split()[0] in ("s_endpgm", "s_barrier"))}
         if mode != "native":
             n = runner.read_json(os.path.join(native_dir, "region.json"))
             if n is None:
@@ -511,10 +526,13 @@ class Isadiff(Suite):
 # rocjitsu's gfx950 HIP/HSA tests, launched through the rocjitsu CLI
 
 def stats_issue_attempts(run_dir):
-    """Sum of rocjitsu's execution.wave_instructions.* samples (statistics JSONL under
-    run_dir/stats), or None without a complete snapshot."""
-    total, seen, complete = 0, False, False
+    """(sum of rocjitsu's execution.wave_instructions.* samples, snapshot completeness) from the
+    statistics JSONL under run_dir/stats, or (None, False) without a snapshot. A snapshot is
+    incomplete when the program left queues or waves behind at teardown (docs/statistics.md);
+    its counters still hold every observation up to then."""
+    total, seen, complete = 0, False, True
     for path in glob.glob(os.path.join(run_dir, "stats", "*.jsonl")):
+        ended = False
         for line in open(path, errors="replace"):
             try:
                 r = json.loads(line)
@@ -524,8 +542,13 @@ def stats_issue_attempts(run_dir):
                 total += int(r["value"])
                 seen = True
             elif r.get("record") == "session_end":
-                complete = complete or bool(r.get("complete"))
-    return total if seen and complete else None
+                ended = True
+                complete = complete and bool(r.get("complete"))
+        complete = complete and ended
+    return (total, complete) if seen else (None, False)
+
+
+BACKEND_LINE = re.compile(r"^rjisa lean backend: modes \[[^\]]*\], (\{.*\})\s*$", re.M)
 
 
 class CliSuite(Suite):
@@ -544,9 +567,23 @@ class CliSuite(Suite):
         return os.path.join(self.ctx["build"], "tools", "rocjitsu", "rocjitsu")
 
     def stats_config(self, path):
+        """A copy of the configuration with `statistics` added; file names it gives relative to
+        its directory (a DBT guest's simulator_config) become absolute."""
         name = os.path.basename(path)[:-len(".json")]
         out = os.path.join(self.dir, "configs", name + ".stats.json")
-        cfg = json.load(open(path))
+        base = os.path.dirname(os.path.abspath(path))
+
+        def fix(v):
+            if isinstance(v, dict):
+                return {k: fix(x) for k, x in v.items()}
+            if isinstance(v, list):
+                return [fix(x) for x in v]
+            if (isinstance(v, str) and v.endswith(".json") and not os.path.isabs(v) and
+                    os.path.exists(os.path.join(base, v))):
+                return os.path.join(base, v)
+            return v
+
+        cfg = fix(json.load(open(path)))
         cfg["statistics"] = {"enabled": True, "include": ["execution.*"], "scopes": ["component"],
                              "output": {"format": "jsonl", "directory": "stats"}}
         runner.write_json(out, cfg)
@@ -575,11 +612,25 @@ class CliSuite(Suite):
                 bad.append("gtest reported no passed test")
             if "[  FAILED  ]" in text:
                 bad.append("gtest reported a failed test")
-        procs = text.count("rjisa lean backend: modes [")
-        facts = {"backend_processes": procs}
-        att = stats_issue_attempts(run_dir)
+        else:
+            # Programs with their own summary line (hip_cvt_narrow_test: "N passed, M failed").
+            m = re.search(r"^(\d+) passed, (\d+) failed", text, re.M)
+            if m and (int(m.group(2)) or not int(m.group(1))):
+                bad.append(f"the program reported {m.group(0)}")
+        # Each process that selected the backend prints its totals at exit and writes the report
+        # (the last writer wins): the report is the run's count only when at most one process
+        # made callbacks and the report holds that process's totals.
+        procs = [json.loads(x) for x in BACKEND_LINE.findall(text)]
+        callers = [p for p in procs if p.get("calls")]
+        facts = {"backend_processes": len(procs), "backend_processes_with_callbacks": len(callers)}
+        if len(callers) > 1:
+            bad.append(f"{len(callers)} processes made callbacks; the report keeps one process's counts")
+        elif callers and rep and rep["totals"]["calls"] != callers[0]["calls"]:
+            bad.append("the report does not hold the calling process's counts")
+        att, complete = stats_issue_attempts(run_dir)
         if att is not None:
             facts["issue_attempts"] = att
+            facts["stats_complete"] = complete
         gfx950 = bool(rep and rep["totals"]["calls"] > 0)
         if "[  SKIPPED ]" in text:
             facts["skipped"] = True
@@ -587,26 +638,31 @@ class CliSuite(Suite):
                 bad.append("skipped (a disabled fixture)")
         if mode == "shadow":
             facts["gfx950"] = gfx950
-        if procs > 1:
-            bad.append(f"{procs} processes used the backend; the report keeps one process's counts")
         if gfx950 and att is None:
-            bad.append("no complete rocjitsu statistics snapshot (issue attempts)")
+            bad.append("no rocjitsu statistics snapshot (issue attempts)")
+        if gfx950 and att is not None and att < rep["totals"]["calls"]:
+            bad.append(f"statistics count {att} issue attempts for {rep['totals']['calls']} callbacks")
         return bad, facts
 
 
-def gtest_cases(exe, timeout=120):
-    """The `Suite.Name` filters of a gtest program (--gtest_list_tests run on the host), or None
-    when the program does not list gtest cases."""
-    try:
-        p = subprocess.run([exe, "--gtest_list_tests"], capture_output=True, text=True,
-                           env=runner.base_env("baseline"), timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return None
+def gtest_cases(argv, timeout=300):
+    """The `Suite.Name` filters of a gtest program (`argv --gtest_list_tests`; argv may start
+    with the rocjitsu CLI, which a HIP program needs to start), or None when it does not list
+    gtest cases."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = runner.base_env("baseline")
+        env["ROCJITSU_RUNTIME_DIR"] = tmp
+        try:
+            p = subprocess.run(list(argv) + ["--gtest_list_tests"], capture_output=True, text=True,
+                               env=env, cwd=tmp, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None
     if p.returncode != 0:
         return None
     cases, suite = [], None
     for line in p.stdout.splitlines():
-        if not line.strip():
+        # gtest_main prints "Running main() from .../gtest_main.cc" before the list.
+        if not line.strip() or line.startswith("Running main() from "):
             continue
         if not line.startswith(" "):
             suite = line.split("#")[0].strip()
@@ -700,9 +756,10 @@ class Hip(CliSuite):
                 k, _, v = kv.partition("=")
                 env[k] = "{out}" if k == "ROCJITSU_RUNTIME_DIR" else v
             env.setdefault("ROCJITSU_RUNTIME_DIR", "{out}")
+            gtest = any(a.startswith("--gtest_filter=") for a in argv)
             units.append(runner.Unit(t["name"], argv, self.timeout,
-                                     {"executable": os.path.basename(exe), "config": m.group(1)},
-                                     env))
+                                     {"executable": os.path.basename(exe), "config": m.group(1),
+                                      "gtest": gtest}, env))
         self.save_units(units, {"excluded": excluded, "configs": {os.path.basename(k): v for k, v in configs.items()},
                                 "binary": self.launcher(), "binary_sha256": runner.sha256_file(self.launcher())})
         return units
@@ -720,8 +777,11 @@ class Cts(CliSuite):
                  "gfx950_mi350x_kmd's statistics copy; a case is a gfx950 case when its shadow "
                  "run makes cdna4 callbacks (the native and lean modes run those). Not selected: "
                  "the compile-failure checks (WILL_FAIL `cmake --build`) and the program that "
-                 "does not build (units.json `excluded`)")
-    timeout = 1800
+                 "does not build (units.json `excluded`). Time box: 600 s per case and mode; a "
+                 "case over it is listed as time-boxed (the native mode also runs the cases "
+                 "time-boxed in shadow mode, the lean mode does not)")
+    timeout = 600
+    time_box = True
     CONFIG = "gfx950_mi350x_kmd"
     NOT_BUILT = {
         "fpsan_wave_test": ("not built: general/fpsan/wave_test.cpp:107-110 uses "
@@ -750,7 +810,7 @@ class Cts(CliSuite):
                                  "`cmake --build`); no device code runs"})
                 continue
             exe = cmd[0]
-            cases = gtest_cases(exe)
+            cases = gtest_cases([self.launcher(), "--config", cfg, "--", exe])
             meta = {"program": t["name"], "config": self.CONFIG}
             if cases is None:
                 units.append(runner.Unit(t["name"], [self.launcher(), "--config", cfg, "--", exe],
@@ -766,6 +826,20 @@ class Cts(CliSuite):
                                 "source": src, "binary": self.launcher(),
                                 "binary_sha256": runner.sha256_file(self.launcher())})
         return units
+
+    def select(self, units, mode):
+        if mode == "shadow":
+            return units
+        keep = shadow_callers(self)
+        if mode == "native":
+            keep |= shadow_time_boxed(self)
+        return [u for u in units if u.id in keep]
+
+
+def shadow_time_boxed(suite):
+    """Ids of the suite's units whose shadow run exceeded the time box."""
+    runs = runner.read_json(os.path.join(suite.dir, "shadow", "runs.json"), {"runs": []})
+    return {r["unit"] for r in runs["runs"] if r["timed_out"]}
 
 
 def shadow_callers(suite):

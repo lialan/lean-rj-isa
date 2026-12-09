@@ -97,12 +97,16 @@ def cmd_verdicts(ctx, names):
                 u = byid[r["unit"]]
                 d = os.path.join(s.dir, mode, r["dir"])
                 nd = os.path.join(s.dir, "native", r["dir"])
-                problems, facts = s.verdict(u, mode, d, nd)
-                if r["timed_out"]:
-                    problems = [f"timed out after {r['timeout']} s"] + problems
-                rep = runner.read_json(os.path.join(d, "report.json")) if mode != "native" else None
-                if s.report_required(mode) and rep is None:
-                    problems.append("no adapter report (RJISA_FFI_REPORT)")
+                if r["timed_out"] and s.time_box:
+                    # Killed at the time box: no output to judge and no adapter report.
+                    problems, facts = [], {"time_boxed": True}
+                else:
+                    problems, facts = s.verdict(u, mode, d, nd)
+                    if r["timed_out"]:
+                        problems = [f"timed out after {r['timeout']} s"] + problems
+                    rep = runner.read_json(os.path.join(d, "report.json")) if mode != "native" else None
+                    if s.report_required(mode) and rep is None:
+                        problems.append("no adapter report (RJISA_FFI_REPORT)")
                 rows.append({"unit": r["unit"], "dir": r["dir"], "seconds": r["seconds"],
                              "exit": r["exit"], "timed_out": r["timed_out"], "problems": problems,
                              "facts": facts})

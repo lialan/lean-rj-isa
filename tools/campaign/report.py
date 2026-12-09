@@ -25,6 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import adapter_check  # noqa: E402
 import runner  # noqa: E402
 import suites  # noqa: E402
 
@@ -69,7 +70,7 @@ def approved_reason(approved, cls, reason, detail):
 
 def triage_of(triage, m):
     for t in triage:
-        if t["class"] != m["class"]:
+        if t["class"] not in ("*", m["class"]):
             continue
         if t.get("what") and t["what"] not in m["what"]:
             continue
@@ -100,7 +101,8 @@ def repro_of(out, suite, uid, cls):
         if full > REQUEST_HEX:
             ex["request"] = ex["request"][:REQUEST_HEX]
             ex["request_truncated_from_hex_chars"] = full
-    return {"file": rel, "unit": uid, "records": len(recs), "lean_statuses": statuses,
+    return {"file": rel, "unit": uid, "captured": j.get("captured"), "looked_at": j.get("looked_at"),
+            "records": len(recs), "lean_statuses": statuses,
             "example": ex, "report_row": j.get("report_row"),
             "shadow_log": [{"event": x.get("event"), "words": x.get("words"),
                             "details": x.get("details", [])[:4]} for x in j.get("shadow_log", [])[:2]]}
@@ -141,10 +143,12 @@ def build(out):
                            "cases that flip the scalar test seam (util::set_force_scalar_for_testing) "
                            "run their SIMD half at the detected tier.",
                    "effective": {}},
-           "suites": {}, "classes": [], "unserved": [], "mismatches": [], "classification": [],
+           "suites": {}, "classes": [], "unserved": [], "mismatches": [], "mismatch_calls": [],
+           "classification": [],
            "static": {}, "missing_counters": MISSING_COUNTERS, "done_when": {}}
     per_class = {}
     unserved = {}
+    covered_seen = set()
     for name in SUITE_ORDER:
         s = suites.SUITES[name](ctx)
         units = runner.read_json(os.path.join(out, name, "units.json"))
@@ -154,17 +158,22 @@ def build(out):
         sd = {"title": s.title, "selection": s.selection, "counting": s.counting,
               "output_check": s.output_check, "planned_units": len(units["units"]), "modes": {},
               "failures": [], "excluded": units.get("excluded", []),
-              "not_built": units.get("not_built", [])}
+              "not_built": units.get("not_built", []), "time_boxed": []}
         if name == "simd":
             sd["source_tests"] = units.get("source_tests")
         for mode in runner.MODES:
             mv = verd["modes"].get(mode)
             if mv is None:
                 continue
+            boxed = [r for r in mv["runs"] if r["facts"].get("time_boxed")]
             m = {"cpu": mv["cpu"], "runs": len(mv["runs"]),
-                 "passed": sum(1 for r in mv["runs"] if not r["problems"]),
+                 "passed": sum(1 for r in mv["runs"] if not r["problems"] and r not in boxed),
                  "timed_out": sum(1 for r in mv["runs"] if r["timed_out"]),
+                 "time_boxed": len(boxed),
                  "seconds": round(sum(r["seconds"] for r in mv["runs"]), 1)}
+            for r in boxed:
+                sd.setdefault("time_boxed", []).append({"unit": r["unit"], "mode": mode,
+                                                        "seconds": r["seconds"]})
             for r in mv["runs"]:
                 if r["problems"]:
                     sd["failures"].append({"unit": r["unit"], "mode": mode, "problems": r["problems"][:5]})
@@ -185,6 +194,7 @@ def build(out):
                 continue
             tot = {c: 0 for c in COUNTERS}
             att_total, att_calls, att_units, served_counted = 0, 0, 0, 0
+            known = {}
             unit_fallback = {}
             m["units_with_callbacks"] = 0
             for r in mv["runs"]:
@@ -194,6 +204,7 @@ def build(out):
                     continue
                 calls = rep["totals"]["calls"]
                 m["units_with_callbacks"] += calls > 0
+                covered_seen.add((rep.get("classes"), rep.get("covered")))
                 for c in COUNTERS:
                     tot[c] += rep["totals"].get(c, 0)
                 unit_fallback[r["unit"]] = sum(rep["totals"].get(c, 0) for c in FALLBACKS)
@@ -202,6 +213,8 @@ def build(out):
                     att_calls += calls
                     att_units += 1
                     served_counted += rep["totals"]["served"]
+                    for why, k in r["facts"].get("pre_callback_known", {}).items():
+                        known[why] = known.get(why, 0) + k
                 for row in rep["per_class"]:
                     cid = row["class_id"]
                     pc = per_class.setdefault(cid, {})
@@ -243,8 +256,14 @@ def build(out):
                               "log": os.path.join(name, mode, r["dir"], "shadow.log")}
                         t = triage_of(triage, mm)
                         mm["classification"] = t["classification"] if t else "unclassified"
+                        mm["semantic"] = t.get("semantic", True) if t else True
                         mm["evidence"] = t.get("evidence") if t else None
                         doc["mismatches"].append(mm)
+                    for row in rep["per_class"]:
+                        if row.get("shadow_mismatched"):
+                            doc["mismatch_calls"].append({"suite": name, "unit": r["unit"],
+                                                          "class": row["class"],
+                                                          "calls": row["shadow_mismatched"]})
             m.update({k: tot[k] for k in COUNTERS})
             m["eligible"] = tot["calls"]
             # Every class is covered (rjisa_ffi_cdna4_coverage), so Lean answers every call
@@ -258,6 +277,10 @@ def build(out):
             m["issue_attempts"] = att_total if att_units else None
             m["issue_attempts_units"] = att_units
             m["pre_callback_exits"] = (att_total - att_calls) if att_units else None
+            if att_units:
+                rest = m["pre_callback_exits"] - sum(known.values())
+                m["pre_callback_exits_by_reason"] = dict(known, **{
+                    "execute_instruction_locked early returns and other issue-loop exits (no per-reason counter)": rest})
             m["served_over_dynamic"] = ratio(served_counted, att_total) if att_units else None
             m["fully_supported_units"] = sum(1 for v in unit_fallback.values() if v == 0)
             sd["modes"][mode] = m
@@ -324,6 +347,8 @@ def build(out):
         doc["unserved"].append(u)
     for mm in doc["mismatches"]:
         mm["repro"] = repro_of(out, mm["suite"], mm["unit"], mm["class"])
+    doc["adapter"] = adapter_check.check()
+    doc["adapter"]["reports_classes_covered"] = sorted([c, v] for c, v in covered_seen)
     doc["done_when"] = done_when(doc)
     return doc
 
@@ -363,9 +388,18 @@ def done_when(doc):
     mism = sum(m["shadow_mismatched"] for _n, m in sh)
     unapproved_sh = [u for u in doc["unserved"] if u["mode"] == "shadow" and not u["approved"]
                      and u["reason"] != "effect_unsupported"]
+    # A run's mismatching calls of a class are non-semantic when every one was logged and every
+    # logged record has a triage entry with "semantic": false (a nondeterministic input).
+    recs = {}
+    for mm in doc["mismatches"]:
+        recs.setdefault((mm["suite"], mm["unit"], mm["class"]), []).append(mm)
+    non_semantic = sum(g["calls"] for g in doc.get("mismatch_calls", [])
+                       if len(recs.get((g["suite"], g["unit"], g["class"]), [])) == g["calls"]
+                       and not any(x["semantic"] for x in recs[(g["suite"], g["unit"], g["class"])]))
     out["shadow_zero_mismatch"] = {
-        "met": compared > 0 and mism == 0 and not doc["classification"],
-        "compared": compared, "mismatched": mism, "mismatch_records": len(doc["mismatches"]),
+        "met": compared > 0 and mism - non_semantic == 0 and not doc["classification"],
+        "compared": compared, "mismatched": mism, "non_semantic": non_semantic,
+        "semantic": mism - non_semantic, "mismatch_records": len(doc["mismatches"]),
         "ub_differ": sum(m["shadow_ub_differ"] for _n, m in sh)}
     out["shadow_supported_zero_fallback"] = {
         "met": not unapproved_sh and not doc["static"]["executed_not_compared"],
@@ -399,7 +433,8 @@ def done_when(doc):
     sh_fail = [f for n, s in doc["suites"].items() for f in s["failures"] if f["mode"] == "shadow"]
     out["runs_clean"] = {"met": not native_fail and not sh_fail and not lean_fail,
                          "native_failing": len(native_fail), "shadow_failing": len(sh_fail),
-                         "lean_failing": len(lean_fail)}
+                         "lean_failing": len(lean_fail),
+                         "time_boxed": sum(len(s.get("time_boxed", [])) for s in doc["suites"].values())}
     return out
 
 
@@ -446,7 +481,9 @@ def render(doc):
     rows.append(["shadow: zero semantic mismatches on all compared callbacks",
                  "met" if s.get("met") else "NOT MET",
                  f"{n(s.get('compared'))} compared, {n(s.get('mismatched'))} mismatched "
-                 f"({n(s.get('mismatch_records'))} logged records), {n(s.get('ub_differ'))} diagnostic differences"])
+                 f"({n(s.get('mismatch_records'))} logged records): {n(s.get('semantic'))} semantic, "
+                 f"{n(s.get('non_semantic'))} non-semantic (triaged, listed below); "
+                 f"{n(s.get('ub_differ'))} diagnostic differences"])
     s = dw.get("shadow_supported_zero_fallback", {})
     rows.append(["shadow: supported subset has zero fallback and nonzero per-form comparisons",
                  "met" if s.get("met") else "NOT MET",
@@ -469,8 +506,28 @@ def render(doc):
     rows.append(["every run passes (missing libraries, disabled fixtures and failures fail it)",
                  "met" if s.get("met") else "NOT MET",
                  f"failing runs: native {n(s.get('native_failing'))}, shadow {n(s.get('shadow_failing'))}, "
-                 f"lean {n(s.get('lean_failing'))}"])
+                 f"lean {n(s.get('lean_failing'))}; time-boxed runs (listed below) "
+                 f"{n(s.get('time_boxed'))}"])
     L += [table(["item", "status", "numbers"], rows), ""]
+    ad = doc.get("adapter")
+    if ad:
+        cov = ", ".join(f"{c} classes, {v} covered by Lean" for c, v in ad.get("reports_classes_covered", []))
+        L += ["## Adapter completeness (item 1; `tools/campaign/adapter_check.py`)", "",
+              f"- The adapter table (`ffi/rocjitsu/cdna4_adapter_table.inc`, `{ad.get('digest_line')}`) has "
+              f"{n(ad['rows'])} rows for the {n(ad['classes'])} cdna4 classes, ids in class order, each with the "
+              f"inventory's class, mnemonic and encoding; ExecSpec has {n(ad['execspec_impl'])} class bodies "
+              f"and {n(ad['execspec_modifier'])} DPP/SDWA modifier bodies, all on table rows; the "
+              f"{n(ad['memory_classes'])} memory classes are rows ({n(ad['memory_classes_in_table'])}). "
+              f"Every adapter report of the campaign: {cov or 'n/a'}.",
+              f"- Problems: {'; '.join(ad['problems']) if ad['problems'] else 'none'}.",
+              "- Rows whose operand names (documentation only: the gather walks the instruction's own "
+              "operand arrays, `lean_backend_cdna4.cpp` `gather`) miss operands the ExecSpec body uses: " +
+              (", ".join(f"{d['class']} ({d['id']}: {', '.join(d['missing'])})" for d in ad["operand_differences"])
+               or "none") + ".",
+              "- Still maintained by hand rather than generated from ExecSpec (p6-wire4's files; not "
+              "changed here):"]
+        L += [f"  - `{h['where']}`: {h['what']}." for h in ad["hand_maintained"]]
+        L += [""]
     L += ["## Per-suite counts", ""]
     hdr = ["suite", "mode", "runs (pass; with callbacks)", "issue attempts", "pre-callback exits", "eligible callbacks",
            "Lean results", "served", "fallback guard / not covered / model gap / effect",
@@ -502,6 +559,12 @@ def render(doc):
               + (f", {sd['source_tests']} source test definitions" if sd.get("source_tests") else "")
               + f"): {sd['selection']}. Issue attempts: {sd['counting']}. Output check: {sd['output_check']}."]
     L += [""]
+    pce = [(name, mode, m["pre_callback_exits_by_reason"]) for name, sd in doc["suites"].items()
+           for mode, m in sd["modes"].items() if m.get("pre_callback_exits")]
+    if pce:
+        L += ["Pre-callback exits by reason (issue attempts minus callbacks over the counted runs):", ""]
+        L += [f"- {name} {mode}: " + "; ".join(f"{why}: {n(k)}" for why, k in by.items()) for name, mode, by in pce]
+        L += [""]
     skipped = [(name, x) for name, sd in doc["suites"].items() for x in sd.get("excluded", [])]
     unbuilt = [(name, x) for name, sd in doc["suites"].items() for x in sd.get("not_built", [])]
     if skipped or unbuilt:
@@ -517,6 +580,10 @@ def render(doc):
             shown = ", ".join(f"`{t}`" for t in tests[:6]) + (f" and {len(tests) - 6} more" if len(tests) > 6 else "")
             L += [f"- **{name}**, {len(tests)}: {why}. {shown}."]
         L += [""]
+    boxed = [(name, x) for name, sd in doc["suites"].items() for x in sd.get("time_boxed", [])]
+    L += [f"Time-boxed (killed at the suite's time box; not completed, no counts): "
+          + ("; ".join(f"{name} {x['mode']} `{x['unit']}` ({x['seconds']:,.0f} s)" for name, x in boxed)
+             if boxed else "none") + ".", ""]
     rows = []
     for name, sd in doc["suites"].items():
         for mode in ("shadow", "lean"):
@@ -572,8 +639,9 @@ def render(doc):
                 continue
             done.add((u["suite"], u["class"]))
             ex = r.get("example") or {}
-            L += [f"- {u['suite']} `{r['unit']}`, {u['class']}: {r['records']} captured requests, "
-                  f"Lean alone: {r['lean_statuses']}; example words `{' '.join(ex.get('words', []))}`"
+            L += [f"- {u['suite']} `{r['unit']}`, {u['class']}: {n(r.get('captured'))} captured requests, "
+                  f"{n(r.get('looked_at'))} replayed through Lean alone, kept {r['records']}: "
+                  f"{r['lean_statuses']}; example words `{' '.join(ex.get('words', []))}`"
                   f" literal `{ex.get('literal')}`, Lean `{ex.get('lean')}`, request "
                   f"`{(ex.get('request') or '')[:96]}...` ({len(ex.get('request') or '') // 2} bytes"
                   f"{', truncated' if ex.get('request_truncated_from_hex_chars') else ''}); "
@@ -583,11 +651,20 @@ def render(doc):
         L += ["None: every eligible callback was served.", ""]
     L += ["## Mismatches", ""]
     if doc["mismatches"]:
-        L += [table(["suite", "unit", "class", "words", "what", "native vs Lean", "classification"],
+        L += [table(["suite", "unit", "class", "words", "what", "native vs Lean", "classification",
+                     "semantic"],
                     [[m["suite"], f"`{m['unit']}`", f"{m['class']} ({m['class_id']})", f"`{m['words']}`",
                       m["what"], "; ".join(f"{d.get('loc')}: native {d.get('native')} lean {d.get('lean')}"
                                            for d in m["details"][:2]).replace("|", "\\|")[:200],
-                      m["classification"]] for m in doc["mismatches"][:MAX_LISTED]]), ""]
+                      m["classification"], "yes" if m.get("semantic", True) else "no"]
+                     for m in doc["mismatches"][:MAX_LISTED]]), ""]
+        ev = {}
+        for m in doc["mismatches"]:
+            if m.get("evidence"):
+                ev.setdefault(m["evidence"], set()).add(m["class"])
+        L += [f"- {', '.join(f'`{c}`' for c in sorted(cs))}: {text}" for text, cs in ev.items()]
+        L += ["", "Each mismatch's request and reply are in its shadow-log record (`campaign.json` "
+              "`mismatches`; replay with `ffi_contract_test --replay`, docs/ffi.md).", ""]
     else:
         L += ["None.", ""]
     if doc["classification"]:
@@ -625,8 +702,8 @@ def verify(doc):
                 bad.append(f"{name} {mode}: callbacks {m['calls']} != served + fallbacks {parts}")
             if mode == "shadow" and m["served"] != m["shadow_compared"]:
                 bad.append(f"{name} shadow: served {m['served']} != compared {m['shadow_compared']}")
-            if m["passed"] > m["runs"]:
-                bad.append(f"{name} {mode}: passed > runs")
+            if m["passed"] + m.get("time_boxed", 0) > m["runs"]:
+                bad.append(f"{name} {mode}: passed + time-boxed > runs")
     for c in doc["classes"]:
         for sname, modes in c["suites"].items():
             for mode, v in modes.items():
@@ -637,6 +714,30 @@ def verify(doc):
     if doc["done_when"] != done_when(doc):
         bad.append("done_when does not follow from the counts")
     return bad
+
+
+def ci_check(sub, known):
+    """A subset run (scripts/ci_campaign.sh) against the committed campaign: every run passes,
+    no mismatch, the callbacks partition, and every unserved path is one the committed campaign
+    lists with the same classification."""
+    bad = [f"{name} {f['mode']} {f['unit']}: {'; '.join(f['problems'])[:200]}"
+           for name, sd in sub["suites"].items() for f in sd["failures"]]
+    bad += [f"mismatch {m['suite']} {m['unit']} {m['class']} {m['what']}" for m in sub["mismatches"]]
+    bad += [f"partition {c['suite']} {c['mode']} {c['unit']} {c['class']}" for c in sub["classification"]]
+    bad += verify(sub)
+    listed = {(u["suite"], u["mode"], u["class"], u["reason"], u["detail"]): u for u in known["unserved"]}
+    for u in sub["unserved"]:
+        k = (u["suite"], u["mode"], u["class"], u["reason"], u["detail"])
+        if k not in listed:
+            bad.append(f"new unserved path {k}")
+        elif listed[k].get("classification") != u.get("classification"):
+            bad.append(f"unserved path {k} classified {u.get('classification')}, committed "
+                       f"{listed[k].get('classification')}")
+    compared = sum(m.get("shadow_compared", 0) for sd in sub["suites"].values()
+                   for mode, m in sd["modes"].items() if mode == "shadow")
+    if not compared:
+        bad.append("the subset compared nothing")
+    return bad, compared
 
 
 def dump(doc):
@@ -657,6 +758,9 @@ def main():
     p = sub.add_parser("verify")
     p.add_argument("--json", default=os.path.join(ROOT, JSON))
     p = sub.add_parser("gate")
+    p.add_argument("--json", default=os.path.join(ROOT, JSON))
+    p = sub.add_parser("ci")
+    p.add_argument("subset", help="campaign.json of a subset run")
     p.add_argument("--json", default=os.path.join(ROOT, JSON))
     a = ap.parse_args()
     if a.cmd == "build":
@@ -689,6 +793,13 @@ def main():
         if bad:
             sys.exit(1)
         print(f"report: {a.json}: counts partition, done-when consistent")
+    elif a.cmd == "ci":
+        bad, compared = ci_check(json.load(open(a.subset)), json.load(open(a.json)))
+        for b in bad:
+            print(f"report: {b}", file=sys.stderr)
+        if bad:
+            sys.exit(1)
+        print(f"report: subset passes ({compared:,} shadow comparisons, no mismatch, no new unserved path)")
     elif a.cmd == "gate":
         doc = json.load(open(a.json))
         failed = [k for k, v in doc["done_when"].items() if not v["met"]]

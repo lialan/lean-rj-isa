@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: MIT
 """Reproducers for the campaign's unserved paths and mismatches (docs/campaign.md, "Triage").
 
-  triage.py repro SUITE UNIT CLASS [--max N]
-      rerun UNIT of SUITE in shadow mode with request capture (RJISA_FFI_CAPTURE), keep the
-      records of CLASS, run each alone through Lean (rjisa_bench replay, no native side) and
-      write OUT/triage/<suite>/<class>/<unit>/repro.json: per record the encoding words, literal,
-      request bytes (the Level B request: registers, lanes and memory replies the instruction
-      reads) and Lean's status; plus the run's shadow-log records of CLASS (native vs Lean per
-      location) and the adapter report's row of CLASS
-  triage.py all [--max N]
+  triage.py [--max N] [--want K] repro SUITE UNIT CLASS
+      rerun UNIT of SUITE in shadow mode with request capture (RJISA_FFI_CAPTURE, at most N
+      requests per class), run the records of CLASS through Lean (rjisa_bench replay, no native
+      side; chunks of the capture, bisected), keep up to K records Lean does not serve and the
+      first served one, and write OUT/triage/<suite>/<class>/<unit>/repro.json: per record the
+      encoding words, literal, request bytes (the Level B request: registers, lanes and memory
+      replies the instruction reads) and Lean's status; plus the run's shadow-log records of
+      CLASS (native vs Lean per location) and the adapter report's row of CLASS
+  triage.py [--max N] [--want K] all
       repro for every unserved path (first unit of each suite, mode and class) and every
       mismatching class of OUT's runs
 
@@ -62,20 +63,50 @@ def class_id(name):
     raise SystemExit(f"triage: unknown class {name}")
 
 
-def lean_status(bench, rec, work):
+def lean_statuses(bench, recs, work):
+    """The set of Lean statuses of `recs` (one class), each run once through
+    RjIsaFfi.Cdna4.exec by rjisa_bench replay (no native side)."""
     path = os.path.join(work, "one.bin")
     with open(path, "wb") as f:
-        f.write(rec["raw"])
+        for r in recs:
+            f.write(r["raw"])
     out = os.path.join(work, "one.json")
-    p = subprocess.run([bench, "replay", path, out, "--reps", "1", "--max-records", "1"],
-                       capture_output=True, text=True)
+    p = subprocess.run([bench, "replay", path, out, "--reps", "1"], capture_output=True, text=True)
     if p.returncode != 0:
-        return f"replay failed: {p.stderr.strip()[-200:]}"
+        return {f"replay failed: {p.stderr.strip()[-200:]}"}
     j = json.load(open(out))
-    return ",".join(j["per_class"][0]["status"]) if j["per_class"] else "no record"
+    return set(j["per_class"][0]["status"]) if j["per_class"] else {"no record"}
 
 
-def repro(ctx, suite, uid, cls, cap_max):
+def pick_records(bench, recs, work, want, chunk=256):
+    """Up to `want` records whose Lean status is not `served` (bisecting chunks of the capture,
+    in capture order), plus the first served record; with the number of records looked at."""
+    found, served, seen = [], [], 0
+
+    def bisect(part):
+        st = lean_statuses(bench, part, work)
+        if st == {"served"}:
+            if not served:
+                served.append((part[0], "served"))
+            return
+        if len(part) == 1:
+            found.append((part[0], ",".join(sorted(st))))
+            return
+        half = len(part) // 2
+        bisect(part[:half])
+        if len(found) < want:
+            bisect(part[half:])
+
+    for i in range(0, len(recs), chunk):
+        part = recs[i:i + chunk]
+        seen += len(part)
+        bisect(part)
+        if len(found) >= want and served:
+            break
+    return found[:want] + served, seen
+
+
+def repro(ctx, suite, uid, cls, cap_max, want=4):
     s = suites.SUITES[suite](ctx)
     units, _info = s.load_units()
     unit = next((u for u in units if u.id == uid), None)
@@ -93,10 +124,9 @@ def repro(ctx, suite, uid, cls, cap_max):
     if not os.path.exists(bench):
         raise SystemExit("triage: needs rjisa_bench (lake build rjisa_bench)")
     recs = [r for r in records(os.path.join(d, "capture.bin")) if r["class_id"] == cid]
-    rows = []
-    for r in recs:
-        rows.append({"words": ["0x%08x" % w for w in r["words"]], "literal": "0x%x" % r["literal"],
-                     "request": r["request"].hex(), "lean": lean_status(bench, r, d)})
+    picked, looked = pick_records(bench, recs, d, want)
+    rows = [{"words": ["0x%08x" % w for w in r["words"]], "literal": "0x%x" % r["literal"],
+             "request": r["request"].hex(), "lean": st} for r, st in picked]
     rep = runner.read_json(os.path.join(d, "report.json"), {})
     row = next((x for x in rep.get("per_class", []) if x["class_id"] == cid), None)
     logs = []
@@ -109,7 +139,8 @@ def repro(ctx, suite, uid, cls, cap_max):
             if j.get("class_id") == cid:
                 logs.append(j)
     out = {"suite": suite, "unit": uid, "class": cls, "class_id": cid, "exit": res["exit"],
-           "argv": res["argv"], "capture_max": cap_max, "report_row": row,
+           "argv": res["argv"], "capture_max": cap_max, "captured": len(recs), "looked_at": looked,
+           "report_row": row,
            "records": rows, "shadow_log": logs[:16]}
     # Capture files hold every class's requests; keep only the class's records.
     for n in ("capture.bin", "one.bin", "one.json"):
@@ -124,7 +155,7 @@ def repro(ctx, suite, uid, cls, cap_max):
     return out
 
 
-def cmd_all(ctx, cap_max):
+def cmd_all(ctx, cap_max, want):
     import report
     doc = report.build(ctx["out"])
     seen = set()
@@ -142,7 +173,7 @@ def cmd_all(ctx, cap_max):
             seen.add(key)
             todo.append(key)
     for suite, uid, cls in todo:
-        repro(ctx, suite, uid, cls, cap_max)
+        repro(ctx, suite, uid, cls, cap_max, want)
 
 
 def main():
@@ -152,7 +183,8 @@ def main():
     ap.add_argument("--build", default=os.environ.get("RJISA_CAMPAIGN_BUILD", "~/rjisa-builds/ffi-p5-campaign"))
     ap.add_argument("--lib", default=os.path.join(ROOT, ".lake", "build", "lib", "liblean_x2drj_x2disa_RjIsaFfi.so"))
     ap.add_argument("--jobs", type=int, default=1)
-    ap.add_argument("--max", type=int, default=100000, help="captured requests per class")
+    ap.add_argument("--max", type=int, default=20000, help="captured requests per class")
+    ap.add_argument("--want", type=int, default=4, help="records kept per class whose Lean status is not served")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("repro")
     p.add_argument("suite", choices=sorted(suites.SUITES))
@@ -162,9 +194,9 @@ def main():
     a = ap.parse_args()
     ctx = campaign.context(a)
     if a.cmd == "repro":
-        repro(ctx, a.suite, a.unit, a.cls, a.max)
+        repro(ctx, a.suite, a.unit, a.cls, a.max, a.want)
     else:
-        cmd_all(ctx, a.max)
+        cmd_all(ctx, a.max, a.want)
 
 
 if __name__ == "__main__":
