@@ -80,11 +80,11 @@ FAMILY_TEXT = {
     'U-ATOM': 'atomics',
     'U-BUFFMT': 'buffer-format conversion',
 }
-# families.json family (tools/inventory/families.py) -> plan unit; PILOT keeps the rules below.
 # Corpus manifests whose `corpus_identity` an O1 evidence row must name: memory classes use the
 # O1 memory corpus, every other class the O1 corpus.
 CORPUS_MANIFESTS = {'alu': 'o1_manifest.json', 'memory': 'o1_mem_manifest.json'}
 REFRESH = 'scripts/evidence_refresh.sh'
+# families.json family (tools/inventory/families.py) -> plan unit; PILOT keeps the rules below.
 FAMILY_UNIT = {'SALU': 'U-SALU', 'SCTRL': 'U-SCTRL', 'VINT': 'U-VINT', 'VFP': 'U-VFP',
                'MFMA': 'U-MFMA', 'DPPSDWA': 'U-DPPSDWA', 'MEM_SMEM': 'U-MEMSYS',
                'MEM_DS': 'U-MEMSYS', 'MEM_FLAT': 'U-MEMSYS', 'MEM_BUF': 'U-MEMSYS'}
