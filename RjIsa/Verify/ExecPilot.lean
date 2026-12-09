@@ -129,7 +129,9 @@ theorem readScalarExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64)
   · rfl
   · split
     · rfl
-    · exact resolveSrcScalarP_locs c o.ev _ g
+    · split
+      · rfl
+      · exact resolveSrcScalarP_locs c o.ev _ g
 
 theorem readLaneExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc → BitVec 64) :
     writeSet ((readLaneExecP c o lane).run g).2 = [] := by
@@ -137,15 +139,17 @@ theorem readLaneExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc →
   split
   · rfl
   · split
-    · simp
+    · rfl
     · split
-      · rfl
+      · simp
       · split
-        · unfold resolveSrcScalar16P
-          split
-          · rfl
+        · rfl
+        · split
+          · unfold resolveSrcScalar16P
+            split
+            · rfl
+            · exact resolveSrcScalarP_locs c o.ev _ g
           · exact resolveSrcScalarP_locs c o.ev _ g
-        · exact resolveSrcScalarP_locs c o.ev _ g
 
 theorem readScalar32P_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
     writeSet ((readScalar32P c o).run g).2 = [] := by

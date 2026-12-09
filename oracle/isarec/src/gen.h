@@ -49,6 +49,9 @@ struct Control {
   bool m0_rel = false;   ///< M0 = m0 - the OPR_SREG operand's selector (S_MOVREL), wrapping
   int sreg_sel = -1;     ///< the selector of the OPR_SREG operands (-1: a free SGPR)
   unsigned src_role = 0; ///< the source a non-default source kind applies to
+  /// DPP/SDWA budget (gen.cpp add_dppsdwa_budget): the modifier-path dword above its src0 byte,
+  /// replacing the drawn one (-1: drawn). SDWA S0 [23] and S1 [31] and VOPC SD [15] take SGPRs.
+  int64_t mod_word = -1;
 };
 
 /// The control cases of one class, in record order.

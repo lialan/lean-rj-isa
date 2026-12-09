@@ -78,6 +78,11 @@ BUDGETS = {
 BUDGET_DIR = "tools/isarec/budgets"
 # Budget kinds whose classes contribute a bounded fixture sample (too many classes for all records).
 SAMPLED_BUDGETS = {"vfp"}
+# Path budget kinds: added to a class's own budget (not one in place of it); their records carry
+# the label prefix `<kind>_` and are fixtures by a sample of their own (fixture_select).
+#   dppsdwa  the DPP/SDWA modifier paths (tools/isarec/budgets/dppsdwa.json, gen.cpp
+#            add_dppsdwa_budget)
+PATH_BUDGETS = {"dppsdwa"}
 
 
 def _load_family_budgets():
@@ -91,11 +96,15 @@ def _load_family_budgets():
             table = json.load(f)
         for k, kinds in sorted(table.items(), key=lambda kv: int(kv[0])):
             cid = int(k)
-            if cid in BUDGETS:
+            own = [x for x in kinds if x not in PATH_BUDGETS]
+            have = BUDGETS.get(cid, [])
+            if own and any(x not in PATH_BUDGETS for x in have):
                 sys.exit(f"{BUDGET_DIR}/{name}: class {cid} already has a budget in "
                          f"{owner.get(cid, GENERATOR)}")
-            owner[cid] = f"{BUDGET_DIR}/{name}"
-            BUDGETS[cid] = list(kinds)
+            if own:
+                owner[cid] = f"{BUDGET_DIR}/{name}"
+            BUDGETS[cid] = ([x for x in have if x not in PATH_BUDGETS] + own +
+                            [x for x in have + list(kinds) if x in PATH_BUDGETS])
 
 
 _load_family_budgets()
@@ -560,12 +569,17 @@ def fixture_select(cid, line):
     issue, modifier, DPP/SDWA, literal and EXEC=0 records, every record of the classes with a
     budget (BUDGETS), except that for the classes of a sampled budget kind (SAMPLED_BUDGETS) only
     the pilot sweep witnesses of modes 0 and 3 plus, for every 16th class, the first record of
-    each budget control other than the MODE variants."""
-    sampled = any(k in SAMPLED_BUDGETS for k in BUDGETS.get(cid, ()))
-    if cid in BUDGETS and not sampled:
+    each budget control other than the MODE variants; of a path budget (PATH_BUDGETS) every
+    ninth control of each class."""
+    own = [k for k in BUDGETS.get(cid, ()) if k not in PATH_BUDGETS]
+    sampled = any(k in SAMPLED_BUDGETS for k in own)
+    if own and not sampled:
         return True
     m = re.search(r'"control":"([^"]*)","boundary":"([^"]*)","mode":(\d+)', line)
     control, mode = m.group(1), int(m.group(3))
+    pm = re.fullmatch(r"(\w+?)_\w+/m\d/(\d+)", control)
+    if pm and pm.group(1) in PATH_BUDGETS:
+        return int(pm.group(2)) % 9 == cid % 9
     if sampled:
         if re.fullmatch(r"pilot_sweep/m[03]/0", control):
             return True

@@ -52,9 +52,12 @@ import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
 import RjIsa.Verify.VintMask
 import RjIsa.Verify.ExecVint
+import RjIsa.Verify.ExecDppSdwa
+import RjIsa.Verify.ExecDppSdwaFrame
 import RjIsa.Verify.MemAddr
 import RjIsa.Verify.MemPilot
 import RjIsa.Verify.MemBuf
+import RjIsa.Verify.MemDs
 import RjIsa.Verify.MemFlat
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
