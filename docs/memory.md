@@ -24,7 +24,8 @@ builds the vector request on a `Pipeline` and `VectorReq.init p` is the member i
 **Fields.** `ScalarReq` and `VectorReq` have one typed field for every schema `exact` field
 (`RjIsaTest.O1.Mem` `scalarFields`/`vectorFields`) that a cdna4 body can set, in schema order.
 Defaults are the C++ member initializers (`Upstream:` lines for `mem_state.h`). The atomic op is
-the shared `RjIsa.Mem.AtomicOp`.
+the shared `RjIsa.Mem.AtomicOp` (U-ATOM), and `decoded_buffer_format` /
+`buffer_format_encoding` are U-BUFFMT's `RjIsa.Mem.BufFmt.Format` / `BufFmt.Encoding`.
 
 **Representations.**
 - Lane masks are `BitVec 64`, one bit per lane, like the C++ `uint64_t`.
@@ -57,12 +58,16 @@ set after the body and are never part of the request.
 **How a body returns it.** `Result.mem : Option MemRequest` carries the request. At the callback
 boundary `Step.executeInstruction` passes it to `Effects.mem`. A memory body writes no register
 at the callback (loads write their results at completion), so its `writes` are `[]` or an
-execution error. Two C++ wrappers around the class callback are applied by the bodies, which
-leaves `RjIsa.Step` unchanged:
-- `qualifyCdna4MemoryDestination` (`execute_instruction_locked`): on cdna4 a vector load into
-  VGPRs whose result registers the wave does not own and allocate is nullified (`exec_mask`,
-  `lane_mask` and `element_lane_masks` cleared). `vectorResult c p d` applies it.
-- `emptyMaskIfOutOfRange c dsts body` (`execute_with_backend`): on cdna2-4, when a destination
+execution error. Two C++ steps around the class callback, both inside the callback boundary
+(`ComputeUnitCore::execute_instruction`), so the recorded callback request already shows them:
+- `qualifyCdna4MemoryDestination` (`execute_instruction_locked`, `compute_unit.h:1716-1718`,
+  after the callback): on cdna4 a vector load into VGPRs whose result registers the wave does
+  not own and allocate is nullified (`exec_mask`, `lane_mask` and `element_lane_masks` cleared).
+  This is a compute-unit step, not part of the body: `Step.executeInstruction` applies
+  `qualifyMemRequest c` to `Result.mem`, so bodies must not apply it. `route_memory_inst`
+  repeats it at issue (`compute_unit.cpp:1828-1829`), which is idempotent.
+- `emptyMaskIfOutOfRange c dsts body` (`execute_with_backend`, inside the callback): on cdna2-4,
+  when a destination
   VGPR operand lies outside the allocated bank, the body runs with EXEC 0
   (`execute_with_empty_memory_mask`). `dsts` lists each destination operand as (unified index,
   `max 1 (bits / 32)` registers), from the generated constructor's `dst_operands_`.
@@ -131,7 +136,8 @@ Take `flat_load_dwordx2` as the example; the steps are the same for every group.
    - A load with VGPR destinations runs under
      `emptyMaskIfOutOfRange c [(unifiedVgpr i.acc i.vdst, n)]`. The width is the operand's
      declared bits / 32 (no TFE dword).
-   - Hand the request over with `vectorResult c p d`, or `.scalar` for SMEM.
+   - Hand the request over with `vectorResult p d`, or `.scalar` for SMEM. Do not qualify the
+     destination in the body: `Step.executeInstruction` does it after the body.
    - Native rejections report the same execution error and hand over no request: the GDS DS
      forms report `.unimplementedInstruction`, and invalid buffer formats report
      `.unsupportedOperandValue`.
@@ -158,7 +164,7 @@ Take `flat_load_dwordx2` as the example; the steps are the same for every group.
 | SMEM | 73 | 12 | 9 | 52 | `smem_calculate_address` (all). To add: multi-dword destinations, `s_buffer_*` through `scalarBufferAddressP` (ported, not yet exercised), `s_scratch_*` (offset × 64), store data from SDATA, atomics (`AtomicOp`, all-or-nothing `load_dword_mask`). |
 | DS | 121 | 23 | 12 | 86 | `ds_calculate_addresses` (106). To add: `vdst` loads (B64/B96/B128, d16 hi/lo, sign extension), returning atomics, the cdna4 LDS transposes. `mem:vector:inline` (12): `write2`/`write2st64`, `wrxchg2*`, `*_addtid` (M0), `consume`/`append`. `calculate_addresses` (4): `read2`/`read2st64`, the dual-address request (`ds2_*`). Every DS body has the GDS guard. |
 | FLAT | 64 | 25 (12 `*_LOAD_LDS`) | 7 | 32 | `flat_calculate_addresses` (all). The three segments and SADDR/VADDR are ported. To add: byte/short/x2-x4 sizes, d16, sign extension, atomics, and `*_LOAD_LDS` through `prepareLdsDestination` (M0). |
-| BUF | 87 | 30 | 25 | 32 | `mubuf_calculate_addresses` (54): raw loads/stores/atomics and LDS loads; the address path, swizzle, ADD_TID and bounds are ported. `mubuf_calculate_addresses:format` (18) and `mtbuf_calculate_addresses:format` (16) need buffer formats (`buffer_format`, `decoded_buffer_format`, selectors, components, d16) and the 34 `reject` guards (`unsupportedOperandValue`), shared with U-BUFFMT. |
+| BUF | 87 | 30 | 25 | 32 | `mubuf_calculate_addresses` (54): raw loads/stores/atomics and LDS loads; the address path, swizzle, ADD_TID and bounds are ported. `mubuf_calculate_addresses:format` (18) and `mtbuf_calculate_addresses:format` (16) need buffer formats (`buffer_format`, `decoded_buffer_format` from `BufFmt.decode`, selectors, components, d16) and the 34 `reject` guards (`unsupportedOperandValue`), shared with U-BUFFMT. |
 
 Atomic classes also need U-ATOM's `AtomicOp` fields (denorm modes, min/max NaN rules).
 

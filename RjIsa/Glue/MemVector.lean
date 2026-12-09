@@ -16,9 +16,10 @@ headers and `buffer_address.h`:
   a region; `laneMajorBytes` is `copy_dwords_lane_major` into a zeroed destination;
 * `rejectVectorMemoryAccess`, `prepareLdsDestination`, `bufferVirtualAddress`;
 * `qualifyCdna4MemoryDestination`: `execute_instruction_locked` nullifies, on cdna4, a vector
-  load whose result VGPRs the wave does not own and allocate. It runs right after the class
-  callback, before anything reads the request, so the Lean bodies apply it when they hand the
-  request over (`vectorResult`), which leaves `RjIsa.Step` unchanged.
+  load whose result VGPRs the wave does not own and allocate. It is a compute-unit step after the
+  class callback, inside the callback boundary: `RjIsa.Step.executeInstruction` applies it to the
+  body's request (`qualifyMemRequest`); bodies hand the request over unqualified
+  (`vectorResult`).
 * `emptyMaskIfOutOfRange`: before the class callback, `execute_with_backend` runs a memory
   instruction whose destination VGPR operand lies outside the allocated bank (cdna2-4) with EXEC
   0 (`execute_with_empty_memory_mask`); the body runs under `withEmptyExec`, which answers every
@@ -181,12 +182,23 @@ def qualifyCdna4MemoryDestination (c : WaveConfig) (d : VectorReq) : VectorReq :
     if ownsMemoryResultVgprs c (d.dstRegBase.getD 0) count then d
     else { d with execMask := 0, laneMask := 0, elementLaneMasks := #[] }
 
-/-- A vector body's result: no register writes, the request on its pipeline after the cdna4
-destination qualification of `execute_instruction_locked`.
+/-- `qualify_cdna4_memory_destination` on the request a callback handed over: only the
+`GLOBAL_MEM` and `LOCAL_MEM` (vector) requests are qualified.
 
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1805-1809 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1716-1718 @ e74d2436 -/
-def vectorResult (c : WaveConfig) (p : Pipeline) (d : VectorReq) : Result :=
-  { writes := [], mem := some (.vector p (qualifyCdna4MemoryDestination c d)) }
+def qualifyMemRequest (c : WaveConfig) : MemRequest → MemRequest
+  | .global d => .global (qualifyCdna4MemoryDestination c d)
+  | .local d => .local (qualifyCdna4MemoryDestination c d)
+  | m => m
+
+/-- A vector body's result: no register writes, the request on its pipeline (`set_data`). The
+cdna4 destination qualification is the compute unit's, after the callback
+(`qualifyMemRequest`, applied by `RjIsa.Step.executeInstruction`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/instruction.h:357-362 @ e74d2436 -/
+def vectorResult (p : Pipeline) (d : VectorReq) : Result :=
+  { writes := [], mem := some (.vector p d) }
 
 /-- Whether a location is one of the EXEC words (`exec_raw`).
 

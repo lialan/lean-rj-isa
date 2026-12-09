@@ -22,7 +22,8 @@ import RjIsa.Verify.ExecPilot
   body: `flatLoad_masks`, `flatStore_masks`, `dsStore_masks`, `mubufLoad_masks`; per address
   phase:
   `flatAddresses_masks`, `dsAddresses_masks`, `mubufAddresses_masks`,
-  `prepareLdsDestination_masks`, `qualify_masks`.
+  `prepareLdsDestination_masks`; the compute unit's qualification after the body
+  (`Step.executeInstruction`): `qualify_masks`, `qualifyMemRequest_masks`.
 -/
 
 namespace RjIsa.Verify.Mem
@@ -251,12 +252,23 @@ theorem qualify_masks {e : BitVec 64} {d : VectorReq} (h : MasksOk e d) :
   · exact masksOk_ite_zero h _
 
 theorem vectorResult_masks {e : BitVec 64} {q : Pipeline} {d : VectorReq} (h : MasksOk e d)
-    {m : MemRequest} {d' : VectorReq} (hm : (vectorResult c q d).mem = some m)
+    {m : MemRequest} {d' : VectorReq} (hm : (vectorResult q d).mem = some m)
     (hv : m.vector? = some d') : MasksOk e d' := by
   simp only [vectorResult, Option.some.injEq] at hm
   subst hm
   cases q <;> simp only [MemRequest.vector, MemRequest.vector?, Option.some.injEq] at hv <;>
-    (subst hv; exact qualify_masks h)
+    (subst hv; exact h)
+
+/-- The compute unit's destination qualification after the callback keeps the masks. -/
+theorem qualifyMemRequest_masks {e : BitVec 64} {m : MemRequest} {d : VectorReq}
+    (h : ∀ d, m.vector? = some d → MasksOk e d)
+    (hd : (qualifyMemRequest c m).vector? = some d) : MasksOk e d := by
+  rcases m with r | r | r
+  · simp only [qualifyMemRequest, MemRequest.vector?, reduceCtorEq] at hd
+  · simp only [qualifyMemRequest, MemRequest.vector?, Option.some.injEq] at hd
+    subst hd; exact qualify_masks (h r rfl)
+  · simp only [qualifyMemRequest, MemRequest.vector?, Option.some.injEq] at hd
+    subst hd; exact qualify_masks (h r rfl)
 
 theorem rejectVectorMemoryAccess_masks {e : BitVec 64} {d : VectorReq}
     (h : d.execMask = e) : MasksOk e (rejectVectorMemoryAccess d) :=
@@ -395,7 +407,7 @@ theorem mubufLoad_masks (n payload stride : Nat) (i : MubufFields) :
             dstRegBase := some (unifiedVgpr i.acc i.vdata), elemSize := 4, numElems := n,
             isLoad := true, waitCounterType := .vmcnt }
           let d ← liftRd (mubufCalculateAddressesP c i d)
-          pure (vectorResult c .global d)) := by
+          pure (vectorResult .global d)) := by
       unfold mubufLoad
       simp only [hlds, Bool.false_eq_true, ↓reduceIte]
     rw [hb]

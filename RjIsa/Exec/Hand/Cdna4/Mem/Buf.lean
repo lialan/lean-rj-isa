@@ -38,14 +38,14 @@ def mubufLoad (c : WaveConfig) (n payload stride : Nat) (i : MubufFields) : Body
     let base ← liftRd (get64 .ldsBase)
     let size ← liftRd (get64 .ldsSize)
     let offset : Int := ((m0 &&& 0x3ffff).toNat : Int) + i.offset
-    pure (vectorResult c .global
+    pure (vectorResult .global
       (prepareLdsDestination d (base.setWidth 32) (size.setWidth 32) offset payload stride))
   else emptyMaskIfOutOfRange c [(unifiedVgpr i.acc i.vdata, n)] do
     let d := mubufCache i { VectorReq.init .global with
       dstRegBase := some (unifiedVgpr i.acc i.vdata), elemSize := 4, numElems := n, isLoad := true,
       waitCounterType := .vmcnt }
     let d ← liftRd (mubufCalculateAddressesP c i d)
-    pure (vectorResult c .global d)
+    pure (vectorResult .global d)
 
 /-- `BufferLoadDwordMubuf::execute_impl`.
 

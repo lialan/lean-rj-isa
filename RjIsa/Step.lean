@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Cdna4
+import RjIsa.Glue.MemVector
 
 /-!
 # Executing one instruction
@@ -50,9 +51,12 @@ def raiseAluCauses (s : WaveState c) (causes : BitVec 32) : WaveState c :=
   { s with trap := { s.trap with pendingAluCauses := s.trap.pendingAluCauses ||| causes } }
 
 /-- `ComputeUnitCore::execute_instruction` on a decoded instruction: the locked body; the
-callback result is failure when the instruction reported an execution error.
+callback result is failure when the instruction reported an execution error. The memory request
+the body handed over is qualified after the body (`qualify_cdna4_memory_destination`,
+`Glue.Mem.qualifyMemRequest`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1668-1677 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1668-1677 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1716-1718 @ e74d2436 -/
 def executeInstruction (c : WaveConfig) (i : Decode.DecodedInst) (s : WaveState c)
     (table : Nat → Option Form := forms) : Outcome c :=
   match table i.cls with
@@ -62,7 +66,8 @@ def executeInstruction (c : WaveConfig) (i : Decode.DecodedInst) (s : WaveState 
     | .error g => .gap g
     | .ok (t, r) =>
       let t := raiseAluCauses t r.causes
-      .done t { result := t.execError.isNone, mem := r.mem } r.allow
+      .done t { result := t.execError.isNone, mem := r.mem.map (Glue.Mem.qualifyMemRequest c) }
+        r.allow
 
 /-- MODE.VSKIP (bit 28).
 

@@ -28,7 +28,7 @@ def dsStore (c : WaveConfig) (n : Nat) (i : DsFields) : Body := do
   let d ← liftRd (dsCalculateAddressesP c i d)
   let exec ← liftRd (execMaskP c)
   let bytes ← liftRd (storeDataP c (unifiedVgpr i.acc i.data0) n exec)
-  pure (vectorResult c .local { d with storeData := bytes })
+  pure (vectorResult .local { d with storeData := bytes })
 
 /-- `DsWriteB32Ds::execute_impl`.
 

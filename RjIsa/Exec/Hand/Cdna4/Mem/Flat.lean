@@ -43,7 +43,7 @@ def flatLoad (c : WaveConfig) (n : Nat) (i : FlatFields) : Body :=
       dstRegBase := some (unifiedVgpr i.acc i.vdst), elemSize := 4, numElems := n,
       isLoad := true, waitCounterType := .vmcnt }
     let d ← liftRd (flatCalculateAddressesP c i d)
-    pure (vectorResult c .global d)
+    pure (vectorResult .global d)
 
 /-- The FLAT store body: `n` dwords, VMCNT, the addresses, then the `data` VGPRs (AccVGPRs with
 ACC) of the EXEC lanes as the lane-major payload.
@@ -56,7 +56,7 @@ def flatStore (c : WaveConfig) (n : Nat) (i : FlatFields) : Body := do
   let d ← liftRd (flatCalculateAddressesP c i d)
   let exec ← liftRd (execMaskP c)
   let data ← liftRd (storeDataP c (unifiedVgpr i.acc i.data) n exec)
-  pure (vectorResult c .global { d with storeData := data })
+  pure (vectorResult .global { d with storeData := data })
 
 /-- `FlatLoadDwordFlat::execute_impl`.
 

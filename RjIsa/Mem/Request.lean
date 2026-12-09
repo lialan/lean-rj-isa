@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Mem.AtomicOp
+import RjIsa.Mem.BufFmt
 import RjIsa.State.Types
 
 /-!
@@ -28,7 +29,9 @@ Representations:
   single wave of an O1 record; the O1 renderer and the FFI encoder add it back) and `none` when
   it does not (the C++ initializer 0);
 * enum fields are Lean inductives in C++ declaration order with `value` the enumerator value;
-  `WaitCounterType` reuses the wave state's `RjIsa.WaitCounterType` (`cppValue`).
+  `WaitCounterType` reuses the wave state's `RjIsa.WaitCounterType` (`cppValue`), `atomic_op`
+  U-ATOM's `RjIsa.Mem.AtomicOp`, and `decoded_buffer_format` / `buffer_format_encoding`
+  U-BUFFMT's `RjIsa.Mem.BufFmt.Format` / `BufFmt.Encoding`.
 -/
 
 namespace RjIsa.Mem
@@ -74,26 +77,6 @@ structure ScalarRange where
   width : Nat := 0
   deriving DecidableEq, Repr, Inhabited
 
-/-- `BufferFormatEncoding`.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.h:18 @ e74d2436 -/
-inductive BufferFormatEncoding where
-  | gfx9 | rdna1 | rdna2 | gfx11
-  deriving DecidableEq, Repr, Inhabited
-
-def BufferFormatEncoding.value : BufferFormatEncoding → Nat
-  | .gfx9 => 0 | .rdna1 => 1 | .rdna2 => 2 | .gfx11 => 3
-
-/-- A decoded buffer format (`BufferFormat`): component widths in bits and the
-`BufferNumberFormat` value (`Unorm` 0 ... `Uint` 4 ... `Float` 6). Only the request's copy of the
-decoded format; decoding it from `buffer_format` is U-BUFFMT's (`RjIsa.Mem.BufFmt`).
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.h:25,28-31 @ e74d2436 -/
-structure BufferFormat where
-  widths : Vector Nat 4 := #v[0, 0, 0, 0]
-  number : Nat := 4
-  deriving DecidableEq, Repr, Inhabited
-
 /-- `ScalarMemoryFields` without the pipeline fields (`response_data`) and the fields no cdna4
 body sets (`request_force_l1_bypass`, `translation_probe`, `memviol`).
 
@@ -133,8 +116,8 @@ structure VectorReq where
   nonTemporal : Bool := false
   signExtend : Bool := false
   bufferFormat : BitVec 32 := 0
-  decodedBufferFormat : BufferFormat := {}
-  bufferFormatEncoding : BufferFormatEncoding := .gfx11
+  decodedBufferFormat : BufFmt.Format := {}
+  bufferFormatEncoding : BufFmt.Encoding := .gfx11
   bufferSelectors : BitVec 32 := 0
   bufferComponents : Nat := 0
   bufferD16 : Bool := false

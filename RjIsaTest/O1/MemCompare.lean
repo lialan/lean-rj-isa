@@ -249,7 +249,7 @@ def vectorFieldVals (vgprBase : Nat) (r : VectorReq) : List (String × FieldVal)
    ("non_temporal", flag r.nonTemporal), ("request_force_l1_bypass", flag false),
    ("sign_extend", flag r.signExtend), ("buffer_format", num r.bufferFormat.toNat),
    ("decoded_buffer_format", .obj #[("widths", .nats r.decodedBufferFormat.widths.toArray),
-     ("number", .num r.decodedBufferFormat.number)]),
+     ("number", .num r.decodedBufferFormat.number.value)]),
    ("buffer_format_encoding", num r.bufferFormatEncoding.value),
    ("buffer_selectors", num r.bufferSelectors.toNat), ("buffer_components", num r.bufferComponents),
    ("buffer_d16", flag r.bufferD16), ("check_texel_residency", flag false),
