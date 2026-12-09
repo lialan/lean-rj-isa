@@ -37,13 +37,12 @@ theorem ofHalves_mapExec (exec : BitVec 64) (d : Vgpr 64) (G : Nat → BitVec 32
   by_cases h : i < 32
   · simp only [h, ↓reduceIte, Vgpr.lane, Vector.getElem_ofFn, dite_true]
     rw [execHalf_getElem exec 0 i h (by decide)]
-    simp [h, hi]
+    simp [hi]
   · have h1 : i - 32 < 32 := by omega
     simp only [h, ↓reduceIte, Vgpr.lane, h1, Vector.getElem_ofFn, dite_true]
     rw [execHalf_getElem exec 1 (i - 32) h1 (by decide)]
     have h2 : 32 * 1 + (i - 32) = i := by omega
-    have h3 : 32 + (i - 32) = i := by omega
-    simp [h2, h3, hi]
+    simp [h2, hi]
 
 theorem execHalf_append (exec : BitVec 64) : execHalf exec 1 ++ execHalf exec 0 = exec := by
   apply BitVec.eq_of_toNat_eq
@@ -211,7 +210,7 @@ theorem binaryBodyG_add (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (e : 
   unfold binaryBodyG
   unfold binaryKnown binaryFpFlags at hv1
   simp only [hv1, hx1, bind, Except.bind, pure, Except.pure, BinaryOp.isArithmetic,
-    Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte, ite_true]
+    Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   rw [show (if t.isRdna3 = true then rdna3OutputModifiers g inst else inst) = binaryInst t g inst
     from rfl]
   split
@@ -689,8 +688,7 @@ theorem wave64Halves_binary (exec inst : BitVec 64) (d a b : Vgpr 64)
     subst he
     rw [Vgpr.mapExec_zero]
     rfl
-  · rename_i he
-    simp only [BinaryResult.ofHalves, execHalf_append, he, Bool.false_eq_true, ↓reduceIte]
+  · simp only [BinaryResult.ofHalves, execHalf_append]
     have hf : (fun i : Fin 64 => G a[i] b[i]) =
         fun i : Fin 64 => G (a.lane i.val) (b.lane i.val) := by
       funext i
