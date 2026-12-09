@@ -12,11 +12,19 @@
       apart; `--table` writes the per-class/mode counts. `--exact` results (replayed with
       `--no-nan-allowance`) give the records that need the NaN allowance. `--fixtures` relaxes
       the coverage requirement (the fixtures are a sample).
+  vfp_o1.py --results ... --records DIR --evidence OUT
+      with a passing full run, also write the tools/isa_status.py evidence rows of the VFP classes
+      (path `execute_impl`, one per class, boundary and mode; control case `corpus`): `passing`
+      when the cell has passing records (`decided_gap_records` counts its decided-gap records),
+      `gap` when every record of the cell is a decided gap (`gap` names the candidates). Native
+      outcomes come from the record shards in DIR.
 
 Exit status 1 when a check fails.
 """
 
 import argparse
+import glob
+import gzip
 import json
 import os
 import re
@@ -55,6 +63,60 @@ def shapes():
     return out
 
 
+PROOFS = ('V1 RjIsa/Verify/ExecVfp.lean (per glue helper), ExecVfpGen*.lean (per form), '
+          'ExecVfpForms.lean: formList_frame, vfp_inactive, vfp_scalar_unchanged, vfp_eq_slice')
+# Where a decided gap can occur: (boundaries, modes).
+GAP_CELLS = {'modifier': (BOUNDARIES, MODES), 'P7': (('callback', 'issue'), (7,)),
+             'P14': (BOUNDARIES, (0, 1)), 'alu-trap': (('issue',), MODES)}
+
+
+def native_outcomes(records, cset):
+    """(class, boundary, mode) -> native outcomes (`success` or the execution error kind)."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(records, '*.jsonl.gz'))):
+        with gzip.open(p, 'rt') as f:
+            for line in f:
+                r = json.loads(line)
+                if r['class'] in cset:
+                    err = r['effects']['exec_error']
+                    out.setdefault((r['class'], r['boundary'], r['mode']), set()).add(
+                        'success' if err == 'none' else err)
+    return out
+
+
+def evidence_rows(rows, per_gap, corpus, records, cset):
+    """isa_status evidence rows of the per-cell counts `rows`."""
+    with open(os.path.join(ROOT, 'inventory/upstream.lock.json')) as f:
+        pin = json.load(f)['rocm_systems']['commit']
+    with open(os.path.join(ROOT, 'tools/isarec/budgets/vfp.json')) as f:
+        budgets = {int(k): v for k, v in json.load(f).items()}
+    native = native_outcomes(records, cset)
+    why = {name: w for name, _, w in GAPS}
+    out = []
+    for cls, _, _, b, md, p, f, g, nan in rows:
+        if p + f + g == 0:
+            continue
+        row = {
+            'pin': pin, 'arch': 'cdna4', 'class_id': cls, 'path': 'execute_impl', 'mode': md,
+            'control_case': 'corpus', 'oracle_boundary': 'O1:%s' % b,
+            'native_outcome': ','.join(sorted(native.get((cls, b, md), ()))),
+            'coverage': {'corpus': sorted(corpus), 'budget': budgets.get(cls, [])},
+            'comparison_policy': ('exact' if md in (2, 3) else
+                                  'MirrorOut allowed set (NaN allowance: %d records)' % nan),
+            'proof_status': PROOFS,
+            'status': 'failing' if f else 'passing' if p else 'gap',
+            'records': p + f + g,
+        }
+        if g:
+            kinds = [k for k in sorted(per_gap) if cls in per_gap[k] and k in GAP_CELLS
+                     and b in GAP_CELLS[k][0] and md in GAP_CELLS[k][1]]
+            row['decided_gap_records'] = g
+            if not p and not f:
+                row['gap'] = '; '.join('%s: %s' % (k, why[k]) for k in kinds) or 'undecided'
+        out.append(row)
+    return out
+
+
 def gap_kind(reason):
     for name, pat, _ in GAPS:
         if re.search(pat, reason):
@@ -69,6 +131,8 @@ def main():
     ap.add_argument('--exact', nargs='*', default=[])
     ap.add_argument('--table')
     ap.add_argument('--fixtures', action='store_true')
+    ap.add_argument('--records')
+    ap.add_argument('--evidence')
     a = ap.parse_args()
     classes = vfp_classes()
     cset = set(classes)
@@ -79,10 +143,13 @@ def main():
             if any(lo <= c <= hi for c in classes):
                 print(s['path'][:-len('.jsonl.gz')])
         return 0
-    forms, gaps, failures = {}, {}, 0
+    if bool(a.records) != bool(a.evidence) or (a.evidence and a.fixtures):
+        ap.error('--evidence needs --records and a full run')
+    forms, gaps, failures, corpus = {}, {}, 0, set()
     for p in a.results:
         r = json.load(open(p))
         failures += r['failures']
+        corpus.add(r['corpus_identity'])
         for k, v in r.get('forms', {}).items():
             row = forms.setdefault(k, {})
             for verdict, n in v.items():
@@ -159,6 +226,12 @@ def main():
             f.write('class\tname\tshape\tboundary\tmode\tpass\tfail\tgap\tnan_allowance\n')
             for r in rows:
                 f.write('\t'.join(map(str, r)) + '\n')
+    if a.evidence and not bad:
+        ev = evidence_rows(rows, per_gap, corpus, a.records, cset)
+        with open(a.evidence, 'w') as f:
+            for row in ev:
+                f.write(json.dumps(row, sort_keys=True) + '\n')
+        print('wrote %d evidence rows to %s' % (len(ev), a.evidence))
     for x in bad[:60]:
         print('FAIL', x)
     if len(bad) > 60:

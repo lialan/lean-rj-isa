@@ -11,6 +11,8 @@
 #   ISAREC_RECORDS   record directory (default oracle/isarec/records, gitignored)
 #   VFP_OUT          output directory (default: a temporary one, removed on exit)
 #   JOBS             parallel replays (default 16)
+#   VFP_EVIDENCE     when set, a passing run writes the isa_status evidence rows
+#                    (inventory/isa/cdna4/evidence/vfp.jsonl; then run tools/isa_status.py)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${ISAREC_RECORDS:=oracle/isarec/records}"
@@ -32,4 +34,6 @@ export -f run
 export out man
 printf '%s\n' $shards | xargs -P "$JOBS" -I{} bash -c 'run allow {}'
 printf '%s\n' $shards | xargs -P "$JOBS" -I{} bash -c 'run exact {}'
-python3 -I tools/exec_gen/vfp_o1.py --results "$out"/*.allow.json --exact "$out"/*.exact.json
+ev=()
+[ -n "${VFP_EVIDENCE:-}" ] && ev=(--records "$ISAREC_RECORDS" --evidence inventory/isa/cdna4/evidence/vfp.jsonl)
+python3 -I tools/exec_gen/vfp_o1.py --results "$out"/*.allow.json --exact "$out"/*.exact.json "${ev[@]}"
