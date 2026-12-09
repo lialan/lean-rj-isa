@@ -19,8 +19,8 @@ import RjIsaTest.Launch.Fixture
 * the waves, matched by workgroup id and wave index: identity, placement and CU view, the wave
   configuration, PC, EXEC, VCC, M0, STATUS, MODE, TRAPSTS, the TTMPs, the VGPR write mask,
   scratch, LDS window, wait counters and targets, run state, end reason, sleep, execution error,
-  trap, barrier and extension state, every SGPR of the block (native 104, Lean's 112 with the
-  last 8 zero) and every VGPR lane of the 512-register block. Every compared wave must have been
+  trap, barrier and extension state, every SGPR of the block (the larger of the native and the
+  Lean block; words past the smaller one must be 0) and every VGPR lane of the 512-register block. Every compared wave must have been
   dispatched before any instruction ran;
 * a launch Lean stops at a workgroup that does not fit (rocjitsu waits for a CU: multi-round
   residency, not modelled) is compared up to that workgroup: the resident waves are the native

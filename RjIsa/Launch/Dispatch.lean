@@ -322,10 +322,11 @@ def cuView (dev : DeviceConfig) (e : DispatchEntry) (pl : WgPlacement) : CuView 
     cusPerShaderArray := dev.cusPerShaderArray, shaderEngineCuCount := dev.cusPerShaderEngine,
     xccId := some dev.xccId, multiwaveWorkgroup := e.wfsPerWg > 1 }
 
-/-- The wave configuration of the dispatch's waves. -/
+/-- The wave configuration of the dispatch's waves; the SGPR block is the CU's `sgprs_per_wf`. -/
 def DispatchEntry.waveConfig (dev : DeviceConfig) (e : DispatchEntry) : WaveConfig :=
   { arch := .gfx950, waveSize := .w64, numSgprs := e.sgprsPerWf, numVgprs := e.vgprsPerWf,
-    accumOffset := e.accumVgprBase, semantics := dev.semantics, hostFlags := dev.hostFlags }
+    accumOffset := e.accumVgprBase, semantics := dev.semantics, hostFlags := dev.hostFlags,
+    sgprsPerWf := some dev.sgprsPerWf }
 
 /-- Why `init_wavefront_regs` fails (`VmAccessOutcome::Malformed`). -/
 inductive InitError where

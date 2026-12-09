@@ -91,3 +91,6 @@ import RjIsa.Verify.Machine
 import RjIsa.Logic.MachineWave
 import RjIsa.Launch
 import RjIsa.Verify.Launch
+import RjIsa.Machine.Workgroup
+import RjIsa.Machine.Dispatch
+import RjIsa.Verify.Workgroup

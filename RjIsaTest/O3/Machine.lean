@@ -6,13 +6,11 @@ import RjIsaTest.O3.Recording
 /-!
 # The machine under test
 
-`isatest_o3` runs `machine` (below) on every fixture: the launch inputs and the recorded schedule
-in, the outcome, every wave's live-outs and the declared memory out (`Result`), compared with the
-recording (`RjIsaTest.O3.Compare`).
-
-Until the Level C machine is integrated (`RjIsa.Machine` from p4-wave, `RjIsa.Launch` from
-p4-launch), `machine` is the stand-in, which runs nothing: every fixture is `not runnable`.
-The integrator replaces `machine` and nothing else (`docs/o3.md`, "Plugging in the machine"):
+`isatest_o3` runs `machine` (`RjIsaTest.O3.Run`: the dispatch machine) on every fixture: the
+launch inputs and the recorded schedule in, the outcome, every wave's live-outs and the declared
+memory out (`Result`), compared with the recording (`RjIsaTest.O3.Compare`). This file holds the
+interface, the replay machine and the helpers a machine uses (`docs/o3.md`, "Test driver and the
+machine interface"). A machine:
 
 1. load the launch (`Input.launch`: code regions, buffers, kernel arguments, dispatch packets,
    signal, scratch) into the machine's memory and queues;
@@ -49,14 +47,6 @@ structure Machine where
   name : String
   run : Input → Run
 
-/-- The stand-in: runs nothing. -/
-def standIn : Machine where
-  name := "stand-in"
-  run _ := .notRunnable "no Level C machine is plugged in (docs/o3.md, \"Plugging in the machine\")"
-
-/-- The machine under test. The integrator replaces this definition. -/
-def machine : Machine := standIn
-
 /-- A machine that replays the recording itself; `isatest_o3 --replay` uses it to exercise the
 whole comparison path (every fixture passes). Test-only. -/
 def replayMachine (recs : Array Recording) : Machine where
@@ -68,7 +58,7 @@ def replayMachine (recs : Array Recording) : Machine where
 def Recording.input (r : Recording) : Input :=
   { fixture := r.fixture, launch := r.launch, schedule := r.schedule }
 
-/-! ## Helpers for the integrator -/
+/-! ## Helpers for a machine -/
 
 /-- Words `[0, n)` of a cell family. -/
 def cells (n : Nat) (f : Nat → BitVec 32) : Array (BitVec 32) := (Array.range n).map f
