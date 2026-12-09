@@ -80,9 +80,12 @@ def vin64L (c : WaveConfig) (o : Opnd) (mask : BitVec 64) :
 
 /-! ## Destinations -/
 
-/-- `readRegLanesP` in continuation-passing form. -/
+/-- `readRegLanesP` in continuation-passing form. The table is built in the continuation's
+argument: a `finish` lambda returning the lane function would be eta-expanded by the compiler and
+rebuild the table on every lookup. -/
 def readRegLanesC (reg : Nat) (ls : List Nat) : RdC (Nat → BitVec 32) :=
-  listLoopWithC (fun l => getCellC (.vgpr reg l)) (fun acc => (laneTableP 0 acc).1) ls
+  ⟨fun _ K => (collectC (fun l => getCellC (.vgpr reg l)) ls []).run _ fun acc =>
+    K (laneTableP 0 acc).1⟩
 
 theorem lift_readRegLanesP (reg : Nat) (ls : List Nat) :
     RdC.lift (readRegLanesP reg ls) = readRegLanesC reg ls := by
