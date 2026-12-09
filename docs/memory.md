@@ -107,7 +107,8 @@ execution error. Two C++ steps around the class callback, both inside the callba
   - `MemSmem`: `smemCalculateAddressP`.
   - `MemFlat`: `flatAddresses`.
   - `MemDs`: `dsAddresses`.
-  - `MemBuf`: `mubufAddresses`.
+  - `MemBuf`: `mubufAddresses`, `mtbufAddresses` (MUBUF's for a format opcode), and the
+    buffer-format request fields (`prepareBufferFormatP`, `withPrep`, `formatStoreDataP`).
 - Bodies are hand-written in `RjIsa/Exec/Hand/Cdna4/Mem/{Common,Smem,Flat,Ds,Buf}.lean`.
   `Common` reads the encoding fields (`smemFields`, `flatFields`, `dsFields`, `mubufFields`).
   Each file has shape-level bodies (`smemLoad n`, `flatLoad n`, `flatStore n`, `dsStore n`,
