@@ -122,6 +122,20 @@ def complete (s : WaveState c) (p : Pending) (m : MemSys) : Option (WaveState c 
   | .scalar st => (completeScalar s st).map fun s => (s, m)
   | .vector st => (completeVector s st m.lds).map fun (s, lds) => (s, { m with lds })
 
+/-- `complete` with the LDS taken out of `m` for a vector completion (`completeVector` writes it
+for an LDS-destination load; the reference passes `m.lds` while `m` stays live). -/
+def completeF (s : WaveState c) (p : Pending) (m : MemSys) : Option (WaveState c × MemSys) :=
+  match p with
+  | .scalar st => (completeScalar s st).map fun s => (s, m)
+  | .vector st =>
+    let lds := m.lds
+    let m := { m with lds := #[] }
+    (completeVector s st lds).map fun (s, lds) => (s, { m with lds })
+
+@[csimp] theorem complete_csimp : @complete = @completeF := by
+  funext c s p m
+  cases p <;> rfl
+
 /-- The instruction fails at issue (`fail_current_instruction`): PC back at the instruction,
 the dispatch cancelled; the snapshot keeps the execution error.
 
