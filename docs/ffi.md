@@ -538,7 +538,8 @@ word as the second encoding word (no literal); the report counts served calls of
 (one wave64, a full and a partial EXEC) runs DPP `row_shr`, `row_shl`, `row_ror`, `row_mirror`,
 `row_bcast:15`, `wave_shr` and `quad_perm` with and without `bound_ctrl`, full, partial and zero
 row masks and a zero bank mask, on `v_mov_b32`, `v_add_u32`, `v_add_f32`, `v_sub_f32` (with
-source modifiers), `v_max_i32`, `v_mul_f32` and `v_xor_b32`; SDWA byte and word selects, `sext`,
+source modifiers), `v_max_i32`, `v_mul_f32` (also with a write mask narrower than EXEC, the
+compatibility staged multiply) and `v_xor_b32`; SDWA byte and word selects, `sext`,
 `dst_sel` byte/word/dword and `dst_unused` pad/sext/preserve on `v_mov_b32`, `v_add_u32`,
 `v_mul_f32`, `v_add_f16`, `v_sub_u32`, `v_cmp_gt_u32` and `v_cvt_f32_ubyte0`. It also runs the
 before and after windows of each docs/v5.md case study with their exact encodings (PRs #243196,

@@ -6,9 +6,9 @@
 // row_mirror, row_bcast:15, wave_shr, quad_perm; bound_ctrl on and off; full, partial and zero
 // row masks and a zero bank mask; SDWA byte and word source selects, sext, dst_sel byte/word/dword
 // and dst_unused UNUSED_PAD, UNUSED_SEXT and UNUSED_PRESERVE, on VOP1, VOP2 and VOPC. The float
-// multiply's DPP row writes every lane of EXEC (full masks, bound_ctrl): a v_mul_f32 whose write
-// mask differs from EXEC in compatibility semantics is a model gap (mul_f32_compatibility_staged,
-// P7).
+// multiply runs once writing every lane of EXEC and once with a partial row mask and no
+// bound_ctrl, whose write mask differs from EXEC: in compatibility semantics (the default) that
+// is mul_f32_compatibility_staged.
 // Part 2, the before/after windows of docs/v5.md with their exact encodings and registers
 // (#243196, #230701, #243098 test_126 and test_12, #241946, #248230), each on two values of the
 // uniform condition registers. Both parts run with a full and with a partial EXEC.
@@ -57,6 +57,9 @@
     row v4
     v_mov_b32_e32 v4, v2
     v_mul_f32_dpp v4, v3, v1 row_mirror row_mask:0xf bank_mask:0xf bound_ctrl:1
+    row v4
+    v_mov_b32_e32 v4, v2
+    v_mul_f32_dpp v4, v3, v1 row_shr:1 row_mask:0x5 bank_mask:0xf
     row v4
     v_mov_b32_e32 v4, v2
     v_xor_b32_dpp v4, v1, v2 row_shl:2 row_mask:0xf bank_mask:0x0

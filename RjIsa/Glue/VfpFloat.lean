@@ -245,10 +245,41 @@ def floatPack (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b : O
     { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
       dst := .w32 dst true 0xF false, mask := exec &&& wm }
 
+/-- The low 32 lanes of a Wave64 VGPR. -/
+def low32 (v : Vgpr 64) : Vgpr 32 := Vector.ofFn fun i => v[i.val]'(by have := i.isLt; omega)
+
+/-- `rocjitsu::arith::mul_f32_compatibility_staged`: the Compatibility FP32 MUL of VM-routed
+operands with separate participating (`exec`) and written (`writeMask`) lanes: gfx1250 runs
+`binary_policy<Mul, false, true>`, otherwise `binary_policy<Mul, rdna3>`, on 32 or 64 lanes
+(`binaryPolicy`, `binaryPolicyWave64`) with `writeMask` as the allowed writes, so the range and
+status classification observes every lane of `exec` and the result and the gfx12 INVALID
+classifier only the written lanes. The modifiers are the call's low 32 bits (no DPP control:
+the sources are already routed). The causes are added to `trapsts` as the entries do. As a
+`Mirror` it ignores the frame's EXEC (the store mask the publication hands it).
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/internal/compatibility.h:12-21 @ e74d2436
+Upstream: emulation/rocjitsu/lib/arith/src/fp/binary.cpp:1052-1075 @ e74d2436 -/
+def mulF32CompatibilityStaged (exec writeMask : BitVec 64) (lanes : Nat) (rdna3 gfx1250 : Bool) :
+    Mirror := fun f => do
+  let status ← f.word "trapsts" 32
+  let mods := (← f.instructionFlags) &&& 0xFFFFFFFF
+  let t : Amdgpu.Fp32Target := if gfx1250 then .gfx1250 else ⟨rdna3, false⟩
+  let d ← f.vgpr "d" 64
+  let a ← f.vgpr "a" 64
+  let b ← f.vgpr "b" 64
+  if lanes == 32 then
+    let r ← Amdgpu.Fp.binaryPolicy .mul t f.flags (exec.setWidth 32) mods (low32 d) (low32 a)
+      (low32 b) (writeMask.setWidth 32)
+    return Api.fpBinaryOut f.flags "trapsts" status r
+  else
+    let r ← Amdgpu.Fp.binaryPolicyWave64 .mul t f.flags exec mods d a b writeMask
+    return Api.fpBinaryOut f.flags "trapsts" status r
+
 /-- `execute_float_binary32` (`execute_float_binary32_with_writer` and its default writer): an
 empty EXEC does nothing; FP32 guest controls; both sources read on EXEC; stop after a failed
-read; the Compatibility MUL status staging (`mul_f32_compatibility_staged`, a write mask that
-differs from EXEC) is a model gap; an empty write mask only validates (a call with no
+read; the Compatibility MUL whose write mask differs from EXEC (a DPP row or bank mask) runs
+`mulF32CompatibilityStaged` on EXEC and the write mask and publishes its results on the write
+mask (an error is `UnsupportedOperandValue`); an empty write mask only validates (a call with no
 destination); otherwise the result is published on `EXEC & vgpr_write_mask`; TRAPSTS gains the
 causes on success.
 
@@ -266,11 +297,16 @@ def floatBinary32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b
   let (vb, rb) ← liftRd (vin32 c b exec)
   if failed (ra ++ rb) then return { writes := ra ++ rb }
   if statusUsesExec && writeMask != exec then
-    gap "mul_f32_compatibility_staged (P7) is not modeled"
-  let k : Call :=
-    { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
-      dst := if writeMask == 0 then .none else .w32 dst true 0xF false, mask := writeMask }
-  runCall c (ra ++ rb) k
+    let staged : Entry := ⟨"mul_f32_compatibility_staged",
+      mulF32CompatibilityStaged exec writeMask c.lanes rdna3 (c.family == .cdna5)⟩
+    runCall c (ra ++ rb)
+      { entry := staged, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
+        dst := .w32 dst true 0xF false, mask := writeMask }
+  else
+    let k : Call :=
+      { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
+        dst := if writeMask == 0 then .none else .w32 dst true 0xF false, mask := writeMask }
+    runCall c (ra ++ rb) k
 
 /-- `execute_float_fma32<Dx9>`: FP32 guest controls; A, B and the addend read on EXEC; a
 whole-word result on `EXEC & vgpr_write_mask`; TRAPSTS gains the causes on success (the DX9

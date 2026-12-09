@@ -26,6 +26,12 @@
    "370-385": "f9473884fb9a88c377651b7f1c046cf0cdb122e3a034363688f17493689d2f54",
    "524": "e520a3ac8c8c25f08451d551b46f840a1290d986550265d9df4cf2cf69b2d51d"
   },
+  "emulation/rocjitsu/lib/arith/include/rj_arith/internal/compatibility.h": {
+   "12-21": "ec31d3144be6dec317f7ef0c3372053c9b82f4f76521caad1f32f9e6b3292bf9"
+  },
+  "emulation/rocjitsu/lib/arith/src/fp/binary.cpp": {
+   "1052-1075": "ab9c551244bab4c5b42ca1d8fd5b4c10ffcfb067dfae55bf06e230154ef78acf"
+  },
   "emulation/rocjitsu/lib/python/amdisa/codegen/_generator.py": {
    "104-134": "3a905c2d1faa1b566187ee1bc16673f8da6f53b3331a8a431a766a7d01d335fe",
    "1816-1891": "8e9f7019d155a61dc10e494a94faa02c3b7aad5273214ce16bc13e500382ca10"

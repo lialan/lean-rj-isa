@@ -60,7 +60,7 @@ V5_ROWS = ["243196-before", "243196-after", "230701-before", "230701-after", "24
            "241946-before-s0", "241946-after-v0", "241946-after-s0", "248230-before",
            "248230-after"]
 V5_PAIRS = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 10), (9, 11), (12, 13)]
-DPP_SDWA_ROWS = 19
+DPP_SDWA_ROWS = 20
 EXEC_PARTIAL = 0x3C3C0FF0F0F0A5A5
 COND, S2 = 7, 0xFFFFFFFF
 
