@@ -17,14 +17,23 @@ gap` (plan §3 "Status tooling"), derived from its paths:
            "paths": [...] or null for the whole class}} and unreachable paths
            {"<class id>": {"unreachable": {"<path>": "justification"}}}.
 
+  identity an O1 row (oracle boundary `O1:*`) names the corpus it was checked on
+           (`coverage.corpus`, the `corpus_identity` of the isatest_o1 results). It counts only
+           when that is the current inventory/isa/ARCH/o1_manifest.json corpus identity, or for a
+           memory class (forms.jsonl kind `memory`) the o1_mem_manifest.json one; otherwise the
+           row is `stale` (kept, marked, counted per evidence file) and its path is at most
+           partial. After a merge that regenerates a corpus, scripts/evidence_refresh.sh reruns
+           the family checkers and rewrites the evidence; this tool prints that command whenever
+           a row is stale.
+
   memory   inventory/isa/ARCH/o1_mem_verdicts.json when it exists (tools/isarec/mem_verdicts.py,
            from the full O1 memory replay): each memory class gets `memory.callback` and
            `memory.issue`, `pass | gap | fail | not-started` at that O1 boundary
            (docs/memory.md), and `memory.records`; classes without records are not-started.
 
 A row with status `gap` is a decided model gap of its (mode, boundary) cell, named by its `gap`
-field. A path is passing when it has evidence and every other row is passing, and gap when
-decided (or every row is a gap row); a class is
+field. A path is passing when it has evidence, no stale row and every other row is passing, and
+gap when decided (or every row is a gap row); a class is
 passing when every required (reachable, undecided) path is passing, gap when all of them are
 decided, partial when some path has evidence, not-started otherwise. A family rolls up to passing
 only when all its rows are passing or decided. status.md lists the classes of each family that
@@ -72,6 +81,10 @@ FAMILY_TEXT = {
     'U-BUFFMT': 'buffer-format conversion',
 }
 # families.json family (tools/inventory/families.py) -> plan unit; PILOT keeps the rules below.
+# Corpus manifests whose `corpus_identity` an O1 evidence row must name: memory classes use the
+# O1 memory corpus, every other class the O1 corpus.
+CORPUS_MANIFESTS = {'alu': 'o1_manifest.json', 'memory': 'o1_mem_manifest.json'}
+REFRESH = 'scripts/evidence_refresh.sh'
 FAMILY_UNIT = {'SALU': 'U-SALU', 'SCTRL': 'U-SCTRL', 'VINT': 'U-VINT', 'VFP': 'U-VFP',
                'MFMA': 'U-MFMA', 'DPPSDWA': 'U-DPPSDWA', 'MEM_SMEM': 'U-MEMSYS',
                'MEM_DS': 'U-MEMSYS', 'MEM_FLAT': 'U-MEMSYS', 'MEM_BUF': 'U-MEMSYS'}
@@ -139,10 +152,23 @@ def path_status(rows, decided, unreachable):
         return 'gap'
     if not rows:
         return 'not-started'
+    if any(e.get('stale') for e in rows):
+        return 'partial'
     live = [e for e in rows if e.get('status') != 'gap']
     if not live:
         return 'gap'
     return 'passing' if all(e.get('status') == 'passing' for e in live) else 'partial'
+
+
+def row_stale(e, corpus, kinds):
+    """Whether an O1 evidence row names another corpus than the current manifest's (or none)."""
+    if not e['oracle_boundary'].startswith('O1'):
+        return False
+    want = corpus['memory' if kinds.get(e['class_id']) == 'memory' else 'alu']
+    have = (e.get('coverage') or {}).get('corpus') or []
+    if isinstance(have, str):
+        have = [have]
+    return want is None or set(have) != {want}
 
 
 def row_gaps(prow):
@@ -161,20 +187,30 @@ def build(arch, lock, src):
     forms_path = os.path.join(inv, 'forms.jsonl')
     with open(forms_path) as f:
         forms = [json.loads(line) for line in f]
-    evidence = load_optional(os.path.join(inv, 'evidence.jsonl'), [])
+    evidence = [('evidence', e) for e in load_optional(os.path.join(inv, 'evidence.jsonl'), [])]
     for p in sorted(glob.glob(os.path.join(inv, 'evidence', '*.jsonl'))):
-        evidence += load_optional(p, [])
+        name = os.path.splitext(os.path.basename(p))[0]
+        evidence += [(name, e) for e in load_optional(p, [])]
     gaps = load_optional(os.path.join(inv, 'decided_gaps.json'), {})
     memv = load_optional(os.path.join(inv, 'o1_mem_verdicts.json'), {})
     assigned = load_optional(os.path.join(inv, 'families.json'), {}).get('classes', {})
     pin = lock['rocm_systems']['commit']
+    corpus = {k: load_optional(os.path.join(inv, m), {}).get('corpus_identity')
+              for k, m in CORPUS_MANIFESTS.items()}
+    kinds = {r['id']: r['kind'] for r in forms}
+    files = collections.OrderedDict()
     by_path = collections.defaultdict(list)
-    for e in evidence:
+    for name, e in evidence:
         missing = [k for k in EVIDENCE_KEY if k not in e]
         if missing or e['arch'] != arch:
             raise SystemExit(f'isa_status: evidence row {e} lacks {missing} or names another arch')
         if e['pin'] != pin:
             continue  # results from another pin do not count
+        f = files.setdefault(name, {'rows': 0, 'stale': 0})
+        f['rows'] += 1
+        if row_stale(e, corpus, kinds):
+            e = dict(e, stale=True)
+            f['stale'] += 1
         by_path[(e['class_id'], e['path'])].append(e)
     classes = []
     for r in forms:
@@ -274,6 +310,12 @@ def build(arch, lock, src):
         'oracles': list(ORACLES),
         'evidence_key': list(EVIDENCE_KEY),
         'evidence_fields': EVIDENCE_FIELDS,
+        'evidence_identity': {
+            'corpus': {m: corpus[k] for k, m in CORPUS_MANIFESTS.items()},
+            'rows': sum(f['rows'] for f in files.values()),
+            'stale': sum(f['stale'] for f in files.values()),
+            'files': files,
+        },
         'summary': {
             'classes': len(classes),
             'paths': sum(len(c['paths']) for c in classes),
@@ -318,6 +360,16 @@ def render(docs, costs=None):
             L.append(f'| {k} | {f["text"]} | {f["classes"]} | {f["paths"]} | '
                      + ' | '.join(str(f['by_status'][st]) for st in STATUSES)
                      + f' | {f["status"]} |')
+        ident = d['evidence_identity']
+        if ident['files']:
+            cur = ', '.join(f'`{m}` `{(v or "missing")[:8]}`' for m, v in ident['corpus'].items())
+            L += ['', f'O1 evidence identity: a row counts only when it names the current corpus '
+                  f'({cur}; the memory manifest for memory classes). {ident["stale"]} of '
+                  f'{ident["rows"]} rows are stale.', '',
+                  '| evidence | rows | stale |', '|---|---|---|']
+            L += [f'| {k} | {f["rows"]} | {f["stale"]} |' for k, f in ident['files'].items()]
+            if ident['stale']:
+                L += ['', f'Stale rows: after a merge that regenerates a corpus, run `{REFRESH}`.']
         enc = collections.OrderedDict()
         for c in d['classes']:
             enc.setdefault(c['encoding'], collections.Counter())[c['status']] += 1
@@ -367,10 +419,25 @@ def render(docs, costs=None):
     return '\n'.join(L) + '\n'
 
 
+def stale_hint(docs):
+    """The integrator hook: name the stale evidence and the command that refreshes it."""
+    for d in docs:
+        ident = d['evidence_identity']
+        if ident['stale']:
+            per = ', '.join(f'{k} {f["stale"]}' for k, f in ident['files'].items() if f['stale'])
+            print(f'isa_status: {d["arch"]}: {ident["stale"]} of {ident["rows"]} O1 evidence rows '
+                  f'name another corpus than the current manifest ({per}); they do not count '
+                  f'as passing.')
+            print(f'  after a merge that regenerates a corpus, run on nod: {REFRESH}  (then commit '
+                  f'inventory/isa/{d["arch"]}/evidence/, inventory/isa/*/isa_status.json and '
+                  f'reports/isa/status.md)')
+
+
 def generate(src, out, arches):
     with open(os.path.join(src, 'inventory', 'upstream.lock.json')) as f:
         lock = json.load(f)
     docs = [build(a, lock, src) for a in arches]
+    stale_hint(docs)
     written = []
     for d in docs:
         p = os.path.join('inventory', 'isa', d['arch'], 'isa_status.json')
