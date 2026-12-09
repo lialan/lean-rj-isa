@@ -14,6 +14,8 @@ Outputs:
 * `RjIsa/Exec/Gen/Cdna4/Vfp<k>.lean`: one Lean body per class, a direct translation of the
   ExecSpec parts (modifier dispatch, guards, flag and modifier computations, the helper call);
 * `RjIsa/Verify/ExecVfpGen<k>.lean`: the per-form frame lemmas;
+* `RjIsa/Verify/ExecVfpForms.lean`: the family frame (`formList_frame`) and its callback-boundary
+  consequences;
 * `RjIsa/Exec/Families/Vfp.lean`: the family table.
 
 Classes whose body this translator cannot express are listed in `HAND` and written by hand in
@@ -36,6 +38,7 @@ CHUNK = 36
 GEN_DIR = 'RjIsa/Exec/Gen/Cdna4'
 VER_DIR = 'RjIsa/Verify'
 REGISTRY = 'RjIsa/Exec/Families/Vfp.lean'
+FORMS = 'RjIsa/Verify/ExecVfpForms.lean'
 API_DIR = '.lake/packages/lean-rj-arith/RjArith/Api'
 
 # Hand-written bodies (`RjIsa.Exec.Hand.Cdna4.Vfp.<def>`), by class id.
@@ -1156,10 +1159,86 @@ def verify_text(k, defs):
         lines.append('theorem %s_frame (c : WaveConfig) (i : Decode.DecodedInst) '
                      '(srcs dsts : List Opnd) (g : Loc → BitVec 64) :' % d)
         lines.append('    FrameOK g (VfpFrame c g %s) (%s c i srcs dsts) := by' % (sd, d))
-        lines.append('  unfold %s; vfp_frame' % d)
+        lines.append('  unfold %s; vfp_form' % d)
         lines.append('')
     lines.append('end RjIsa.Exec.Gen.Cdna4.Vfp')
     return '\n'.join(lines) + '\n'
+
+
+def forms_text(chunks, frames, sds):
+    """The family frame over `formList` (`frames`: the frame lemma of each entry, in order) and
+    the callback-boundary theorems. `sds`: class id -> destination index of the declared scalar
+    destination."""
+    out = [HEADER.rstrip('\n')]
+    out += ['import RjIsa.Verify.ExecVfpGen%d' % k for k in range(chunks)]
+    out += ['import RjIsa.Exec.Families.Vfp', '', '/-!', '# Frames of the U-VFP family (V1)', '',
+            '`formList_frame`: every form of `Families.Vfp.formList` is non-SALU, and its class '
+            'callback writes',
+            'only VGPR words of lanes of `EXEC & vgpr_write_mask`, TRAPSTS and the declared scalar',
+            'destination of DIV_SCALE (`scalarDst`), by the per-form lemmas of '
+            '`RjIsa.Verify.ExecVfpGen*`.', '',
+            'At the callback boundary of an execution table that runs the family\'s form (as '
+            '`Table.forms` does',
+            'for every VFP class):', '',
+            '* `vfp_inactive`: a lane outside `EXEC & vgpr_write_mask` keeps its value in every '
+            'VGPR;',
+            '* `vfp_scalar_unchanged`: SCC, VCC and EXEC are unchanged unless a scalar destination '
+            'is declared;',
+            '* `vfp_eq_slice`: the post-state is the slice execution of the locked body '
+            '(`exec_eq_slice`).', '-/', '',
+            'namespace RjIsa.Exec.Families.Vfp', '',
+            'open RjIsa.Operand RjIsa.Exec RjIsa.Exec.VfpVerify', '',
+            '/-- The declared scalar destination of a class (DIV_SCALE\'s SDST). -/',
+            'def scalarDst : Nat → List Opnd → Option Opnd']
+    for cls in sorted(sds):
+        out.append('  | %d, dsts => some (Cdna4.opnd dsts %d)' % (cls, sds[cls]))
+    out += ['  | _, _ => none', '',
+            '/-- Every form of the family writes within `VfpFrame` with its declared scalar '
+            'destination. -/',
+            'theorem formList_frame : FormsFrame scalarDst formList := by',
+            '  unfold formList']
+    for fr in frames:
+        out.append('  refine .cons rfl (fun c i g => %s c i (srcOperandsMeta i) '
+                   '(dstOperandsMeta i) g) ?_' % fr)
+    out += ['  exact .nil', '',
+            'variable {c : WaveConfig} {tbl : Nat → Option Cdna4.Form} {i : Decode.DecodedInst}',
+            '  {s t : WaveState c} {e : Effects} {al : List Allow} {f : Cdna4.Form}', '',
+            '/-- A VFP class at the callback boundary: a lane outside `EXEC & vgpr_write_mask` '
+            'keeps its value',
+            'in every VGPR. -/',
+            'theorem vfp_inactive (ht : tbl i.cls = some f) (hv : Vfp.table i.cls = some f)',
+            '    (h : Step.executeInstruction c i s tbl = .done t e al) {lane : Nat}',
+            '    (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).'
+            'getLsbD lane = false)',
+            '    (reg : Nat) : t.readCell (.vgpr reg lane) = s.readCell (.vgpr reg lane) :=',
+            '  formList_frame.inactive ht hv h hl reg', '',
+            '/-- A VFP class without a declared scalar destination at the callback boundary: '
+            'SCC (STATUS),',
+            'VCC and EXEC are unchanged. -/',
+            'theorem vfp_scalar_unchanged (ht : tbl i.cls = some f) (hv : Vfp.table i.cls = '
+            'some f)',
+            '    (hsd : scalarDst i.cls (dstOperandsMeta i) = none)',
+            '    (h : Step.executeInstruction c i s tbl = .done t e al) :',
+            '    t.readCell .status = s.readCell .status ∧',
+            '      t.readCell (c.vccCell false) = s.readCell (c.vccCell false) ∧',
+            '      t.readCell (c.vccCell true) = s.readCell (c.vccCell true) ∧',
+            '      t.readCell .execLo = s.readCell .execLo ∧ t.readCell .execHi = s.readCell '
+            '.execHi :=',
+            '  formList_frame.scalar_unchanged ht hv hsd h', '',
+            '/-- A VFP class at the callback boundary: the post-state is the slice execution of '
+            'the family\'s',
+            'locked body, with the reported ALU causes raised. -/',
+            'theorem vfp_eq_slice (ht : tbl i.cls = some f)',
+            '    (h : Step.executeInstruction c i s tbl = .done t e al) :',
+            '    ∃ r : Result, t = Step.raiseAluCauses (applyWrites s (execSlice '
+            '(Step.lockedBody c f i).eff',
+            '      (project s (Step.lockedBody c f i).eff))) r.causes := by',
+            "  obtain ⟨f', r, hf, rfl⟩ := executeInstruction_eq_slice_with h",
+            '  rw [ht, Option.some.injEq] at hf',
+            '  subst hf',
+            '  exact ⟨r, rfl⟩', '',
+            'end RjIsa.Exec.Families.Vfp']
+    return '\n'.join(out) + '\n'
 
 
 def registry_text(entries, chunks):
@@ -1231,6 +1310,11 @@ def generate(root, rj):
         outputs['%s/Vfp%d.lean' % (GEN_DIR, k)] = module_text(k, [t for _, _, t, _, _ in ch], imports)
         outputs['%s/ExecVfpGen%d.lean' % (VER_DIR, k)] = verify_text(k, [(d, sd) for _, d, _, _, sd in ch])
     outputs[REGISTRY] = registry_text(entries, len(chunks))
+    if HAND:
+        raise SystemExit('hand bodies need frame lemmas in RjIsa/Verify/ExecVfpForms.lean')
+    sds = {cls: int(sd.split()[-1].rstrip('))')) for cls, _, _, _, sd in gen if sd != 'none'}
+    frames = ['Gen.Cdna4.Vfp.%s_frame' % d for _, d, _, _, _ in gen]
+    outputs[FORMS] = forms_text(len(chunks), frames, sds)
     return outputs, len(gen), len(HAND)
 
 
@@ -1255,11 +1339,12 @@ def main():
             with open(p, 'w') as f:
                 f.write(text)
     stale = []
-    gdir = os.path.join(a.root, GEN_DIR)
-    for fn in sorted(os.listdir(gdir)) if os.path.isdir(gdir) else []:
-        rel = '%s/%s' % (GEN_DIR, fn)
-        if re.match(r'Vfp\d+\.lean$', fn) and rel not in outputs:
-            stale.append(rel)
+    for d, pat in ((GEN_DIR, r'Vfp\d+\.lean$'), (VER_DIR, r'ExecVfpGen\d+\.lean$')):
+        gdir = os.path.join(a.root, d)
+        for fn in sorted(os.listdir(gdir)) if os.path.isdir(gdir) else []:
+            rel = '%s/%s' % (d, fn)
+            if re.match(pat, fn) and rel not in outputs:
+                stale.append(rel)
     if a.check:
         if bad or stale:
             print('out of date: %s' % ' '.join(bad + stale), file=sys.stderr)
