@@ -1,24 +1,31 @@
 // SPDX-License-Identifier: MIT
-// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode" (wire version 2).
+// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode" (wire version 3).
 //
 // One callback per cdna4 class (cdna4_adapter_table.inc, generated from forms.jsonl; the ids are
 // checked against rocjitsu's InstructionExecutionId below). A callback gathers the request
-// (encoding, implicit wave state, apertures, LDS window, wave identity, every decoded operand with
-// its register reference and value), calls RjIsaFfi's rjisa_lean_exec_cdna4 and, by mode:
+// (encoding, implicit wave state, apertures, LDS window, wave identity, run state, wait counters,
+// trap fields, register block bases, the CU view with the clocks as rocjitsu returns them at the
+// call, every decoded operand with its register reference and value), calls RjIsaFfi's
+// rjisa_lean_exec_cdna4 and, by mode:
 //   lean    applies a served reply (writes including PC and FLAT_SCRATCH, pending ALU causes,
 //           execution error; the representative of every NaN allowance; the memory request,
 //           built into the native request state and attached with set_data, so rocjitsu's
-//           pipeline completes it: lean_mem_cdna4.h) or runs the native callback when Lean does
-//           not cover the class (no gather), answers "not covered" or "model gap", or the reply
-//           carries effects this adapter cannot apply yet (events, a request state it cannot
-//           build);
+//           pipeline completes it: lean_mem_cdna4.h; then the events in order, each through the
+//           rocjitsu call the native body makes: apply_events) or runs the native callback when
+//           Lean does not cover the class (no gather), answers "not covered" or "model gap", or
+//           the reply carries a request state the adapter cannot build;
 //   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
-//           native callback once, snapshots again and compares the native result with the
-//           snapshot plus Lean's writes and causes (values, writes outside Lean's set, pending
-//           ALU causes, execution error, wait counters, and the memory request field by field:
+//           native callback once (capturing the messages, trap completions and yield request it
+//           makes and the diagnostics it reports), snapshots again and compares the native result
+//           with the snapshot plus Lean's writes, causes and events (values, writes outside
+//           Lean's set, pending ALU causes, execution error, wait counters, run state, end
+//           reason, wait target, sleep count, trap flags, messages, yield request, trap
+//           completions, instruction cache invalidations, and the memory request field by field:
 //           presence, kind and every `exact` field, per-lane fields in the exec_mask lanes); a
 //           native word inside a Lean NaN allowance is an allowed difference, any other
 //           difference a mismatch; every mismatch is counted, the first N are logged replayably.
+//           Diagnostics (undefinedBehavior events against report_undefined_behavior calls) are
+//           counted per class and logged, not mismatches.
 // A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
 #include "lean_backend_cdna4.h"
 #include "lean_mem_cdna4.h"
@@ -42,6 +49,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -52,11 +60,57 @@
 
 namespace rjisa {
 
-// Friend of amdgpu::Wavefront (patch 0001): the owning compute unit, whose raw register storage
-// the request gather and the shadow snapshots read without producing observation callbacks.
+// Friend of amdgpu::Wavefront and amdgpu::ComputeUnitCore (patch 0001): the owning compute unit,
+// whose raw register storage the request gather and the shadow snapshots read without producing
+// observation callbacks, the trap state no getter returns, and the shadow capture of the CU-side
+// events of one native callback.
 struct LeanBackendAccess {
-  static const ::rocjitsu::amdgpu::ComputeUnitCore &cu(const ::rocjitsu::amdgpu::Wavefront &wf) {
-    return wf.raw_cu();
+  using Wf = ::rocjitsu::amdgpu::Wavefront;
+  using Cu = ::rocjitsu::amdgpu::ComputeUnitCore;
+
+  static const Cu &cu(const Wf &wf) { return wf.raw_cu(); }
+  static bool trap_resume_exec_edited(const Wf &wf) { return wf.trap_resume_exec_edited_; }
+  static uint64_t icache_epoch(const Wf &wf) { return wf.raw_cu().inst_cache_.epoch(); }
+
+  // What a native callback made the CU do: messages with the live M0, trap completions, the
+  // functional-yield request.
+  struct CuEvents {
+    std::vector<std::pair<uint32_t, uint32_t>> sendmsg;
+    uint32_t trap_complete = 0;
+    bool yield = false;
+  };
+
+  // Run `body` with the CU's message and trap-completion handlers wrapped (each call recorded,
+  // then forwarded to the installed handler) and the yield request cleared; restore all three
+  // afterwards (the yield request ORed with the body's).
+  template <typename F> static CuEvents capture(Wf &wf, F &&body) {
+    Cu &cu = wf.raw_cu();
+    CuEvents ev;
+    struct Restore {
+      Cu &cu;
+      Cu::SendmsgHandler send;
+      Cu::TrapCompletionHandler done;
+      bool yield;
+      ~Restore() {
+        cu.functional_yield_requested_ = yield || cu.functional_yield_requested_;
+        cu.sendmsg_handler_ = std::move(send);
+        cu.trap_completion_handler_ = std::move(done);
+      }
+    } restore{cu, std::move(cu.sendmsg_handler_), std::move(cu.trap_completion_handler_),
+              std::exchange(cu.functional_yield_requested_, false)};
+    cu.sendmsg_handler_ = [&restore, &ev](Wf &w, uint32_t message) {
+      ev.sendmsg.emplace_back(message, w.m0());
+      return restore.send && restore.send(w, message);
+    };
+    cu.trap_completion_handler_ = [&restore, &ev](Wf &w) {
+      ++ev.trap_complete;
+      if (restore.done) {
+        restore.done(w);
+      }
+    };
+    body();
+    ev.yield = cu.functional_yield_requested_;
+    return ev;
   }
 };
 
@@ -111,22 +165,42 @@ enum Counter : unsigned {
   kModelGap,
   kServed,
   kEffectUnsupported, // lean mode: served, but carries effects the adapter cannot apply (fallback)
-  kEffectEvent,       //   of which: events
   kEffectMemory,      //   of which: memory requests the adapter cannot build
   kServedAllowance,   // served replies carrying at least one NaN allowance
   kServedMemory,      // served replies with a memory request (lean: attached; shadow: compared)
+  kServedEvents,      // served replies carrying events (lean: applied; shadow: compared)
+  kServedDpp,         // served VOP1/VOP2/VOPC calls with a DPP word (src0 = 250)
+  kServedSdwa,        // served VOP1/VOP2/VOPC calls with an SDWA word (src0 = 249)
   kCompared,
   kMismatched,
   kShadowAllowed,      // compared calls whose only differences are allowed NaN payloads
   kShadowAllowedWords, // words that differed inside their allowance
-  kShadowEvents,       // compared calls whose reply carries events (contents not compared)
+  kShadowEventsUncompared, // events of compared calls no wave or CU state shows (per event)
+  kUbLean,                 // Lean undefinedBehavior events (lean: reported; shadow: compared)
+  kUbNative,               // shadow: native report_undefined_behavior calls of compared calls
+  kUbDiffer,               // shadow: compared calls whose two diagnostic counts differ
   kCounters
 };
-const char *const kCounterNames[kCounters] = {
-    "calls",           "guard",           "not_covered",          "model_gap",
-    "served",          "effect_unsupported", "effect_event",      "effect_memory",
-    "served_allowance", "served_memory",  "shadow_compared",      "shadow_mismatched",
-    "shadow_allowed",  "shadow_allowed_words", "shadow_events_uncompared"};
+const char *const kCounterNames[kCounters] = {"calls",
+                                              "guard",
+                                              "not_covered",
+                                              "model_gap",
+                                              "served",
+                                              "effect_unsupported",
+                                              "effect_memory",
+                                              "served_allowance",
+                                              "served_memory",
+                                              "served_events",
+                                              "served_dpp",
+                                              "served_sdwa",
+                                              "shadow_compared",
+                                              "shadow_mismatched",
+                                              "shadow_allowed",
+                                              "shadow_allowed_words",
+                                              "shadow_events_uncompared",
+                                              "ub_lean",
+                                              "shadow_ub_native",
+                                              "shadow_ub_differ"};
 
 struct State {
   std::mutex mu; // loading, logging
@@ -141,7 +215,8 @@ struct State {
   // The first model-gap detail of each class (set once, under mu).
   std::unique_ptr<std::atomic<bool>[]> gap_seen = std::make_unique<std::atomic<bool>[]>(kCount);
   std::vector<std::string> gap_detail = std::vector<std::string>(kCount);
-  uint64_t logged = 0;
+  uint64_t logged = 0;    // shadow_mismatch records
+  uint64_t ub_logged = 0; // shadow_ub_differ records (their own RJISA_SHADOW_LOG_MAX budget)
   uint64_t log_max = 16;
   std::FILE *log = nullptr;
   std::string log_path;
@@ -154,8 +229,10 @@ State &state() {
   return *s;
 }
 
-void count(size_t id, Counter c) {
-  state().counters[id * kCounters + c].fetch_add(1, std::memory_order_relaxed);
+void count(size_t id, Counter c, uint64_t n = 1) {
+  if (n) {
+    state().counters[id * kCounters + c].fetch_add(n, std::memory_order_relaxed);
+  }
 }
 
 // Keep the first model-gap detail of a class for the report.
@@ -392,6 +469,42 @@ Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
   h.process_id = wf.process_id();
   h.wg_id = wf.wg_id();
   h.wave_slot = wf.wf_id();
+  h.run = static_cast<uint8_t>(wf.state());
+  const amd::WaitCounters &wc = wf.wait_counters();
+  const uint8_t wait[10] = {wc.vmcnt, wc.lgkmcnt,   wc.expcnt,   wc.vscnt,     wc.dscnt,
+                            wc.kmcnt, wc.tensorcnt, wc.asynccnt, wc.samplecnt, wc.bvhcnt};
+  std::copy(std::begin(wait), std::end(wait), std::begin(h.wait));
+  h.trap_flags =
+      static_cast<uint8_t>((LeanBackendAccess::trap_resume_exec_edited(wf) ? wire::kTrapResumeExecEdited : 0) |
+                           (wf.self_halted() ? wire::kTrapSelfHalted : 0) |
+                           (wf.debug_halted() ? wire::kTrapDebugHalted : 0) |
+                           (wf.trap_interrupt_sent() ? wire::kTrapInterruptSent : 0));
+  h.trap_saved_status = wf.trap_saved_status();
+  h.trap_saved_exec = wf.trap_saved_exec();
+  h.sgpr_base = wf.sgpr_alloc().base;
+  h.vgpr_base = wf.vgpr_alloc().base;
+  const amd::InstructionComputeUnitView &cu = wf.cu();
+  h.shader_engine_id = cu.shader_engine_id();
+  h.shader_array_cu_id = cu.shader_array_cu_id();
+  h.cus_per_shader_array = cu.cus_per_shader_array();
+  h.shader_engine_cu_count = cu.shader_engine_cu_count();
+  if (const std::optional<uint32_t> xcc = cu.xcc_id()) {
+    h.cu_flags |= wire::kCuXccPresent;
+    h.xcc_id = *xcc;
+  }
+  if (cu.in_multiwave_workgroup()) {
+    h.cu_flags |= wire::kCuMultiwaveWorkgroup;
+  }
+  if (const auto trap = LeanBackendAccess::cu(wf).trap_handler_config(wf)) {
+    h.tba = trap->tba;
+    h.tma = trap->tma;
+    if (trap->debug_enabled) {
+      h.cu_flags |= wire::kCuTrapDebugEnabled;
+    }
+  }
+  // The clocks as the native body reads them (Wavefront::shader_cycles, realtime_clock).
+  h.shader_cycles = wf.shader_cycles();
+  h.realtime = wf.realtime_clock();
   q.ops.resize(static_cast<size_t>(inst.num_src_operands() + inst.num_dst_operands()));
   size_t k = 0;
   for (int i = 0; i < inst.num_src_operands(); ++i) {
@@ -556,6 +669,119 @@ void apply(Wave &wf, const Request &q, const wire::Reply &r) {
   }
 }
 
+amd::WaitTarget wait_target_of(const std::vector<uint32_t> &p) {
+  const auto b = [&](size_t i) { return static_cast<uint8_t>(p[i]); };
+  return {.vmcnt = b(0),
+          .lgkmcnt = b(1),
+          .expcnt = b(2),
+          .vscnt = b(3),
+          .dscnt = b(4),
+          .kmcnt = b(5),
+          .tensorcnt = b(6),
+          .asynccnt = b(7),
+          .samplecnt = b(8),
+          .bvhcnt = b(9)};
+}
+
+// Apply a served reply's events in order, after its writes, causes and execution error (as
+// Step.afterBody), each through the rocjitsu call the native body makes (docs/control.md, "Event
+// vocabulary"). A clock read changes nothing: the request carried the value rocjitsu returned.
+void apply_events(Wave &wf, const wire::Reply &r) {
+  for (const wire::Event &e : r.events) {
+    const std::vector<uint32_t> &p = e.payload;
+    switch (e.kind) {
+    case wire::kEvEnd:
+      wf.end(static_cast<amd::Wavefront::EndReason>(p[0]));
+      break;
+    case wire::kEvWaitFor:
+      wf.wait_for(wait_target_of(p));
+      break;
+    case wire::kEvSleepCycles:
+      wf.set_sleep_cycles(p[0]);
+      break;
+    case wire::kEvFunctionalYield:
+      wf.cu().request_functional_yield();
+      break;
+    case wire::kEvSetState:
+      wf.set_state(static_cast<amd::WfState>(p[0]));
+      break;
+    case wire::kEvWakeWorkgroup:
+      wf.cu().wake_sleeping_workgroup(wf);
+      break;
+    case wire::kEvSendmsg:
+      (void)wf.cu().deliver_sendmsg(wf, p[0]);
+      break;
+    case wire::kEvTrapInterruptSent:
+      wf.set_trap_interrupt_sent(p[0] != 0);
+      break;
+    case wire::kEvSelfHalted:
+      wf.set_self_halted(p[0] != 0);
+      break;
+    case wire::kEvDebugHalted:
+      wf.set_debug_halted(p[0] != 0);
+      break;
+    case wire::kEvDebugSingleStep:
+      wf.set_debug_single_step(p[0] != 0);
+      break;
+    case wire::kEvInTrapHandler: {
+      // The flag part of set_in_trap_handler. The call also restores EXEC and STATUS.PRIV; those
+      // are storage words, which Lean's writes already hold, so they keep the written values.
+      const uint64_t exec = wf.exec_raw();
+      const uint32_t status = wf.status_raw();
+      wf.set_in_trap_handler(p[0] != 0);
+      if (wf.exec_raw() != exec) {
+        wf.set_exec(exec);
+      }
+      if (wf.status_raw() != status) {
+        wf.set_status_raw(status);
+      }
+      break;
+    }
+    case wire::kEvNotifyTrapComplete:
+      wf.cu().notify_trap_complete(wf);
+      break;
+    case wire::kEvIcacheInvalidate:
+      wf.cu().instruction_cache().invalidate_all();
+      break;
+    case wire::kEvScalarInvalidate:
+      wf.cu().l1_scalar().invalidate_all();
+      break;
+    case wire::kEvScalarWriteback:
+      wf.cu().l1_scalar().writeback_all(p[0]);
+      break;
+    case wire::kEvScalarDiscard:
+      wf.cu().l1_scalar().discard(p[0] | uint64_t{p[1]} << 32, p[2], p[3]);
+      break;
+    case wire::kEvVectorInvalidate:
+      wf.cu().l1_vector().invalidate_all();
+      break;
+    case wire::kEvL2Flush:
+      if (auto *l2 = wf.cu().l2()) {
+        (void)l2->flush_all(p[0]);
+      }
+      break;
+    case wire::kEvL2InvalidateBuffer:
+      if (auto *l2 = wf.cu().l2()) {
+        (void)l2->invalidate_buffer_scope(p[0] != 0);
+      }
+      break;
+    case wire::kEvUndefinedBehavior:
+      wf.report_undefined_behavior(wire::event_reason(e));
+      break;
+    case wire::kEvShaderCycles:
+    case wire::kEvRealtimeClock:
+      break;
+    default:
+      fatal("unexpected event kind " + std::to_string(e.kind)); // parse_reply rejects it
+    }
+  }
+}
+
+uint64_t count_events(const wire::Reply &r, uint16_t kind) {
+  return static_cast<uint64_t>(std::count_if(r.events.begin(), r.events.end(),
+                                             [&](const wire::Event &e) { return e.kind == kind; }));
+}
+
 // ---------------------------------------------------------------------------------------------
 // Shadow mode: snapshots and comparison
 
@@ -564,6 +790,14 @@ struct Snapshot {
   uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0, wf_state = 0, error = 0, causes = 0;
   uint32_t ttmp[16] = {};
   uint32_t wait[4] = {}; // vmcnt, lgkmcnt, expcnt, vscnt
+  amd::WaitCounters counters{};
+  // What events change: end reason, wait target, sleep count, trap flags; the CU's instruction
+  // cache epoch and ISA diagnostic count.
+  uint32_t end_reason = 0, sleep = 0;
+  amd::WaitTarget target{};
+  bool interrupt_sent = false, self_halted = false, debug_halted = false, single_step = false;
+  bool in_trap = false, resume_edited = false;
+  uint64_t icache_epoch = 0, diagnostics = 0;
   bool data = false;
   std::vector<uint32_t> sgpr;
   std::vector<uint32_t> vgpr; // [register * lanes + lane] over vgpr_bank(false)
@@ -591,6 +825,18 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
   s.wait[1] = wc.lgkmcnt;
   s.wait[2] = wc.expcnt;
   s.wait[3] = wc.vscnt;
+  s.counters = wc;
+  s.end_reason = static_cast<uint32_t>(wf.end_reason());
+  s.sleep = wf.sleep_cycles();
+  s.target = wf.wait_target();
+  s.interrupt_sent = wf.trap_interrupt_sent();
+  s.self_halted = wf.self_halted();
+  s.debug_halted = wf.debug_halted();
+  s.single_step = wf.debug_single_step();
+  s.in_trap = wf.in_trap_handler();
+  s.resume_edited = LeanBackendAccess::trap_resume_exec_edited(wf);
+  s.icache_epoch = LeanBackendAccess::icache_epoch(wf);
+  s.diagnostics = LeanBackendAccess::cu(wf).isa_diagnostic_count();
   s.data = inst.data() != nullptr;
   s.sgpr.resize(addressable_sgprs(wf));
   for (uint32_t i = 0; i < s.sgpr.size(); ++i) {
@@ -611,8 +857,10 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
 }
 
 struct Diff {
-  uint64_t count = 0;   // mismatching locations
-  uint64_t allowed = 0; // words that differ inside their NaN allowance
+  uint64_t count = 0;      // mismatching locations
+  uint64_t allowed = 0;    // words that differ inside their NaN allowance
+  uint64_t uncompared = 0; // events no wave or CU state shows
+  uint64_t ub_lean = 0, ub_native = 0;
   std::string details;  // JSON objects, the first few
   int shown = 0;
 
@@ -638,15 +886,123 @@ const wire::Allowance *allowance_of(const wire::Reply &r, uint8_t kind, uint32_t
   return nullptr;
 }
 
-// Compare the native post-state with the pre-state plus Lean's writes and causes. A written word
-// whose native value differs from Lean's but lies in its NaN allowance counts as allowed. The
-// presence of a request is compared; the native request (`native_req`, the state the callback
-// attached) is compared field by field with the state built from Lean's record (`lean_req`,
-// mem::compare; null when the adapter cannot build it, then only the presence is compared).
+uint64_t target_word(const amd::WaitTarget &t, int i) {
+  const uint8_t v[10] = {t.vmcnt, t.lgkmcnt,   t.expcnt,   t.vscnt,     t.dscnt,
+                         t.kmcnt, t.tensorcnt, t.asynccnt, t.samplecnt, t.bvhcnt};
+  return v[i];
+}
+
+// Compare the native post-state with the pre-state plus Lean's writes, causes and events. A
+// written word whose native value differs from Lean's but lies in its NaN allowance counts as
+// allowed. The presence of a request is compared; the native request (`native_req`, the state the
+// callback attached) is compared field by field with the state built from Lean's record
+// (`lean_req`, mem::compare; null when the adapter cannot build it, then only the presence is
+// compared). The events are compared through the state they change (run state, end reason, wait
+// target, sleep count, trap flags, instruction cache epoch) and the CU-side calls the native
+// callback made (`cu`: messages with M0, trap completions, the yield request). The diagnostic
+// counts are returned, not compared. When the native callback halted the wave (Wavefront::end
+// with nothing outstanding frees and resets it), only the halt and the CU-side events are
+// compared.
 Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes,
-             const rj::DynamicInstState *native_req, const rj::DynamicInstState *lean_req) {
+             const rj::DynamicInstState *native_req, const rj::DynamicInstState *lean_req,
+             const LeanBackendAccess::CuEvents &cu) {
   Diff d;
   Snapshot want = pre;
+  LeanBackendAccess::CuEvents want_cu;
+  uint64_t want_icache = 0;
+  for (const wire::Event &e : r.events) {
+    const std::vector<uint32_t> &p = e.payload;
+    switch (e.kind) {
+    case wire::kEvEnd:
+      want.end_reason = p[0];
+      want.wf_state = static_cast<uint32_t>(pre.counters.empty() ? amd::WfState::HALTED
+                                                                 : amd::WfState::ENDING);
+      break;
+    case wire::kEvWaitFor:
+      want.target = wait_target_of(p);
+      if (!want.target.satisfied(pre.counters)) {
+        want.wf_state = static_cast<uint32_t>(amd::WfState::WAITCNT);
+      }
+      break;
+    case wire::kEvSleepCycles:
+      want.sleep = p[0];
+      break;
+    case wire::kEvFunctionalYield:
+      want_cu.yield = true;
+      break;
+    case wire::kEvSetState:
+      want.wf_state = p[0];
+      break;
+    case wire::kEvSendmsg:
+      want_cu.sendmsg.emplace_back(p[0], p[1]);
+      break;
+    case wire::kEvTrapInterruptSent:
+      want.interrupt_sent = p[0] != 0;
+      break;
+    case wire::kEvSelfHalted:
+      want.self_halted = p[0] != 0;
+      break;
+    case wire::kEvDebugHalted:
+      want.debug_halted = p[0] != 0;
+      break;
+    case wire::kEvDebugSingleStep:
+      want.single_step = p[0] != 0;
+      break;
+    case wire::kEvInTrapHandler:
+      if (want.in_trap != (p[0] != 0)) {
+        want.in_trap = p[0] != 0;
+        want.resume_edited = false;
+      }
+      break;
+    case wire::kEvNotifyTrapComplete:
+      ++want_cu.trap_complete;
+      break;
+    case wire::kEvIcacheInvalidate:
+      ++want_icache;
+      break;
+    case wire::kEvUndefinedBehavior:
+      ++d.ub_lean;
+      break;
+    case wire::kEvWakeWorkgroup:
+    case wire::kEvScalarInvalidate:
+    case wire::kEvScalarWriteback:
+    case wire::kEvScalarDiscard:
+    case wire::kEvVectorInvalidate:
+    case wire::kEvL2Flush:
+    case wire::kEvL2InvalidateBuffer:
+      ++d.uncompared;
+      break;
+    default: // clock reads: the written value is compared
+      break;
+    }
+  }
+  d.ub_native = post.diagnostics - pre.diagnostics;
+  if (cu.sendmsg != want_cu.sendmsg) {
+    const auto first = [](const auto &v) {
+      return v.empty() ? uint64_t{0} : uint64_t{v[0].first} | uint64_t{v[0].second} << 32;
+    };
+    d.add("sendmsg", std::to_string(want_cu.sendmsg.size()) + " lean, " +
+                         std::to_string(cu.sendmsg.size()) + " native (message | m0 << 32)",
+          0, first(want_cu.sendmsg), first(cu.sendmsg));
+  }
+  if (cu.trap_complete != want_cu.trap_complete) {
+    d.add("notify_trap_complete", "trap completions", 0, want_cu.trap_complete, cu.trap_complete);
+  }
+  if (cu.yield != want_cu.yield) {
+    d.add("functional_yield", "request_functional_yield", 0, want_cu.yield, cu.yield);
+  }
+  if (post.icache_epoch - pre.icache_epoch != want_icache) {
+    d.add("icache_invalidate", "instruction cache epoch", pre.icache_epoch,
+          pre.icache_epoch + want_icache, post.icache_epoch);
+  }
+  const auto halted = static_cast<uint32_t>(amd::WfState::HALTED);
+  if (post.wf_state == halted && pre.wf_state != halted) {
+    if (want.wf_state != halted) {
+      d.add("wf_state", "wf_state (native halted the wave)", pre.wf_state, want.wf_state,
+            post.wf_state);
+    }
+    return d;
+  }
   std::vector<uint8_t> ts(pre.sgpr.size()), tv(pre.vgpr.size()), ta(pre.agpr.size());
   uint32_t special = 0; // bit per kind written
   for (const auto &w : r.writes) {
@@ -766,6 +1122,22 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
       post.flat_scratch);
   cmp(w(wire::kPc), "pc", pre.pc, want.pc, post.pc);
   cmp(false, "wf_state", pre.wf_state, want.wf_state, post.wf_state);
+  cmp(false, "end_reason", pre.end_reason, want.end_reason, post.end_reason);
+  cmp(false, "sleep_cycles", pre.sleep, want.sleep, post.sleep);
+  static const char *const targets[10] = {"vmcnt",    "lgkmcnt",  "expcnt",    "vscnt",
+                                          "dscnt",    "kmcnt",    "tensorcnt", "asynccnt",
+                                          "samplecnt", "bvhcnt"};
+  for (int i = 0; i < 10; ++i) {
+    cmp(false, std::string("wait_target.") + targets[i], target_word(pre.target, i),
+        target_word(want.target, i), target_word(post.target, i));
+  }
+  cmp(false, "trap_interrupt_sent", pre.interrupt_sent, want.interrupt_sent, post.interrupt_sent);
+  cmp(false, "self_halted", pre.self_halted, want.self_halted, post.self_halted);
+  cmp(false, "debug_halted", pre.debug_halted, want.debug_halted, post.debug_halted);
+  cmp(false, "debug_single_step", pre.single_step, want.single_step, post.single_step);
+  cmp(false, "in_trap_handler", pre.in_trap, want.in_trap, post.in_trap);
+  cmp(false, "trap_resume_exec_edited", pre.resume_edited, want.resume_edited,
+      post.resume_edited);
   const uint32_t lean_error = pre.error ? pre.error : r.exec_error;
   if (lean_error != post.error) {
     d.add("exec_error", "instruction_execution_error", pre.error, lean_error, post.error);
@@ -867,13 +1239,11 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     fail_reply("malformed_reply", wf, q, bytes,
                std::to_string(r.mem.size()) + " memory request records");
   }
+  const uint32_t src0 = kClasses[id].base_words == 1 && q.nwords == 2 && is_vop_e32(kClasses[id].enc)
+                            ? q.words[0] & 0x1ffu
+                            : 0u;
+  const bool dpp = src0 == 250, sdwa = src0 == 249;
   if (M == Mode::Lean) {
-    if (!r.events.empty()) {
-      count(id, kEffectUnsupported);
-      count(id, kEffectEvent);
-      run_native();
-      return;
-    }
     // Build the request state before any effect, so a state the adapter cannot build falls back
     // to the native callback with nothing applied.
     std::unique_ptr<rj::DynamicInstState> req;
@@ -896,6 +1266,14 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     if (!r.allowances.empty()) {
       count(id, kServedAllowance);
     }
+    if (!r.events.empty()) {
+      count(id, kServedEvents);
+      count(id, kUbLean, count_events(r, wire::kEvUndefinedBehavior));
+    }
+    count(id, kServedDpp, dpp);
+    count(id, kServedSdwa, sdwa);
+    // Last on the wave: an end with nothing outstanding frees and resets the wave.
+    apply_events(wf, r);
     if (pf.profile) {
       const uint64_t t3 = prof::now_ns();
       prof::add(id, prof::kLeanCalls, 1);
@@ -916,11 +1294,12 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
       note_gap(id, why);
     }
   }
+  const uint32_t lanes = wf.wf_size();
   const Snapshot pre = snapshot(wf, inst);
-  native(inst, ctx);
+  const LeanBackendAccess::CuEvents cu = LeanBackendAccess::capture(wf, [&] { native(inst, ctx); });
   const Snapshot post = snapshot(wf, inst);
   const rj::DynamicInstState *native_req = post.data && !pre.data ? inst.data() : nullptr;
-  const Diff d = compare(pre, post, r, wf.wf_size(), native_req, lean_req.get());
+  const Diff d = compare(pre, post, r, lanes, native_req, lean_req.get(), cu);
   count(id, kServed);
   count(id, kCompared);
   if (!r.allowances.empty()) {
@@ -930,7 +1309,22 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     count(id, kServedMemory);
   }
   if (!r.events.empty()) {
-    count(id, kShadowEvents);
+    count(id, kServedEvents);
+  }
+  count(id, kServedDpp, dpp);
+  count(id, kServedSdwa, sdwa);
+  count(id, kShadowEventsUncompared, d.uncompared);
+  count(id, kUbLean, d.ub_lean);
+  count(id, kUbNative, d.ub_native);
+  if (d.ub_lean != d.ub_native) {
+    count(id, kUbDiffer);
+    std::lock_guard<std::mutex> lock(s.mu);
+    if (s.ub_logged < s.log_max) {
+      ++s.ub_logged;
+      log_line(record("shadow_ub_differ", wf, q, bytes,
+                      ",\"ub_lean\":" + std::to_string(d.ub_lean) +
+                          ",\"ub_native\":" + std::to_string(d.ub_native)));
+    }
   }
   if (d.allowed) {
     s.counters[id * kCounters + kShadowAllowedWords].fetch_add(d.allowed,
@@ -1075,6 +1469,7 @@ void write_report() {
     totals += std::string(",\"") + kCounterNames[c] + "\":" + std::to_string(tot[c]);
   }
   totals += ",\"shadow_logged\":" + std::to_string(s.logged) +
+            ",\"shadow_ub_logged\":" + std::to_string(s.ub_logged) +
             ",\"lean_ns\":" + std::to_string(s.lean_ns.load()) + "}";
   std::string modes = std::string(s.used[0] ? "\"lean\"" : "") +
                       (s.used[0] && s.used[1] ? "," : "") + (s.used[1] ? "\"shadow\"" : "");
@@ -1085,7 +1480,7 @@ void write_report() {
       fatal("cannot write RJISA_FFI_REPORT " + s.report_path);
     }
     std::fprintf(f,
-                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v3\",\"library\":\"%s\","
+                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v4\",\"library\":\"%s\","
                  "\"modes\":[%s],\"classes\":%zu,\"covered\":%u,\"shadow_log\":\"%s\",\n"
                  "\"totals\":%s,\n\"per_class\":[\n%s\n]}\n",
                  s.lib.c_str(), modes.c_str(), kCount, s.covered_count, s.log_path.c_str(),

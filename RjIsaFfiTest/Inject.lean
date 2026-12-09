@@ -23,6 +23,10 @@ literal), and answer a model gap otherwise:
 - `nanflip`: `copy`, except that lanes whose value is an f32 NaN receive it with the sign bit
   flipped, each written word with the allowance "any f32 NaN" (shadow mode must count allowed
   differences, not mismatches);
+- `event`: `copy`, plus a `setSleepCycles 7` event, which the native `v_mov_b32` never reports
+  (lean mode applies it; shadow mode must detect the sleep count);
+- `ub`: `copy`, plus an `undefinedBehavior` event, which the native `v_mov_b32` never reports
+  (lean mode reports it; shadow mode must count the differing diagnostic, not a mismatch);
 - `gap`: a model gap;
 - `malformed`: the `value` reply truncated by 3 bytes (the adapter must fail);
 - `wmask`: class 551 only: the pilot handler with the seeded wrong VGPR write mask
@@ -35,15 +39,16 @@ open RjIsa RjIsa.Operand RjIsaFfi RjIsaFfi.Slice RjIsaFfi.Exec RjIsaFfi.Cdna4
 
 /-- Injection modes of the test hook. -/
 inductive Inject where
-  | copy | value | mask | pc | causes | nanflip | gap | malformed | wmask
+  | copy | value | mask | pc | causes | nanflip | event | ub | gap | malformed | wmask
   deriving DecidableEq, Repr, Inhabited
 
 def Inject.name : Inject → String
   | .copy => "copy" | .value => "value" | .mask => "mask" | .pc => "pc" | .causes => "causes"
-  | .nanflip => "nanflip" | .gap => "gap" | .malformed => "malformed" | .wmask => "wmask"
+  | .nanflip => "nanflip" | .event => "event" | .ub => "ub" | .gap => "gap"
+  | .malformed => "malformed" | .wmask => "wmask"
 
-def Inject.all : List Inject := [.copy, .value, .mask, .pc, .causes, .nanflip, .gap, .malformed,
-  .wmask]
+def Inject.all : List Inject := [.copy, .value, .mask, .pc, .causes, .nanflip, .event, .ub, .gap,
+  .malformed, .wmask]
 
 def parseInject (s : String) : Option (Nat × Inject) := do
   let [c, m] := s.splitOn ":" | none
@@ -112,7 +117,11 @@ def injected (mode : Inject) (c : WaveConfig) (i : Decode.DecodedInst) : Body :=
           some { cell := x, ok := set.ok, wire := some set }
         | _ => none
       let causes : BitVec 32 := if mode == .causes then 1 else 0
-      return (errs ++ ws ++ pc, { causes, allow })
+      let events : Array Slice.Event := match mode with
+        | .event => #[eventRecord (.setSleepCycles 7)]
+        | .ub => #[eventRecord (.undefinedBehavior "RJISA_STUB_INJECT ub")]
+        | _ => #[]
+      return (errs ++ ws ++ pc, { causes, allow, events })
   | _, _ => .gap "injection needs source 0 and destination 0"
 
 /-- The answer of an injection mode for class `cls`. -/

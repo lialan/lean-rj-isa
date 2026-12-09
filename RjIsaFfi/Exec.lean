@@ -13,13 +13,14 @@ a `Body`, a native-order program over the operand layer's locations and writes
 
 `runBody` runs a body against a request. A read of a location returns, in order of preference,
 the value the body wrote to that cell earlier (native order), the value the request holds
-(`Request.loc?`: the header registers, apertures, LDS window and wave identity, and the cells of
-the gathered operand records), or 0 for a cell outside the wave's storage (`WaveState.readCell`).
+(`Request.loc?`: the header registers, apertures, LDS window, wave identity, run state, wait
+counters, trap fields, register block bases and CU view, and the cells of the gathered operand
+records), or 0 for a cell outside the wave's storage (`WaveState.readCell`).
 A read of a register cell the request does not hold is a model gap: the request does not hold the
 slice the body needs, and the adapter runs the native callback. Writes are folded into final cell
 values (`Write.bits` is `(old & ~mask) | (v & mask)`); a write outside the wave's storage changes
 nothing (`WaveState.writeCell`). A body ends in its other effects (`Fx`: pending ALU causes, NaN
-allowances and memory request records). `toReply` turns the written cells, the final execution
+allowances, memory request records and event records). `toReply` turns the written cells, the final execution
 error and the effects into the reply.
 
 For an effect program `p` and a request whose locations agree with a wave state `s`, the written
@@ -41,7 +42,18 @@ structure Fx where
   /-- The memory request records of the request the body handed over (`RjIsaFfi.Mem.records`):
   none or one. -/
   mem : Array MemRecord := #[]
+  /-- The event records (`eventRecord`), in native order. -/
+  events : Array Slice.Event := #[]
   deriving Inhabited
+
+/-- The wire record of an event (docs/control.md, "Wire encoding"). -/
+def eventRecord (e : RjIsa.Exec.Event) : Slice.Event :=
+  { kind := e.wireKind, payload := (e.wirePayload.map (·.toNat.toUInt32)).toArray }
+
+-- `s_endpgm`'s event: kind 1, reason normal.
+#guard (eventRecord (.end_ .normal)).kind == 1 && (eventRecord (.end_ .normal)).payload == #[1]
+-- A diagnostic: the byte length, then the bytes four per word, little-endian.
+#guard (eventRecord (.undefinedBehavior "abcde")).payload == #[5, 0x64636261, 0x65]
 
 /-- What one instruction does: a native-order program over the operand slice model whose result
 is `.ok fx` when the instruction executed, with its other effects, or `.error why` when Lean does
@@ -150,9 +162,15 @@ def cell? (r : Request) (c : WaveConfig) (x : Cell) : Option (BitVec 32) :=
   | .ttmp i => scalarCell? r kTtmp i
   | .vgpr u l => vgprCell? r u l
 
+def flag64 (b : Bool) : BitVec 64 := if b then 1 else 0
+def ofU64 (v : UInt64) : BitVec 64 := BitVec.ofNat 64 v.toNat
+def ofU32 (v : UInt32) : BitVec 64 := BitVec.ofNat 64 v.toNat
+
 /-- The value of a location in the request (`readLoc`), when the request holds it: every location
-but a register cell outside the gathered records and the wave and CU state the request does not
-carry (run state, wait counters, trap fields, the CU view, register block bases). -/
+but a register cell outside the gathered records. The header holds the implicit registers, the
+apertures, LDS window and wave identity, the run state, wait counters (0 past the tenth, as
+`WaitCounters.get`), trap fields and register block bases, and the CU view: topology, trap
+handler, multiwave flag and the two clocks as rocjitsu returns them at the call. -/
 def loc? (r : Request) (c : WaveConfig) : Loc → Option (BitVec 64)
   | .cell x => (cell? r c x).map (·.setWidth 64)
   | .inTrapHandler => some (if r.inTrapHandler then 1 else 0)
@@ -167,7 +185,30 @@ def loc? (r : Request) (c : WaveConfig) : Loc → Option (BitVec 64)
   | .processId => some (BitVec.ofNat 64 r.processId.toNat)
   | .wgId => some (BitVec.ofNat 64 r.wgId.toNat)
   | .waveSlot => some (BitVec.ofNat 64 r.waveSlot.toNat)
-  | _ => none
+  | .run => some (BitVec.ofNat 64 r.run)
+  | .waitCounter i => some (BitVec.ofNat 64 (r.waitCounters[i]?.getD 0).toNat)
+  | .trapField f => some <| match f with
+    | .savedStatus => ofU32 r.trapSavedStatus
+    | .savedExec => ofU64 r.trapSavedExec
+    | .resumeExecEdited => flag64 r.trapResumeExecEdited
+    | .selfHalted => flag64 r.selfHalted
+    | .debugHalted => flag64 r.debugHalted
+    | .interruptSent => flag64 r.interruptSent
+  | .cu f => some <| match f with
+    | .shaderEngineId => ofU32 r.shaderEngineId
+    | .shaderArrayCuId => ofU32 r.shaderArrayCuId
+    | .cusPerShaderArray => ofU32 r.cusPerShaderArray
+    | .shaderEngineCuCount => ofU32 r.shaderEngineCuCount
+    | .xccPresent => flag64 r.xccId.isSome
+    | .xccId => ofU32 (r.xccId.getD 0)
+    | .tba => ofU64 r.tba
+    | .tma => ofU64 r.tma
+    | .multiwaveWorkgroup => flag64 r.multiwaveWorkgroup
+    | .trapDebugEnabled => flag64 r.trapDebugEnabled
+    | .shaderCycles => ofU64 r.shaderCycles
+    | .realtime => ofU64 r.realtime
+  | .sgprBase => some (ofU32 r.sgprBase)
+  | .vgprBase => some (ofU32 r.vgprBase)
 
 /-! ## Running a body -/
 
@@ -296,8 +337,8 @@ def allowances (o : Out) (allow : List RjIsa.Exec.Allow) : Except String (Array 
 
 /-- The reply of an executed body: one write per written scalar cell (EXEC, VCC, FLAT_SCRATCH and
 PC as both words), one vector write per written VGPR or AccVGPR with the written lanes as its lane
-mask, the final execution error, the pending ALU causes, the allowances of written words and the
-memory request records. -/
+mask, the final execution error, the pending ALU causes, the allowances of written words, the
+memory request records and the event records. -/
 def toReply (r : Request) (c : WaveConfig) (o : Out) (fx : Fx) (detail : String) :
     Except String Reply := do
   let word (x : Cell) : UInt32 :=
@@ -340,7 +381,8 @@ def toReply (r : Request) (c : WaveConfig) (o : Out) (fx : Fx) (detail : String)
     ws := ws.push { kind, index := n.toUInt16, width := 1, laneMask := m, values := vals }
   let allowances ← allowances o fx.allow
   return { status := .served, execError := (o.error.map errorCode).getD 0,
-           causes := fx.causes.toNat.toUInt32, writes := ws, allowances, mem := fx.mem, detail }
+           causes := fx.causes.toNat.toUInt32, writes := ws, allowances, events := fx.events,
+           mem := fx.mem, detail }
 
 /-- Execute a body on a request: the served reply, or a model gap with its reason. -/
 def execute (r : Request) (c : WaveConfig) (b : Body) (detail : String := "") : Reply :=
