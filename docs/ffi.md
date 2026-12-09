@@ -1,6 +1,6 @@
 # Running Lean inside rocjitsu (FFI)
 
-Plan §2.8, Phase 1 unit 1f and Phase 2 units p2-wire2 and p2-wire-mem. Two levels share one shared library, `libRjIsaFfi.so`:
+Plan §2.8, Phase 1 unit 1f and Phase 2 units p2-wire2, p2-wire-mem and p2-wire-events. Two levels share one shared library, `libRjIsaFfi.so`:
 
 - **Level A** (arithmetic substitution): every `rj_arith_*` call that rocjitsu makes is redirected,
   at the link that resolves it, to a shim that runs the entry's lean-rj-arith mirror and stores
@@ -13,9 +13,10 @@ Plan §2.8, Phase 1 unit 1f and Phase 2 units p2-wire2 and p2-wire-mem. Two leve
   `RjIsaFfi.Cdna4.servedClasses` (the ALU classes `RjIsa.Exec.Table.coveredClasses` and the
   memory classes `RjIsa.Exec.Table.memClasses`) and answers "not covered" for the others, whose
   calls run the native callback (see "Covering a class"). A reply carries register writes (PC and
-  FLAT_SCRATCH included), pending ALU causes, NaN allowances of written words, the reserved event
-  records and the memory request a memory class prepares, which rocjitsu's own pipeline completes
-  (wire version 2).
+  FLAT_SCRATCH included), pending ALU causes, NaN allowances of written words, the body's events
+  (ends, waits, sleeps, messages, trap flags, cache maintenance, diagnostics, clock reads), which
+  the adapter applies through the rocjitsu calls the native body makes, and the memory request a
+  memory class prepares, which rocjitsu's own pipeline completes (wire version 3).
 
 A second library, `libRjIsaFfiTest.so`, adds the fault-injection hook the tests need; the
 production library has none (see "The test library").
@@ -35,6 +36,7 @@ production library has none (see "The test library").
 | `ffi/build_rocjitsu.sh` | apply the patch and build rocjitsu with the backend |
 | `ffi/test/ffi_contract_test.cpp` | contract tests and the replay tool |
 | `ffi/test/mem_pair.s`, `ffi/test/mem_pair_launch.cpp`, `tools/ffi/mem_pair.py` | the resident-page store/load check (see "Memory requests") |
+| `ffi/test/ffi_events.s`, `ffi/test/ffi_modifiers.s`, `ffi/test/kernel_launch.cpp`, `tools/ffi/ffi_kernels.py` | the events/HWREG kernel and the DPP/SDWA kernel with the docs/v5.md windows (see "Events", "Modifier paths") |
 | `ffi/test/cdna4_probe_table.inc` | one valid encoding per cdna4 class (generated from the O0 corpus) |
 | `tools/ffi/` | generators (`gen_adapter.py`, `gen_level_a.py`, `gen_probe_table.py`), memory schema check (`check_mem_schema.py`), harness builder, launch, report and pilot-variant checks |
 | `scripts/ci_ffi.sh`, `scripts/run_ffi_rocjitsu.sh` | quick CI and the full rocjitsu check |
@@ -90,16 +92,18 @@ the thread ends.
 ### Versions
 
 `RJISA_FFI_ABI_VERSION` (C functions and Lean exports, 1), `RJISA_ARITH_WIRE_VERSION` (Level A
-bytes, 1) and `RJISA_EXEC_WIRE_VERSION` (Level B bytes, 2) are independent; each is defined on
+bytes, 1) and `RJISA_EXEC_WIRE_VERSION` (Level B bytes, 3) are independent; each is defined on
 both sides (`ffi/include/rjisa_ffi.h`, `RjIsaFfi/Version.lean`). Any change to a layout, a tag or
 a status meaning bumps its version. A host refuses a library of another ABI; Lean rejects a frame
-or request of another wire version (a status-3 reply, "request wire version 1, expected 2"); the
-C++ parsers reject a reply of another wire version ("reply wire version 1, expected 2") before
-reading anything else, so a version 1 peer on either side is a clean, fatal version mismatch.
+or request of another wire version (a status-3 reply, "request wire version 2, expected 3"); the
+C++ parsers reject a reply of another wire version ("reply wire version 2, expected 3") before
+reading anything else, so an older peer on either side is a clean, fatal version mismatch.
 Wire version 2 (Level B) added the request's apertures, code load bias, LDS window and wave
 identity, and the reply's pending ALU causes, NaN allowances, event records (kind code and
 payload) and memory request records (the O1 `MemRequest` schema), and applies PC and
-FLAT_SCRATCH writes. The
+FLAT_SCRATCH writes. Wire version 3 added the request's run state, wait counters, trap fields,
+register block bases and CU view (offsets 160..247) and defines the event kinds (see "Events");
+the reply layout is that of version 2. The
 entry and class tables are tied by FNV-1a 64 digests over the names, each followed by a 0 byte
 (`fnv1a64` in `RjIsaFfi/Bytes.lean` and `rjisa_wire.hpp`); a host refuses a library whose table
 differs from the one it was built with.
@@ -227,11 +231,12 @@ call and runs rocjitsu's own callback for the class (`execution_backend().instru
   validation and the empty-mask path): `guard`;
 - Lean answers `notCovered` (`not_covered`) or `modelGap` (`model_gap`; the report keeps the
   first detail per class);
-- `lean` mode and a served reply carries effects the adapter cannot apply yet:
-  `effect_unsupported`, split into `effect_event` (events) and `effect_memory` (a memory request
-  whose values the native request state cannot hold, see "Memory requests"; nothing is applied).
+- `lean` mode and a served reply carries effects the adapter cannot apply:
+  `effect_unsupported`, of which `effect_memory` (a memory request whose values the native
+  request state cannot hold, see "Memory requests"; nothing is applied). Events are always
+  applied (wire version 3, see "Events").
 
-### Request (`RJISA_SLICE_MAGIC` "RJSL", version 2)
+### Request (`RJISA_SLICE_MAGIC` "RJSL", version 3)
 
 `rjisa_ffi_exec_cdna4(class_id, words, nwords, literal, request)`: `class_id` is the index in
 rocjitsu's `cdna4::InstructionExecutionId` (the order of
@@ -245,8 +250,8 @@ word (VOP1, VOP2, VOPC with src0 249 or 250).
 | Offset | Type | Field |
 |---|---|---|
 | 0 | u32 | magic `0x4C534A52` |
-| 4 | u16 | wire version (2) |
-| 6 | u16 | header bytes (160) |
+| 4 | u16 | wire version (3) |
+| 6 | u16 | header bytes (248) |
 | 8 | u32 | target (`rj_code_target_id_t`, 2 = gfx950) |
 | 12 | u32 | class id (must equal the call's) |
 | 16 | u32 | flags (0) |
@@ -279,10 +284,32 @@ word (VOP1, VOP2, VOPC with src0 249 or 250).
 | 148 | u32 | `wg_id()` |
 | 152 | u32 | `wf_id()` (the wave slot) |
 | 156 | u32 | 0 (reserved; a request with another value is rejected) |
-| 160 | | operand records |
+| 160 | u8 | run state (`state()`, `WfState` 0..9) |
+| 161 | u8 | trap flags: bit 0 resume EXEC edited (`trap_resume_exec_edited_`), bit 1 `self_halted()`, bit 2 `debug_halted()`, bit 3 `trap_interrupt_sent()` (other bits 0) |
+| 162 | u8 | CU flags: bit 0 the CU has an XCC id, bit 1 `in_multiwave_workgroup()`, bit 2 the trap handler's debugger flag (other bits 0) |
+| 163 | u8 | 0 (reserved) |
+| 164 | u8 × 10 | wait counters (`wait_counters()`): vmcnt, lgkmcnt, expcnt, vscnt, dscnt, kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt |
+| 174 | u16 | 0 (reserved) |
+| 176 | u32 | `trap_saved_status()` |
+| 180 | u32 | `sgpr_alloc().base` |
+| 184 | u32 | `vgpr_alloc().base` |
+| 188 | u32 | the CU's `shader_engine_id()` |
+| 192 | u32 | `shader_array_cu_id()` |
+| 196 | u32 | `cus_per_shader_array()` |
+| 200 | u32 | `shader_engine_cu_count()` |
+| 204 | u32 | `xcc_id()` (0 without CU flag bit 0) |
+| 208 | u64 | `trap_saved_exec()` |
+| 216 | u64 | TBA of the CU's trap handler (`trap_handler_config`; 0 without one) |
+| 224 | u64 | TMA |
+| 232 | u64 | `shader_cycles()` at the call |
+| 240 | u64 | `realtime_clock()` at the call |
+| 248 | | operand records |
 
 Version 1 ended the header at offset 96 (header bytes 96); version 2 appends the apertures, the
-code load bias, the LDS window and the wave identity (offsets 96..159).
+code load bias, the LDS window and the wave identity (offsets 96..159); version 3 the run state,
+wait counters, trap fields, register block bases and CU view (offsets 160..247). Lean rejects a
+run state above 9, trap flags above 15, CU flags above 7, an XCC id without its flag and non-zero
+reserved bytes.
 
 One record per decoded source, then per decoded destination (`Instruction::src_operand(i)`,
 `dst_operand(i)`), unchanged from version 1:
@@ -319,7 +346,10 @@ applies GPR_IDX reads the indexed register and, when the request lacks it, answe
 operand layer's slice (`RjIsa.Operand.Loc`, docs/operands.md): `Cell.execLo/Hi`, `vccLo/Hi`,
 `flatScratchLo/Hi`, `pcLo/Hi`, `m0`, `status`, `mode`, `trapsts`, `Loc.inTrapHandler`,
 `Loc.vgprWriteMask`, the apertures (`sharedApertureBase/Limit`, `privateApertureBase/Limit`),
-`ldsBase`, `ldsSize`, `codeLoadBias`, `processId`, `wgId` and `waveSlot` from the header;
+`ldsBase`, `ldsSize`, `codeLoadBias`, `processId`, `wgId` and `waveSlot`, and (version 3)
+`Loc.run`, `Loc.waitCounter i`, the trap fields (`Loc.trapField`), `sgprBase`, `vgprBase` and the
+CU view (`Loc.cu`: topology, XCC id, TBA, TMA, debugger and multi-wave flags, the two clocks)
+from the header, so every location is mapped;
 `Cell.sgpr i`, `Cell.ttmp i` and `Cell.vgpr u lane` (unified index: `u < 256` is `v[u]`,
 `u ≥ 256` is `a[u - 256]`) from the resolved records; 0 for a cell outside the wave's storage
 (`Cell.InBounds`, as `WaveState.readCell`). The wave configuration is `RjIsaFfi.Exec.config`:
@@ -332,15 +362,15 @@ Lean rejects a request whose magic, version, header size, reserved fields, class
 target or record counts are wrong, and decodes the words with the generated cdna4 decoder
 (`RjIsa.Decode.decodeWindow`): the decoded class must equal `class_id`, the decoder must consume
 exactly `nwords` words and its literal must equal `literal`. Any disagreement is a rejected
-request (status 3, detail "request wire version 1, expected 2", "class mismatch: ..." etc.),
+request (status 3, detail "request wire version 2, expected 3", "class mismatch: ..." etc.),
 which the adapter treats as fatal.
 
-### Reply (`RJISA_REPLY_MAGIC` "RJRP", version 2)
+### Reply (`RJISA_REPLY_MAGIC` "RJRP", version 3)
 
 | Offset | Type | Field |
 |---|---|---|
 | 0 | u32 | magic `0x50524A52` |
-| 4 | u16 | wire version (2) |
+| 4 | u16 | wire version (3) |
 | 6 | u16 | header bytes (40) |
 | 8 | u32 | class id (echo) |
 | 12 | u8 | status |
@@ -355,7 +385,7 @@ which the adapter treats as fatal.
 | 40 | | detail (UTF-8), writes, allowances, events, memory request records |
 
 Version 1 had a 32-byte header (no causes, no allowance count; a memory request byte count) and
-event records of two u32s.
+event records of two u32s. Version 3 keeps the version 2 layout and defines the event kinds.
 
 **Write** (unchanged from version 1): u8 kind, u8 0, u16 register index, u16 width (1..32),
 u16 0, u64 lane mask, u32 value count, u32 0, values. Vector kinds carry `width × wave size`
@@ -431,20 +461,90 @@ native word inside its allowance as an allowed difference, any other difference 
 
 ### Events
 
-An event record is a kind code and a payload:
+An event record is a kind code and a payload (`RjIsaFfi.Exec.eventRecord` of `Event.wireKind`
+and `Event.wirePayload`; docs/control.md, "Wire encoding"):
 
 | Offset | Type | Field |
 |---|---|---|
-| 0 | u16 | kind (0 is invalid) |
+| 0 | u16 | kind (1..23) |
 | 2 | u16 | 0 |
 | 4 | u32 | payload words (at most 64) |
 | 8 | | payload (u32) |
 
-Wire version 2 reserves the format and defines no kind yet: the event kinds and their native
-application (s_sendmsg, traps, barriers, ... from `RjIsa.Exec.Event`) come with the scalar
-control unit (p2-sctrl). Until then `lean` mode runs the native callback for a served reply with
-events (`effect_event`), and `shadow` mode compares the rest of the reply and counts the call as
-`shadow_events_uncompared`.
+`wire::check_event` checks each record's word count and ranges; a record outside them makes the
+reply malformed. Lean sends a result's events in order (`ofExec`; more than 64 events is a model
+gap). The adapter applies them after the writes, causes and execution error (as
+`Step.afterBody`), each through the call the native body makes (`apply_events`):
+
+| Kind | Event | Payload | `lean` mode | `shadow` mode compares |
+|---|---|---|---|---|
+| 1 | end | [reason ≤ 3] | `Wavefront::end` | run state (HALTED when nothing is outstanding, else ENDING), end reason |
+| 2 | wait | 10 thresholds ≤ 255 | `wait_for` | wait target, run state (WAITCNT unless satisfied) |
+| 3 | sleep | [cycles] | `set_sleep_cycles` | sleep count |
+| 4 | yield | none | `cu().request_functional_yield()` | the yield request (captured) |
+| 5 | run state | [≤ 9] | `set_state` | run state |
+| 6 | wake workgroup | none | `cu().wake_sleeping_workgroup` | not compared |
+| 7 | message | [message, M0] | `cu().deliver_sendmsg` | the messages with M0 (captured) |
+| 8-11 | trap interrupt sent, self halt, debug halt, single step | [0 or 1] | the setters | the flags |
+| 12 | in trap handler | [0 or 1] | `set_in_trap_handler`, keeping the EXEC and STATUS words Lean wrote | the flag |
+| 13 | trap complete | none | `cu().notify_trap_complete` | trap completions (captured) |
+| 14 | icache invalidate | none | `instruction_cache().invalidate_all()` | the instruction cache epoch |
+| 15-18 | scalar invalidate, writeback [pid], discard [addr lo, addr hi, lines, pid], vector invalidate | | the `l1_scalar()`/`l1_vector()` calls | not compared |
+| 19-20 | L2 flush [pid], L2 buffer invalidate [sc0 0 or 1] | | `l2()->flush_all`, `invalidate_buffer_scope` | not compared |
+| 21 | undefined behavior | [length ≤ 252, UTF-8 bytes four per word, zero padding] | `report_undefined_behavior` | counted (below) |
+| 22-23 | shader clock, real-time clock read | none | nothing: the value read is in the writes | the written registers |
+
+A clock read takes the value the request carries (`shader_cycles()` and `realtime_clock()` at the
+call), so a body writes what the native one would. The captured CU-side calls come from
+`LeanBackendAccess::capture` (a friend of `ComputeUnitCore`, patch 0001): it swaps the CU's
+message and trap-completion handlers for recorders that forward to the originals, and reads and
+restores the functional-yield request around the native callback. Events with no state the
+adapter can read (wake, the scalar, vector and L2 cache calls) count per event as
+`shadow_events_uncompared`. When the native callback ends the wave with nothing outstanding
+(`Wavefront::end` frees and resets it), shadow mode compares only the halt and the captured
+calls.
+
+**Diagnostics.** Undefined behavior is not a mismatch: shadow mode counts Lean's events
+(`ub_lean`), the native `report_undefined_behavior` calls of the same callback (the CU's
+`isa_diagnostic_count()` delta, `shadow_ub_native`) and the calls where the two differ
+(`shadow_ub_differ`, each logged as a `"shadow_ub_differ"` record with both counts, replayable).
+Static diagnostics rocjitsu reports before the callback are not in the delta.
+
+The HWREG view runs in the model: `s_getreg_b32` reads MODE, STATUS (with its computed bits),
+TRAPSTS, HW_ID, GPR_ALLOC, LDS_ALLOC, IB_STS, TBA/TMA and XCC_ID from the request and writes the
+field (0 when rocjitsu would refuse it); `s_setreg_b32` and `s_setreg_imm32_b32` write MODE,
+TRAPSTS or STATUS (a STATUS write also clears the self-halt latch, a `self halt` event when it
+changes) under rocjitsu's read-only and privileged policies.
+
+`ffi/test/ffi_events.s` (two wave64 waves per workgroup, two workgroups; `tools/ffi/ffi_kernels.py`)
+runs the HWREG reads and writes, both clocks, `s_sleep`, `s_setprio`, `s_icache_inv`, the
+`s_dcache_*` maintenance, discards with positive and negative combined offsets, an `s_load_dword`
+with a negative offset, `buffer_wbl2` and `buffer_inv` with each scope, `s_wakeup`, `s_sendmsg`,
+`s_sethalt 0`, `s_setkill`, `s_barrier`, waits and an `s_endpgm` with stores outstanding, under
+a trap handler configuration (TBA 0x200000, TMA 0x300000) and a recording message handler. The
+check requires the native values (TBA_LO, MODE after the writes and the restore, M0, one message
+per wave), lean and shadow equal to native (output, halts, messages, instruction counts), each
+event class served with its events and compared, the HWREG classes served and compared, no model
+gap, no mismatch.
+
+### Modifier paths
+
+A VOP1, VOP2 or VOPC call whose base word has src0 250 (DPP) or 249 (SDWA) carries its modifier
+word as the second encoding word (no literal); the report counts served calls of each path
+(`served_dpp`, `served_sdwa`; in shadow mode every served call is compared). `ffi/test/ffi_modifiers.s`
+(one wave64, a full and a partial EXEC) runs DPP `row_shr`, `row_shl`, `row_ror`, `row_mirror`,
+`row_bcast:15`, `wave_shr` and `quad_perm` with and without `bound_ctrl`, full, partial and zero
+row masks and a zero bank mask, on `v_mov_b32`, `v_add_u32`, `v_add_f32`, `v_sub_f32` (with
+source modifiers), `v_max_i32`, `v_mul_f32` and `v_xor_b32`; SDWA byte and word selects, `sext`,
+`dst_sel` byte/word/dword and `dst_unused` pad/sext/preserve on `v_mov_b32`, `v_add_u32`,
+`v_mul_f32`, `v_add_f16`, `v_sub_u32`, `v_cmp_gt_u32` and `v_cvt_f32_ubyte0`. It also runs the
+before and after windows of each docs/v5.md case study with their exact encodings (PRs #243196,
+#230701, #243098 test_126 and test_12, #241946, #248230), on two condition values, and requires
+natively that each pair agrees on its live-out rows. The check requires lean and shadow equal to
+native, each DPP and SDWA class served on its path, every docs/v5.md class compared, no model
+gap and no mismatch. In lean mode the register callbacks are the adapter's (a read of each
+source operand on EXEC, one write per destination register): where they differ from native
+(cross-lane and selected reads, per-lane SDWA writes) the check prints them per mnemonic.
 
 ### Memory requests
 
@@ -556,15 +656,16 @@ another wire version, an ABI or table mismatch.
 
 ### `lean` mode
 
-A served reply without events is applied through `amdgpu::RegisterAccess` (so plugins observe
-the writes): first the source reads of every resolved source record are published
+A served reply is applied through `amdgpu::RegisterAccess` (so plugins observe the writes): first the source reads of every resolved source record are published
 (`read_sgpr_region`, `read_vgpr_region` over EXEC), then SGPR and VGPR/AccVGPR writes (one
 `write_vgpr_region` per write over its lane mask: one write callback per register, as native
 bodies make), EXEC (`write_exec`, `write_exec_lo/hi`), VCC
 (`set_vcc_raw`), SCC (`write_scc`), M0, MODE, TRAPSTS, STATUS, TTMP, FLAT_SCRATCH
 (`set_scratch_base`), PC (`wf.pc`), the pending ALU causes (`raise_alu_causes`) and the execution
 error (`report_instruction_execution_error`), and its memory request is attached (see "Memory
-requests"). NaN allowances need nothing: the written words are Lean's representatives.
+requests"); then its events, in reply order (see "Events"; an end with nothing outstanding frees
+the wave, so it comes last). NaN allowances need nothing: the written words are Lean's
+representatives.
 
 ### `shadow` mode
 
@@ -580,7 +681,10 @@ when it is the call's only kind of difference). Every other differing location i
 `value` (Lean wrote it and native disagrees), `unexpected` (outside Lean's writes: native wrote
 something Lean did not predict, including PC, wave state and wait counters), `pending_alu_causes`,
 `exec_error`, `memory_request` (native issued memory work and Lean's reply has no request, or the
-reverse), `memory_field` (a request field, see "Memory requests"). Every mismatching call is counted per class; the first `RJISA_SHADOW_LOG_MAX` (default
+reverse), `memory_field` (a request field, see "Memory requests"), and the state events change:
+`wf_state`, `end_reason`, `sleep_cycles`, `wait_target.*`, the trap flags, `sendmsg`,
+`notify_trap_complete`, `functional_yield`, `icache_invalidate` (see "Events"; diagnostics are
+counted, not compared). Every mismatching call is counted per class; the first `RJISA_SHADOW_LOG_MAX` (default
 16) are appended to `RJISA_SHADOW_LOG` as JSON lines:
 
 ```json
@@ -598,15 +702,19 @@ same `RJISA_STUB_INJECT` for the test library). Fatal errors print the same reco
 
 ### Reports
 
-`RJISA_FFI_REPORT` names a JSON report written at exit (`lean-rj-isa/lean-backend-report/v3`):
+`RJISA_FFI_REPORT` names a JSON report written at exit (`lean-rj-isa/lean-backend-report/v4`):
 modes used, covered classes, totals and per executed class: `calls`, `guard`, `not_covered`,
-`model_gap`, `served`, `effect_unsupported` (`effect_event`, `effect_memory`), `served_allowance`
-(served replies with an allowance), `served_memory` (served replies whose memory request was
-attached or compared; new in v3), `shadow_compared`, `shadow_mismatched`, `shadow_allowed`,
-`shadow_allowed_words`, `shadow_events_uncompared`, the class's `first_model_gap` detail, plus
-`shadow_logged` and the time in Lean. A one-line summary goes to stderr.
-`tools/ffi/check_ffi_report.py` checks these counters and prints the summary served / fallbacks
-by reason / compared / allowed / mismatched.
+`model_gap`, `served`, `effect_unsupported` (`effect_memory`), `served_allowance` (served replies
+with an allowance), `served_memory` (served replies whose memory request was attached or
+compared), `served_events` (served replies with events, applied or compared), `served_dpp`,
+`served_sdwa` (served calls on a modifier path), `shadow_compared`, `shadow_mismatched`,
+`shadow_allowed`, `shadow_allowed_words`, `shadow_events_uncompared` (per event), `ub_lean`,
+`shadow_ub_native`, `shadow_ub_differ` (see "Events"), the class's `first_model_gap` detail, plus
+`shadow_logged`, `shadow_ub_logged` and the time in Lean. v4 dropped `effect_event` and added the
+event, modifier and diagnostic counters. A one-line summary goes to stderr.
+`tools/ffi/check_ffi_report.py` checks these counters and prints the summary served (with
+memory, events, DPP, SDWA) / fallbacks by reason / compared / allowed / mismatched /
+diagnostics.
 
 ### The test library
 
@@ -634,6 +742,8 @@ an unparsable value fails initialization) answers one class with an injected rep
 | `pc` | served: `copy` plus a PC write of the instruction's own PC (no change to the program) |
 | `causes` | served: `copy` plus the pending ALU cause INVALID, which the native `v_mov_b32` never raises |
 | `nanflip` | served: `copy`, except that f32 NaN lanes get the sign bit flipped, each written word with the allowance "any f32 NaN" (allowed differences, not mismatches) |
+| `event` | served: `copy` plus a sleep event of 7 cycles, which the native `v_mov_b32` never sets (a shadow mismatch) |
+| `ub` | served: `copy` plus the diagnostic "RJISA_STUB_INJECT ub" (lean: reported; shadow: a diagnostic difference, not a mismatch) |
 | `gap` | model gap |
 | `malformed` | the `value` reply truncated by 3 bytes |
 | `wmask` | class 551 only: the pilot handler with the seeded wrong VGPR write mask (every lane published; docs/pilot.md), which shadow mode must detect |
@@ -684,7 +794,7 @@ Steps: add the class's form to the family tables so that it joins `coveredClasse
 `scripts/ci_ffi.sh` and `RJISA_FFI_SKIP_BUILD=1 scripts/run_ffi_rocjitsu.sh` (the adapter is
 generic, so rocjitsu is not rebuilt), plus a shadow and a lean launch whose report shows
 `served > 0` for the class, `shadow_mismatched == 0`, and the native result reproduced. No C++
-change is needed unless the class reads a location version 2 does not carry or needs an effect
+change is needed unless the class reads a location version 3 does not carry or needs an effect
 it cannot express; such a change bumps `RJISA_EXEC_WIRE_VERSION` on both sides.
 
 ## Building and running
@@ -718,8 +828,9 @@ the production library's lack of an injection path, and builds `ffi/test/ffi_con
   allowances, a mock wave committing exactly its lanes); a request without v0 a model gap naming
   the missing cell; a reserved semantics a configuration model gap; s_mov_b32 words under the
   v_mov_b32 class id a class mismatch; a request in the wire version 1 layout rejected as a
-  version mismatch, version 3 rejected, a truncated request and non-zero reserved header fields
-  rejected;
+  version mismatch, versions 2 and 4 rejected, a truncated request, non-zero reserved header
+  fields (bytes 94, 156, 163, 174, 175) and out-of-range version 3 fields (run state 10, trap
+  flags 16, CU flags 8, an XCC id without its flag) rejected, the same fields in range accepted;
 - every class the library reports uncovered answering "not covered" for a valid encoding of it
   (the probe table: one encoding per class from the O0 decode corpus, `oracle/o0/corpus`, with
   the literal the adapter would derive);
@@ -727,17 +838,27 @@ the production library's lack of an injection path, and builds `ffi/test/ffi_con
   sNaN + 2 in compatibility semantics without an allowance and with the same reply under every
   MODE trap enable, its causes committed with its writes; sNaN + 2 in loose semantics with one
   f32 NaN allowance per active lane that admits other NaNs and nothing else;
+- events and the HWREG view of production bodies: `s_endpgm` (an end, normal), `s_sleep 3`
+  (192 cycles, then a yield), `s_sendmsg` (message and M0), `s_waitcnt lgkmcnt(0)` (one wait),
+  `s_getreg_b32` of HW_ID[15:8] from the CU view (and 0 when the view cannot express CU_ID),
+  `s_setreg_imm32_b32` of MODE[7:4], `s_memtime` (the request's clock in s[12:13] and a clock
+  event), `s_dcache_discard` with a negative offset (a diagnostic, then the discard); events
+  commit to the mock wave in order;
 - `wire::allowed` cases for f32, f16 pairs, f64 word pairs, fp8 E4M3/E5M2/FNUZ, bf16 and int;
 - replies: a well-formed reply with writes, a PC write, causes and an allowance committing all
-  of them; events and memory request records parsing, and a reply carrying one committing nothing
-  (lean mode falls back); 35 malformed replies (magic, versions 1 and 3, header size, effects
-  or causes without `served`, reserved field, execution error, writes outside the wave, kind 0,
-  short value count, a 3-word PC write, trailing and missing bytes, allowances of unwritten
-  words, of format 11, freeing past their elements, of descriptor 2, of 9 words, with `pos` past
-  the group, with a lane on an SGPR, events of kind 0, with padding or 65 words, memory records of
-  kind 4 or schema 2, naming a pipeline field, with a wrong encoding, out of order, with bad
-  padding, a bool of 2, 511 lane bytes, a scalar index of 16, a wrong size), a reply for another
-  class and a reply in the wire version 1 layout, each committing nothing to a mock wave;
+  of them; event records parsing and committing after the writes, in order; a memory request
+  record parsing, and a reply carrying one committing nothing (lean mode falls back); 51
+  malformed replies (magic, versions 1, 2 and 4, header size, effects or causes without
+  `served`, reserved field, execution error, writes outside the wave, kind 0, short value count,
+  a 3-word PC write, trailing and missing bytes, allowances of unwritten words, of format 11,
+  freeing past their elements, of descriptor 2, of 9 words, with `pos` past the group, with a lane
+  on an SGPR, events of kind 0 or 24, with padding, of 65 words, of the wrong word count for
+  their kind (end, wait, message, discard, clock read), out of range (end reason 4, wait
+  threshold 256, run state 10, flag 2, L2 scope 2), diagnostics of 253 bytes, with a short
+  payload, non-zero padding or no length, memory records of kind 4 or schema 2, naming a pipeline
+  field, with a wrong encoding, out of order, with bad padding, a bool of 2, 511 lane bytes, a
+  scalar index of 16, a wrong size), a reply for another class and a reply in the wire version 1
+  layout, each committing nothing to a mock wave;
 - 2 × 8 worker threads × 300 calls agreeing with the main thread, each thread entered and
   finalized once.
 
@@ -745,7 +866,7 @@ It runs on the production library plain and with `RJISA_STUB_INJECT` set to `265
 `551:wmask` and `bogus` (no effect), and on the test library plain and under each injection mode
 (the served modes: the body reads v0 from the request and writes v1 in exactly its lanes; `pc`
 adds the PC write, `causes` the cause, `nanflip` allowances admitting the native copy of NaN
-lanes); an unparsable `RJISA_STUB_INJECT` must fail the test library's start-up.
+lanes, `event` the sleep event, `ub` the diagnostic); an unparsable `RJISA_STUB_INJECT` must fail the test library's start-up.
 
 ### Full check
 
@@ -760,12 +881,14 @@ same way (`oracle/pilot/pilot_native.py compare` against `oracle/pilot/manifest.
 | baseline | — | Level A, unset, native | the manifest |
 | baseline | production | lean, shadow, config key | the manifest; no fallback for an effect, no allowance, no mismatch; v_mov_b32 served; memory requests served (lean) and compared (shadow) |
 | mem_pair | production | native, lean, shadow | expected values; lean and shadow equal to native (event counts, accesses, returned registers, pages); each pilot memory class served with its request and compared once per dynamic instruction, no fallback, no mismatch |
+| ffi_events, ffi_modifiers | production | native, lean, shadow | expected values (HWREG reads, messages, the docs/v5.md pairs agreeing); lean and shadow equal to native (output, halts, messages, instruction counts; shadow also every register callback); each event class served with its events and compared, the HWREG classes, every DPP/SDWA path and every docs/v5.md class compared; no model gap, no fallback, no mismatch |
 | pilot | production | native, lean, shadow | the manifest; each pilot class served and compared as often as the manifest's dynamic count; no model gap, no allowance, no mismatch |
 | pilot, loose semantics | production | native, lean, shadow | lean and shadow against the native loose run (`tools/ffi/pilot_variant.py`): bit identical, unless lean mode served an allowance (then only output words that are NaNs in both may differ); no mismatch |
 | baseline | test (`265:copy`, `pc`) | lean, shadow | the manifest; served; no mismatch |
 | baseline | test (`265:gap`) | lean | the manifest; model gaps, v_mov_b32 never served |
 | baseline | test (`265:causes`) | lean | the manifest (no trap enabled) |
-| baseline | test (`265:value`, `mask`, `causes`) | shadow | mismatches detected and logged; each log replayed byte for byte |
+| baseline | test (`265:value`, `mask`, `causes`, `event`) | shadow | mismatches detected and logged; each log replayed byte for byte |
+| baseline | test (`265:ub`) | lean, shadow | the manifest; lean: diagnostics reported; shadow: diagnostic differences counted and logged (replayed), no mismatch |
 | pilot | test (`265:nanflip`) | lean, shadow | lean: as the loose case; shadow: the manifest, no mismatch, allowed differences counted |
 | pilot | test (`551:wmask`) | shadow | v_add_f32 VOP2 mismatches detected and logged (only that class); replayed |
 | baseline | test (`265:malformed`) | lean | fatal |
@@ -785,14 +908,21 @@ build does not refer to the checkout (a worktree) it was started from.
 | `RJ_LEAN_SHARED_LIB` | libleanshared.so, loaded first (optional) |
 | `RJ_EXECUTION_BACKEND` | `native`, `lean`, `shadow` (overrides the config key) |
 | `RJISA_LEVELA_REPORT`, `RJISA_FFI_REPORT` | JSON reports at exit |
-| `RJISA_SHADOW_LOG`, `RJISA_SHADOW_LOG_MAX` | shadow mismatch log (JSON lines), records kept |
+| `RJISA_SHADOW_LOG`, `RJISA_SHADOW_LOG_MAX` | shadow log (JSON lines): mismatch and diagnostic difference records, records kept of each |
 | `RJISA_STUB_INJECT` | the test library's injection (ignored by the production library) |
 
-## Limits of version 2
+## Limits of version 3
 
 - Lean serves the classes of `RjIsaFfi.Cdna4.servedClasses` (`coveredClasses ++ memClasses`).
-- Event records are reserved: no kind is defined, Lean sends none, `lean` mode falls back on them
-  and `shadow` mode does not compare their contents.
+- `shadow` mode does not compare wakeups and the scalar, vector and L2 cache events (no state
+  the adapter can read; counted), and counts diagnostics instead of comparing them.
+- `lean` mode applies events after the writes: `s_sendmsghalt` delivers its message natively
+  before STATUS.HALT is set, in `lean` mode after (a message handler sees HALT set).
+- In `lean` mode the register callbacks are the adapter's: one read of each resolved source
+  operand on EXEC and one write per destination register. Native bodies read one lane
+  (`v_readfirstlane_b32`), the selected operand (`s_cselect_b32`, `v_cndmask_b32`) or the DPP
+  source lanes, write SGPR pairs as one register and SDWA results lane by lane; observers see
+  different callback counts (values and state are the same).
 - A memory request carries the fields of `RjIsa.Mem.VectorReq`/`ScalarReq`; the image fields
   (`image_bc_format`, `aux_state`) are not built, and the `pipeline` fields belong to rocjitsu.
 - NaN allowances name SGPR, VGPR, AccVGPR and TTMP words only, in groups of at most 8 words and

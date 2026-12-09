@@ -214,7 +214,8 @@ struct State {
   // The first model-gap detail of each class (set once, under mu).
   std::unique_ptr<std::atomic<bool>[]> gap_seen = std::make_unique<std::atomic<bool>[]>(kCount);
   std::vector<std::string> gap_detail = std::vector<std::string>(kCount);
-  uint64_t logged = 0;
+  uint64_t logged = 0;    // shadow_mismatch records
+  uint64_t ub_logged = 0; // shadow_ub_differ records (their own RJISA_SHADOW_LOG_MAX budget)
   uint64_t log_max = 16;
   std::FILE *log = nullptr;
   std::string log_path;
@@ -1283,8 +1284,8 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   if (d.ub_lean != d.ub_native) {
     count(id, kUbDiffer);
     std::lock_guard<std::mutex> lock(s.mu);
-    if (s.logged < s.log_max) {
-      ++s.logged;
+    if (s.ub_logged < s.log_max) {
+      ++s.ub_logged;
       log_line(record("shadow_ub_differ", wf, q, bytes,
                       ",\"ub_lean\":" + std::to_string(d.ub_lean) +
                           ",\"ub_native\":" + std::to_string(d.ub_native)));
@@ -1426,6 +1427,7 @@ void write_report() {
     totals += std::string(",\"") + kCounterNames[c] + "\":" + std::to_string(tot[c]);
   }
   totals += ",\"shadow_logged\":" + std::to_string(s.logged) +
+            ",\"shadow_ub_logged\":" + std::to_string(s.ub_logged) +
             ",\"lean_ns\":" + std::to_string(s.lean_ns.load()) + "}";
   std::string modes = std::string(s.used[0] ? "\"lean\"" : "") +
                       (s.used[0] && s.used[1] ? "," : "") + (s.used[1] ? "\"shadow\"" : "");
