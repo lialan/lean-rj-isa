@@ -7,7 +7,8 @@ import RjIsaFfi.Version
 
 `docs/ffi.md` ("Level B request" and "Level B reply") specifies the bytes. These types are the
 FFI's own and deliberately minimal: they carry what the C++ adapter gathered (the wave
-configuration, the implicit wave registers, the apertures, LDS window and wave identity, and the
+configuration, the implicit wave registers, the apertures, LDS window and wave identity, the run
+state, wait counters, trap fields and register block bases, the CU view with the clocks, and the
 decoded operands in decode order with their register references and values) and what it applies
 (register writes with lane masks, an instruction execution error, pending ALU causes, NaN
 allowances of written words, events and prepared memory requests). `RjIsaFfi.Exec` reads a
@@ -38,7 +39,7 @@ def kStatus : UInt8 := 14
 def isVector (k : UInt8) : Bool := k == kVgpr || k == kAccVgpr
 
 /-- Bytes of the fixed request header. -/
-def requestHeaderBytes : Nat := 160
+def requestHeaderBytes : Nat := 248
 /-- Bytes of the fixed reply header. -/
 def replyHeaderBytes : Nat := 40
 /-- Bytes of an operand record or write header, before its values. -/
@@ -110,6 +111,37 @@ structure Request where
   processId : UInt32
   wgId : UInt32
   waveSlot : UInt32
+  /-- `state()`, as `RunState.code` (the `WfState` order). -/
+  run : Nat := 1
+  /-- `wait_counters()`: vmcnt, lgkmcnt, expcnt, vscnt, dscnt, kmcnt, tensorcnt, asynccnt,
+  samplecnt, bvhcnt (`WaitCounters.get` order). -/
+  waitCounters : Array UInt8 := Array.replicate 10 0
+  /-- `trap_saved_status()`, `trap_saved_exec()`, `trap_resume_exec_edited_`, `self_halted()`,
+  `debug_halted()`, `trap_interrupt_sent()`. -/
+  trapSavedStatus : UInt32 := 0
+  trapSavedExec : UInt64 := 0
+  trapResumeExecEdited : Bool := false
+  selfHalted : Bool := false
+  debugHalted : Bool := false
+  interruptSent : Bool := false
+  /-- `sgpr_alloc().base`, `vgpr_alloc().base`. -/
+  sgprBase : UInt32 := 0
+  vgprBase : UInt32 := 0
+  /-- The CU view (`CuView`): `shader_engine_id()`, `shader_array_cu_id()`,
+  `cus_per_shader_array()`, `shader_engine_cu_count()`, `xcc_id()`, the trap handler
+  (`trap_handler_config(wf)`: TBA, TMA, debug enable), `in_multiwave_workgroup()`, and the clocks
+  the instruction reads (`shader_cycles()`, `realtime_clock()`, sampled at the call). -/
+  shaderEngineId : UInt32 := 0
+  shaderArrayCuId : UInt32 := 0
+  cusPerShaderArray : UInt32 := 0
+  shaderEngineCuCount : UInt32 := 0
+  xccId : Option UInt32 := none
+  tba : UInt64 := 0
+  tma : UInt64 := 0
+  multiwaveWorkgroup : Bool := false
+  trapDebugEnabled : Bool := false
+  shaderCycles : UInt64 := 0
+  realtime : UInt64 := 0
   /-- Encoding words, including any literal word. -/
   words : Array UInt32
   /-- The literal, if the encoding has one. -/
@@ -189,7 +221,34 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let wgId ← u32
   let waveSlot ← u32
   let reserved1 ← u32
-  unless reserved0 == 0 && reserved1 == 0 do fail "reserved request header fields are not 0"
+  let run ← u8
+  unless run ≤ 9 do fail s!"run state {run}"
+  let trapFlags ← u8
+  unless trapFlags ≤ 15 do fail s!"trap flags {trapFlags}"
+  let cuFlags ← u8
+  unless cuFlags ≤ 7 do fail s!"CU flags {cuFlags}"
+  let reserved2 ← u8
+  let mut waitCounters := #[]
+  for _ in [0:10] do
+    waitCounters := waitCounters.push (← u8)
+  let reserved3 ← u16
+  let trapSavedStatus ← u32
+  let sgprBase ← u32
+  let vgprBase ← u32
+  let shaderEngineId ← u32
+  let shaderArrayCuId ← u32
+  let cusPerShaderArray ← u32
+  let shaderEngineCuCount ← u32
+  let xccId ← u32
+  let trapSavedExec ← u64
+  let tba ← u64
+  let tma ← u64
+  let shaderCycles ← u64
+  let realtime ← u64
+  unless reserved0 == 0 && reserved1 == 0 && reserved2 == 0 && reserved3 == 0 do
+    fail "reserved request header fields are not 0"
+  unless cuFlags &&& 1 == 1 || xccId == 0 do fail s!"XCC id {xccId} without the XCC flag"
+  let flag (b : UInt8) (i : UInt8) : Bool := (b >>> i) &&& 1 == 1
   let mut ops := #[]
   for _ in [0:nops.toNat] do
     ops := ops.push (← decodeOperand waveSize.toNat)
@@ -201,7 +260,13 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
            numSgprs := numSgprs.toNat, numVgprs := numVgprs.toNat,
            accumOffset := accumOffset.toNat, sharedApertureBase, sharedApertureLimit,
            privateApertureBase, privateApertureLimit, codeLoadBias, ldsBase, ldsSize, processId,
-           wgId, waveSlot, words := encWords, literal := lit, operands := ops }
+           wgId, waveSlot, run := run.toNat, waitCounters, trapSavedStatus, trapSavedExec,
+           trapResumeExecEdited := flag trapFlags 0, selfHalted := flag trapFlags 1,
+           debugHalted := flag trapFlags 2, interruptSent := flag trapFlags 3, sgprBase, vgprBase,
+           shaderEngineId, shaderArrayCuId, cusPerShaderArray, shaderEngineCuCount,
+           xccId := if flag cuFlags 0 then some xccId else none, tba, tma,
+           multiwaveWorkgroup := flag cuFlags 1, trapDebugEnabled := flag cuFlags 2, shaderCycles,
+           realtime, words := encWords, literal := lit, operands := ops }
 
 /-- Little-endian words of a byte string (its length must be a multiple of 4). -/
 def wordsOf (b : ByteArray) : Except String (Array UInt32) :=
@@ -260,12 +325,15 @@ structure Allowance where
   reps : Array UInt32
   deriving Inhabited
 
-/-- An event record (`docs/ffi.md`, "Events"): a kind code and its payload words. Wire version 2
-reserves the format; no kind is defined yet. -/
+/-- An event record (`docs/ffi.md`, "Events"): a kind code (never 0) and at most 64 payload
+words. The kinds are `RjIsa.Exec.Event.wireKind` (docs/control.md, "Wire encoding"). -/
 structure Event where
   kind : UInt16
   payload : Array UInt32
   deriving Inhabited
+
+/-- Most event records a reply carries (`kMaxEvents`). -/
+def maxEvents : Nat := 64
 
 /-- Memory request record kinds (`docs/ffi.md`, "Memory requests"): the request tags of the O1
 memory oracle (`docs/memory_oracle.md`). -/
@@ -288,7 +356,7 @@ structure MemField where
 
 /-- A prepared memory request (`VectorMemState` for kinds `memGlobal`/`memLocal`,
 `ScalarMemState` for `memScalar`): its `exact` fields in schema order; an absent field is at its
-member initializer. Reserved in wire version 2: nothing produces one before Phase 3. -/
+member initializer (wire version 2 and later; produced by the Phase 3 memory forms). -/
 structure MemRecord where
   kind : UInt16
   schema : UInt16 := memSchema

@@ -98,7 +98,8 @@ A test-only variant of the VOP2 `v_add_f32` body publishes every lane
   (replay with `--subset`).
 - Shadow (O4): `RJISA_STUB_INJECT=551:wmask` (the FFI test library's hook) serves the same
   variant; on the pilot fixture shadow mode logs 3 VOP2 mismatches (wave 1, partial EXEC).
-  `oracle/pilot/ffi/shadow_wmask.jsonl` holds the log (wire version 2);
+  `oracle/pilot/ffi/shadow_wmask.jsonl` holds the log (wire version 3, re-recorded with the
+  same seed: the bytes after each request header and the details are unchanged);
   `ffi_contract_test --test-lib LIB --replay` reproduces every reply.
 
 ## Verification (`RjIsa/Verify/ExecPilot.lean`)
