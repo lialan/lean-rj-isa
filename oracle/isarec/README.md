@@ -186,6 +186,11 @@ Records follow the cdna4 format (`"v":1`), with these additions:
 * `arch` (`"cdna5"`) follows `v`.
 * A VGPR is 256 hex digits (32 lanes). VGPR locations are physical (`v0`..`v1023`), and `cfg.accum`
   is 0.
+* True16 operands are the 16-bit VGPR operands of VOP1/VOP2/VOPC encodings, including DPP16 and
+  DPP8. Their field holds the register in bits [6:0] and the half in bit 7. `decl.locs` names
+  the 32-bit register, and `decl.value` is `.l` or `.h`.
+* V_MOVRELSD_2_B32 and V_SWAPREL_B32 read and write M0-relative registers that `decl` does not
+  name. The full-state `diff` carries them.
 * `frame` adds `trap_ctrl`, `excp_flag_user_extra`, `xnack_state_priv`, `xnack_mask` and
   `sched_mode`. `misc` adds `setreg_msb_hazard`.
 * Background keys: SGPR i ↦ i (128-SGPR block), TTMP i ↦ 0x100+i, VGPR r lane l ↦

@@ -171,14 +171,18 @@ struct Builder {
   /// A free physical VGPR range of @p n registers for role @p r: the encoded low field selects a
   /// register in the role's bank and the tuple runs on consecutively (Control::span crosses into
   /// the next bank, or past v1023). @p forced fixes the low field; @p may_span false keeps the
-  /// tuple aligned inside its bank (an operand whose encoding requires an even register).
-  std::optional<unsigned> pick_vgpr(unsigned r, unsigned n, int forced = -1, bool may_span = true) {
+  /// tuple aligned inside its bank (an operand whose encoding requires an even register); the low
+  /// field stays below @p lim (128 for a true16 operand).
+  std::optional<unsigned> pick_vgpr(unsigned r, unsigned n, int forced = -1, bool may_span = true,
+                                    unsigned lim = kBankRegs) {
     const unsigned base = bank(r) * kBankRegs;
     if (forced >= 0) {
+      if (static_cast<unsigned>(forced) >= lim)
+        return std::nullopt;
       mark_v(base + static_cast<unsigned>(forced), n);
       return base + static_cast<unsigned>(forced);
     }
-    if (ctl.span && may_span && n >= 2) {
+    if (ctl.span && may_span && lim == kBankRegs && n >= 2) {
       for (int tries = 0; tries < 64; ++tries) {
         const unsigned k = 1 + rng.below(n - 1);
         const unsigned p = base + kBankRegs - k;
@@ -188,11 +192,11 @@ struct Builder {
         }
       }
     }
-    if (n > kBankRegs)
+    if (n > lim)
       return std::nullopt;
     const unsigned align = n >= 2 ? 2 : 1;
     for (int tries = 0; tries < 64; ++tries) {
-      unsigned b = rng.below(kBankRegs - n + 1);
+      unsigned b = rng.below(lim - n + 1);
       b -= b % align;
       if (!overlaps(used_v, base + b, n)) {
         mark_v(base + b, n);
@@ -278,11 +282,49 @@ struct Builder {
 
   // ---- operands ----
 
+  /// A true16 operand: a 16-bit VGPR operand of a VOP1/VOP2/VOPC (e32, DPP16, DPP8) encoding.
+  /// Its field holds the register in bits [6:0] and the half in bit 7 (.h); `decl.value` names
+  /// the half (".l" or ".h") and the location is the 32-bit register.
+  bool t16(const PlanOperand &o) const {
+    return o.size == 16 &&
+           (pc.encoding == "VOP1" || pc.encoding == "VOP2" || pc.encoding == "VOPC");
+  }
+  /// Place a true16 VGPR (low field < 128), choose its half and fill it: a value of the
+  /// operand's format in the selected half (the other half keeps the stream's other bits).
+  std::optional<unsigned> t16_vgpr(const PlanOperand &o, unsigned vrole, int forced, DeclOperand &d,
+                                   std::optional<unsigned> r) {
+    auto p = pick_vgpr(vrole, 1, forced, false, 128);
+    if (!p)
+      return std::nullopt;
+    const unsigned hi = rng.below(2);
+    d.kind = "vgpr";
+    d.locs = vlocs(*p, 1);
+    d.value = hi ? ".h" : ".l";
+    if (r) {
+      fill_vector(d.locs, parse_format(o.format, o.size), *r);
+      if (hi)
+        for (unsigned lane = 0; lane < kLanes; ++lane) {
+          uint32_t &w = c.pre.v(*p, lane);
+          w = w << 16 | w >> 16;
+        }
+    }
+    return low(vrole, *p) | hi << 7;
+  }
+
   /// A VGPR source: physical tuple in the role's bank, filled with the operand's format.
   bool vgpr_source(const PlanOperand &o, unsigned vrole, unsigned enc_base, DeclOperand &d,
                    unsigned r) {
     const unsigned n = dwords_of(o);
     const int forced = first_vsrc < 0 && ctl.vsrc >= 0 ? ctl.vsrc : -1;
+    if (t16(o)) {
+      auto f = t16_vgpr(o, vrole, forced, d, r);
+      if (!f)
+        return fail("no true16 VGPR");
+      fields[o.name] = enc_base + *f;
+      if (first_vsrc < 0)
+        first_vsrc = static_cast<int>(bank(vrole) * kBankRegs + (*f & 127));
+      return true;
+    }
     auto p = pick_vgpr(vrole, n, forced);
     if (!p)
       return fail("no VGPR range");
@@ -388,11 +430,26 @@ struct Builder {
   bool vgpr_dst(const PlanOperand &o, DeclOperand &d) {
     const unsigned n = dwords_of(o);
     std::optional<unsigned> p;
+    if (t16(o) && !(ctl.alias && first_vsrc >= 0)) {
+      auto f = t16_vgpr(o, 3, ctl.vdst, d, std::nullopt);
+      if (!f)
+        return fail("no true16 destination");
+      fields[o.name] = *f;
+      return true;
+    }
     if (ctl.alias && first_vsrc >= 0) {
       const int l = first_vsrc - static_cast<int>(bank(3) * kBankRegs);
-      if (l < 0 || l >= static_cast<int>(kBankRegs))
+      if (l < 0 || l >= static_cast<int>(t16(o) ? 128 : kBankRegs))
         return fail("alias across VGPR banks");
       p = static_cast<unsigned>(first_vsrc);
+      if (t16(o)) { // the source's register, either half
+        const unsigned hi = rng.below(2);
+        d.kind = "vgpr";
+        d.locs = vlocs(*p, 1);
+        d.value = hi ? ".h" : ".l";
+        fields[o.name] = static_cast<unsigned>(l) | hi << 7;
+        return true;
+      }
     } else {
       p = pick_vgpr(3, n, ctl.vdst);
     }
@@ -794,7 +851,16 @@ std::optional<Case> Builder::build() {
     } else if ((t == "OPR_SDST" || t == "OPR_SREG" || t == "OPR_SGPR") && in) {
       ok = sgpr_input(o, d);
     } else if (t == "OPR_SRC" || t == "OPR_SRC_NOINLINE") {
-      if (ctl.modpath != 0 && o.name == "src0") {
+      if (ctl.modpath != 0 && o.name == "src0" && t16(o)) {
+        auto f = t16_vgpr(o, 0, ctl.vsrc, d, role++);
+        ok = f.has_value();
+        if (ok) {
+          fields["src0"] = ctl.modpath == 1 ? 250 : ctl.modpath == 2 ? 233 : 234;
+          if (first_vsrc < 0)
+            first_vsrc = static_cast<int>(bank(0) * kBankRegs + (*f & 127));
+          ctrl = {*f};
+        }
+      } else if (ctl.modpath != 0 && o.name == "src0") {
         const unsigned n = dwords_of(o);
         auto p = pick_vgpr(0, n, ctl.vsrc);
         ok = p.has_value();

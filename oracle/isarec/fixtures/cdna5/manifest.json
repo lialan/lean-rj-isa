@@ -3,7 +3,7 @@
   "path": "oracle/isarec/comparator_cdna5.json",
   "sha256": "82d340aba4d54590b054d4c2106d18c3f9b24d1af1e38a37b2a192d0aa50ea09"
  },
- "corpus_identity": "a345074ab5d5fa611d23fc006e83b6a0",
+ "corpus_identity": "e4d9b492c81d6d1aea16c217dfd2fe25",
  "coverage": {
   "SMEM": {
    "classes": 8,
@@ -58,12 +58,12 @@
   "VOP1": {
    "classes": 110,
    "exercised": 110,
-   "records": 23172
+   "records": 23166
   },
   "VOP2": {
    "classes": 55,
    "exercised": 55,
-   "records": 10789
+   "records": 10793
   },
   "VOP3": {
    "classes": 543,
@@ -78,7 +78,7 @@
   "VOPC": {
    "classes": 162,
    "exercised": 162,
-   "records": 31410
+   "records": 31413
   },
   "VOPD": {
    "classes": 1,
@@ -123,7 +123,7 @@
   "generator": {
    "gen_cdna5.py": "e56c7d83a16cbf6d7fcf7bba144ae1e6f869007ed794348bdf9940e1765ae225",
    "plan_sha256": "1f5b3b08fe86ced2345be3eaf6a4bf6ec5dae99d65747b9efac607934d946bab",
-   "recorder_sources_sha256": "7289de90512b29ed32ab437fb5d38b108b583a3e413cc8e4a9408678991a666e",
+   "recorder_sources_sha256": "c147b1f85f60cd60cb61e0292ae4b15d4e82521cb97bfa09a7a1be0743819b34",
    "seed": "0x1a5ec0d1250"
   },
   "inputs": {
@@ -254,11 +254,11 @@
  ],
  "note": "fixtures: A few thousand records: every gate witness",
  "recorder": {
-  "binary_sha256": "6d6b6b452b3487c2e99aeec2004039f0373df97e54feb60e53e1a36866334274",
+  "binary_sha256": "5da7f72bbd8d7589d9d3ce4be590f9446280892130a6d72c6534870a9acec0d8",
   "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
  },
- "results_identity": "6947be21308386c68737de9c56b3328c",
+ "results_identity": "706a0b01295f372f0370bf5c2941566e",
  "schema": 1,
  "shards": [
   {
@@ -270,10 +270,10 @@
    "family": "SMEM",
    "path": "SMEM-00.jsonl.gz",
    "records": 6,
-   "sha256": "5ef5a22fa109e392c459dea964814852683e48e92dd78984725b390489647f3c"
+   "sha256": "4a8cf64b41daddf08f2c7a26a7a88b73b4fd0ba76d666cf47694e93f43cf52a8"
   },
   {
-   "bytes": 10596,
+   "bytes": 10597,
    "classes": [
     1,
     40
@@ -281,10 +281,10 @@
    "family": "SOP1",
    "path": "SOP1-00.jsonl.gz",
    "records": 71,
-   "sha256": "6765ced71076f1fea852b8b5ac88131443a36096086ebc4c5d02f03012004ca6"
+   "sha256": "284fec9adff55b6b445a011b5fc2e4cb413a86628dbe4aebe33bf2da371b0e2f"
   },
   {
-   "bytes": 11866,
+   "bytes": 11861,
    "classes": [
     41,
     80
@@ -292,10 +292,10 @@
    "family": "SOP1",
    "path": "SOP1-01.jsonl.gz",
    "records": 85,
-   "sha256": "84a542dccd13293153e8df74880184855ac64406ca1b7942adfbb9d64ad7f460"
+   "sha256": "41475ed458a86a26f09bb6f19fc6ba104df142dc9b14486ad093622fc06b4293"
   },
   {
-   "bytes": 848,
+   "bytes": 847,
    "classes": [
     81,
     90
@@ -303,7 +303,7 @@
    "family": "SOP1",
    "path": "SOP1-02.jsonl.gz",
    "records": 1,
-   "sha256": "463e4b7fc225413195ad028f2581b8279fc139a62be559637f6d73d38a992d63"
+   "sha256": "ed209bd9677f1d28d768a0ce324a18d5c6ceb8877365d9d5822db6da0fa249ba"
   },
   {
    "bytes": 18388,
@@ -314,10 +314,10 @@
    "family": "SOP2",
    "path": "SOP2-00.jsonl.gz",
    "records": 113,
-   "sha256": "06e0c154935d8c90fd44e11d4d9b39e82c961a579d3aba3d10701eb9988ac78f"
+   "sha256": "ce6ce3bac5c69accf6b9db072be9f64e1d5b4cfc5bedb4d73e12af4ce97567a7"
   },
   {
-   "bytes": 11924,
+   "bytes": 11920,
    "classes": [
     229,
     262
@@ -325,10 +325,10 @@
    "family": "SOP2",
    "path": "SOP2-01.jsonl.gz",
    "records": 74,
-   "sha256": "e08141a3c1a62676bbfe88fa6f70e5598580c2d085a3e75bb5088d1a349781cf"
+   "sha256": "91eef97d305a24c5a7b805be6ebf43b80fb9f314d68002e6339174259f22035c"
   },
   {
-   "bytes": 12774,
+   "bytes": 12773,
    "classes": [
     91,
     130
@@ -336,7 +336,7 @@
    "family": "SOPC",
    "path": "SOPC-00.jsonl.gz",
    "records": 95,
-   "sha256": "e453606ad998e87905d378cb348f365d4fdccaac583a774fe4516f7a716b4ed9"
+   "sha256": "13067b29a7de2d83f423c44c214c2ba05076f85904a3471cc64814505d173ffb"
   },
   {
    "bytes": 857,
@@ -347,10 +347,10 @@
    "family": "SOPC",
    "path": "SOPC-01.jsonl.gz",
    "records": 1,
-   "sha256": "f1f2a637403fd11a66b0f86dd73d8128e51130f3340dc1ec9d13e58161212603"
+   "sha256": "246558645c85cff29ede352f1d988e0e6a690c40fceb353c0a5160afafd86ab6"
   },
   {
-   "bytes": 9050,
+   "bytes": 9051,
    "classes": [
     180,
     188
@@ -358,10 +358,10 @@
    "family": "SOPK",
    "path": "SOPK-00.jsonl.gz",
    "records": 10,
-   "sha256": "c5eab482f3b2b640f68e7ec5cafbd06193b74d4236eff82a6a46914f06e3bae1"
+   "sha256": "9ecd0b80ae10c449d438d9043bf29276b4844c62db751ac5995dc89d45f9ce70"
   },
   {
-   "bytes": 14821,
+   "bytes": 14826,
    "classes": [
     137,
     176
@@ -369,10 +369,10 @@
    "family": "SOPP",
    "path": "SOPP-00.jsonl.gz",
    "records": 121,
-   "sha256": "b354c0323884b47a6543d5a7f65a01b029d5d125f0b56e3fb72d434a0dd1f73e"
+   "sha256": "edeea4db8bda6eb12baa63f9bb85083fac87487e46910700208081bc5f1813b0"
   },
   {
-   "bytes": 752,
+   "bytes": 751,
    "classes": [
     1280,
     1380
@@ -380,10 +380,10 @@
    "family": "VDS",
    "path": "VDS-00.jsonl.gz",
    "records": 1,
-   "sha256": "6a558336b77468ec443b510420d3f3a6ebc2fa6bf26024dc2c37135c97d2d9ed"
+   "sha256": "cca514868a9d0e30ef75cd84644dbfce65d2e4fe50c1c33536c77519dc87fcf0"
   },
   {
-   "bytes": 1382,
+   "bytes": 1381,
    "classes": [
     1559,
     1602
@@ -391,7 +391,7 @@
    "family": "VGLOBAL",
    "path": "VGLOBAL-00.jsonl.gz",
    "records": 6,
-   "sha256": "61c07f6eab6650822ca644b621961c264f7dee04496d2e964ca2c5b2b3211636"
+   "sha256": "7727580f02b5ae324a2c29762f7854f3db0e7f2635e98fdcbfc8c7453714e4bf"
   },
   {
    "bytes": 958,
@@ -402,10 +402,10 @@
    "family": "VIMAGE",
    "path": "VIMAGE-00.jsonl.gz",
    "records": 1,
-   "sha256": "a5441b74bb5722f5e0865e657a8a373dcbec8995b99eda54fdf41acc7cb21841"
+   "sha256": "cdbaee5bd3ac5b997645d168862e45c25b6c37ae35520b3e0bea0e45a0da0fd7"
   },
   {
-   "bytes": 33251,
+   "bytes": 33246,
    "classes": [
     291,
     330
@@ -413,10 +413,10 @@
    "family": "VOP1",
    "path": "VOP1-00.jsonl.gz",
    "records": 76,
-   "sha256": "a9745fbbb04d70d4f59e58de30ebbda73b078783faa3ebc6a993ec0900020ae7"
+   "sha256": "9e39a95c0687f6463acf8804812df83326cb2fba5460d2e1764d16c39325322d"
   },
   {
-   "bytes": 32542,
+   "bytes": 32608,
    "classes": [
     331,
     370
@@ -424,10 +424,10 @@
    "family": "VOP1",
    "path": "VOP1-01.jsonl.gz",
    "records": 73,
-   "sha256": "0724bf3bf8197ada6a207976c4289a9e8006a09097c8f67ea30b5ce2cb2afea9"
+   "sha256": "70e3075eca2c65d2a8676f8d6120a495082605673c64d9de4c86620dcf43e5e8"
   },
   {
-   "bytes": 37880,
+   "bytes": 37881,
    "classes": [
     371,
     400
@@ -435,10 +435,10 @@
    "family": "VOP1",
    "path": "VOP1-02.jsonl.gz",
    "records": 84,
-   "sha256": "0a7f9ddee932a99bed4f133f8376c05cd45dd90772e8a4bd0ebb956e341c4ce3"
+   "sha256": "49daa9251ec13e30c9cf74eecf9826b27bd02cfc4cb88c28003434b75f9052bf"
   },
   {
-   "bytes": 75604,
+   "bytes": 75621,
    "classes": [
     563,
     602
@@ -446,10 +446,10 @@
    "family": "VOP2",
    "path": "VOP2-00.jsonl.gz",
    "records": 88,
-   "sha256": "48b984294d4b0db4831b12583ac98b8722b40c0d8875800c3a9be239bd09e887"
+   "sha256": "25a8075477a183c8baa1d14cf211b99cafbc9f1f3e7b1c9fac36be663c09a554"
   },
   {
-   "bytes": 32873,
+   "bytes": 32653,
    "classes": [
     603,
     617
@@ -457,10 +457,10 @@
    "family": "VOP2",
    "path": "VOP2-01.jsonl.gz",
    "records": 51,
-   "sha256": "c76c954de7d707a4eb8a047760e893e9b7779cf1041db1a176849df7afb54fce"
+   "sha256": "fca6d75c1935afa0e7b07055a0680f699549ae4c9940ed66b3f5ad62592fbc36"
   },
   {
-   "bytes": 61632,
+   "bytes": 61654,
    "classes": [
     618,
     657
@@ -468,10 +468,10 @@
    "family": "VOP3",
    "path": "VOP3-00.jsonl.gz",
    "records": 113,
-   "sha256": "136c31c86a8068cf6290d12970cc36c25a2c4af2c14923f913a2cee4a2274c91"
+   "sha256": "dd060839e1352a41c864ef53591b4c0bdc52a38760cd119e34d11ce279fd7d10"
   },
   {
-   "bytes": 49947,
+   "bytes": 49944,
    "classes": [
     658,
     697
@@ -479,10 +479,10 @@
    "family": "VOP3",
    "path": "VOP3-01.jsonl.gz",
    "records": 80,
-   "sha256": "f559e173a03874b3b4d77c8a19f4eac284c3d2a663a3b18ec66412a84f0fd4dc"
+   "sha256": "995cac38497d188bef2c307fc9502b6dcc4824a860d1250be7100165f335e2bd"
   },
   {
-   "bytes": 85901,
+   "bytes": 85904,
    "classes": [
     698,
     737
@@ -490,10 +490,10 @@
    "family": "VOP3",
    "path": "VOP3-02.jsonl.gz",
    "records": 129,
-   "sha256": "13d678556de1ddb881869ac93a3af3546d59ecd8030c4ce32bafaffc8e1f8354"
+   "sha256": "7c75dc5313f94dcd4b93808d2a1ecc35f433ffcf212efdbb3a7b85e525e4bd98"
   },
   {
-   "bytes": 64491,
+   "bytes": 64484,
    "classes": [
     738,
     777
@@ -501,10 +501,10 @@
    "family": "VOP3",
    "path": "VOP3-03.jsonl.gz",
    "records": 105,
-   "sha256": "ae0bb46ae8b4a26bd8a932b735a2024b7a87b23626350f69f5139e42566ead86"
+   "sha256": "9c58eec038ecb61e146650d7118cdca42c4430243fc51e40bd8fd7685a4311b0"
   },
   {
-   "bytes": 62553,
+   "bytes": 62559,
    "classes": [
     778,
     817
@@ -512,10 +512,10 @@
    "family": "VOP3",
    "path": "VOP3-04.jsonl.gz",
    "records": 80,
-   "sha256": "fcf2e32deb768a8da7fd6521e7b12a3b59d3f868b83a318c878e0f72afeb504b"
+   "sha256": "a480bb299761e1a35313aae8124e2300e26096e887186334a156227ad9fbbacf"
   },
   {
-   "bytes": 33017,
+   "bytes": 33024,
    "classes": [
     818,
     857
@@ -523,10 +523,10 @@
    "family": "VOP3",
    "path": "VOP3-05.jsonl.gz",
    "records": 47,
-   "sha256": "1406cede501d37f64ec79027adaf28bc73e1873227fe72d9fa239a057d1e6856"
+   "sha256": "8ab996948073a169efd51fa0e9f4380b6314b7048977823d978a8f7669df5c22"
   },
   {
-   "bytes": 102485,
+   "bytes": 102491,
    "classes": [
     858,
     897
@@ -534,10 +534,10 @@
    "family": "VOP3",
    "path": "VOP3-06.jsonl.gz",
    "records": 109,
-   "sha256": "1e906a404f207cb9f5033421bfa1580675dcc55443e0526bb6f6e95a277df2bb"
+   "sha256": "a26ea55a92b971be91a68a9c5db06469ce632167a87d1b9d1e44b36c9d3ea627"
   },
   {
-   "bytes": 49577,
+   "bytes": 49578,
    "classes": [
     898,
     937
@@ -545,10 +545,10 @@
    "family": "VOP3",
    "path": "VOP3-07.jsonl.gz",
    "records": 78,
-   "sha256": "871b576ad53bc9a004a0afe063563035fbcbe3b4a883d24b3982973e31015bcf"
+   "sha256": "f51d0d010500c3da9215bd3deac3d50390bcdc6fdc420e61e47be6a24f83b949"
   },
   {
-   "bytes": 52662,
+   "bytes": 52665,
    "classes": [
     938,
     977
@@ -556,10 +556,10 @@
    "family": "VOP3",
    "path": "VOP3-08.jsonl.gz",
    "records": 69,
-   "sha256": "c7708a95bd3eeaf262b740d318f7d4af97174bfbaada8ea660a34963ba816238"
+   "sha256": "e60cf3be2dc9a628df30dc968ff10167063a671698fddf20468cee3051f3ec7d"
   },
   {
-   "bytes": 37060,
+   "bytes": 37067,
    "classes": [
     978,
     1017
@@ -567,10 +567,10 @@
    "family": "VOP3",
    "path": "VOP3-09.jsonl.gz",
    "records": 101,
-   "sha256": "583d80642a793cbae75b931414687f28aec66f93c2a4c0845c09a248c8c6a08a"
+   "sha256": "e81f2560d1f2e8416032bb1f4c7190f6097f4f8d404a324fccc747aedf7745ee"
   },
   {
-   "bytes": 59109,
+   "bytes": 59108,
    "classes": [
     1018,
     1057
@@ -578,7 +578,7 @@
    "family": "VOP3",
    "path": "VOP3-10.jsonl.gz",
    "records": 115,
-   "sha256": "77c305e69f798c38f2c0eb97b1a48ea9cd0534156968d564dda6881e54b9d95f"
+   "sha256": "5b4e328d2c5fc1371ac45cb437770eeca267da15041df32e7739a4a8c3a1ed31"
   },
   {
    "bytes": 19243,
@@ -589,10 +589,10 @@
    "family": "VOP3",
    "path": "VOP3-11.jsonl.gz",
    "records": 68,
-   "sha256": "e86ccf71285425a3ae5453d46ae45e6106a31f0807c00c96e1aa46ff1ee13fa2"
+   "sha256": "c9f5434d5dc38f859065294daca331fb1039f473cadd5a1b21af3cbbb8cabede"
   },
   {
-   "bytes": 22410,
+   "bytes": 22403,
    "classes": [
     1098,
     1137
@@ -600,10 +600,10 @@
    "family": "VOP3",
    "path": "VOP3-12.jsonl.gz",
    "records": 62,
-   "sha256": "81702694823f3c1dc5af99578e43669e1aaa16cb1ab4ad462ae99d5f0441c87e"
+   "sha256": "979088af1f481e1a2d888e5f4ffd5196c822994b7fdc14a26cac86b135ceb2eb"
   },
   {
-   "bytes": 43152,
+   "bytes": 43145,
    "classes": [
     1138,
     1160
@@ -611,10 +611,10 @@
    "family": "VOP3",
    "path": "VOP3-13.jsonl.gz",
    "records": 66,
-   "sha256": "50e8d2217cfb360e9896c0f16b2c495c03f0f3eadd8d29816fd5bef7be330028"
+   "sha256": "1e568db9c47739f4246d8e2efe51fea56635dcbd7a7460dc1eed0f60a53724c4"
   },
   {
-   "bytes": 40331,
+   "bytes": 40328,
    "classes": [
     1161,
     1200
@@ -622,10 +622,10 @@
    "family": "VOP3P",
    "path": "VOP3P-00.jsonl.gz",
    "records": 58,
-   "sha256": "746027e75714072378ce3f7fc0bdbca39d4477fb87816edaa6b2785d33c46e94"
+   "sha256": "ab6bd3914925b78e97cccc5763cba5751e317d3117a803bc5e0b73fabfc88ae0"
   },
   {
-   "bytes": 1202,
+   "bytes": 1201,
    "classes": [
     1201,
     1258
@@ -633,10 +633,10 @@
    "family": "VOP3P",
    "path": "VOP3P-01.jsonl.gz",
    "records": 1,
-   "sha256": "4a84a9866e63f87ce3321a3262db57533438f464aa4ebfcddcd8094d2d9b9d28"
+   "sha256": "004bf2cb461fb102f9dfc188b91021e27424c8526df108c74508d239eea8ae51"
   },
   {
-   "bytes": 23049,
+   "bytes": 23058,
    "classes": [
     401,
     440
@@ -644,10 +644,10 @@
    "family": "VOPC",
    "path": "VOPC-00.jsonl.gz",
    "records": 75,
-   "sha256": "b84928345e58773098becfb18535f79738a9655b593d6f12788669aa23d2f467"
+   "sha256": "76caa1110747f98b51c0d4caf09bce5899289efcb9df6830231f2f2995c60c5c"
   },
   {
-   "bytes": 40774,
+   "bytes": 40932,
    "classes": [
     441,
     480
@@ -655,10 +655,10 @@
    "family": "VOPC",
    "path": "VOPC-01.jsonl.gz",
    "records": 126,
-   "sha256": "650e56102796f2ac654a430b19d23c82251af6c53be0d724402549d67f0e6ceb"
+   "sha256": "ebf249ff98b90892f04b125630a78038b64163a1202a871d610b509d14bb2b21"
   },
   {
-   "bytes": 28320,
+   "bytes": 28322,
    "classes": [
     481,
     520
@@ -666,10 +666,10 @@
    "family": "VOPC",
    "path": "VOPC-02.jsonl.gz",
    "records": 64,
-   "sha256": "ce390c47edca056eb5c9f6ed1cf34244c7edfda8abf859e534353c5b25bed8f4"
+   "sha256": "8df459a834e746d3e04ea1efb76ad0a5d7f9a282659f100381c3ae6423727464"
   },
   {
-   "bytes": 28537,
+   "bytes": 28520,
    "classes": [
     521,
     560
@@ -677,7 +677,7 @@
    "family": "VOPC",
    "path": "VOPC-03.jsonl.gz",
    "records": 78,
-   "sha256": "6dee5f2c03aa7d0259ae6f24f3394192816eb2f7d45331f461bd4b59c7a51702"
+   "sha256": "ce0c63cdf398905104008bd9d202e1103c503ac120940e0904ba7ac46423a708"
   },
   {
    "bytes": 148358,
@@ -688,10 +688,10 @@
    "family": "VOPD",
    "path": "VOPD-00.jsonl.gz",
    "records": 106,
-   "sha256": "dfafbd6a84710c04ce653644292d994e0959b323a94082e68563fbcea959a451"
+   "sha256": "38a81197dbf5b7bb86ce037bacab8e5aa54791c3e9a218a22b2ef2916b158261"
   },
   {
-   "bytes": 1189257,
+   "bytes": 1189256,
    "classes": [
     1205,
     1259
@@ -699,10 +699,10 @@
    "family": "WMMA",
    "path": "WMMA-00.jsonl.gz",
    "records": 254,
-   "sha256": "2cf55d7387ef65964f5883352e75ecef3efdf303d7c33564c222816d205dc08b"
+   "sha256": "1076b1c6adf49b4bef178ab214d0023ec702a2322f8285da3ea9af59d568f67b"
   },
   {
-   "bytes": 295544,
+   "bytes": 295526,
    "classes": [
     1260,
     1260
@@ -710,7 +710,7 @@
    "family": "WMMA",
    "path": "WMMA-01.jsonl.gz",
    "records": 84,
-   "sha256": "adc551feb5767829f5a60c13c412c7e506be4955133a48ce9a39e299e058aa8e"
+   "sha256": "df90edc0f5f60f0b5e7b9184c48f0cdaff466e3aebe00687f93e96e041577345"
   }
  ],
  "skipped_cases": {
@@ -750,7 +750,7 @@
   "decode failed: v_add3_u32: reserved DPP control": 5,
   "decode failed: v_add_co_ci_u32: reserved DPP control": 13,
   "decode failed: v_add_co_u32: reserved DPP control": 7,
-  "decode failed: v_add_f16: reserved DPP control": 11,
+  "decode failed: v_add_f16: reserved DPP control": 12,
   "decode failed: v_add_f32: reserved DPP control": 11,
   "decode failed: v_add_f64 does not support 64-bit literals": 2,
   "decode failed: v_add_f64: only DPP row-select controls 0x150-0x15f are supported": 113,
@@ -783,19 +783,19 @@
   "decode failed: v_bfrev_b32: reserved DPP control": 10,
   "decode failed: v_bitop3_b16: reserved DPP control": 7,
   "decode failed: v_bitop3_b32: reserved DPP control": 5,
-  "decode failed: v_ceil_f16: reserved DPP control": 11,
+  "decode failed: v_ceil_f16: reserved DPP control": 10,
   "decode failed: v_ceil_f32: reserved DPP control": 13,
   "decode failed: v_ceil_f64 does not support 64-bit literals": 2,
   "decode failed: v_ceil_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
   "decode failed: v_cls_i32: reserved DPP control": 13,
   "decode failed: v_clz_i32_u32: reserved DPP control": 10,
-  "decode failed: v_cmp_class_f16: reserved DPP control": 13,
+  "decode failed: v_cmp_class_f16: reserved DPP control": 12,
   "decode failed: v_cmp_class_f32: reserved DPP control": 11,
   "decode failed: v_cmp_class_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_eq_f16: reserved DPP control": 11,
   "decode failed: v_cmp_eq_f32: reserved DPP control": 14,
   "decode failed: v_cmp_eq_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_eq_i16: reserved DPP control": 10,
+  "decode failed: v_cmp_eq_i16: reserved DPP control": 12,
   "decode failed: v_cmp_eq_i32: reserved DPP control": 10,
   "decode failed: v_cmp_eq_i64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_eq_u16: reserved DPP control": 11,
@@ -807,118 +807,118 @@
   "decode failed: v_cmp_ge_i16: reserved DPP control": 10,
   "decode failed: v_cmp_ge_i32: reserved DPP control": 11,
   "decode failed: v_cmp_ge_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_ge_u16: reserved DPP control": 12,
+  "decode failed: v_cmp_ge_u16: reserved DPP control": 13,
   "decode failed: v_cmp_ge_u32: reserved DPP control": 10,
   "decode failed: v_cmp_ge_u64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_gt_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_gt_f16: reserved DPP control": 10,
   "decode failed: v_cmp_gt_f32: reserved DPP control": 11,
   "decode failed: v_cmp_gt_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_gt_i16: reserved DPP control": 12,
   "decode failed: v_cmp_gt_i32: reserved DPP control": 11,
   "decode failed: v_cmp_gt_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_gt_u16: reserved DPP control": 11,
+  "decode failed: v_cmp_gt_u16: reserved DPP control": 12,
   "decode failed: v_cmp_gt_u32: reserved DPP control": 12,
   "decode failed: v_cmp_gt_u64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_le_f16: reserved DPP control": 11,
   "decode failed: v_cmp_le_f32: reserved DPP control": 10,
   "decode failed: v_cmp_le_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_le_i16: reserved DPP control": 10,
+  "decode failed: v_cmp_le_i16: reserved DPP control": 12,
   "decode failed: v_cmp_le_i32: reserved DPP control": 13,
   "decode failed: v_cmp_le_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_le_u16: reserved DPP control": 12,
+  "decode failed: v_cmp_le_u16: reserved DPP control": 11,
   "decode failed: v_cmp_le_u32: reserved DPP control": 11,
   "decode failed: v_cmp_le_u64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_lg_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_lg_f16: reserved DPP control": 10,
   "decode failed: v_cmp_lg_f32: reserved DPP control": 10,
   "decode failed: v_cmp_lg_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_lt_f16: reserved DPP control": 13,
   "decode failed: v_cmp_lt_f32: reserved DPP control": 11,
   "decode failed: v_cmp_lt_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_lt_i16: reserved DPP control": 10,
+  "decode failed: v_cmp_lt_i16: reserved DPP control": 11,
   "decode failed: v_cmp_lt_i32: reserved DPP control": 11,
   "decode failed: v_cmp_lt_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_lt_u16: reserved DPP control": 11,
+  "decode failed: v_cmp_lt_u16: reserved DPP control": 10,
   "decode failed: v_cmp_lt_u32: reserved DPP control": 10,
   "decode failed: v_cmp_lt_u64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_ne_i16: reserved DPP control": 10,
   "decode failed: v_cmp_ne_i32: reserved DPP control": 15,
   "decode failed: v_cmp_ne_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_ne_u16: reserved DPP control": 10,
+  "decode failed: v_cmp_ne_u16: reserved DPP control": 12,
   "decode failed: v_cmp_ne_u32: reserved DPP control": 11,
   "decode failed: v_cmp_ne_u64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_neq_f16: reserved DPP control": 11,
   "decode failed: v_cmp_neq_f32: reserved DPP control": 10,
   "decode failed: v_cmp_neq_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_nge_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_nge_f16: reserved DPP control": 13,
   "decode failed: v_cmp_nge_f32: reserved DPP control": 10,
   "decode failed: v_cmp_nge_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_ngt_f16: reserved DPP control": 12,
   "decode failed: v_cmp_ngt_f32: reserved DPP control": 11,
   "decode failed: v_cmp_ngt_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_nle_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_nle_f16: reserved DPP control": 11,
   "decode failed: v_cmp_nle_f32: reserved DPP control": 11,
   "decode failed: v_cmp_nle_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_nlg_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_nlg_f16: reserved DPP control": 13,
   "decode failed: v_cmp_nlg_f32: reserved DPP control": 12,
   "decode failed: v_cmp_nlg_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmp_nlt_f16: reserved DPP control": 10,
   "decode failed: v_cmp_nlt_f32: reserved DPP control": 10,
   "decode failed: v_cmp_nlt_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_o_f16: reserved DPP control": 12,
+  "decode failed: v_cmp_o_f16: reserved DPP control": 11,
   "decode failed: v_cmp_o_f32: reserved DPP control": 13,
   "decode failed: v_cmp_o_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmp_u_f16: reserved DPP control": 11,
+  "decode failed: v_cmp_u_f16: reserved DPP control": 12,
   "decode failed: v_cmp_u_f32: reserved DPP control": 11,
   "decode failed: v_cmp_u_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_class_f16: reserved DPP control": 13,
+  "decode failed: v_cmpx_class_f16: reserved DPP control": 11,
   "decode failed: v_cmpx_class_f32: reserved DPP control": 10,
   "decode failed: v_cmpx_class_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_eq_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_eq_f16: reserved DPP control": 12,
   "decode failed: v_cmpx_eq_f32: reserved DPP control": 10,
   "decode failed: v_cmpx_eq_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_eq_i16: reserved DPP control": 10,
   "decode failed: v_cmpx_eq_i32: reserved DPP control": 10,
   "decode failed: v_cmpx_eq_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_eq_u16: reserved DPP control": 12,
+  "decode failed: v_cmpx_eq_u16: reserved DPP control": 11,
   "decode failed: v_cmpx_eq_u32: reserved DPP control": 12,
   "decode failed: v_cmpx_eq_u64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_ge_f16: reserved DPP control": 11,
   "decode failed: v_cmpx_ge_f32: reserved DPP control": 10,
   "decode failed: v_cmpx_ge_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_ge_i16: reserved DPP control": 12,
+  "decode failed: v_cmpx_ge_i16: reserved DPP control": 13,
   "decode failed: v_cmpx_ge_i32: reserved DPP control": 10,
   "decode failed: v_cmpx_ge_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_ge_u16: reserved DPP control": 12,
+  "decode failed: v_cmpx_ge_u16: reserved DPP control": 11,
   "decode failed: v_cmpx_ge_u32: reserved DPP control": 12,
   "decode failed: v_cmpx_ge_u64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_gt_f16: reserved DPP control": 11,
   "decode failed: v_cmpx_gt_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_gt_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_gt_i16: reserved DPP control": 11,
+  "decode failed: v_cmpx_gt_i16: reserved DPP control": 10,
   "decode failed: v_cmpx_gt_i32: reserved DPP control": 13,
   "decode failed: v_cmpx_gt_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_gt_u16: reserved DPP control": 12,
+  "decode failed: v_cmpx_gt_u16: reserved DPP control": 11,
   "decode failed: v_cmpx_gt_u32: reserved DPP control": 10,
   "decode failed: v_cmpx_gt_u64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_le_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_le_f16: reserved DPP control": 10,
   "decode failed: v_cmpx_le_f32: reserved DPP control": 12,
   "decode failed: v_cmpx_le_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_le_i16: reserved DPP control": 11,
+  "decode failed: v_cmpx_le_i16: reserved DPP control": 13,
   "decode failed: v_cmpx_le_i32: reserved DPP control": 12,
   "decode failed: v_cmpx_le_i64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_le_u16: reserved DPP control": 10,
   "decode failed: v_cmpx_le_u32: reserved DPP control": 11,
   "decode failed: v_cmpx_le_u64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_lg_f16: reserved DPP control": 12,
+  "decode failed: v_cmpx_lg_f16: reserved DPP control": 11,
   "decode failed: v_cmpx_lg_f32: reserved DPP control": 14,
   "decode failed: v_cmpx_lg_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_lt_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_lt_f16: reserved DPP control": 10,
   "decode failed: v_cmpx_lt_f32: reserved DPP control": 12,
   "decode failed: v_cmpx_lt_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_lt_i16: reserved DPP control": 12,
   "decode failed: v_cmpx_lt_i32: reserved DPP control": 10,
   "decode failed: v_cmpx_lt_i64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_lt_u16: reserved DPP control": 11,
+  "decode failed: v_cmpx_lt_u16: reserved DPP control": 10,
   "decode failed: v_cmpx_lt_u32: reserved DPP control": 11,
   "decode failed: v_cmpx_lt_u64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_ne_i16: reserved DPP control": 13,
@@ -927,25 +927,25 @@
   "decode failed: v_cmpx_ne_u16: reserved DPP control": 11,
   "decode failed: v_cmpx_ne_u32: reserved DPP control": 13,
   "decode failed: v_cmpx_ne_u64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_neq_f16: reserved DPP control": 13,
+  "decode failed: v_cmpx_neq_f16: reserved DPP control": 11,
   "decode failed: v_cmpx_neq_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_neq_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_nge_f16: reserved DPP control": 10,
+  "decode failed: v_cmpx_nge_f16: reserved DPP control": 12,
   "decode failed: v_cmpx_nge_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_nge_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_ngt_f16: reserved DPP control": 12,
   "decode failed: v_cmpx_ngt_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_ngt_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_nle_f16: reserved DPP control": 15,
+  "decode failed: v_cmpx_nle_f16: reserved DPP control": 14,
   "decode failed: v_cmpx_nle_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_nle_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_nlg_f16: reserved DPP control": 11,
+  "decode failed: v_cmpx_nlg_f16: reserved DPP control": 12,
   "decode failed: v_cmpx_nlg_f32: reserved DPP control": 13,
   "decode failed: v_cmpx_nlg_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_nlt_f16: reserved DPP control": 10,
   "decode failed: v_cmpx_nlt_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_nlt_f64 does not support 64-bit literals": 2,
-  "decode failed: v_cmpx_o_f16: reserved DPP control": 13,
+  "decode failed: v_cmpx_o_f16: reserved DPP control": 11,
   "decode failed: v_cmpx_o_f32: reserved DPP control": 11,
   "decode failed: v_cmpx_o_f64 does not support 64-bit literals": 2,
   "decode failed: v_cmpx_u_f16: reserved DPP control": 10,
@@ -961,14 +961,14 @@
   "decode failed: v_cubema_f32: reserved DPP control": 5,
   "decode failed: v_cubesc_f32: reserved DPP control": 5,
   "decode failed: v_cubetc_f32: reserved DPP control": 5,
-  "decode failed: v_cvt_f16_bf8: reserved DPP control": 14,
-  "decode failed: v_cvt_f16_f32: reserved DPP control": 13,
-  "decode failed: v_cvt_f16_fp8: reserved DPP control": 12,
-  "decode failed: v_cvt_f16_i16: reserved DPP control": 12,
+  "decode failed: v_cvt_f16_bf8: reserved DPP control": 12,
+  "decode failed: v_cvt_f16_f32: reserved DPP control": 12,
+  "decode failed: v_cvt_f16_fp8: reserved DPP control": 13,
+  "decode failed: v_cvt_f16_i16: reserved DPP control": 11,
   "decode failed: v_cvt_f16_u16: reserved DPP control": 11,
   "decode failed: v_cvt_f32_bf16: reserved DPP control": 11,
   "decode failed: v_cvt_f32_bf8: reserved DPP control": 11,
-  "decode failed: v_cvt_f32_f16: reserved DPP control": 11,
+  "decode failed: v_cvt_f32_f16: reserved DPP control": 12,
   "decode failed: v_cvt_f32_f64 does not support 64-bit literals": 2,
   "decode failed: v_cvt_f32_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
   "decode failed: v_cvt_f32_fp8: reserved DPP control": 12,
@@ -982,11 +982,11 @@
   "decode failed: v_cvt_f64_i32: only DPP row-select controls 0x150-0x15f are supported": 113,
   "decode failed: v_cvt_f64_u32: only DPP row-select controls 0x150-0x15f are supported": 114,
   "decode failed: v_cvt_floor_i32_f32: reserved DPP control": 17,
-  "decode failed: v_cvt_i16_f16: reserved DPP control": 12,
+  "decode failed: v_cvt_i16_f16: reserved DPP control": 11,
   "decode failed: v_cvt_i32_f32: reserved DPP control": 11,
   "decode failed: v_cvt_i32_f64 does not support 64-bit literals": 2,
   "decode failed: v_cvt_i32_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
-  "decode failed: v_cvt_i32_i16: reserved DPP control": 11,
+  "decode failed: v_cvt_i32_i16: reserved DPP control": 12,
   "decode failed: v_cvt_nearest_i32_f32: reserved DPP control": 11,
   "decode failed: v_cvt_norm_i16_f16: reserved DPP control": 12,
   "decode failed: v_cvt_norm_u16_f16: reserved DPP control": 12,
@@ -995,7 +995,7 @@
   "decode failed: v_cvt_pk_bf8_f16: reserved DPP control": 5,
   "decode failed: v_cvt_pk_bf8_f32: reserved DPP control": 6,
   "decode failed: v_cvt_pk_f16_bf8: reserved DPP control": 5,
-  "decode failed: v_cvt_pk_f16_fp8: reserved DPP control": 5,
+  "decode failed: v_cvt_pk_f16_fp8: reserved DPP control": 6,
   "decode failed: v_cvt_pk_fp8_f16: reserved DPP control": 5,
   "decode failed: v_cvt_pk_fp8_f32: reserved DPP control": 5,
   "decode failed: v_cvt_pk_i16_f32: reserved DPP control": 6,
@@ -1027,7 +1027,7 @@
   "decode failed: v_div_scale_f64 does not support 64-bit literals": 2,
   "decode failed: v_div_scale_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
   "decode failed: v_exp_bf16: reserved DPP control": 13,
-  "decode failed: v_exp_f16: reserved DPP control": 10,
+  "decode failed: v_exp_f16: reserved DPP control": 12,
   "decode failed: v_exp_f32: reserved DPP control": 14,
   "decode failed: v_floor_f16: reserved DPP control": 11,
   "decode failed: v_floor_f32: reserved DPP control": 10,
@@ -1044,11 +1044,11 @@
   "decode failed: v_fma_mixhi_f16: reserved DPP control": 6,
   "decode failed: v_fma_mixlo_bf16: reserved DPP control": 5,
   "decode failed: v_fma_mixlo_f16: reserved DPP control": 5,
-  "decode failed: v_fmac_f16: reserved DPP control": 12,
+  "decode failed: v_fmac_f16: reserved DPP control": 11,
   "decode failed: v_fmac_f32: reserved DPP control": 13,
   "decode failed: v_fmac_f64 does not support 64-bit literals": 2,
   "decode failed: v_fmac_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
-  "decode failed: v_fract_f16: reserved DPP control": 11,
+  "decode failed: v_fract_f16: reserved DPP control": 12,
   "decode failed: v_fract_f32: reserved DPP control": 13,
   "decode failed: v_fract_f64 does not support 64-bit literals": 2,
   "decode failed: v_fract_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
@@ -1056,17 +1056,17 @@
   "decode failed: v_frexp_exp_i32_f32: reserved DPP control": 13,
   "decode failed: v_frexp_exp_i32_f64 does not support 64-bit literals": 2,
   "decode failed: v_frexp_exp_i32_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
-  "decode failed: v_frexp_mant_f16: reserved DPP control": 10,
+  "decode failed: v_frexp_mant_f16: reserved DPP control": 11,
   "decode failed: v_frexp_mant_f32: reserved DPP control": 12,
   "decode failed: v_frexp_mant_f64 does not support 64-bit literals": 2,
   "decode failed: v_frexp_mant_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
-  "decode failed: v_ldexp_f16: reserved DPP control": 12,
+  "decode failed: v_ldexp_f16: reserved DPP control": 10,
   "decode failed: v_ldexp_f32: reserved DPP control": 8,
   "decode failed: v_ldexp_f64 does not support 64-bit literals": 2,
   "decode failed: v_ldexp_f64: only DPP row-select controls 0x150-0x15f are supported": 57,
   "decode failed: v_lerp_u8: reserved DPP control": 6,
-  "decode failed: v_log_bf16: reserved DPP control": 10,
-  "decode failed: v_log_f16: reserved DPP control": 10,
+  "decode failed: v_log_bf16: reserved DPP control": 11,
+  "decode failed: v_log_f16: reserved DPP control": 13,
   "decode failed: v_log_f32: reserved DPP control": 14,
   "decode failed: v_lshl_add_u32: reserved DPP control": 5,
   "decode failed: v_lshl_add_u64 does not support 64-bit literals": 2,
@@ -1099,7 +1099,7 @@
   "decode failed: v_max_i32: reserved DPP control": 11,
   "decode failed: v_max_i64 does not support 64-bit literals": 2,
   "decode failed: v_max_i64: only DPP row-select controls 0x150-0x15f are supported": 57,
-  "decode failed: v_max_num_f16: reserved DPP control": 11,
+  "decode failed: v_max_num_f16: reserved DPP control": 10,
   "decode failed: v_max_num_f32: reserved DPP control": 11,
   "decode failed: v_max_num_f64 does not support 64-bit literals": 2,
   "decode failed: v_max_num_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
@@ -1137,7 +1137,7 @@
   "decode failed: v_min_i32: reserved DPP control": 11,
   "decode failed: v_min_i64 does not support 64-bit literals": 2,
   "decode failed: v_min_i64: only DPP row-select controls 0x150-0x15f are supported": 57,
-  "decode failed: v_min_num_f16: reserved DPP control": 11,
+  "decode failed: v_min_num_f16: reserved DPP control": 10,
   "decode failed: v_min_num_f32: reserved DPP control": 10,
   "decode failed: v_min_num_f64 does not support 64-bit literals": 2,
   "decode failed: v_min_num_f64: only DPP row-select controls 0x150-0x15f are supported": 114,
@@ -1157,7 +1157,7 @@
   "decode failed: v_minmax_num_f16: reserved DPP control": 5,
   "decode failed: v_minmax_num_f32: reserved DPP control": 6,
   "decode failed: v_minmax_u32: reserved DPP control": 6,
-  "decode failed: v_mov_b16: reserved DPP control": 12,
+  "decode failed: v_mov_b16: reserved DPP control": 13,
   "decode failed: v_mov_b32: reserved DPP control": 11,
   "decode failed: v_mov_b64 does not support 64-bit literals": 2,
   "decode failed: v_mov_b64: only DPP row-select controls 0x150-0x15f are supported": 114,
@@ -1166,7 +1166,7 @@
   "decode failed: v_mqsad_u32_u8 does not support 64-bit literals": 2,
   "decode failed: v_msad_u8: reserved DPP control": 6,
   "decode failed: v_mul_dx9_zero_f32: reserved DPP control": 12,
-  "decode failed: v_mul_f16: reserved DPP control": 12,
+  "decode failed: v_mul_f16: reserved DPP control": 11,
   "decode failed: v_mul_f32: reserved DPP control": 12,
   "decode failed: v_mul_f64 does not support 64-bit literals": 2,
   "decode failed: v_mul_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
@@ -1180,7 +1180,7 @@
   "decode failed: v_mul_u32_u24: reserved DPP control": 12,
   "decode failed: v_mul_u64 does not support 64-bit literals": 2,
   "decode failed: v_mullit_f32: reserved DPP control": 5,
-  "decode failed: v_not_b16: reserved DPP control": 12,
+  "decode failed: v_not_b16: reserved DPP control": 13,
   "decode failed: v_not_b32: reserved DPP control": 10,
   "decode failed: v_or3_b32: reserved DPP control": 5,
   "decode failed: v_or_b16: reserved DPP control": 5,
@@ -1190,17 +1190,17 @@
   "decode failed: v_perm_pk16_b8_u4 does not support 64-bit literals": 2,
   "decode failed: v_prng_b32: reserved DPP control": 11,
   "decode failed: v_qsad_pk_u16_u8 does not support 64-bit literals": 2,
-  "decode failed: v_rcp_bf16: reserved DPP control": 13,
+  "decode failed: v_rcp_bf16: reserved DPP control": 12,
   "decode failed: v_rcp_f16: reserved DPP control": 11,
   "decode failed: v_rcp_f32: reserved DPP control": 10,
   "decode failed: v_rcp_f64 does not support 64-bit literals": 2,
   "decode failed: v_rcp_iflag_f32: reserved DPP control": 11,
-  "decode failed: v_rndne_f16: reserved DPP control": 13,
+  "decode failed: v_rndne_f16: reserved DPP control": 11,
   "decode failed: v_rndne_f32: reserved DPP control": 11,
   "decode failed: v_rndne_f64 does not support 64-bit literals": 2,
   "decode failed: v_rndne_f64: only DPP row-select controls 0x150-0x15f are supported": 115,
-  "decode failed: v_rsq_bf16: reserved DPP control": 11,
-  "decode failed: v_rsq_f16: reserved DPP control": 10,
+  "decode failed: v_rsq_bf16: reserved DPP control": 14,
+  "decode failed: v_rsq_f16: reserved DPP control": 11,
   "decode failed: v_rsq_f32: reserved DPP control": 10,
   "decode failed: v_rsq_f64 does not support 64-bit literals": 2,
   "decode failed: v_sad_hi_u8: reserved DPP control": 6,
@@ -1208,12 +1208,12 @@
   "decode failed: v_sad_u32: reserved DPP control": 6,
   "decode failed: v_sad_u8: reserved DPP control": 8,
   "decode failed: v_sat_pk4_i4_i8: reserved DPP control": 11,
-  "decode failed: v_sat_pk4_u4_u8: reserved DPP control": 13,
-  "decode failed: v_sat_pk_u8_i16: reserved DPP control": 12,
+  "decode failed: v_sat_pk4_u4_u8: reserved DPP control": 11,
+  "decode failed: v_sat_pk_u8_i16: reserved DPP control": 11,
   "decode failed: v_sin_bf16: reserved DPP control": 12,
-  "decode failed: v_sin_f16: reserved DPP control": 12,
+  "decode failed: v_sin_f16: reserved DPP control": 13,
   "decode failed: v_sin_f32: reserved DPP control": 10,
-  "decode failed: v_sqrt_bf16: reserved DPP control": 12,
+  "decode failed: v_sqrt_bf16: reserved DPP control": 13,
   "decode failed: v_sqrt_f16: reserved DPP control": 12,
   "decode failed: v_sqrt_f32: reserved DPP control": 11,
   "decode failed: v_sqrt_f64 does not support 64-bit literals": 2,
@@ -1229,11 +1229,11 @@
   "decode failed: v_sub_nc_u64: only DPP row-select controls 0x150-0x15f are supported": 113,
   "decode failed: v_subrev_co_ci_u32: reserved DPP control": 11,
   "decode failed: v_subrev_co_u32: reserved DPP control": 6,
-  "decode failed: v_subrev_f16: reserved DPP control": 10,
+  "decode failed: v_subrev_f16: reserved DPP control": 11,
   "decode failed: v_subrev_f32: reserved DPP control": 10,
   "decode failed: v_subrev_nc_u32: reserved DPP control": 10,
   "decode failed: v_tanh_bf16: reserved DPP control": 12,
-  "decode failed: v_tanh_f16: reserved DPP control": 13,
+  "decode failed: v_tanh_f16: reserved DPP control": 11,
   "decode failed: v_tanh_f32: reserved DPP control": 11,
   "decode failed: v_trig_preop_f64 does not support 64-bit literals": 2,
   "decode failed: v_trunc_f16: reserved DPP control": 12,
@@ -1251,7 +1251,7 @@
   "not applicable: operand takes no inline constant": 14
  },
  "totals": {
-  "bytes": 2846759,
+  "bytes": 2846771,
   "classes": 1253,
   "records": 3025,
   "shards": 41
