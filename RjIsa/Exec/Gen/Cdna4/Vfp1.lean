@@ -18,6 +18,7 @@ The `execute_impl` bodies of the cdna4 VFP classes, translated from their ExecSp
 namespace RjIsa.Exec.Gen.Cdna4.Vfp
 
 open RjIsa.Operand RjIsa.Exec RjIsa.Glue RjIsa.Glue.Vfp RjIsa.Exec.Hand.Cdna4.Vfp RjArith
+open RjIsa.Exec.Vfp
 
 /-- `VSqrtF64Vop1::execute_impl` (v_sqrt_f64_e32, class 303): arith:execute_float_unary64.
 

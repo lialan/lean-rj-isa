@@ -20,19 +20,183 @@ built from, at the granularity of the operand layer:
 * `runCall`: one entry call with a complete frame, its publication, the FP status (TRAPSTS and
   the pending ALU causes) and the NaN freedom of every written word.
 
+The vocabulary that ports no upstream code (the entry, destination and call records, the lane
+loops, frames and mirror outputs, the staged NaN allowances) is `RjIsa.Exec.Vfp`; the
+`RjIsa.Glue.Vfp` definitions are ports and cite their upstream code.
+
 The C++ VectorInput classes also have bulk, region and uniform fast paths; they read the same
 values on the lanes of their mask (`docs/operands.md`). Lanes outside the read mask hold 0 here;
 the entries never read them, except where a body says otherwise.
 -/
 
-namespace RjIsa.Glue.Vfp
+namespace RjIsa.Exec.Vfp
 
-open RjIsa.Operand RjIsa.Exec RjArith
+open RjIsa.Operand RjArith
 
 /-- An rj-arith entry point the glue calls: its C name and its Lean mirror. -/
 structure Entry where
   name : String
   mirror : Mirror
+
+/-- The lane loop of a 64-bit input: `rd l` for each lane of `ls` in `lanes`, 0 elsewhere. -/
+def readLanes64With (rd : Nat → Rd (BitVec 64 × List Write)) (lanes : BitVec 64) :
+    List Nat → Rd ((Nat → BitVec 64) × List Write)
+  | [] => pure (fun _ => 0, [])
+  | l :: ls => do
+    let r ← if lanes.getLsbD l then rd l else pure (0, [])
+    let rs ← readLanes64With rd lanes ls
+    pure (fun k => if k = l then r.1 else rs.1 k, r.2 ++ rs.2)
+
+/-- The 64 lane words of VGPR `reg` as stored (the destination storage a direct store passes
+as `d`). -/
+def readRegLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
+  | [] => pure fun _ => 0
+  | l :: ls => do
+    let v ← getCell (.vgpr reg l)
+    let r ← readRegLanesP reg ls
+    pure fun k => if k = l then v else r k
+
+/-- The lane words of `n` consecutive VGPRs from `base`, VGPR-major. -/
+def readRegsP (base : Nat) : Nat → Rd (List (Nat → BitVec 32))
+  | 0 => pure []
+  | n + 1 => do
+    let r ← readRegLanesP base (List.range 64)
+    let rs ← readRegsP (base + 1) n
+    pure (r :: rs)
+
+/-! ## Frames and outputs -/
+
+/-- A complete Wave64 VGPR operand from VGPR-major lane functions. -/
+def vgprsOf (regs : List (Nat → BitVec 32)) : Operand :=
+  .vgprs (regs.toArray.map fun f => (vgprOf f).toArray)
+
+/-- A 64-bit lane function as a two-VGPR operand (low word first). -/
+def pairOf (f : Nat → BitVec 64) : Operand :=
+  vgprsOf [fun l => (f l).setWidth 32, fun l => (f l).extractLsb' 32 32]
+
+/-- A one-VGPR input operand. -/
+def v1 (f : Nat → BitVec 32) : Operand := vgprsOf [f]
+
+/-- VGPR `r` of output `name` at lane `l` (0 if absent). -/
+def outLaneReg (m : MirrorOut) (name : String) (r l : Nat) : BitVec 32 :=
+  match outVgpr? m name with
+  | some v => if h : r < v.layout.regs then (v.rep[r]'h).lane l else 0
+  | none => 0
+
+/-- The value of scalar output `name` as a 64-bit word (0 if absent). -/
+def outWordN (m : MirrorOut) (name : String) : BitVec 64 :=
+  match m.outs.findSome? fun o => match o with
+    | .word w => if w.name == name then some w.rep.toNat else none
+    | _ => none with
+  | some v => BitVec.ofNat 64 v
+  | none => 0
+
+/-- The FP status an entry reports: its `trapsts` status output or its `state` word. -/
+def outCauses (m : MirrorOut) : BitVec 32 := outStatus m "trapsts" ||| outWord m "state"
+
+/-! ## Destinations and calls -/
+
+/-- A destination of an entry call. -/
+inductive Dst where
+  /-- `write_vector32_result(destination, mask, invoke, allow_direct, byte_mask, preserve)`. -/
+  | w32 (o : Opnd) (allowDirect : Bool) (bm : BitVec 4) (preserve : Bool)
+  /-- `write_vector64_result(destination, mask, invoke, allow_direct)`. -/
+  | w64 (o : Opnd) (allowDirect : Bool)
+  /-- A physical VGPR range of the wave (`try_bulk_write_vgprs`, `write_vgpr_region`). -/
+  | wide (base regs : Nat)
+  /-- No destination: the entry runs with a null `d` and an empty mask (validation only). -/
+  | none
+
+/-- The lane loop of a publication: `w l` for each lane of `ls` in `lanes`, in lane order. -/
+def lanesW (lanes : BitVec 64) (w : Nat → Rd (List Write)) : List Nat → Rd (List Write)
+  | [] => pure []
+  | l :: ls => do
+    let x ← if lanes.getLsbD l then w l else pure []
+    let xs ← lanesW lanes w ls
+    pure (x ++ xs)
+
+/-- Whole-word stores of `regs` VGPRs from `base` on the lanes of `lanes` (the direct bulk store
+and the physical region store). -/
+def regWords (base : Nat) (lanes : BitVec 64) (val : Nat → Nat → BitVec 32) (regs : Nat) :
+    List Write :=
+  (List.range 64).flatMap fun l =>
+    if lanes.getLsbD l then (List.range regs).map fun r => .word (.vgpr (base + r) l) (val r l)
+    else []
+
+/-- The data form of a staged allowance (`allowStaged`) of lane `l` of the one-register output
+`name`: the word with the bytes `bits` does not select taken from `old`; an element is free only
+when the output frees it and `bits` selects all of it. -/
+def stagedNanSet (m : MirrorOut) (name : String) (old bits : BitVec 32) (l : Nat) :
+    Option NanSet :=
+  match nanSetOf m name 0 l with
+  | some s =>
+    if s.reps.size == 1 then
+      let w := s.fmt.width
+      some { s with
+        reps := #[(old &&& ~~~bits) ||| (s.reps.getD 0 0 &&& bits)],
+        free := fun e => s.free e && (bits.toNat >>> (e * w)) % 2 ^ w == 2 ^ w - 1 }
+    else none
+  | none => none
+
+/-- The allowances of staged single-VGPR writes of output `name`: a byte-masked write admits a
+recorded word whose unselected bytes are the old ones (`old l`) and whose selected bytes, merged
+into the representative, are allowed. -/
+def allowStaged (m : MirrorOut) (name : String) (old : Nat → BitVec 32) (ws : List Write) :
+    List Allow :=
+  ws.filterMap fun w => match w with
+    | .bits (.vgpr r l) bits _ =>
+      some { cell := .vgpr r l,
+             ok := fun x => (x &&& ~~~bits) == (old l &&& ~~~bits) &&
+               laneOk m name 0 l ((outLaneReg m name 0 l &&& ~~~bits) ||| (x &&& bits)),
+             wire := stagedNanSet m name (old l) bits l }
+    | _ => none
+
+/-- An entry call: entry, flags, instruction flags, the named inputs, the destination and the
+mask handed to `write_vector*_result` (the entry's `exec_mask` on the staged path; the direct
+store narrows it by the VGPR write mask). `dInit` gives the destination words an accumulating
+entry reads (`(reg, lane) ↦ word`, overriding the lanes of `mask`); `extra` are further scalar
+operands (`condition`). `causes`: commit the reported FP status on success. -/
+structure Call where
+  entry : Entry
+  flags : BitVec 64
+  mods : BitVec 64
+  inputs : List (String × Operand)
+  dst : Dst
+  mask : BitVec 64
+  dInit : Option (Nat → Nat → BitVec 32) := none
+  extra : List (String × Operand) := []
+  causes : Bool := true
+
+/-- The complete frame of a call with destination input `d` and mask `mask`. -/
+def Call.frame (k : Call) (d : Operand) (mask : BitVec 64) : Frame :=
+  .complete k.flags (some k.mods) (some mask.toNat)
+    ([("d", d)] ++ k.inputs ++ k.extra ++
+      [("trapsts", .ofWord (0 : BitVec 32)), ("state", .ofWord (0 : BitVec 32)),
+       ("mode", .ofWord k.mods)])
+
+/-- `d` with the accumulator words of the lanes of `mask`. -/
+def Call.initD (k : Call) (mask : BitVec 64) (d : List (Nat → BitVec 32)) :
+    List (Nat → BitVec 32) :=
+  match k.dInit with
+  | some f => d.mapIdx fun r g => fun l => if mask.getLsbD l then f r l else g l
+  | none => d
+
+/-- The outcome of a publication: the entry's outputs (none: the call failed), the writes and
+their allowances. -/
+structure Pub where
+  out : Option MirrorOut
+  writes : List Write
+  allow : List Allow := []
+
+/-- Call the entry and report an upstream error code as `UnsupportedOperandValue`. -/
+def invoke (k : Call) (d : List (Nat → BitVec 32)) (mask : BitVec 64) : BodyM (Option MirrorOut) :=
+  callMirror k.entry.name k.entry.mirror (k.frame (vgprsOf d) mask)
+
+end RjIsa.Exec.Vfp
+
+namespace RjIsa.Glue.Vfp
+
+open RjIsa.Operand RjIsa.Exec RjIsa.Exec.Vfp RjArith
 
 /-! ## MODE -/
 
@@ -97,27 +261,49 @@ The `RJ_ARITH_DOT_*` instruction flags of the dot entries (not in `RjArith.Core.
 Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:78-90 @ e74d2436
 Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:199 @ e74d2436 -/
 
-/-- `RJ_ARITH_DOT_NEG_LO_A`. -/
+/-- `RJ_ARITH_DOT_NEG_LO_A`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:78 @ e74d2436 -/
 def dotNegLoA : BitVec 64 := 0x1
-/-- `RJ_ARITH_DOT_NEG_LO_B`. -/
+/-- `RJ_ARITH_DOT_NEG_LO_B`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:79 @ e74d2436 -/
 def dotNegLoB : BitVec 64 := 0x2
-/-- `RJ_ARITH_DOT_NEG_C`. -/
+/-- `RJ_ARITH_DOT_NEG_C`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:80 @ e74d2436 -/
 def dotNegC : BitVec 64 := 0x4
-/-- `RJ_ARITH_DOT_NEG_HI_A`. -/
+/-- `RJ_ARITH_DOT_NEG_HI_A`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:81 @ e74d2436 -/
 def dotNegHiA : BitVec 64 := 0x8
-/-- `RJ_ARITH_DOT_NEG_HI_B`. -/
+/-- `RJ_ARITH_DOT_NEG_HI_B`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:82 @ e74d2436 -/
 def dotNegHiB : BitVec 64 := 0x10
-/-- `RJ_ARITH_DOT_ABS_C`. -/
+/-- `RJ_ARITH_DOT_ABS_C`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:83 @ e74d2436 -/
 def dotAbsC : BitVec 64 := 0x20
-/-- `RJ_ARITH_DOT_CLAMP`. -/
+/-- `RJ_ARITH_DOT_CLAMP`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:199 @ e74d2436 -/
 def dotClamp : BitVec 64 := 0x40
-/-- `RJ_ARITH_DOT_LO_A_HIGH`. -/
+/-- `RJ_ARITH_DOT_LO_A_HIGH`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:87 @ e74d2436 -/
 def dotLoAHigh : BitVec 64 := 0x80
-/-- `RJ_ARITH_DOT_LO_B_HIGH`. -/
+/-- `RJ_ARITH_DOT_LO_B_HIGH`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:88 @ e74d2436 -/
 def dotLoBHigh : BitVec 64 := 0x100
-/-- `RJ_ARITH_DOT_HI_A_LOW`. -/
+/-- `RJ_ARITH_DOT_HI_A_LOW`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:89 @ e74d2436 -/
 def dotHiALow : BitVec 64 := 0x200
-/-- `RJ_ARITH_DOT_HI_B_LOW`. -/
+/-- `RJ_ARITH_DOT_HI_B_LOW`.
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h:90 @ e74d2436 -/
 def dotHiBLow : BitVec 64 := 0x400
 
 /-! ## Operand predicates -/
@@ -170,15 +356,6 @@ def vin32 (c : WaveConfig) (o : Opnd) (mask : BitVec 64) (bm : BitVec 4 := 0xF) 
   else if simdCapable c o then
     (fun r => (fun l => r.1 l &&& byteBitMask bm, r.2)) <$> readLanesP c o mask (List.range 64)
   else readLanesP c o mask (List.range 64)
-
-/-- The lane loop of a 64-bit input: `rd l` for each lane of `ls` in `lanes`, 0 elsewhere. -/
-def readLanes64With (rd : Nat → Rd (BitVec 64 × List Write)) (lanes : BitVec 64) :
-    List Nat → Rd ((Nat → BitVec 64) × List Write)
-  | [] => pure (fun _ => 0, [])
-  | l :: ls => do
-    let r ← if lanes.getLsbD l then rd l else pure (0, [])
-    let rs ← readLanes64With rd lanes ls
-    pure (fun k => if k = l then r.1 else rs.1 k, r.2 ++ rs.2)
 
 /-- `VectorInput64` (numeric): each lane of `mask` reads `read_lane64` (a VGPR pair, or a
 scalar source widened to 64 bits); an empty mask reads nothing.
@@ -269,62 +446,7 @@ def packedFloatInput (c : WaveConfig) (o : Opnd) (mask : BitVec 64) (narrow repl
     if replicate then (x.setWidth 16) ++ (x.setWidth 16) else x
   return (fun l => f (v l), ws)
 
-/-- The 64 lane words of VGPR `reg` as stored (the destination storage a direct store passes
-as `d`). -/
-def readRegLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
-  | [] => pure fun _ => 0
-  | l :: ls => do
-    let v ← getCell (.vgpr reg l)
-    let r ← readRegLanesP reg ls
-    pure fun k => if k = l then v else r k
-
-/-- The lane words of `n` consecutive VGPRs from `base`, VGPR-major. -/
-def readRegsP (base : Nat) : Nat → Rd (List (Nat → BitVec 32))
-  | 0 => pure []
-  | n + 1 => do
-    let r ← readRegLanesP base (List.range 64)
-    let rs ← readRegsP (base + 1) n
-    pure (r :: rs)
-
-/-! ## Frames and outputs -/
-
-/-- A complete Wave64 VGPR operand from VGPR-major lane functions. -/
-def vgprsOf (regs : List (Nat → BitVec 32)) : Operand :=
-  .vgprs (regs.toArray.map fun f => (vgprOf f).toArray)
-
-/-- A 64-bit lane function as a two-VGPR operand (low word first). -/
-def pairOf (f : Nat → BitVec 64) : Operand :=
-  vgprsOf [fun l => (f l).setWidth 32, fun l => (f l).extractLsb' 32 32]
-
-/-- VGPR `r` of output `name` at lane `l` (0 if absent). -/
-def outLaneReg (m : MirrorOut) (name : String) (r l : Nat) : BitVec 32 :=
-  match outVgpr? m name with
-  | some v => if h : r < v.layout.regs then (v.rep[r]'h).lane l else 0
-  | none => 0
-
-/-- The value of scalar output `name` as a 64-bit word (0 if absent). -/
-def outWordN (m : MirrorOut) (name : String) : BitVec 64 :=
-  match m.outs.findSome? fun o => match o with
-    | .word w => if w.name == name then some w.rep.toNat else none
-    | _ => none with
-  | some v => BitVec.ofNat 64 v
-  | none => 0
-
-/-- The FP status an entry reports: its `trapsts` status output or its `state` word. -/
-def outCauses (m : MirrorOut) : BitVec 32 := outStatus m "trapsts" ||| outWord m "state"
-
 /-! ## Destinations -/
-
-/-- A destination of an entry call. -/
-inductive Dst where
-  /-- `write_vector32_result(destination, mask, invoke, allow_direct, byte_mask, preserve)`. -/
-  | w32 (o : Opnd) (allowDirect : Bool) (bm : BitVec 4) (preserve : Bool)
-  /-- `write_vector64_result(destination, mask, invoke, allow_direct)`. -/
-  | w64 (o : Opnd) (allowDirect : Bool)
-  /-- A physical VGPR range of the wave (`try_bulk_write_vgprs`, `write_vgpr_region`). -/
-  | wide (base regs : Nat)
-  /-- No destination: the entry runs with a null `d` and an empty mask (validation only). -/
-  | none
 
 /-- The direct bulk store of `try_bulk_write_operand<regs>`: a non-delegated SIMD operand of
 `32 * regs` bits with a VGPR base whose range the wave owns (no register observer).
@@ -369,91 +491,6 @@ def stageLane64P (c : WaveConfig) (o : Opnd) (l : Nat) (v : BitVec 64) : Rd (Lis
       pure (if wm.getLsbD l then
         [.word (.vgpr b l) (v.setWidth 32), .word (.vgpr (b + 1) l) (v.extractLsb' 32 32)] else [])
   | none => writeLane64ExecP c o l v
-
-/-- The lane loop of a publication: `w l` for each lane of `ls` in `lanes`, in lane order. -/
-def lanesW (lanes : BitVec 64) (w : Nat → Rd (List Write)) : List Nat → Rd (List Write)
-  | [] => pure []
-  | l :: ls => do
-    let x ← if lanes.getLsbD l then w l else pure []
-    let xs ← lanesW lanes w ls
-    pure (x ++ xs)
-
-/-- Whole-word stores of `regs` VGPRs from `base` on the lanes of `lanes` (the direct bulk store
-and the physical region store). -/
-def regWords (base : Nat) (lanes : BitVec 64) (val : Nat → Nat → BitVec 32) (regs : Nat) :
-    List Write :=
-  (List.range 64).flatMap fun l =>
-    if lanes.getLsbD l then (List.range regs).map fun r => .word (.vgpr (base + r) l) (val r l)
-    else []
-
-/-- The data form of a staged allowance (`allowStaged`) of lane `l` of the one-register output
-`name`: the word with the bytes `bits` does not select taken from `old`; an element is free only
-when the output frees it and `bits` selects all of it. -/
-def stagedNanSet (m : MirrorOut) (name : String) (old bits : BitVec 32) (l : Nat) :
-    Option NanSet :=
-  match nanSetOf m name 0 l with
-  | some s =>
-    if s.reps.size == 1 then
-      let w := s.fmt.width
-      some { s with
-        reps := #[(old &&& ~~~bits) ||| (s.reps.getD 0 0 &&& bits)],
-        free := fun e => s.free e && (bits.toNat >>> (e * w)) % 2 ^ w == 2 ^ w - 1 }
-    else none
-  | none => none
-
-/-- The allowances of staged single-VGPR writes of output `name`: a byte-masked write admits a
-recorded word whose unselected bytes are the old ones (`old l`) and whose selected bytes, merged
-into the representative, are allowed. -/
-def allowStaged (m : MirrorOut) (name : String) (old : Nat → BitVec 32) (ws : List Write) :
-    List Allow :=
-  ws.filterMap fun w => match w with
-    | .bits (.vgpr r l) bits _ =>
-      some { cell := .vgpr r l,
-             ok := fun x => (x &&& ~~~bits) == (old l &&& ~~~bits) &&
-               laneOk m name 0 l ((outLaneReg m name 0 l &&& ~~~bits) ||| (x &&& bits)),
-             wire := stagedNanSet m name (old l) bits l }
-    | _ => none
-
-/-- An entry call: entry, flags, instruction flags, the named inputs, the destination and the
-mask handed to `write_vector*_result` (the entry's `exec_mask` on the staged path; the direct
-store narrows it by the VGPR write mask). `dInit` gives the destination words an accumulating
-entry reads (`(reg, lane) ↦ word`, overriding the lanes of `mask`); `extra` are further scalar
-operands (`condition`). `causes`: commit the reported FP status on success. -/
-structure Call where
-  entry : Entry
-  flags : BitVec 64
-  mods : BitVec 64
-  inputs : List (String × Operand)
-  dst : Dst
-  mask : BitVec 64
-  dInit : Option (Nat → Nat → BitVec 32) := none
-  extra : List (String × Operand) := []
-  causes : Bool := true
-
-/-- The complete frame of a call with destination input `d` and mask `mask`. -/
-def Call.frame (k : Call) (d : Operand) (mask : BitVec 64) : Frame :=
-  .complete k.flags (some k.mods) (some mask.toNat)
-    ([("d", d)] ++ k.inputs ++ k.extra ++
-      [("trapsts", .ofWord (0 : BitVec 32)), ("state", .ofWord (0 : BitVec 32)),
-       ("mode", .ofWord k.mods)])
-
-/-- `d` with the accumulator words of the lanes of `mask`. -/
-def Call.initD (k : Call) (mask : BitVec 64) (d : List (Nat → BitVec 32)) :
-    List (Nat → BitVec 32) :=
-  match k.dInit with
-  | some f => d.mapIdx fun r g => fun l => if mask.getLsbD l then f r l else g l
-  | none => d
-
-/-- The outcome of a publication: the entry's outputs (none: the call failed), the writes and
-their allowances. -/
-structure Pub where
-  out : Option MirrorOut
-  writes : List Write
-  allow : List Allow := []
-
-/-- Call the entry and report an upstream error code as `UnsupportedOperandValue`. -/
-def invoke (k : Call) (d : List (Nat → BitVec 32)) (mask : BitVec 64) : BodyM (Option MirrorOut) :=
-  callMirror k.entry.name k.entry.mirror (k.frame (vgprsOf d) mask)
 
 /-- `write_vector32_result` / `write_vector64_result` / the wide region stores around the call.
 

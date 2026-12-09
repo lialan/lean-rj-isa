@@ -18,10 +18,7 @@ fixed entry themselves (`execute_fmac64`, `execute_pair_move`) name it here.
 
 namespace RjIsa.Glue.Vfp
 
-open RjIsa.Operand RjIsa.Exec RjArith
-
-/-- A one-VGPR input operand. -/
-def v1 (f : Nat → BitVec 32) : Operand := vgprsOf [f]
+open RjIsa.Operand RjIsa.Exec RjIsa.Exec.Vfp RjArith
 
 /-- `execute_float_conversion` without SDWA: an empty EXEC does nothing; the source is read on
 EXEC (64-bit pairs from a double, otherwise the selected bytes); the result is a VGPR pair for a

@@ -38,7 +38,7 @@ halves (`packedFloatInput_replicate`).
 
 namespace RjIsa.Exec.VfpVerify
 
-open RjIsa.Operand RjIsa.Exec RjIsa.Glue RjIsa.Glue.Vfp
+open RjIsa.Operand RjIsa.Exec RjIsa.Glue RjIsa.Exec.Vfp RjIsa.Glue.Vfp
 
 variable {c : WaveConfig}
 
@@ -461,7 +461,7 @@ theorem runCall_frame (c : WaveConfig) (reads : List Write) (k : Call) (g : Loc 
     · cases h
 
 theorem noOp_frame (g : Loc → BitVec 64) (P : Loc → Prop) :
-    FrameOK g P Hand.Cdna4.Vfp.noOp :=
+    FrameOK g P Vfp.noOp :=
   FrameOKW.pure (by simp)
 
 theorem rejectUnsupported_frame (g : Loc → BitVec 64) (P : Loc → Prop) :

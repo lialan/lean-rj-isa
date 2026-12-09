@@ -4,7 +4,17 @@
  "upstream_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
  "ranges": {
   "emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_dot.h": {
+   "78": "c1741fa99fd16512e4cc29d398b86bf06640a6ee64429614058a90de842f2cad",
    "78-90": "36d9de0df27998ddbf9d2861610257f88cf965c56452e5d3b3cd696005d1e7ff",
+   "79": "691c115564b521402ea7f87a1c0e14890139f7274883bb038862890e08e6a0f9",
+   "80": "c7b79e7ec3b7cb5206f5b86fd70e43a63ee95abe1935bcf6820fcc33e0e5f1fd",
+   "81": "bca33f12a92aa5961381c41a2afff475730ba436178ca8d591744b525d90980c",
+   "82": "33fb4546c9e726d910459331c6885ffad679a0ee7d9b1b1ea455d3a736361df5",
+   "83": "45bcf2096d1d27e90601865721de70169a09e3c54206367bd227483fff1aaa69",
+   "87": "679f76a40fd7d3d96efaece4259c57cbf0a0c2c766fe7129efe4f07e9a3e2a18",
+   "88": "b8856a862602babe18e56cba71173ff1635612a93136af1b82bfbd150199152a",
+   "89": "ba86f51f666be1c4fae6a62357c69083143e3e4cb544697cf51a3f29b79748e3",
+   "90": "128b1263d37c80e4d390c0b2f187df23de02498503941262716ff0195433d431",
    "199": "4de4f3dab5c5ec9f2749e6b7990135e625a58d16aa33f3347e8a80924511662b"
   },
   "emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_mfma.h": {
@@ -1073,9 +1083,12 @@
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_wide_conversion_exec.h": {
    "15-80": "a963e3826f935e62e1d406d8b03e48155f15243b7efbf715cb9f029892726497",
+   "31-36": "71e483d4f4a0d1c0fa3dd814c8c458a595b3ce4f4c937cd9a3be0ac922a517fd",
    "84-180": "c602587cad0f758392155feecea90572ee6d2c0fd37bb8215449c23dffe419d5",
+   "121-126": "6b2b0557c4d775c88c839df6e5906e8bbc525470d52f35997c0f86b23cff9dc0",
    "145-180": "bd37299a3bd2be640f4347ec1bd27b631113e100b2443c8a75643fa601323ae8",
    "181-276": "63b0f19ed2afdd0c7fe7b62698ab35823e75428a3de726458548b6201abbe909",
+   "199-204": "6db4d69d993329cf67c97c8badd4fba4f4c32fafc16351d9f6f613c809963b1b",
    "248-276": "998e5238f7af3ca3ee95a4fb81070711e46ffdb3db50c8f708e50c5b5d8cc429"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_read.h": {

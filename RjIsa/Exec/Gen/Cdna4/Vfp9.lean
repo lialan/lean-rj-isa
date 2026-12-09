@@ -12,6 +12,7 @@ The `execute_impl` bodies of the cdna4 VFP classes, translated from their ExecSp
 namespace RjIsa.Exec.Gen.Cdna4.Vfp
 
 open RjIsa.Operand RjIsa.Exec RjIsa.Glue RjIsa.Glue.Vfp RjIsa.Exec.Hand.Cdna4.Vfp RjArith
+open RjIsa.Exec.Vfp
 
 /-- `VDivScaleF64Vop3SdstEnc::execute_impl` (v_div_scale_f64, class 1225): arith:execute_division.
 

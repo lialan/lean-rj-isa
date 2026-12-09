@@ -9,11 +9,25 @@ Ports of `rj_arith_wide_conversion_exec.h` (`execute_scaled_conversion`,
 (`execute_division`), on top of `RjIsa.Glue.VfpCore`.
 -/
 
+namespace RjIsa.Exec.Vfp
+
+/-- The three operations of `execute_division`. -/
+inductive DivOp where
+  | scale | fmas | fixup
+  deriving DecidableEq, Repr
+
+end RjIsa.Exec.Vfp
+
 namespace RjIsa.Glue.Vfp
 
-open RjIsa.Operand RjIsa.Exec RjArith
+open RjIsa.Operand RjIsa.Exec RjIsa.Exec.Vfp RjArith
 
-/-- The lanes of `mask` whose scale word does not have exponent 255 (`(scale >> 23) & 255`). -/
+/-- The lanes of `mask` whose scale word does not have exponent 255 (`(scale >> 23) & 255`):
+the `data_mask` / `seed_mask` loops of the scaled conversions.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_wide_conversion_exec.h:31-36 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_wide_conversion_exec.h:121-126 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_wide_conversion_exec.h:199-204 @ e74d2436 -/
 def finiteScaleLanes (mask : BitVec 64) (scale : Nat → BitVec 32) : BitVec 64 :=
   (List.range 64).foldl (fun m l =>
     if mask.getLsbD l && ((scale l >>> 23) &&& 255) == 255 then m &&& ~~~(BitVec.twoPow 64 l)
@@ -112,11 +126,6 @@ def wideScaledNarrow (c : WaveConfig) (e : Entry) (ternary : Bool) (flags : BitV
       inputs := if ternary then [("a", vgprsOf a), ("b", vgprsOf b), ("c", v1 vs)]
         else [("a", vgprsOf a), ("b", v1 vs)],
       dst := .wide dst 6, mask, causes := false }
-
-/-- The three operations of `execute_division`. -/
-inductive DivOp where
-  | scale | fmas | fixup
-  deriving DecidableEq, Repr
 
 /-- The publication of already-computed division results (`publish` copying the staged result):
 the destination storage takes the words on the lanes of `lanes` (direct), or the write view

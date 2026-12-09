@@ -1141,7 +1141,7 @@ def module_text(k, forms_text, imports):
             'gap, `modifierGap`), the guards, the flag and modifier computations and one glue '
             'helper (`RjIsa.Glue.Vfp`).\n-/\n\nnamespace RjIsa.Exec.Gen.Cdna4.Vfp\n\nopen '
             'RjIsa.Operand RjIsa.Exec RjIsa.Glue RjIsa.Glue.Vfp RjIsa.Exec.Hand.Cdna4.Vfp '
-            'RjArith\n\n' % k
+            'RjArith\nopen RjIsa.Exec.Vfp\n\n' % k
             + '\n\n'.join(forms_text) + '\n\nend RjIsa.Exec.Gen.Cdna4.Vfp\n')
 
 
