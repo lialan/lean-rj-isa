@@ -86,6 +86,28 @@ def writeLanes32L (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat �
   funext c o lanes vals
   rw [writeLanes32L, ← lift_writeLanes32P, RdC.lower_lift]
 
+/-! ## Output lanes
+
+`outLane out name` looks the output up by name for every lane it is applied to; `outLaneP` looks
+it up once and returns the lane function of the register it found (in a pair, so that the
+compiled code does not eta-expand it back into a lookup per lane). -/
+
+/-- `outLane m name` with the output looked up once. -/
+def outLaneP (m : MirrorOut) (name : String) : (Nat → BitVec 32) × Unit :=
+  match outVgpr? m name with
+  | some v => if h : 0 < v.layout.regs then (let r := v.rep[0]'h; fun l => r.lane l, ())
+    else (fun _ => 0, ())
+  | none => (fun _ => 0, ())
+
+theorem outLaneP_fst (m : MirrorOut) (name : String) : (outLaneP m name).1 = outLane m name := by
+  funext l
+  unfold outLaneP outLane
+  cases outVgpr? m name with
+  | none => rfl
+  | some v =>
+    dsimp only
+    split <;> rfl
+
 /-! ## `execute_unary32` -/
 
 /-- `executeUnary32` in continuation-passing form. -/
@@ -101,7 +123,7 @@ def executeUnary32C (c : WaveConfig) (name : String) (mirror : Mirror)
   match out? with
   | none => return { writes := wa ++ [.error .unsupportedOperandValue] }
   | some out =>
-    let ws ← liftC (writeLanes32C c dst exec (outLane out "d"))
+    let ws ← liftC (writeLanes32C c dst exec (outLaneP out "d").1)
     return { writes := wa ++ ws, allow := allowOf out "d" ws }
 
 theorem executeUnary32_lift (c : WaveConfig) (name : String) (mirror : Mirror)
@@ -127,7 +149,7 @@ theorem executeUnary32_lift (c : WaveConfig) (name : String) (mirror : Mirror)
   | none => rfl
   | some out =>
     dsimp only
-    rw [liftB_bind, liftB_liftRd, lift_writeLanes32P]
+    rw [liftB_bind, liftB_liftRd, lift_writeLanes32P, outLaneP_fst]
     rfl
 
 /-- `executeUnary32` with its tree built in continuation-passing form. -/
