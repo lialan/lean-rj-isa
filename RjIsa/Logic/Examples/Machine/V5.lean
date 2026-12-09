@@ -5,11 +5,14 @@ import RjIsa.Logic.Examples.V5.Pr230701
 import RjIsa.Logic.Examples.V5.Pr243098
 import RjIsa.Logic.Examples.V5.Pr241946
 import RjIsa.Logic.Examples.V5.Pr248230
+import RjIsa.Logic.Examples.V5.Pr230701Div
+import RjIsa.Logic.Examples.V5.Pr243196Div
 
 /-!
 # V5 on the wave machine
 
-The six V5 equivalences (`docs/v5.md`) restated over the single-wave machine of `RjIsa.Machine`
+The V5 equivalences (`docs/v5.md`: the six of the first unit and the divergent variants of
+#230701 and #243196) restated over the single-wave machine of `RjIsa.Machine`
 (`MachineWave.machine`): the before code at `b₁` and the after code at `b₂` are bytes of one
 memory image, fetched through the instruction cache and the address space, and issued by the
 machine's `step()` with the clocks the inputs stream (`MEquiv`).
@@ -93,5 +96,15 @@ theorem equiv241946 (hp : Placed b₁ 4 b₂ 3) :
 theorem equiv248230 (hp : Placed b₁ 2 b₂ 0) :
     MEquiv inp (lanes 0) b₁ Pr248230.before b₂ Pr248230.after :=
   lift hrel hp (Pr248230.equivAt b₁ b₂)
+
+/-- **V5 machine, PR #230701, divergent variant** (`Pr230701Div.equiv` on the wave machine). -/
+theorem equiv230701Div (hp : Placed b₁ 6 b₂ 4) :
+    MEquiv inp (lanes 0) b₁ Pr230701Div.before b₂ Pr230701Div.after :=
+  lift hrel hp (Pr230701Div.equivAt b₁ b₂)
+
+/-- **V5 machine, PR #243196, divergent variant** (`Pr243196Div.equiv` on the wave machine). -/
+theorem equiv243196Div (hp : Placed b₁ 5 b₂ 3) :
+    MEquiv inp (lanes 0) b₁ Pr243196Div.before b₂ Pr243196Div.after :=
+  lift hrel hp (Pr243196Div.equivAt b₁ b₂)
 
 end RjIsa.Logic.Examples.Machine.V5

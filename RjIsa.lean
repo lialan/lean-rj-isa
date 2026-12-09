@@ -84,6 +84,9 @@ import RjIsa.Logic.Examples.V5.Pr241946
 import RjIsa.Logic.Examples.V5.Pr243098
 import RjIsa.Logic.Examples.V5.Pr243196
 import RjIsa.Logic.Examples.V5.Pr248230
+import RjIsa.Logic.Examples.V5.InstsDiv
+import RjIsa.Logic.Examples.V5.Pr230701Div
+import RjIsa.Logic.Examples.V5.Pr243196Div
 import RjIsa.Machine.State
 import RjIsa.Machine.Fetch
 import RjIsa.Machine.Issue
