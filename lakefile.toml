@@ -30,12 +30,24 @@ globs = ["RjIsaTest.O1.+"]
 name = "isatest_o1"
 root = "RjIsaTest.O1.Main"
 
+[[lean_exe]]
+name = "isatest_o1_mem"
+root = "RjIsaTest.O1.MemMain"
+
 [[lean_lib]]
 name = "RjIsaFfi"
 # libRjIsaFfi.so (`lake build RjIsaFfi:shared`): this library, the RjIsa and RjArith objects it
 # imports and the C glue, against libleanshared.so (docs/ffi.md). RjIsa never imports it.
 moreLinkObjs = ["RjIsa:static.export", "lean-rj-arith/RjArith:static.export", "rjisa_ffi_glue"]
 moreLinkArgs = ["-fPIC", "-O2", "-nostdinc", "-isystem=/include/clang", "-I=/include", "-L=/lib/lean", "-lleanshared"]
+
+[[lean_lib]]
+name = "RjIsaFfiTest"
+# libRjIsaFfiTest.so (`lake build RjIsaFfiTest:shared`): RjIsaFfi plus the RJISA_STUB_INJECT test
+# hook, for the FFI tests only (docs/ffi.md, "The test library"). The glue is built with
+# RJISA_FFI_TEST_LIB, which routes the Level B exec and coverage calls to the test exports.
+moreLinkObjs = ["RjIsaFfi:static.export", "RjIsa:static.export", "lean-rj-arith/RjArith:static.export", "rjisa_ffi_glue"]
+moreLinkArgs = ["-fPIC", "-O2", "-nostdinc", "-isystem=/include/clang", "-I=/include", "-L=/lib/lean", "-lleanshared", "-DRJISA_FFI_TEST_LIB"]
 
 [[input_file]]
 name = "rjisa_ffi_glue"

@@ -7,6 +7,11 @@
  * Only this file touches Lean objects, so rocjitsu and the Level A shims need neither lean.h nor
  * Lean's link set.
  *
+ * The test library libRjIsaFfiTest.so (lean_lib RjIsaFfiTest) links the same file built with
+ * RJISA_FFI_TEST_LIB: it initializes the RjIsaFfiTest module and routes the Level B exec and
+ * coverage calls to the test exports (RjIsaFfiTest/Export.lean), which add the RJISA_STUB_INJECT
+ * hook. The production build has no reference to them.
+ *
  * Lake compiles it with the Lean toolchain's clang, which ships only freestanding headers
  * (lakefile.toml moreLinkArgs: -nostdinc -isystem=/include/clang -I=/include); the two libc
  * functions it needs are declared below.
@@ -19,9 +24,19 @@
 extern void *malloc(size_t);
 extern void free(void *);
 
-/* Module initializer of RjIsaFfi: Lean 4.36 mangles the package name into it and passes no world.
- * It initializes every imported module (RjIsa, RjArith, Init) first. */
-extern lean_object *initialize_lean_x2drj_x2disa_RjIsaFfi(uint8_t builtin);
+/* Module initializer of RjIsaFfi (RjIsaFfiTest in the test library): Lean 4.36 mangles the
+ * package name into it and passes no world. It initializes every imported module (RjIsa, RjArith,
+ * Init) first. */
+#ifdef RJISA_FFI_TEST_LIB
+#define RJISA_LEAN_INITIALIZE initialize_lean_x2drj_x2disa_RjIsaFfiTest
+#define RJISA_LEAN_CDNA4_COVERAGE rjisa_lean_test_cdna4_coverage
+#define RJISA_LEAN_EXEC_CDNA4 rjisa_lean_test_exec_cdna4
+#else
+#define RJISA_LEAN_INITIALIZE initialize_lean_x2drj_x2disa_RjIsaFfi
+#define RJISA_LEAN_CDNA4_COVERAGE rjisa_lean_cdna4_coverage
+#define RJISA_LEAN_EXEC_CDNA4 rjisa_lean_exec_cdna4
+#endif
+extern lean_object *RJISA_LEAN_INITIALIZE(uint8_t builtin);
 extern void lean_initialize_runtime_module(void);
 extern void lean_initialize_thread(void);
 extern void lean_finalize_thread(void);
@@ -34,8 +49,8 @@ extern uint32_t rjisa_lean_arith_registered(uint32_t);
 extern lean_object *rjisa_lean_arith_call(uint32_t, lean_object *);
 extern uint32_t rjisa_lean_cdna4_count(uint32_t);
 extern uint64_t rjisa_lean_cdna4_digest(uint32_t);
-extern lean_object *rjisa_lean_cdna4_coverage(uint32_t);
-extern lean_object *rjisa_lean_exec_cdna4(uint32_t, lean_object *, uint64_t, lean_object *);
+extern lean_object *RJISA_LEAN_CDNA4_COVERAGE(uint32_t);
+extern lean_object *RJISA_LEAN_EXEC_CDNA4(uint32_t, lean_object *, uint64_t, lean_object *);
 
 /* 0: not started, 1: running, 2: done (init_status is final). */
 static atomic_int init_state;
@@ -46,7 +61,7 @@ static _Thread_local int thread_state;
 static void init_runtime(void) {
   lean_initialize_runtime_module();
   lean_set_panic_messages(0);
-  lean_object *res = initialize_lean_x2drj_x2disa_RjIsaFfi(1);
+  lean_object *res = RJISA_LEAN_INITIALIZE(1);
   lean_set_panic_messages(1);
   if (!lean_io_result_is_ok(res)) {
     lean_io_result_show_error(res);
@@ -172,7 +187,7 @@ int rjisa_ffi_cdna4_coverage(rjisa_ffi_buf *out) {
   if (!out) {
     return RJISA_FFI_EARG;
   }
-  return bytes_out(rjisa_lean_cdna4_coverage(0), out);
+  return bytes_out(RJISA_LEAN_CDNA4_COVERAGE(0), out);
 }
 
 int rjisa_ffi_exec_cdna4(uint32_t class_id, const uint32_t *words, uint32_t nwords, uint64_t literal,
@@ -185,7 +200,7 @@ int rjisa_ffi_exec_cdna4(uint32_t class_id, const uint32_t *words, uint32_t nwor
     return RJISA_FFI_EARG;
   }
   lean_object *w = bytes_in((const uint8_t *)words, (size_t)nwords * 4);
-  return bytes_out(rjisa_lean_exec_cdna4(class_id, w, literal, bytes_in(slice, size)), reply);
+  return bytes_out(RJISA_LEAN_EXEC_CDNA4(class_id, w, literal, bytes_in(slice, size)), reply);
 }
 
 void rjisa_ffi_buf_free(rjisa_ffi_buf *buf) {
