@@ -145,9 +145,46 @@ So the value after the boundary is the value the instruction read. At the callba
 there is no tick, and the value is the restored counter. The harness clock is model time
 (`model_realtime_timestamp`), not the host clock, so it is deterministic.
 
-## FFI (wire v1)
+## Wire encoding
 
-Wire v1 carries storage writes only. It cannot apply a PC write or an event. A lean-mode result
-of a covered class with either one falls back to rocjitsu (a model gap) until wire v2 lands. That
-covers every branch, `s_endpgm`, `s_waitcnt`, `s_sleep`, `s_sendmsg`, cache maintenance and the
-clock reads. Shadow mode still compares the PC words and the storage the instruction wrote.
+Wire v2 reserves an event record (`docs/ffi.md`): a u16 kind (never 0), a u16 0, a u32 word
+count (at most 64), then the payload words. `Event.wireKind` and `Event.wirePayload` are that
+encoding; `wireKind_ne_zero` and `wirePayload_length_le` prove the two record constraints.
+
+| Kind | Event | Payload words |
+|---|---|---|
+| 1 | `end_ reason` | `[reason]`: none 0, normal 1, saved 2, ordered_ps_done 3 |
+| 2 | `waitFor target` | 10 thresholds: vmcnt, lgkmcnt, expcnt, vscnt, dscnt, kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt |
+| 3 | `setSleepCycles n` | `[n]` |
+| 4 | `requestFunctionalYield` | none |
+| 5 | `setState run` | `[RunState.code]`: halted 0, running 1, waitcnt 2, vm_retry 3, barrier 4, gws_wait 5, ending 6, export_wait 7, param_wait 8, memory_trap 9 |
+| 6 | `wakeSleepingWorkgroup` | none |
+| 7 | `sendmsg message m0` | `[message, m0]` |
+| 8 | `setTrapInterruptSent v` | `[v]` (0 or 1) |
+| 9 | `setSelfHalted v` | `[v]` |
+| 10 | `setDebugHalted v` | `[v]` |
+| 11 | `setDebugSingleStep v` | `[v]` |
+| 12 | `setInTrapHandler v` | `[v]` |
+| 13 | `notifyTrapComplete` | none |
+| 14 | `cache icacheInvalidateAll` | none |
+| 15 | `cache scalarInvalidateAll` | none |
+| 16 | `cache (scalarWritebackAll pid)` | `[pid]` |
+| 17 | `cache (scalarDiscard addr lines pid)` | `[addr_lo, addr_hi, lines, pid]` |
+| 18 | `cache vectorInvalidateAll` | none |
+| 19 | `cache (l2FlushAll pid)` | `[pid]` |
+| 20 | `cache (l2InvalidateBufferScope sc0)` | `[sc0]` (0 or 1) |
+| 21 | `undefinedBehavior reason` | `[byte_len]` then the UTF-8 bytes (at most 252), four per word, little-endian, the last word zero-padded |
+| 22 | `shaderCycles` | none |
+| 23 | `realtimeClock` | none |
+
+## FFI (wire v2)
+
+Wire v2 applies storage writes, PC writes, FLAT_SCRATCH writes and pending ALU causes. It does
+not serialize events yet. Until it does, `RjIsaFfi/Cdna4.lean` (`ofExec`) returns a model gap
+("events are not serialized") for a result with events, so rocjitsu runs that instruction. That
+covers `s_endpgm*`, `s_waitcnt`, `s_sleep`, `s_wakeup`, `s_barrier`, `s_sendmsg*`, `s_sethalt`
+(when it halts), the trap returns, the branch-stack forms with a diagnostic, cache maintenance
+and the clock reads. A body that reads wave state the request does not carry (the trap and CU
+fields, the HWREG view) is also a model gap: `RjIsaFfi/Exec.lean` (`loc?`) maps such a location to
+`none`. Branches, `s_setpc_b64`/`s_swappc_b64`/`s_call_b64`, GPR indexing, `s_setvskip`,
+`s_setprio` and the no-op classes run in the model.

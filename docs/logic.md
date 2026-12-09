@@ -7,7 +7,9 @@ AMDGPU code. A loop guarantee holds for every trip count, never only up to a fue
 Sources: `RjIsa/Logic/Machine.lean` (machine, runs, regions), `RjIsa/Logic/Hoare.lean` (V3),
 `RjIsa/Logic/Equiv.lean` (V4), `RjIsa/Logic/Wave.lean` (the wave machine of a region),
 `RjIsa/Logic/WavePilot.lean` (the wave machine on the issue step, `RjIsa.Step.issue`),
-`RjIsa/Logic/Examples/` (toy instance and loop proofs, and a real region on the issue step).
+`RjIsa/Logic/WaveSctrl.lean` (branch step equations on the issue step),
+`RjIsa/Logic/Examples/` (toy instance and loop proofs, a real region and a real counted loop on
+the issue step).
 `scripts/ci_logic.sh` checks that every theorem named in the tables below exists.
 
 ## Definitions
@@ -161,6 +163,10 @@ base, `simp` executes a fixed number of steps.
 | real footprint | `addMov_modifies` | each step writes only `s0`, STATUS, the PC and VGPR lanes of `EXEC & vgpr_write_mask` (from `sAddU32Sop2_frame`, `vMovB32Vop1_frame`) |
 | real frame | `addMov_frame` | every other location keeps its value (`total_frame`) |
 | step equations | `step_add`, `step_mov` | the machine step at each instruction as `issuePost` of explicit writes |
+| branch step | `issue_condBranch` | a relative branch at issue is `next` into `branchPost`: the pre-issue state at `pc + 4 + 4 * int16(simm16)` when taken, at the next instruction otherwise |
+| branch forms | `issue_branch`, `issue_scc0`, `issue_scc1` | `s_branch` always taken, `s_cbranch_scc0` taken iff SCC is 0, `s_cbranch_scc1` taken iff SCC is 1, on the production table |
+| counted loop | `loop_total` | `loop: s_add_u32 s0, s0, -1; s_cbranch_scc1 loop` at any `b`, for every initial `s0`, exits at `b + 8` with `s0 = -1` and SCC clear (`total_loop`, measure `s0`) |
+| loop iteration | `loop_body` | one iteration from the head returns to the head with a smaller `s0` or leaves (`step_br`, `target_br`) |
 <!-- examples:end -->
 
 **The wave machine on the issue step.** `RjIsa/Logic/Wave.lean` builds the wave machine of a
@@ -189,6 +195,16 @@ The step equations rest on facts evaluated by `rfl`: the decode of the two words
 flags (`flags_mov`). The pilot lemmas `sAddU32Sop2_spec` and `vMovB32Vop1_copies` give the
 bodies. The move's lane loop is reduced to explicit writes for every EXEC, including an empty one
 (`writeLanesAux_v0`, `body_mov`).
+
+**Real loop.** `RjIsa/Logic/Examples/CountedLoop.lean` runs `loop: s_add_u32 s0, s0, -1;
+s_cbranch_scc1 loop` on the same machine. The branch step equation `issue_scc1`
+(`RjIsa/Logic/WaveSctrl.lean`) rests on `issue_body`: the locked branch body writes the target
+minus the instruction size to the PC words (`branchWrites`), and the issue step's PC advance lands
+on the target (`applyWrites_setPcW`, `bodyPost_writes`). The loop proof is `total_loop` with the
+head test `pc = b`, the invariant "the wave can issue" and the measure `s0`. Each iteration runs
+`step_add` then `step_br`. When `s0` was not 0, the add carries out (`uaddOverflow_m1`) and the
+branch returns to `b` (`target_br`) with `s0 - 1` (`toNat_add_m1`); when it was 0, the loop
+leaves at `b + 8`.
 
 ## From a kernel region or loop to a goal
 
