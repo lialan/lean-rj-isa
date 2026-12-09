@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Examples.V5.Run
 
 /-!
@@ -31,7 +32,7 @@ set_option maxRecDepth 100000
 namespace RjIsa.Logic.Examples.V5.Pr248230
 
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.WavePilot RjIsa.Verify.V5
-open RjIsa.Logic.Examples.V5 RjIsa.Exec.DppSdwa RjIsa.Glue.DppSdwa
+open RjIsa.Logic.WaveAlu RjIsa.Logic.Examples.V5 RjIsa.Exec.DppSdwa RjIsa.Glue.DppSdwa
 open RjIsa.Exec.Hand.Cdna4.DppSdwa
 
 /-- The gfx950 code before the PR. -/
@@ -196,7 +197,7 @@ theorem body_nop {s : WaveState cfg} (hg : s.gprIdxEn = false) :
 /-- The issue of `v_mov_b32_dpp v0, v1 ... row_mask:0x0`: only the error clear. -/
 theorem step_dpp {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg} (hr : Ready s)
     (hfetch : Wave.fetch b code s.pc = some w) (hd : Decode.decodeWindow w = .ok (iDpp, 2)) :
-    (machine cfg).step b code s = .next (issuePost s [.clearError] 2) := by
+    (aluMachine cfg).step b code s = .next (issuePost s [.clearError] 2) := by
   rw [Wave.machine_step hfetch]
   obtain ⟨r, hb, hc, hw, he⟩ := body_nop hr.2
   have hl : (ExceptT.run (Step.lockedBody cfg Pilot.fMov iDpp)).run (readLoc s) =
@@ -206,7 +207,8 @@ theorem step_dpp {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg
     · rw [dsts_dpp]
       exact discard_vdst hr.2 vD0
     · exact preserve_valu _ _
-  have h := issue_alu (table := Table.forms) hd Pilot.forms_mov rfl rfl (by simp [hr.1]) hl hc
+  have h := issue_alu_step (table := Table.forms) hd (by rfl) Pilot.forms_mov rfl rfl
+    (by simp [hr.1]) hl hc
     (by rw [hw]; rfl) he (by rw [hw]; exact noPc dataW_nil)
     (by rw [hw]; exact (post_iss 2 dataW_nil).trans hr.3)
   rw [hw] at h
@@ -214,7 +216,8 @@ theorem step_dpp {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg
 
 theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b before).sys (machine cfg)) ((region b before).exitTest (machine cfg))
+    ∃ t, Reach ((region b before).sys (aluMachine cfg))
+      ((region b before).exitTest (aluMachine cfg))
       s (.exit t) ∧ ∀ l < 64, t.readCell (.vgpr 0 l) = s.readCell (.vgpr 0 l) := by
   have hs : before.size < 2 ^ 32 := by decide
   -- v_mov_b32_dpp v0, v1 quad_perm:[1,0,0,0] row_mask:0x0 bank_mask:0xf
@@ -225,21 +228,28 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   exact post_cell (ws := []) (by simp [writeSet]) (by simp) (by simp)
 
 theorem run_after {b : BitVec 64} {s : WaveState cfg} (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    Reach ((region b after).sys (machine cfg)) ((region b after).exitTest (machine cfg)) s
+    Reach ((region b after).sys (aluMachine cfg)) ((region b after).exitTest (aluMachine cfg)) s
       (.exit s) :=
   reach_end hpc (by decide)
+
+/-- `equiv` with the two windows at bases `b₁` and `b₂`, on the plain ALU issue machine.
+`RjIsa.Logic.Examples.Machine.V5` lifts it to the wave machine. -/
+theorem equivAt (b₁ b₂ : BitVec 64) :
+    Equiv (aluMachine cfg) Ready (obs (lanes 0)) (region b₁ before)
+      (region b₂ after) := by
+  refine equiv_of_runs b₁ b₂ before after (lanes 0) fun s hr => ?_
+  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b₁) (s := (region b₁ before).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₁ before s)
+  refine ⟨t₁, _, h₁, run_after (init_pc b₂ after s), fun x hx => ?_⟩
+  obtain ⟨l, hl, rfl⟩ := mem_lanes hx
+  rw [e₁ l hl]
+  rfl
 
 /-- **V5, PR #248230.** From every `Ready` state the before gfx950 window (one DPP move with a
 zero row mask) runs to its end without a model gap or an execution error, the empty after
 window exits at once, and both agree on every lane of `v0`. -/
 theorem equiv (b : BitVec 64) :
-    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before) (region b after) := by
-  refine equiv_of_runs b before after (lanes 0) fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s)
-    (ready_init hr) (init_pc b before s)
-  refine ⟨t₁, _, h₁, run_after (init_pc b after s), fun x hx => ?_⟩
-  obtain ⟨l, hl, rfl⟩ := mem_lanes hx
-  rw [e₁ l hl]
-  rfl
+    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before) (region b after) :=
+  Equiv.of_alu (equivAt b b)
 
 end RjIsa.Logic.Examples.V5.Pr248230
