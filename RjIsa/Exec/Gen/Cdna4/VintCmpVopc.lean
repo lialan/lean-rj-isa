@@ -6,13 +6,13 @@ import RjIsa.Exec.Hand.Cdna4.Vint.Spec
 # U-VINT descriptors: VOPC compares
 
 198 classes. Each `cN` is the descriptor of cdna4 class `N`
-(`RjIsa.Exec.Hand.Cdna4.Vint.Spec`); compare descriptors come with the `rfl` proof that their
+(`RjIsa.Exec.Vint.Spec`); compare descriptors come with the `rfl` proof that their
 mirror is the class's Wave64 entry point. `specs` lists them for `RjIsa.Exec.Families.Vint`.
 -/
 
 namespace RjIsa.Exec.Gen.Cdna4.VintCmpVopc
 
-open RjIsa.Exec.Hand.Cdna4.Vint RjIsa.Glue RjArith
+open RjIsa.Exec.Vint RjIsa.Glue RjArith
 
 /-- `VCmpClassF32Vopc::execute_impl` (arith:execute_compare).
 
@@ -24,7 +24,7 @@ def c352 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.cls .b32) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c352_mirror : CmpMirror.mirror (.cls .b32) = Api.rj_arith_v_cmp_class_f32_w64 := rfl
+theorem c352_mirror : cmpMirror (.cls .b32) = Api.rj_arith_v_cmp_class_f32_w64 := rfl
 
 /-- `VCmpxClassF32Vopc::execute_impl` (arith:execute_compare).
 
@@ -36,7 +36,7 @@ def c353 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.cls .b32) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c353_mirror : CmpMirror.mirror (.cls .b32) = Api.rj_arith_v_cmpx_class_f32_w64 := rfl
+theorem c353_mirror : cmpMirror (.cls .b32) = Api.rj_arith_v_cmpx_class_f32_w64 := rfl
 
 /-- `VCmpClassF64Vopc::execute_impl` (arith:execute_compare).
 
@@ -48,7 +48,7 @@ def c354 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.cls .b64) 64 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c354_mirror : CmpMirror.mirror (.cls .b64) = Api.rj_arith_v_cmp_class_f64_w64 := rfl
+theorem c354_mirror : cmpMirror (.cls .b64) = Api.rj_arith_v_cmp_class_f64_w64 := rfl
 
 /-- `VCmpxClassF64Vopc::execute_impl` (arith:execute_compare).
 
@@ -60,7 +60,7 @@ def c355 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.cls .b64) 64 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c355_mirror : CmpMirror.mirror (.cls .b64) = Api.rj_arith_v_cmpx_class_f64_w64 := rfl
+theorem c355_mirror : cmpMirror (.cls .b64) = Api.rj_arith_v_cmpx_class_f64_w64 := rfl
 
 /-- `VCmpClassF16Vopc::execute_impl` (arith:execute_compare).
 
@@ -72,7 +72,7 @@ def c356 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.cls .b16) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c356_mirror : CmpMirror.mirror (.cls .b16) = Api.rj_arith_v_cmp_class_f16_w64 := rfl
+theorem c356_mirror : cmpMirror (.cls .b16) = Api.rj_arith_v_cmp_class_f16_w64 := rfl
 
 /-- `VCmpxClassF16Vopc::execute_impl` (arith:execute_compare).
 
@@ -84,7 +84,7 @@ def c357 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.cls .b16) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c357_mirror : CmpMirror.mirror (.cls .b16) = Api.rj_arith_v_cmpx_class_f16_w64 := rfl
+theorem c357_mirror : cmpMirror (.cls .b16) = Api.rj_arith_v_cmpx_class_f16_w64 := rfl
 
 /-- `VCmpFF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -96,7 +96,7 @@ def c358 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst false .b16) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c358_mirror : CmpMirror.mirror (.fpConst false .b16) = Api.rj_arith_v_cmp_f_f16_w64_gfx950 := rfl
+theorem c358_mirror : cmpMirror (.fpConst false .b16) = Api.rj_arith_v_cmp_f_f16_w64_gfx950 := rfl
 
 /-- `VCmpLtF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -108,7 +108,7 @@ def c359 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .less) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c359_mirror : CmpMirror.mirror (.fp .b16 .less) = Api.rj_arith_v_cmp_lt_f16_w64_gfx950 := rfl
+theorem c359_mirror : cmpMirror (.fp .b16 .less) = Api.rj_arith_v_cmp_lt_f16_w64_gfx950 := rfl
 
 /-- `VCmpEqF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -120,7 +120,7 @@ def c360 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .equal) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c360_mirror : CmpMirror.mirror (.fp .b16 .equal) = Api.rj_arith_v_cmp_eq_f16_w64_gfx950 := rfl
+theorem c360_mirror : cmpMirror (.fp .b16 .equal) = Api.rj_arith_v_cmp_eq_f16_w64_gfx950 := rfl
 
 /-- `VCmpLeF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -132,7 +132,7 @@ def c361 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .lessEqual) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c361_mirror : CmpMirror.mirror (.fp .b16 .lessEqual) = Api.rj_arith_v_cmp_le_f16_w64_gfx950 := rfl
+theorem c361_mirror : cmpMirror (.fp .b16 .lessEqual) = Api.rj_arith_v_cmp_le_f16_w64_gfx950 := rfl
 
 /-- `VCmpGtF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -144,7 +144,7 @@ def c362 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .greater) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c362_mirror : CmpMirror.mirror (.fp .b16 .greater) = Api.rj_arith_v_cmp_gt_f16_w64_gfx950 := rfl
+theorem c362_mirror : cmpMirror (.fp .b16 .greater) = Api.rj_arith_v_cmp_gt_f16_w64_gfx950 := rfl
 
 /-- `VCmpLgF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -156,7 +156,7 @@ def c363 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notEqual) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c363_mirror : CmpMirror.mirror (.fp .b16 .notEqual) = Api.rj_arith_v_cmp_lg_f16_w64_gfx950 := rfl
+theorem c363_mirror : cmpMirror (.fp .b16 .notEqual) = Api.rj_arith_v_cmp_lg_f16_w64_gfx950 := rfl
 
 /-- `VCmpGeF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -168,7 +168,7 @@ def c364 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .greaterEqual) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c364_mirror : CmpMirror.mirror (.fp .b16 .greaterEqual) = Api.rj_arith_v_cmp_ge_f16_w64_gfx950 := rfl
+theorem c364_mirror : cmpMirror (.fp .b16 .greaterEqual) = Api.rj_arith_v_cmp_ge_f16_w64_gfx950 := rfl
 
 /-- `VCmpOF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -180,7 +180,7 @@ def c365 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .ordered) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c365_mirror : CmpMirror.mirror (.fp .b16 .ordered) = Api.rj_arith_v_cmp_o_f16_w64_gfx950 := rfl
+theorem c365_mirror : cmpMirror (.fp .b16 .ordered) = Api.rj_arith_v_cmp_o_f16_w64_gfx950 := rfl
 
 /-- `VCmpUF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -192,7 +192,7 @@ def c366 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .unordered) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c366_mirror : CmpMirror.mirror (.fp .b16 .unordered) = Api.rj_arith_v_cmp_u_f16_w64_gfx950 := rfl
+theorem c366_mirror : cmpMirror (.fp .b16 .unordered) = Api.rj_arith_v_cmp_u_f16_w64_gfx950 := rfl
 
 /-- `VCmpNgeF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -204,7 +204,7 @@ def c367 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notGreaterEqual) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c367_mirror : CmpMirror.mirror (.fp .b16 .notGreaterEqual) = Api.rj_arith_v_cmp_nge_f16_w64_gfx950 := rfl
+theorem c367_mirror : cmpMirror (.fp .b16 .notGreaterEqual) = Api.rj_arith_v_cmp_nge_f16_w64_gfx950 := rfl
 
 /-- `VCmpNlgF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -216,7 +216,7 @@ def c368 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notLessGreater) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c368_mirror : CmpMirror.mirror (.fp .b16 .notLessGreater) = Api.rj_arith_v_cmp_nlg_f16_w64_gfx950 := rfl
+theorem c368_mirror : cmpMirror (.fp .b16 .notLessGreater) = Api.rj_arith_v_cmp_nlg_f16_w64_gfx950 := rfl
 
 /-- `VCmpNgtF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -228,7 +228,7 @@ def c369 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notGreater) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c369_mirror : CmpMirror.mirror (.fp .b16 .notGreater) = Api.rj_arith_v_cmp_ngt_f16_w64_gfx950 := rfl
+theorem c369_mirror : cmpMirror (.fp .b16 .notGreater) = Api.rj_arith_v_cmp_ngt_f16_w64_gfx950 := rfl
 
 /-- `VCmpNleF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -240,7 +240,7 @@ def c370 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notLessEqual) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c370_mirror : CmpMirror.mirror (.fp .b16 .notLessEqual) = Api.rj_arith_v_cmp_nle_f16_w64_gfx950 := rfl
+theorem c370_mirror : cmpMirror (.fp .b16 .notLessEqual) = Api.rj_arith_v_cmp_nle_f16_w64_gfx950 := rfl
 
 /-- `VCmpNeqF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -252,7 +252,7 @@ def c371 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notEqualUnordered) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c371_mirror : CmpMirror.mirror (.fp .b16 .notEqualUnordered) = Api.rj_arith_v_cmp_neq_f16_w64_gfx950 := rfl
+theorem c371_mirror : cmpMirror (.fp .b16 .notEqualUnordered) = Api.rj_arith_v_cmp_neq_f16_w64_gfx950 := rfl
 
 /-- `VCmpNltF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -264,7 +264,7 @@ def c372 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notLess) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c372_mirror : CmpMirror.mirror (.fp .b16 .notLess) = Api.rj_arith_v_cmp_nlt_f16_w64_gfx950 := rfl
+theorem c372_mirror : cmpMirror (.fp .b16 .notLess) = Api.rj_arith_v_cmp_nlt_f16_w64_gfx950 := rfl
 
 /-- `VCmpTruF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -276,7 +276,7 @@ def c373 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst true .b16) 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c373_mirror : CmpMirror.mirror (.fpConst true .b16) = Api.rj_arith_v_cmp_t_f16_w64_gfx950 := rfl
+theorem c373_mirror : cmpMirror (.fpConst true .b16) = Api.rj_arith_v_cmp_t_f16_w64_gfx950 := rfl
 
 /-- `VCmpxFF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -288,7 +288,7 @@ def c374 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst false .b16) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c374_mirror : CmpMirror.mirror (.fpConst false .b16) = Api.rj_arith_v_cmpx_f_f16_w64_gfx950 := rfl
+theorem c374_mirror : cmpMirror (.fpConst false .b16) = Api.rj_arith_v_cmpx_f_f16_w64_gfx950 := rfl
 
 /-- `VCmpxLtF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -300,7 +300,7 @@ def c375 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .less) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c375_mirror : CmpMirror.mirror (.fp .b16 .less) = Api.rj_arith_v_cmpx_lt_f16_w64_gfx950 := rfl
+theorem c375_mirror : cmpMirror (.fp .b16 .less) = Api.rj_arith_v_cmpx_lt_f16_w64_gfx950 := rfl
 
 /-- `VCmpxEqF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -312,7 +312,7 @@ def c376 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .equal) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c376_mirror : CmpMirror.mirror (.fp .b16 .equal) = Api.rj_arith_v_cmpx_eq_f16_w64_gfx950 := rfl
+theorem c376_mirror : cmpMirror (.fp .b16 .equal) = Api.rj_arith_v_cmpx_eq_f16_w64_gfx950 := rfl
 
 /-- `VCmpxLeF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -324,7 +324,7 @@ def c377 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .lessEqual) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c377_mirror : CmpMirror.mirror (.fp .b16 .lessEqual) = Api.rj_arith_v_cmpx_le_f16_w64_gfx950 := rfl
+theorem c377_mirror : cmpMirror (.fp .b16 .lessEqual) = Api.rj_arith_v_cmpx_le_f16_w64_gfx950 := rfl
 
 /-- `VCmpxGtF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -336,7 +336,7 @@ def c378 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .greater) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c378_mirror : CmpMirror.mirror (.fp .b16 .greater) = Api.rj_arith_v_cmpx_gt_f16_w64_gfx950 := rfl
+theorem c378_mirror : cmpMirror (.fp .b16 .greater) = Api.rj_arith_v_cmpx_gt_f16_w64_gfx950 := rfl
 
 /-- `VCmpxLgF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -348,7 +348,7 @@ def c379 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notEqual) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c379_mirror : CmpMirror.mirror (.fp .b16 .notEqual) = Api.rj_arith_v_cmpx_lg_f16_w64_gfx950 := rfl
+theorem c379_mirror : cmpMirror (.fp .b16 .notEqual) = Api.rj_arith_v_cmpx_lg_f16_w64_gfx950 := rfl
 
 /-- `VCmpxGeF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -360,7 +360,7 @@ def c380 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .greaterEqual) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c380_mirror : CmpMirror.mirror (.fp .b16 .greaterEqual) = Api.rj_arith_v_cmpx_ge_f16_w64_gfx950 := rfl
+theorem c380_mirror : cmpMirror (.fp .b16 .greaterEqual) = Api.rj_arith_v_cmpx_ge_f16_w64_gfx950 := rfl
 
 /-- `VCmpxOF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -372,7 +372,7 @@ def c381 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .ordered) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c381_mirror : CmpMirror.mirror (.fp .b16 .ordered) = Api.rj_arith_v_cmpx_o_f16_w64_gfx950 := rfl
+theorem c381_mirror : cmpMirror (.fp .b16 .ordered) = Api.rj_arith_v_cmpx_o_f16_w64_gfx950 := rfl
 
 /-- `VCmpxUF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -384,7 +384,7 @@ def c382 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .unordered) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c382_mirror : CmpMirror.mirror (.fp .b16 .unordered) = Api.rj_arith_v_cmpx_u_f16_w64_gfx950 := rfl
+theorem c382_mirror : cmpMirror (.fp .b16 .unordered) = Api.rj_arith_v_cmpx_u_f16_w64_gfx950 := rfl
 
 /-- `VCmpxNgeF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -396,7 +396,7 @@ def c383 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notGreaterEqual) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c383_mirror : CmpMirror.mirror (.fp .b16 .notGreaterEqual) = Api.rj_arith_v_cmpx_nge_f16_w64_gfx950 := rfl
+theorem c383_mirror : cmpMirror (.fp .b16 .notGreaterEqual) = Api.rj_arith_v_cmpx_nge_f16_w64_gfx950 := rfl
 
 /-- `VCmpxNlgF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -408,7 +408,7 @@ def c384 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notLessGreater) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c384_mirror : CmpMirror.mirror (.fp .b16 .notLessGreater) = Api.rj_arith_v_cmpx_nlg_f16_w64_gfx950 := rfl
+theorem c384_mirror : cmpMirror (.fp .b16 .notLessGreater) = Api.rj_arith_v_cmpx_nlg_f16_w64_gfx950 := rfl
 
 /-- `VCmpxNgtF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -420,7 +420,7 @@ def c385 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notGreater) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c385_mirror : CmpMirror.mirror (.fp .b16 .notGreater) = Api.rj_arith_v_cmpx_ngt_f16_w64_gfx950 := rfl
+theorem c385_mirror : cmpMirror (.fp .b16 .notGreater) = Api.rj_arith_v_cmpx_ngt_f16_w64_gfx950 := rfl
 
 /-- `VCmpxNleF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -432,7 +432,7 @@ def c386 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notLessEqual) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c386_mirror : CmpMirror.mirror (.fp .b16 .notLessEqual) = Api.rj_arith_v_cmpx_nle_f16_w64_gfx950 := rfl
+theorem c386_mirror : cmpMirror (.fp .b16 .notLessEqual) = Api.rj_arith_v_cmpx_nle_f16_w64_gfx950 := rfl
 
 /-- `VCmpxNeqF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -444,7 +444,7 @@ def c387 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notEqualUnordered) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c387_mirror : CmpMirror.mirror (.fp .b16 .notEqualUnordered) = Api.rj_arith_v_cmpx_neq_f16_w64_gfx950 := rfl
+theorem c387_mirror : cmpMirror (.fp .b16 .notEqualUnordered) = Api.rj_arith_v_cmpx_neq_f16_w64_gfx950 := rfl
 
 /-- `VCmpxNltF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -456,7 +456,7 @@ def c388 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b16 .notLess) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c388_mirror : CmpMirror.mirror (.fp .b16 .notLess) = Api.rj_arith_v_cmpx_nlt_f16_w64_gfx950 := rfl
+theorem c388_mirror : cmpMirror (.fp .b16 .notLess) = Api.rj_arith_v_cmpx_nlt_f16_w64_gfx950 := rfl
 
 /-- `VCmpxTruF16Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -468,7 +468,7 @@ def c389 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst true .b16) 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c389_mirror : CmpMirror.mirror (.fpConst true .b16) = Api.rj_arith_v_cmpx_t_f16_w64_gfx950 := rfl
+theorem c389_mirror : cmpMirror (.fpConst true .b16) = Api.rj_arith_v_cmpx_t_f16_w64_gfx950 := rfl
 
 /-- `VCmpFF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -480,7 +480,7 @@ def c390 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst false .b32) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c390_mirror : CmpMirror.mirror (.fpConst false .b32) = Api.rj_arith_v_cmp_f_f32_w64_gfx950 := rfl
+theorem c390_mirror : cmpMirror (.fpConst false .b32) = Api.rj_arith_v_cmp_f_f32_w64_gfx950 := rfl
 
 /-- `VCmpLtF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -492,7 +492,7 @@ def c391 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .less) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c391_mirror : CmpMirror.mirror (.fp .b32 .less) = Api.rj_arith_v_cmp_lt_f32_w64_gfx950 := rfl
+theorem c391_mirror : cmpMirror (.fp .b32 .less) = Api.rj_arith_v_cmp_lt_f32_w64_gfx950 := rfl
 
 /-- `VCmpEqF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -504,7 +504,7 @@ def c392 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .equal) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c392_mirror : CmpMirror.mirror (.fp .b32 .equal) = Api.rj_arith_v_cmp_eq_f32_w64_gfx950 := rfl
+theorem c392_mirror : cmpMirror (.fp .b32 .equal) = Api.rj_arith_v_cmp_eq_f32_w64_gfx950 := rfl
 
 /-- `VCmpLeF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -516,7 +516,7 @@ def c393 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .lessEqual) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c393_mirror : CmpMirror.mirror (.fp .b32 .lessEqual) = Api.rj_arith_v_cmp_le_f32_w64_gfx950 := rfl
+theorem c393_mirror : cmpMirror (.fp .b32 .lessEqual) = Api.rj_arith_v_cmp_le_f32_w64_gfx950 := rfl
 
 /-- `VCmpGtF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -528,7 +528,7 @@ def c394 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .greater) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c394_mirror : CmpMirror.mirror (.fp .b32 .greater) = Api.rj_arith_v_cmp_gt_f32_w64_gfx950 := rfl
+theorem c394_mirror : cmpMirror (.fp .b32 .greater) = Api.rj_arith_v_cmp_gt_f32_w64_gfx950 := rfl
 
 /-- `VCmpLgF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -540,7 +540,7 @@ def c395 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notEqual) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c395_mirror : CmpMirror.mirror (.fp .b32 .notEqual) = Api.rj_arith_v_cmp_lg_f32_w64_gfx950 := rfl
+theorem c395_mirror : cmpMirror (.fp .b32 .notEqual) = Api.rj_arith_v_cmp_lg_f32_w64_gfx950 := rfl
 
 /-- `VCmpGeF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -552,7 +552,7 @@ def c396 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .greaterEqual) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c396_mirror : CmpMirror.mirror (.fp .b32 .greaterEqual) = Api.rj_arith_v_cmp_ge_f32_w64_gfx950 := rfl
+theorem c396_mirror : cmpMirror (.fp .b32 .greaterEqual) = Api.rj_arith_v_cmp_ge_f32_w64_gfx950 := rfl
 
 /-- `VCmpOF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -564,7 +564,7 @@ def c397 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .ordered) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c397_mirror : CmpMirror.mirror (.fp .b32 .ordered) = Api.rj_arith_v_cmp_o_f32_w64_gfx950 := rfl
+theorem c397_mirror : cmpMirror (.fp .b32 .ordered) = Api.rj_arith_v_cmp_o_f32_w64_gfx950 := rfl
 
 /-- `VCmpUF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -576,7 +576,7 @@ def c398 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .unordered) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c398_mirror : CmpMirror.mirror (.fp .b32 .unordered) = Api.rj_arith_v_cmp_u_f32_w64_gfx950 := rfl
+theorem c398_mirror : cmpMirror (.fp .b32 .unordered) = Api.rj_arith_v_cmp_u_f32_w64_gfx950 := rfl
 
 /-- `VCmpNgeF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -588,7 +588,7 @@ def c399 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notGreaterEqual) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c399_mirror : CmpMirror.mirror (.fp .b32 .notGreaterEqual) = Api.rj_arith_v_cmp_nge_f32_w64_gfx950 := rfl
+theorem c399_mirror : cmpMirror (.fp .b32 .notGreaterEqual) = Api.rj_arith_v_cmp_nge_f32_w64_gfx950 := rfl
 
 /-- `VCmpNlgF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -600,7 +600,7 @@ def c400 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notLessGreater) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c400_mirror : CmpMirror.mirror (.fp .b32 .notLessGreater) = Api.rj_arith_v_cmp_nlg_f32_w64_gfx950 := rfl
+theorem c400_mirror : cmpMirror (.fp .b32 .notLessGreater) = Api.rj_arith_v_cmp_nlg_f32_w64_gfx950 := rfl
 
 /-- `VCmpNgtF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -612,7 +612,7 @@ def c401 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notGreater) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c401_mirror : CmpMirror.mirror (.fp .b32 .notGreater) = Api.rj_arith_v_cmp_ngt_f32_w64_gfx950 := rfl
+theorem c401_mirror : cmpMirror (.fp .b32 .notGreater) = Api.rj_arith_v_cmp_ngt_f32_w64_gfx950 := rfl
 
 /-- `VCmpNleF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -624,7 +624,7 @@ def c402 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notLessEqual) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c402_mirror : CmpMirror.mirror (.fp .b32 .notLessEqual) = Api.rj_arith_v_cmp_nle_f32_w64_gfx950 := rfl
+theorem c402_mirror : cmpMirror (.fp .b32 .notLessEqual) = Api.rj_arith_v_cmp_nle_f32_w64_gfx950 := rfl
 
 /-- `VCmpNeqF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -636,7 +636,7 @@ def c403 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notEqualUnordered) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c403_mirror : CmpMirror.mirror (.fp .b32 .notEqualUnordered) = Api.rj_arith_v_cmp_neq_f32_w64_gfx950 := rfl
+theorem c403_mirror : cmpMirror (.fp .b32 .notEqualUnordered) = Api.rj_arith_v_cmp_neq_f32_w64_gfx950 := rfl
 
 /-- `VCmpNltF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -648,7 +648,7 @@ def c404 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notLess) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c404_mirror : CmpMirror.mirror (.fp .b32 .notLess) = Api.rj_arith_v_cmp_nlt_f32_w64_gfx950 := rfl
+theorem c404_mirror : cmpMirror (.fp .b32 .notLess) = Api.rj_arith_v_cmp_nlt_f32_w64_gfx950 := rfl
 
 /-- `VCmpTruF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -660,7 +660,7 @@ def c405 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst true .b32) 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c405_mirror : CmpMirror.mirror (.fpConst true .b32) = Api.rj_arith_v_cmp_t_f32_w64_gfx950 := rfl
+theorem c405_mirror : cmpMirror (.fpConst true .b32) = Api.rj_arith_v_cmp_t_f32_w64_gfx950 := rfl
 
 /-- `VCmpxFF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -672,7 +672,7 @@ def c406 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst false .b32) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c406_mirror : CmpMirror.mirror (.fpConst false .b32) = Api.rj_arith_v_cmpx_f_f32_w64_gfx950 := rfl
+theorem c406_mirror : cmpMirror (.fpConst false .b32) = Api.rj_arith_v_cmpx_f_f32_w64_gfx950 := rfl
 
 /-- `VCmpxLtF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -684,7 +684,7 @@ def c407 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .less) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c407_mirror : CmpMirror.mirror (.fp .b32 .less) = Api.rj_arith_v_cmpx_lt_f32_w64_gfx950 := rfl
+theorem c407_mirror : cmpMirror (.fp .b32 .less) = Api.rj_arith_v_cmpx_lt_f32_w64_gfx950 := rfl
 
 /-- `VCmpxEqF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -696,7 +696,7 @@ def c408 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .equal) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c408_mirror : CmpMirror.mirror (.fp .b32 .equal) = Api.rj_arith_v_cmpx_eq_f32_w64_gfx950 := rfl
+theorem c408_mirror : cmpMirror (.fp .b32 .equal) = Api.rj_arith_v_cmpx_eq_f32_w64_gfx950 := rfl
 
 /-- `VCmpxLeF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -708,7 +708,7 @@ def c409 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .lessEqual) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c409_mirror : CmpMirror.mirror (.fp .b32 .lessEqual) = Api.rj_arith_v_cmpx_le_f32_w64_gfx950 := rfl
+theorem c409_mirror : cmpMirror (.fp .b32 .lessEqual) = Api.rj_arith_v_cmpx_le_f32_w64_gfx950 := rfl
 
 /-- `VCmpxGtF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -720,7 +720,7 @@ def c410 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .greater) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c410_mirror : CmpMirror.mirror (.fp .b32 .greater) = Api.rj_arith_v_cmpx_gt_f32_w64_gfx950 := rfl
+theorem c410_mirror : cmpMirror (.fp .b32 .greater) = Api.rj_arith_v_cmpx_gt_f32_w64_gfx950 := rfl
 
 /-- `VCmpxLgF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -732,7 +732,7 @@ def c411 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notEqual) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c411_mirror : CmpMirror.mirror (.fp .b32 .notEqual) = Api.rj_arith_v_cmpx_lg_f32_w64_gfx950 := rfl
+theorem c411_mirror : cmpMirror (.fp .b32 .notEqual) = Api.rj_arith_v_cmpx_lg_f32_w64_gfx950 := rfl
 
 /-- `VCmpxGeF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -744,7 +744,7 @@ def c412 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .greaterEqual) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c412_mirror : CmpMirror.mirror (.fp .b32 .greaterEqual) = Api.rj_arith_v_cmpx_ge_f32_w64_gfx950 := rfl
+theorem c412_mirror : cmpMirror (.fp .b32 .greaterEqual) = Api.rj_arith_v_cmpx_ge_f32_w64_gfx950 := rfl
 
 /-- `VCmpxOF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -756,7 +756,7 @@ def c413 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .ordered) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c413_mirror : CmpMirror.mirror (.fp .b32 .ordered) = Api.rj_arith_v_cmpx_o_f32_w64_gfx950 := rfl
+theorem c413_mirror : cmpMirror (.fp .b32 .ordered) = Api.rj_arith_v_cmpx_o_f32_w64_gfx950 := rfl
 
 /-- `VCmpxUF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -768,7 +768,7 @@ def c414 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .unordered) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c414_mirror : CmpMirror.mirror (.fp .b32 .unordered) = Api.rj_arith_v_cmpx_u_f32_w64_gfx950 := rfl
+theorem c414_mirror : cmpMirror (.fp .b32 .unordered) = Api.rj_arith_v_cmpx_u_f32_w64_gfx950 := rfl
 
 /-- `VCmpxNgeF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -780,7 +780,7 @@ def c415 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notGreaterEqual) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c415_mirror : CmpMirror.mirror (.fp .b32 .notGreaterEqual) = Api.rj_arith_v_cmpx_nge_f32_w64_gfx950 := rfl
+theorem c415_mirror : cmpMirror (.fp .b32 .notGreaterEqual) = Api.rj_arith_v_cmpx_nge_f32_w64_gfx950 := rfl
 
 /-- `VCmpxNlgF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -792,7 +792,7 @@ def c416 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notLessGreater) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c416_mirror : CmpMirror.mirror (.fp .b32 .notLessGreater) = Api.rj_arith_v_cmpx_nlg_f32_w64_gfx950 := rfl
+theorem c416_mirror : cmpMirror (.fp .b32 .notLessGreater) = Api.rj_arith_v_cmpx_nlg_f32_w64_gfx950 := rfl
 
 /-- `VCmpxNgtF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -804,7 +804,7 @@ def c417 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notGreater) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c417_mirror : CmpMirror.mirror (.fp .b32 .notGreater) = Api.rj_arith_v_cmpx_ngt_f32_w64_gfx950 := rfl
+theorem c417_mirror : cmpMirror (.fp .b32 .notGreater) = Api.rj_arith_v_cmpx_ngt_f32_w64_gfx950 := rfl
 
 /-- `VCmpxNleF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -816,7 +816,7 @@ def c418 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notLessEqual) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c418_mirror : CmpMirror.mirror (.fp .b32 .notLessEqual) = Api.rj_arith_v_cmpx_nle_f32_w64_gfx950 := rfl
+theorem c418_mirror : cmpMirror (.fp .b32 .notLessEqual) = Api.rj_arith_v_cmpx_nle_f32_w64_gfx950 := rfl
 
 /-- `VCmpxNeqF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -828,7 +828,7 @@ def c419 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notEqualUnordered) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c419_mirror : CmpMirror.mirror (.fp .b32 .notEqualUnordered) = Api.rj_arith_v_cmpx_neq_f32_w64_gfx950 := rfl
+theorem c419_mirror : cmpMirror (.fp .b32 .notEqualUnordered) = Api.rj_arith_v_cmpx_neq_f32_w64_gfx950 := rfl
 
 /-- `VCmpxNltF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -840,7 +840,7 @@ def c420 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b32 .notLess) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c420_mirror : CmpMirror.mirror (.fp .b32 .notLess) = Api.rj_arith_v_cmpx_nlt_f32_w64_gfx950 := rfl
+theorem c420_mirror : cmpMirror (.fp .b32 .notLess) = Api.rj_arith_v_cmpx_nlt_f32_w64_gfx950 := rfl
 
 /-- `VCmpxTruF32Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -852,7 +852,7 @@ def c421 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst true .b32) 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c421_mirror : CmpMirror.mirror (.fpConst true .b32) = Api.rj_arith_v_cmpx_t_f32_w64_gfx950 := rfl
+theorem c421_mirror : cmpMirror (.fpConst true .b32) = Api.rj_arith_v_cmpx_t_f32_w64_gfx950 := rfl
 
 /-- `VCmpFF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -864,7 +864,7 @@ def c422 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst false .b64) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c422_mirror : CmpMirror.mirror (.fpConst false .b64) = Api.rj_arith_v_cmp_f_f64_w64_gfx950 := rfl
+theorem c422_mirror : cmpMirror (.fpConst false .b64) = Api.rj_arith_v_cmp_f_f64_w64_gfx950 := rfl
 
 /-- `VCmpLtF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -876,7 +876,7 @@ def c423 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .less) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c423_mirror : CmpMirror.mirror (.fp .b64 .less) = Api.rj_arith_v_cmp_lt_f64_w64_gfx950 := rfl
+theorem c423_mirror : cmpMirror (.fp .b64 .less) = Api.rj_arith_v_cmp_lt_f64_w64_gfx950 := rfl
 
 /-- `VCmpEqF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -888,7 +888,7 @@ def c424 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .equal) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c424_mirror : CmpMirror.mirror (.fp .b64 .equal) = Api.rj_arith_v_cmp_eq_f64_w64_gfx950 := rfl
+theorem c424_mirror : cmpMirror (.fp .b64 .equal) = Api.rj_arith_v_cmp_eq_f64_w64_gfx950 := rfl
 
 /-- `VCmpLeF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -900,7 +900,7 @@ def c425 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .lessEqual) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c425_mirror : CmpMirror.mirror (.fp .b64 .lessEqual) = Api.rj_arith_v_cmp_le_f64_w64_gfx950 := rfl
+theorem c425_mirror : cmpMirror (.fp .b64 .lessEqual) = Api.rj_arith_v_cmp_le_f64_w64_gfx950 := rfl
 
 /-- `VCmpGtF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -912,7 +912,7 @@ def c426 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .greater) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c426_mirror : CmpMirror.mirror (.fp .b64 .greater) = Api.rj_arith_v_cmp_gt_f64_w64_gfx950 := rfl
+theorem c426_mirror : cmpMirror (.fp .b64 .greater) = Api.rj_arith_v_cmp_gt_f64_w64_gfx950 := rfl
 
 /-- `VCmpLgF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -924,7 +924,7 @@ def c427 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notEqual) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c427_mirror : CmpMirror.mirror (.fp .b64 .notEqual) = Api.rj_arith_v_cmp_lg_f64_w64_gfx950 := rfl
+theorem c427_mirror : cmpMirror (.fp .b64 .notEqual) = Api.rj_arith_v_cmp_lg_f64_w64_gfx950 := rfl
 
 /-- `VCmpGeF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -936,7 +936,7 @@ def c428 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .greaterEqual) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c428_mirror : CmpMirror.mirror (.fp .b64 .greaterEqual) = Api.rj_arith_v_cmp_ge_f64_w64_gfx950 := rfl
+theorem c428_mirror : cmpMirror (.fp .b64 .greaterEqual) = Api.rj_arith_v_cmp_ge_f64_w64_gfx950 := rfl
 
 /-- `VCmpOF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -948,7 +948,7 @@ def c429 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .ordered) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c429_mirror : CmpMirror.mirror (.fp .b64 .ordered) = Api.rj_arith_v_cmp_o_f64_w64_gfx950 := rfl
+theorem c429_mirror : cmpMirror (.fp .b64 .ordered) = Api.rj_arith_v_cmp_o_f64_w64_gfx950 := rfl
 
 /-- `VCmpUF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -960,7 +960,7 @@ def c430 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .unordered) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c430_mirror : CmpMirror.mirror (.fp .b64 .unordered) = Api.rj_arith_v_cmp_u_f64_w64_gfx950 := rfl
+theorem c430_mirror : cmpMirror (.fp .b64 .unordered) = Api.rj_arith_v_cmp_u_f64_w64_gfx950 := rfl
 
 /-- `VCmpNgeF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -972,7 +972,7 @@ def c431 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notGreaterEqual) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c431_mirror : CmpMirror.mirror (.fp .b64 .notGreaterEqual) = Api.rj_arith_v_cmp_nge_f64_w64_gfx950 := rfl
+theorem c431_mirror : cmpMirror (.fp .b64 .notGreaterEqual) = Api.rj_arith_v_cmp_nge_f64_w64_gfx950 := rfl
 
 /-- `VCmpNlgF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -984,7 +984,7 @@ def c432 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notLessGreater) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c432_mirror : CmpMirror.mirror (.fp .b64 .notLessGreater) = Api.rj_arith_v_cmp_nlg_f64_w64_gfx950 := rfl
+theorem c432_mirror : cmpMirror (.fp .b64 .notLessGreater) = Api.rj_arith_v_cmp_nlg_f64_w64_gfx950 := rfl
 
 /-- `VCmpNgtF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -996,7 +996,7 @@ def c433 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notGreater) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c433_mirror : CmpMirror.mirror (.fp .b64 .notGreater) = Api.rj_arith_v_cmp_ngt_f64_w64_gfx950 := rfl
+theorem c433_mirror : cmpMirror (.fp .b64 .notGreater) = Api.rj_arith_v_cmp_ngt_f64_w64_gfx950 := rfl
 
 /-- `VCmpNleF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1008,7 +1008,7 @@ def c434 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notLessEqual) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c434_mirror : CmpMirror.mirror (.fp .b64 .notLessEqual) = Api.rj_arith_v_cmp_nle_f64_w64_gfx950 := rfl
+theorem c434_mirror : cmpMirror (.fp .b64 .notLessEqual) = Api.rj_arith_v_cmp_nle_f64_w64_gfx950 := rfl
 
 /-- `VCmpNeqF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1020,7 +1020,7 @@ def c435 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notEqualUnordered) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c435_mirror : CmpMirror.mirror (.fp .b64 .notEqualUnordered) = Api.rj_arith_v_cmp_neq_f64_w64_gfx950 := rfl
+theorem c435_mirror : cmpMirror (.fp .b64 .notEqualUnordered) = Api.rj_arith_v_cmp_neq_f64_w64_gfx950 := rfl
 
 /-- `VCmpNltF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1032,7 +1032,7 @@ def c436 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notLess) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c436_mirror : CmpMirror.mirror (.fp .b64 .notLess) = Api.rj_arith_v_cmp_nlt_f64_w64_gfx950 := rfl
+theorem c436_mirror : cmpMirror (.fp .b64 .notLess) = Api.rj_arith_v_cmp_nlt_f64_w64_gfx950 := rfl
 
 /-- `VCmpTruF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1044,7 +1044,7 @@ def c437 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst true .b64) 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c437_mirror : CmpMirror.mirror (.fpConst true .b64) = Api.rj_arith_v_cmp_t_f64_w64_gfx950 := rfl
+theorem c437_mirror : cmpMirror (.fpConst true .b64) = Api.rj_arith_v_cmp_t_f64_w64_gfx950 := rfl
 
 /-- `VCmpxFF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1056,7 +1056,7 @@ def c438 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst false .b64) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c438_mirror : CmpMirror.mirror (.fpConst false .b64) = Api.rj_arith_v_cmpx_f_f64_w64_gfx950 := rfl
+theorem c438_mirror : cmpMirror (.fpConst false .b64) = Api.rj_arith_v_cmpx_f_f64_w64_gfx950 := rfl
 
 /-- `VCmpxLtF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1068,7 +1068,7 @@ def c439 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .less) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c439_mirror : CmpMirror.mirror (.fp .b64 .less) = Api.rj_arith_v_cmpx_lt_f64_w64_gfx950 := rfl
+theorem c439_mirror : cmpMirror (.fp .b64 .less) = Api.rj_arith_v_cmpx_lt_f64_w64_gfx950 := rfl
 
 /-- `VCmpxEqF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1080,7 +1080,7 @@ def c440 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .equal) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c440_mirror : CmpMirror.mirror (.fp .b64 .equal) = Api.rj_arith_v_cmpx_eq_f64_w64_gfx950 := rfl
+theorem c440_mirror : cmpMirror (.fp .b64 .equal) = Api.rj_arith_v_cmpx_eq_f64_w64_gfx950 := rfl
 
 /-- `VCmpxLeF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1092,7 +1092,7 @@ def c441 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .lessEqual) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c441_mirror : CmpMirror.mirror (.fp .b64 .lessEqual) = Api.rj_arith_v_cmpx_le_f64_w64_gfx950 := rfl
+theorem c441_mirror : cmpMirror (.fp .b64 .lessEqual) = Api.rj_arith_v_cmpx_le_f64_w64_gfx950 := rfl
 
 /-- `VCmpxGtF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1104,7 +1104,7 @@ def c442 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .greater) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c442_mirror : CmpMirror.mirror (.fp .b64 .greater) = Api.rj_arith_v_cmpx_gt_f64_w64_gfx950 := rfl
+theorem c442_mirror : cmpMirror (.fp .b64 .greater) = Api.rj_arith_v_cmpx_gt_f64_w64_gfx950 := rfl
 
 /-- `VCmpxLgF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1116,7 +1116,7 @@ def c443 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notEqual) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c443_mirror : CmpMirror.mirror (.fp .b64 .notEqual) = Api.rj_arith_v_cmpx_lg_f64_w64_gfx950 := rfl
+theorem c443_mirror : cmpMirror (.fp .b64 .notEqual) = Api.rj_arith_v_cmpx_lg_f64_w64_gfx950 := rfl
 
 /-- `VCmpxGeF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1128,7 +1128,7 @@ def c444 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .greaterEqual) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c444_mirror : CmpMirror.mirror (.fp .b64 .greaterEqual) = Api.rj_arith_v_cmpx_ge_f64_w64_gfx950 := rfl
+theorem c444_mirror : cmpMirror (.fp .b64 .greaterEqual) = Api.rj_arith_v_cmpx_ge_f64_w64_gfx950 := rfl
 
 /-- `VCmpxOF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1140,7 +1140,7 @@ def c445 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .ordered) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c445_mirror : CmpMirror.mirror (.fp .b64 .ordered) = Api.rj_arith_v_cmpx_o_f64_w64_gfx950 := rfl
+theorem c445_mirror : cmpMirror (.fp .b64 .ordered) = Api.rj_arith_v_cmpx_o_f64_w64_gfx950 := rfl
 
 /-- `VCmpxUF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1152,7 +1152,7 @@ def c446 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .unordered) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c446_mirror : CmpMirror.mirror (.fp .b64 .unordered) = Api.rj_arith_v_cmpx_u_f64_w64_gfx950 := rfl
+theorem c446_mirror : cmpMirror (.fp .b64 .unordered) = Api.rj_arith_v_cmpx_u_f64_w64_gfx950 := rfl
 
 /-- `VCmpxNgeF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1164,7 +1164,7 @@ def c447 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notGreaterEqual) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c447_mirror : CmpMirror.mirror (.fp .b64 .notGreaterEqual) = Api.rj_arith_v_cmpx_nge_f64_w64_gfx950 := rfl
+theorem c447_mirror : cmpMirror (.fp .b64 .notGreaterEqual) = Api.rj_arith_v_cmpx_nge_f64_w64_gfx950 := rfl
 
 /-- `VCmpxNlgF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1176,7 +1176,7 @@ def c448 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notLessGreater) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c448_mirror : CmpMirror.mirror (.fp .b64 .notLessGreater) = Api.rj_arith_v_cmpx_nlg_f64_w64_gfx950 := rfl
+theorem c448_mirror : cmpMirror (.fp .b64 .notLessGreater) = Api.rj_arith_v_cmpx_nlg_f64_w64_gfx950 := rfl
 
 /-- `VCmpxNgtF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1188,7 +1188,7 @@ def c449 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notGreater) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c449_mirror : CmpMirror.mirror (.fp .b64 .notGreater) = Api.rj_arith_v_cmpx_ngt_f64_w64_gfx950 := rfl
+theorem c449_mirror : cmpMirror (.fp .b64 .notGreater) = Api.rj_arith_v_cmpx_ngt_f64_w64_gfx950 := rfl
 
 /-- `VCmpxNleF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1200,7 +1200,7 @@ def c450 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notLessEqual) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c450_mirror : CmpMirror.mirror (.fp .b64 .notLessEqual) = Api.rj_arith_v_cmpx_nle_f64_w64_gfx950 := rfl
+theorem c450_mirror : cmpMirror (.fp .b64 .notLessEqual) = Api.rj_arith_v_cmpx_nle_f64_w64_gfx950 := rfl
 
 /-- `VCmpxNeqF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1212,7 +1212,7 @@ def c451 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notEqualUnordered) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c451_mirror : CmpMirror.mirror (.fp .b64 .notEqualUnordered) = Api.rj_arith_v_cmpx_neq_f64_w64_gfx950 := rfl
+theorem c451_mirror : cmpMirror (.fp .b64 .notEqualUnordered) = Api.rj_arith_v_cmpx_neq_f64_w64_gfx950 := rfl
 
 /-- `VCmpxNltF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1224,7 +1224,7 @@ def c452 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fp .b64 .notLess) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c452_mirror : CmpMirror.mirror (.fp .b64 .notLess) = Api.rj_arith_v_cmpx_nlt_f64_w64_gfx950 := rfl
+theorem c452_mirror : cmpMirror (.fp .b64 .notLess) = Api.rj_arith_v_cmpx_nlt_f64_w64_gfx950 := rfl
 
 /-- `VCmpxTruF64Vopc::execute_impl` (arith:execute_float_compare).
 
@@ -1236,7 +1236,7 @@ def c453 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .fcmp (.fpConst true .b64) 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c453_mirror : CmpMirror.mirror (.fpConst true .b64) = Api.rj_arith_v_cmpx_t_f64_w64_gfx950 := rfl
+theorem c453_mirror : cmpMirror (.fpConst true .b64) = Api.rj_arith_v_cmpx_t_f64_w64_gfx950 := rfl
 
 /-- `VCmpFI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1248,7 +1248,7 @@ def c454 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b16) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c454_mirror : CmpMirror.mirror (.const false .b16) = Api.rj_arith_v_cmp_f_i16_w64 := rfl
+theorem c454_mirror : cmpMirror (.const false .b16) = Api.rj_arith_v_cmp_f_i16_w64 := rfl
 
 /-- `VCmpLtI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1260,7 +1260,7 @@ def c455 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .less) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c455_mirror : CmpMirror.mirror (.int .b16 true .less) = Api.rj_arith_v_cmp_lt_i16_w64 := rfl
+theorem c455_mirror : cmpMirror (.int .b16 true .less) = Api.rj_arith_v_cmp_lt_i16_w64 := rfl
 
 /-- `VCmpEqI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1272,7 +1272,7 @@ def c456 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .equal) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c456_mirror : CmpMirror.mirror (.int .b16 true .equal) = Api.rj_arith_v_cmp_eq_i16_w64 := rfl
+theorem c456_mirror : cmpMirror (.int .b16 true .equal) = Api.rj_arith_v_cmp_eq_i16_w64 := rfl
 
 /-- `VCmpLeI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1284,7 +1284,7 @@ def c457 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .lessEqual) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c457_mirror : CmpMirror.mirror (.int .b16 true .lessEqual) = Api.rj_arith_v_cmp_le_i16_w64 := rfl
+theorem c457_mirror : cmpMirror (.int .b16 true .lessEqual) = Api.rj_arith_v_cmp_le_i16_w64 := rfl
 
 /-- `VCmpGtI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1296,7 +1296,7 @@ def c458 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .greater) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c458_mirror : CmpMirror.mirror (.int .b16 true .greater) = Api.rj_arith_v_cmp_gt_i16_w64 := rfl
+theorem c458_mirror : cmpMirror (.int .b16 true .greater) = Api.rj_arith_v_cmp_gt_i16_w64 := rfl
 
 /-- `VCmpNeI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1308,7 +1308,7 @@ def c459 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .notEqual) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c459_mirror : CmpMirror.mirror (.int .b16 true .notEqual) = Api.rj_arith_v_cmp_ne_i16_w64 := rfl
+theorem c459_mirror : cmpMirror (.int .b16 true .notEqual) = Api.rj_arith_v_cmp_ne_i16_w64 := rfl
 
 /-- `VCmpGeI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1320,7 +1320,7 @@ def c460 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .greaterEqual) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c460_mirror : CmpMirror.mirror (.int .b16 true .greaterEqual) = Api.rj_arith_v_cmp_ge_i16_w64 := rfl
+theorem c460_mirror : cmpMirror (.int .b16 true .greaterEqual) = Api.rj_arith_v_cmp_ge_i16_w64 := rfl
 
 /-- `VCmpTI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1332,7 +1332,7 @@ def c461 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b16) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c461_mirror : CmpMirror.mirror (.const true .b16) = Api.rj_arith_v_cmp_t_i16_w64 := rfl
+theorem c461_mirror : cmpMirror (.const true .b16) = Api.rj_arith_v_cmp_t_i16_w64 := rfl
 
 /-- `VCmpFU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1344,7 +1344,7 @@ def c462 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b16) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c462_mirror : CmpMirror.mirror (.const false .b16) = Api.rj_arith_v_cmp_f_u16_w64 := rfl
+theorem c462_mirror : cmpMirror (.const false .b16) = Api.rj_arith_v_cmp_f_u16_w64 := rfl
 
 /-- `VCmpLtU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1356,7 +1356,7 @@ def c463 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .less) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c463_mirror : CmpMirror.mirror (.int .b16 false .less) = Api.rj_arith_v_cmp_lt_u16_w64 := rfl
+theorem c463_mirror : cmpMirror (.int .b16 false .less) = Api.rj_arith_v_cmp_lt_u16_w64 := rfl
 
 /-- `VCmpEqU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1368,7 +1368,7 @@ def c464 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .equal) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c464_mirror : CmpMirror.mirror (.int .b16 false .equal) = Api.rj_arith_v_cmp_eq_u16_w64 := rfl
+theorem c464_mirror : cmpMirror (.int .b16 false .equal) = Api.rj_arith_v_cmp_eq_u16_w64 := rfl
 
 /-- `VCmpLeU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1380,7 +1380,7 @@ def c465 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .lessEqual) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c465_mirror : CmpMirror.mirror (.int .b16 false .lessEqual) = Api.rj_arith_v_cmp_le_u16_w64 := rfl
+theorem c465_mirror : cmpMirror (.int .b16 false .lessEqual) = Api.rj_arith_v_cmp_le_u16_w64 := rfl
 
 /-- `VCmpGtU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1392,7 +1392,7 @@ def c466 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .greater) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c466_mirror : CmpMirror.mirror (.int .b16 false .greater) = Api.rj_arith_v_cmp_gt_u16_w64 := rfl
+theorem c466_mirror : cmpMirror (.int .b16 false .greater) = Api.rj_arith_v_cmp_gt_u16_w64 := rfl
 
 /-- `VCmpNeU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1404,7 +1404,7 @@ def c467 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .notEqual) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c467_mirror : CmpMirror.mirror (.int .b16 false .notEqual) = Api.rj_arith_v_cmp_ne_u16_w64 := rfl
+theorem c467_mirror : cmpMirror (.int .b16 false .notEqual) = Api.rj_arith_v_cmp_ne_u16_w64 := rfl
 
 /-- `VCmpGeU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1416,7 +1416,7 @@ def c468 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .greaterEqual) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c468_mirror : CmpMirror.mirror (.int .b16 false .greaterEqual) = Api.rj_arith_v_cmp_ge_u16_w64 := rfl
+theorem c468_mirror : cmpMirror (.int .b16 false .greaterEqual) = Api.rj_arith_v_cmp_ge_u16_w64 := rfl
 
 /-- `VCmpTU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1428,7 +1428,7 @@ def c469 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b16) 16 16 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c469_mirror : CmpMirror.mirror (.const true .b16) = Api.rj_arith_v_cmp_t_u16_w64 := rfl
+theorem c469_mirror : cmpMirror (.const true .b16) = Api.rj_arith_v_cmp_t_u16_w64 := rfl
 
 /-- `VCmpxFI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1440,7 +1440,7 @@ def c470 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b16) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c470_mirror : CmpMirror.mirror (.const false .b16) = Api.rj_arith_v_cmpx_f_i16_w64 := rfl
+theorem c470_mirror : cmpMirror (.const false .b16) = Api.rj_arith_v_cmpx_f_i16_w64 := rfl
 
 /-- `VCmpxLtI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1452,7 +1452,7 @@ def c471 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .less) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c471_mirror : CmpMirror.mirror (.int .b16 true .less) = Api.rj_arith_v_cmpx_lt_i16_w64 := rfl
+theorem c471_mirror : cmpMirror (.int .b16 true .less) = Api.rj_arith_v_cmpx_lt_i16_w64 := rfl
 
 /-- `VCmpxEqI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1464,7 +1464,7 @@ def c472 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .equal) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c472_mirror : CmpMirror.mirror (.int .b16 true .equal) = Api.rj_arith_v_cmpx_eq_i16_w64 := rfl
+theorem c472_mirror : cmpMirror (.int .b16 true .equal) = Api.rj_arith_v_cmpx_eq_i16_w64 := rfl
 
 /-- `VCmpxLeI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1476,7 +1476,7 @@ def c473 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .lessEqual) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c473_mirror : CmpMirror.mirror (.int .b16 true .lessEqual) = Api.rj_arith_v_cmpx_le_i16_w64 := rfl
+theorem c473_mirror : cmpMirror (.int .b16 true .lessEqual) = Api.rj_arith_v_cmpx_le_i16_w64 := rfl
 
 /-- `VCmpxGtI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1488,7 +1488,7 @@ def c474 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .greater) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c474_mirror : CmpMirror.mirror (.int .b16 true .greater) = Api.rj_arith_v_cmpx_gt_i16_w64 := rfl
+theorem c474_mirror : cmpMirror (.int .b16 true .greater) = Api.rj_arith_v_cmpx_gt_i16_w64 := rfl
 
 /-- `VCmpxNeI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1500,7 +1500,7 @@ def c475 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .notEqual) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c475_mirror : CmpMirror.mirror (.int .b16 true .notEqual) = Api.rj_arith_v_cmpx_ne_i16_w64 := rfl
+theorem c475_mirror : cmpMirror (.int .b16 true .notEqual) = Api.rj_arith_v_cmpx_ne_i16_w64 := rfl
 
 /-- `VCmpxGeI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1512,7 +1512,7 @@ def c476 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 true .greaterEqual) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c476_mirror : CmpMirror.mirror (.int .b16 true .greaterEqual) = Api.rj_arith_v_cmpx_ge_i16_w64 := rfl
+theorem c476_mirror : cmpMirror (.int .b16 true .greaterEqual) = Api.rj_arith_v_cmpx_ge_i16_w64 := rfl
 
 /-- `VCmpxTI16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1524,7 +1524,7 @@ def c477 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b16) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c477_mirror : CmpMirror.mirror (.const true .b16) = Api.rj_arith_v_cmpx_t_i16_w64 := rfl
+theorem c477_mirror : cmpMirror (.const true .b16) = Api.rj_arith_v_cmpx_t_i16_w64 := rfl
 
 /-- `VCmpxFU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1536,7 +1536,7 @@ def c478 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b16) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c478_mirror : CmpMirror.mirror (.const false .b16) = Api.rj_arith_v_cmpx_f_u16_w64 := rfl
+theorem c478_mirror : cmpMirror (.const false .b16) = Api.rj_arith_v_cmpx_f_u16_w64 := rfl
 
 /-- `VCmpxLtU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1548,7 +1548,7 @@ def c479 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .less) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c479_mirror : CmpMirror.mirror (.int .b16 false .less) = Api.rj_arith_v_cmpx_lt_u16_w64 := rfl
+theorem c479_mirror : cmpMirror (.int .b16 false .less) = Api.rj_arith_v_cmpx_lt_u16_w64 := rfl
 
 /-- `VCmpxEqU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1560,7 +1560,7 @@ def c480 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .equal) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c480_mirror : CmpMirror.mirror (.int .b16 false .equal) = Api.rj_arith_v_cmpx_eq_u16_w64 := rfl
+theorem c480_mirror : cmpMirror (.int .b16 false .equal) = Api.rj_arith_v_cmpx_eq_u16_w64 := rfl
 
 /-- `VCmpxLeU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1572,7 +1572,7 @@ def c481 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .lessEqual) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c481_mirror : CmpMirror.mirror (.int .b16 false .lessEqual) = Api.rj_arith_v_cmpx_le_u16_w64 := rfl
+theorem c481_mirror : cmpMirror (.int .b16 false .lessEqual) = Api.rj_arith_v_cmpx_le_u16_w64 := rfl
 
 /-- `VCmpxGtU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1584,7 +1584,7 @@ def c482 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .greater) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c482_mirror : CmpMirror.mirror (.int .b16 false .greater) = Api.rj_arith_v_cmpx_gt_u16_w64 := rfl
+theorem c482_mirror : cmpMirror (.int .b16 false .greater) = Api.rj_arith_v_cmpx_gt_u16_w64 := rfl
 
 /-- `VCmpxNeU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1596,7 +1596,7 @@ def c483 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .notEqual) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c483_mirror : CmpMirror.mirror (.int .b16 false .notEqual) = Api.rj_arith_v_cmpx_ne_u16_w64 := rfl
+theorem c483_mirror : cmpMirror (.int .b16 false .notEqual) = Api.rj_arith_v_cmpx_ne_u16_w64 := rfl
 
 /-- `VCmpxGeU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1608,7 +1608,7 @@ def c484 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b16 false .greaterEqual) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c484_mirror : CmpMirror.mirror (.int .b16 false .greaterEqual) = Api.rj_arith_v_cmpx_ge_u16_w64 := rfl
+theorem c484_mirror : cmpMirror (.int .b16 false .greaterEqual) = Api.rj_arith_v_cmpx_ge_u16_w64 := rfl
 
 /-- `VCmpxTU16Vopc::execute_impl` (arith:execute_compare).
 
@@ -1620,7 +1620,7 @@ def c485 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b16) 16 16 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c485_mirror : CmpMirror.mirror (.const true .b16) = Api.rj_arith_v_cmpx_t_u16_w64 := rfl
+theorem c485_mirror : cmpMirror (.const true .b16) = Api.rj_arith_v_cmpx_t_u16_w64 := rfl
 
 /-- `VCmpFI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1632,7 +1632,7 @@ def c486 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b32) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c486_mirror : CmpMirror.mirror (.const false .b32) = Api.rj_arith_v_cmp_f_i32_w64 := rfl
+theorem c486_mirror : cmpMirror (.const false .b32) = Api.rj_arith_v_cmp_f_i32_w64 := rfl
 
 /-- `VCmpLtI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1644,7 +1644,7 @@ def c487 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .less) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c487_mirror : CmpMirror.mirror (.int .b32 true .less) = Api.rj_arith_v_cmp_lt_i32_w64 := rfl
+theorem c487_mirror : cmpMirror (.int .b32 true .less) = Api.rj_arith_v_cmp_lt_i32_w64 := rfl
 
 /-- `VCmpEqI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1656,7 +1656,7 @@ def c488 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .equal) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c488_mirror : CmpMirror.mirror (.int .b32 true .equal) = Api.rj_arith_v_cmp_eq_i32_w64 := rfl
+theorem c488_mirror : cmpMirror (.int .b32 true .equal) = Api.rj_arith_v_cmp_eq_i32_w64 := rfl
 
 /-- `VCmpLeI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1668,7 +1668,7 @@ def c489 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .lessEqual) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c489_mirror : CmpMirror.mirror (.int .b32 true .lessEqual) = Api.rj_arith_v_cmp_le_i32_w64 := rfl
+theorem c489_mirror : cmpMirror (.int .b32 true .lessEqual) = Api.rj_arith_v_cmp_le_i32_w64 := rfl
 
 /-- `VCmpGtI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1680,7 +1680,7 @@ def c490 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .greater) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c490_mirror : CmpMirror.mirror (.int .b32 true .greater) = Api.rj_arith_v_cmp_gt_i32_w64 := rfl
+theorem c490_mirror : cmpMirror (.int .b32 true .greater) = Api.rj_arith_v_cmp_gt_i32_w64 := rfl
 
 /-- `VCmpNeI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1692,7 +1692,7 @@ def c491 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .notEqual) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c491_mirror : CmpMirror.mirror (.int .b32 true .notEqual) = Api.rj_arith_v_cmp_ne_i32_w64 := rfl
+theorem c491_mirror : cmpMirror (.int .b32 true .notEqual) = Api.rj_arith_v_cmp_ne_i32_w64 := rfl
 
 /-- `VCmpGeI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1704,7 +1704,7 @@ def c492 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .greaterEqual) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c492_mirror : CmpMirror.mirror (.int .b32 true .greaterEqual) = Api.rj_arith_v_cmp_ge_i32_w64 := rfl
+theorem c492_mirror : cmpMirror (.int .b32 true .greaterEqual) = Api.rj_arith_v_cmp_ge_i32_w64 := rfl
 
 /-- `VCmpTI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1716,7 +1716,7 @@ def c493 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b32) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c493_mirror : CmpMirror.mirror (.const true .b32) = Api.rj_arith_v_cmp_t_i32_w64 := rfl
+theorem c493_mirror : cmpMirror (.const true .b32) = Api.rj_arith_v_cmp_t_i32_w64 := rfl
 
 /-- `VCmpFU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1728,7 +1728,7 @@ def c494 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b32) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c494_mirror : CmpMirror.mirror (.const false .b32) = Api.rj_arith_v_cmp_f_u32_w64 := rfl
+theorem c494_mirror : cmpMirror (.const false .b32) = Api.rj_arith_v_cmp_f_u32_w64 := rfl
 
 /-- `VCmpLtU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1740,7 +1740,7 @@ def c495 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .less) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c495_mirror : CmpMirror.mirror (.int .b32 false .less) = Api.rj_arith_v_cmp_lt_u32_w64 := rfl
+theorem c495_mirror : cmpMirror (.int .b32 false .less) = Api.rj_arith_v_cmp_lt_u32_w64 := rfl
 
 /-- `VCmpEqU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1752,7 +1752,7 @@ def c496 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .equal) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c496_mirror : CmpMirror.mirror (.int .b32 false .equal) = Api.rj_arith_v_cmp_eq_u32_w64 := rfl
+theorem c496_mirror : cmpMirror (.int .b32 false .equal) = Api.rj_arith_v_cmp_eq_u32_w64 := rfl
 
 /-- `VCmpLeU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1764,7 +1764,7 @@ def c497 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .lessEqual) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c497_mirror : CmpMirror.mirror (.int .b32 false .lessEqual) = Api.rj_arith_v_cmp_le_u32_w64 := rfl
+theorem c497_mirror : cmpMirror (.int .b32 false .lessEqual) = Api.rj_arith_v_cmp_le_u32_w64 := rfl
 
 /-- `VCmpGtU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1776,7 +1776,7 @@ def c498 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .greater) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c498_mirror : CmpMirror.mirror (.int .b32 false .greater) = Api.rj_arith_v_cmp_gt_u32_w64 := rfl
+theorem c498_mirror : cmpMirror (.int .b32 false .greater) = Api.rj_arith_v_cmp_gt_u32_w64 := rfl
 
 /-- `VCmpNeU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1788,7 +1788,7 @@ def c499 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .notEqual) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c499_mirror : CmpMirror.mirror (.int .b32 false .notEqual) = Api.rj_arith_v_cmp_ne_u32_w64 := rfl
+theorem c499_mirror : cmpMirror (.int .b32 false .notEqual) = Api.rj_arith_v_cmp_ne_u32_w64 := rfl
 
 /-- `VCmpGeU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1800,7 +1800,7 @@ def c500 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .greaterEqual) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c500_mirror : CmpMirror.mirror (.int .b32 false .greaterEqual) = Api.rj_arith_v_cmp_ge_u32_w64 := rfl
+theorem c500_mirror : cmpMirror (.int .b32 false .greaterEqual) = Api.rj_arith_v_cmp_ge_u32_w64 := rfl
 
 /-- `VCmpTU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1812,7 +1812,7 @@ def c501 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b32) 32 32 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c501_mirror : CmpMirror.mirror (.const true .b32) = Api.rj_arith_v_cmp_t_u32_w64 := rfl
+theorem c501_mirror : cmpMirror (.const true .b32) = Api.rj_arith_v_cmp_t_u32_w64 := rfl
 
 /-- `VCmpxFI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1824,7 +1824,7 @@ def c502 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b32) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c502_mirror : CmpMirror.mirror (.const false .b32) = Api.rj_arith_v_cmpx_f_i32_w64 := rfl
+theorem c502_mirror : cmpMirror (.const false .b32) = Api.rj_arith_v_cmpx_f_i32_w64 := rfl
 
 /-- `VCmpxLtI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1836,7 +1836,7 @@ def c503 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .less) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c503_mirror : CmpMirror.mirror (.int .b32 true .less) = Api.rj_arith_v_cmpx_lt_i32_w64 := rfl
+theorem c503_mirror : cmpMirror (.int .b32 true .less) = Api.rj_arith_v_cmpx_lt_i32_w64 := rfl
 
 /-- `VCmpxEqI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1848,7 +1848,7 @@ def c504 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .equal) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c504_mirror : CmpMirror.mirror (.int .b32 true .equal) = Api.rj_arith_v_cmpx_eq_i32_w64 := rfl
+theorem c504_mirror : cmpMirror (.int .b32 true .equal) = Api.rj_arith_v_cmpx_eq_i32_w64 := rfl
 
 /-- `VCmpxLeI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1860,7 +1860,7 @@ def c505 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .lessEqual) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c505_mirror : CmpMirror.mirror (.int .b32 true .lessEqual) = Api.rj_arith_v_cmpx_le_i32_w64 := rfl
+theorem c505_mirror : cmpMirror (.int .b32 true .lessEqual) = Api.rj_arith_v_cmpx_le_i32_w64 := rfl
 
 /-- `VCmpxGtI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1872,7 +1872,7 @@ def c506 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .greater) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c506_mirror : CmpMirror.mirror (.int .b32 true .greater) = Api.rj_arith_v_cmpx_gt_i32_w64 := rfl
+theorem c506_mirror : cmpMirror (.int .b32 true .greater) = Api.rj_arith_v_cmpx_gt_i32_w64 := rfl
 
 /-- `VCmpxNeI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1884,7 +1884,7 @@ def c507 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .notEqual) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c507_mirror : CmpMirror.mirror (.int .b32 true .notEqual) = Api.rj_arith_v_cmpx_ne_i32_w64 := rfl
+theorem c507_mirror : cmpMirror (.int .b32 true .notEqual) = Api.rj_arith_v_cmpx_ne_i32_w64 := rfl
 
 /-- `VCmpxGeI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1896,7 +1896,7 @@ def c508 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 true .greaterEqual) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c508_mirror : CmpMirror.mirror (.int .b32 true .greaterEqual) = Api.rj_arith_v_cmpx_ge_i32_w64 := rfl
+theorem c508_mirror : cmpMirror (.int .b32 true .greaterEqual) = Api.rj_arith_v_cmpx_ge_i32_w64 := rfl
 
 /-- `VCmpxTI32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1908,7 +1908,7 @@ def c509 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b32) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c509_mirror : CmpMirror.mirror (.const true .b32) = Api.rj_arith_v_cmpx_t_i32_w64 := rfl
+theorem c509_mirror : cmpMirror (.const true .b32) = Api.rj_arith_v_cmpx_t_i32_w64 := rfl
 
 /-- `VCmpxFU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1920,7 +1920,7 @@ def c510 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b32) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c510_mirror : CmpMirror.mirror (.const false .b32) = Api.rj_arith_v_cmpx_f_u32_w64 := rfl
+theorem c510_mirror : cmpMirror (.const false .b32) = Api.rj_arith_v_cmpx_f_u32_w64 := rfl
 
 /-- `VCmpxLtU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1932,7 +1932,7 @@ def c511 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .less) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c511_mirror : CmpMirror.mirror (.int .b32 false .less) = Api.rj_arith_v_cmpx_lt_u32_w64 := rfl
+theorem c511_mirror : cmpMirror (.int .b32 false .less) = Api.rj_arith_v_cmpx_lt_u32_w64 := rfl
 
 /-- `VCmpxEqU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1944,7 +1944,7 @@ def c512 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .equal) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c512_mirror : CmpMirror.mirror (.int .b32 false .equal) = Api.rj_arith_v_cmpx_eq_u32_w64 := rfl
+theorem c512_mirror : cmpMirror (.int .b32 false .equal) = Api.rj_arith_v_cmpx_eq_u32_w64 := rfl
 
 /-- `VCmpxLeU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1956,7 +1956,7 @@ def c513 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .lessEqual) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c513_mirror : CmpMirror.mirror (.int .b32 false .lessEqual) = Api.rj_arith_v_cmpx_le_u32_w64 := rfl
+theorem c513_mirror : cmpMirror (.int .b32 false .lessEqual) = Api.rj_arith_v_cmpx_le_u32_w64 := rfl
 
 /-- `VCmpxGtU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1968,7 +1968,7 @@ def c514 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .greater) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c514_mirror : CmpMirror.mirror (.int .b32 false .greater) = Api.rj_arith_v_cmpx_gt_u32_w64 := rfl
+theorem c514_mirror : cmpMirror (.int .b32 false .greater) = Api.rj_arith_v_cmpx_gt_u32_w64 := rfl
 
 /-- `VCmpxNeU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1980,7 +1980,7 @@ def c515 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .notEqual) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c515_mirror : CmpMirror.mirror (.int .b32 false .notEqual) = Api.rj_arith_v_cmpx_ne_u32_w64 := rfl
+theorem c515_mirror : cmpMirror (.int .b32 false .notEqual) = Api.rj_arith_v_cmpx_ne_u32_w64 := rfl
 
 /-- `VCmpxGeU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -1992,7 +1992,7 @@ def c516 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b32 false .greaterEqual) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c516_mirror : CmpMirror.mirror (.int .b32 false .greaterEqual) = Api.rj_arith_v_cmpx_ge_u32_w64 := rfl
+theorem c516_mirror : cmpMirror (.int .b32 false .greaterEqual) = Api.rj_arith_v_cmpx_ge_u32_w64 := rfl
 
 /-- `VCmpxTU32Vopc::execute_impl` (arith:execute_compare).
 
@@ -2004,7 +2004,7 @@ def c517 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b32) 32 32 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c517_mirror : CmpMirror.mirror (.const true .b32) = Api.rj_arith_v_cmpx_t_u32_w64 := rfl
+theorem c517_mirror : cmpMirror (.const true .b32) = Api.rj_arith_v_cmpx_t_u32_w64 := rfl
 
 /-- `VCmpFI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2016,7 +2016,7 @@ def c518 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b64) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c518_mirror : CmpMirror.mirror (.const false .b64) = Api.rj_arith_v_cmp_f_i64_w64 := rfl
+theorem c518_mirror : cmpMirror (.const false .b64) = Api.rj_arith_v_cmp_f_i64_w64 := rfl
 
 /-- `VCmpLtI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2028,7 +2028,7 @@ def c519 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .less) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c519_mirror : CmpMirror.mirror (.int .b64 true .less) = Api.rj_arith_v_cmp_lt_i64_w64 := rfl
+theorem c519_mirror : cmpMirror (.int .b64 true .less) = Api.rj_arith_v_cmp_lt_i64_w64 := rfl
 
 /-- `VCmpEqI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2040,7 +2040,7 @@ def c520 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .equal) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c520_mirror : CmpMirror.mirror (.int .b64 true .equal) = Api.rj_arith_v_cmp_eq_i64_w64 := rfl
+theorem c520_mirror : cmpMirror (.int .b64 true .equal) = Api.rj_arith_v_cmp_eq_i64_w64 := rfl
 
 /-- `VCmpLeI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2052,7 +2052,7 @@ def c521 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .lessEqual) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c521_mirror : CmpMirror.mirror (.int .b64 true .lessEqual) = Api.rj_arith_v_cmp_le_i64_w64 := rfl
+theorem c521_mirror : cmpMirror (.int .b64 true .lessEqual) = Api.rj_arith_v_cmp_le_i64_w64 := rfl
 
 /-- `VCmpGtI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2064,7 +2064,7 @@ def c522 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .greater) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c522_mirror : CmpMirror.mirror (.int .b64 true .greater) = Api.rj_arith_v_cmp_gt_i64_w64 := rfl
+theorem c522_mirror : cmpMirror (.int .b64 true .greater) = Api.rj_arith_v_cmp_gt_i64_w64 := rfl
 
 /-- `VCmpNeI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2076,7 +2076,7 @@ def c523 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .notEqual) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c523_mirror : CmpMirror.mirror (.int .b64 true .notEqual) = Api.rj_arith_v_cmp_ne_i64_w64 := rfl
+theorem c523_mirror : cmpMirror (.int .b64 true .notEqual) = Api.rj_arith_v_cmp_ne_i64_w64 := rfl
 
 /-- `VCmpGeI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2088,7 +2088,7 @@ def c524 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .greaterEqual) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c524_mirror : CmpMirror.mirror (.int .b64 true .greaterEqual) = Api.rj_arith_v_cmp_ge_i64_w64 := rfl
+theorem c524_mirror : cmpMirror (.int .b64 true .greaterEqual) = Api.rj_arith_v_cmp_ge_i64_w64 := rfl
 
 /-- `VCmpTI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2100,7 +2100,7 @@ def c525 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b64) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c525_mirror : CmpMirror.mirror (.const true .b64) = Api.rj_arith_v_cmp_t_i64_w64 := rfl
+theorem c525_mirror : cmpMirror (.const true .b64) = Api.rj_arith_v_cmp_t_i64_w64 := rfl
 
 /-- `VCmpFU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2112,7 +2112,7 @@ def c526 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b64) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c526_mirror : CmpMirror.mirror (.const false .b64) = Api.rj_arith_v_cmp_f_u64_w64 := rfl
+theorem c526_mirror : cmpMirror (.const false .b64) = Api.rj_arith_v_cmp_f_u64_w64 := rfl
 
 /-- `VCmpLtU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2124,7 +2124,7 @@ def c527 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .less) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c527_mirror : CmpMirror.mirror (.int .b64 false .less) = Api.rj_arith_v_cmp_lt_u64_w64 := rfl
+theorem c527_mirror : cmpMirror (.int .b64 false .less) = Api.rj_arith_v_cmp_lt_u64_w64 := rfl
 
 /-- `VCmpEqU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2136,7 +2136,7 @@ def c528 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .equal) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c528_mirror : CmpMirror.mirror (.int .b64 false .equal) = Api.rj_arith_v_cmp_eq_u64_w64 := rfl
+theorem c528_mirror : cmpMirror (.int .b64 false .equal) = Api.rj_arith_v_cmp_eq_u64_w64 := rfl
 
 /-- `VCmpLeU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2148,7 +2148,7 @@ def c529 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .lessEqual) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c529_mirror : CmpMirror.mirror (.int .b64 false .lessEqual) = Api.rj_arith_v_cmp_le_u64_w64 := rfl
+theorem c529_mirror : cmpMirror (.int .b64 false .lessEqual) = Api.rj_arith_v_cmp_le_u64_w64 := rfl
 
 /-- `VCmpGtU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2160,7 +2160,7 @@ def c530 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .greater) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c530_mirror : CmpMirror.mirror (.int .b64 false .greater) = Api.rj_arith_v_cmp_gt_u64_w64 := rfl
+theorem c530_mirror : cmpMirror (.int .b64 false .greater) = Api.rj_arith_v_cmp_gt_u64_w64 := rfl
 
 /-- `VCmpNeU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2172,7 +2172,7 @@ def c531 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .notEqual) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c531_mirror : CmpMirror.mirror (.int .b64 false .notEqual) = Api.rj_arith_v_cmp_ne_u64_w64 := rfl
+theorem c531_mirror : cmpMirror (.int .b64 false .notEqual) = Api.rj_arith_v_cmp_ne_u64_w64 := rfl
 
 /-- `VCmpGeU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2184,7 +2184,7 @@ def c532 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .greaterEqual) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c532_mirror : CmpMirror.mirror (.int .b64 false .greaterEqual) = Api.rj_arith_v_cmp_ge_u64_w64 := rfl
+theorem c532_mirror : cmpMirror (.int .b64 false .greaterEqual) = Api.rj_arith_v_cmp_ge_u64_w64 := rfl
 
 /-- `VCmpTU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2196,7 +2196,7 @@ def c533 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b64) 64 64 [] (.src 0) (.src 1) .vcc (.dst 0)
-theorem c533_mirror : CmpMirror.mirror (.const true .b64) = Api.rj_arith_v_cmp_t_u64_w64 := rfl
+theorem c533_mirror : cmpMirror (.const true .b64) = Api.rj_arith_v_cmp_t_u64_w64 := rfl
 
 /-- `VCmpxFI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2208,7 +2208,7 @@ def c534 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b64) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c534_mirror : CmpMirror.mirror (.const false .b64) = Api.rj_arith_v_cmpx_f_i64_w64 := rfl
+theorem c534_mirror : cmpMirror (.const false .b64) = Api.rj_arith_v_cmpx_f_i64_w64 := rfl
 
 /-- `VCmpxLtI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2220,7 +2220,7 @@ def c535 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .less) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c535_mirror : CmpMirror.mirror (.int .b64 true .less) = Api.rj_arith_v_cmpx_lt_i64_w64 := rfl
+theorem c535_mirror : cmpMirror (.int .b64 true .less) = Api.rj_arith_v_cmpx_lt_i64_w64 := rfl
 
 /-- `VCmpxEqI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2232,7 +2232,7 @@ def c536 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .equal) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c536_mirror : CmpMirror.mirror (.int .b64 true .equal) = Api.rj_arith_v_cmpx_eq_i64_w64 := rfl
+theorem c536_mirror : cmpMirror (.int .b64 true .equal) = Api.rj_arith_v_cmpx_eq_i64_w64 := rfl
 
 /-- `VCmpxLeI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2244,7 +2244,7 @@ def c537 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .lessEqual) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c537_mirror : CmpMirror.mirror (.int .b64 true .lessEqual) = Api.rj_arith_v_cmpx_le_i64_w64 := rfl
+theorem c537_mirror : cmpMirror (.int .b64 true .lessEqual) = Api.rj_arith_v_cmpx_le_i64_w64 := rfl
 
 /-- `VCmpxGtI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2256,7 +2256,7 @@ def c538 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .greater) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c538_mirror : CmpMirror.mirror (.int .b64 true .greater) = Api.rj_arith_v_cmpx_gt_i64_w64 := rfl
+theorem c538_mirror : cmpMirror (.int .b64 true .greater) = Api.rj_arith_v_cmpx_gt_i64_w64 := rfl
 
 /-- `VCmpxNeI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2268,7 +2268,7 @@ def c539 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .notEqual) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c539_mirror : CmpMirror.mirror (.int .b64 true .notEqual) = Api.rj_arith_v_cmpx_ne_i64_w64 := rfl
+theorem c539_mirror : cmpMirror (.int .b64 true .notEqual) = Api.rj_arith_v_cmpx_ne_i64_w64 := rfl
 
 /-- `VCmpxGeI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2280,7 +2280,7 @@ def c540 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 true .greaterEqual) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c540_mirror : CmpMirror.mirror (.int .b64 true .greaterEqual) = Api.rj_arith_v_cmpx_ge_i64_w64 := rfl
+theorem c540_mirror : cmpMirror (.int .b64 true .greaterEqual) = Api.rj_arith_v_cmpx_ge_i64_w64 := rfl
 
 /-- `VCmpxTI64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2292,7 +2292,7 @@ def c541 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b64) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c541_mirror : CmpMirror.mirror (.const true .b64) = Api.rj_arith_v_cmpx_t_i64_w64 := rfl
+theorem c541_mirror : cmpMirror (.const true .b64) = Api.rj_arith_v_cmpx_t_i64_w64 := rfl
 
 /-- `VCmpxFU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2304,7 +2304,7 @@ def c542 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const false .b64) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c542_mirror : CmpMirror.mirror (.const false .b64) = Api.rj_arith_v_cmpx_f_u64_w64 := rfl
+theorem c542_mirror : cmpMirror (.const false .b64) = Api.rj_arith_v_cmpx_f_u64_w64 := rfl
 
 /-- `VCmpxLtU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2316,7 +2316,7 @@ def c543 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .less) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c543_mirror : CmpMirror.mirror (.int .b64 false .less) = Api.rj_arith_v_cmpx_lt_u64_w64 := rfl
+theorem c543_mirror : cmpMirror (.int .b64 false .less) = Api.rj_arith_v_cmpx_lt_u64_w64 := rfl
 
 /-- `VCmpxEqU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2328,7 +2328,7 @@ def c544 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .equal) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c544_mirror : CmpMirror.mirror (.int .b64 false .equal) = Api.rj_arith_v_cmpx_eq_u64_w64 := rfl
+theorem c544_mirror : cmpMirror (.int .b64 false .equal) = Api.rj_arith_v_cmpx_eq_u64_w64 := rfl
 
 /-- `VCmpxLeU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2340,7 +2340,7 @@ def c545 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .lessEqual) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c545_mirror : CmpMirror.mirror (.int .b64 false .lessEqual) = Api.rj_arith_v_cmpx_le_u64_w64 := rfl
+theorem c545_mirror : cmpMirror (.int .b64 false .lessEqual) = Api.rj_arith_v_cmpx_le_u64_w64 := rfl
 
 /-- `VCmpxGtU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2352,7 +2352,7 @@ def c546 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .greater) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c546_mirror : CmpMirror.mirror (.int .b64 false .greater) = Api.rj_arith_v_cmpx_gt_u64_w64 := rfl
+theorem c546_mirror : cmpMirror (.int .b64 false .greater) = Api.rj_arith_v_cmpx_gt_u64_w64 := rfl
 
 /-- `VCmpxNeU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2364,7 +2364,7 @@ def c547 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .notEqual) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c547_mirror : CmpMirror.mirror (.int .b64 false .notEqual) = Api.rj_arith_v_cmpx_ne_u64_w64 := rfl
+theorem c547_mirror : cmpMirror (.int .b64 false .notEqual) = Api.rj_arith_v_cmpx_ne_u64_w64 := rfl
 
 /-- `VCmpxGeU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2376,7 +2376,7 @@ def c548 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.int .b64 false .greaterEqual) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c548_mirror : CmpMirror.mirror (.int .b64 false .greaterEqual) = Api.rj_arith_v_cmpx_ge_u64_w64 := rfl
+theorem c548_mirror : cmpMirror (.int .b64 false .greaterEqual) = Api.rj_arith_v_cmpx_ge_u64_w64 := rfl
 
 /-- `VCmpxTU64Vopc::execute_impl` (arith:execute_compare).
 
@@ -2388,7 +2388,7 @@ def c549 : Spec where
   vskip := true
   modPath := .dppSdwa
   shape := .cmp (.const true .b64) 64 64 [] (.src 0) (.src 1) .vccExec (.dst 0)
-theorem c549_mirror : CmpMirror.mirror (.const true .b64) = Api.rj_arith_v_cmpx_t_u64_w64 := rfl
+theorem c549_mirror : cmpMirror (.const true .b64) = Api.rj_arith_v_cmpx_t_u64_w64 := rfl
 
 /-- The descriptors of this module, by class id. -/
 def specs : List (Nat × Spec) := [

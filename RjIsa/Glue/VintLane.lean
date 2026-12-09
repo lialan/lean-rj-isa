@@ -102,7 +102,9 @@ def executeSwap (c : WaveConfig) (dst src : Opnd) : Body := do
     let w2 ← liftRd (writeLanes32P c src mask (outLane out "a"))
     return { writes := rs ++ w1 ++ w2 }
 
-/-- The lanes of row 0 of each row pair for `V_PERMLANE{16,32}_SWAP`. -/
+/-- The lanes of row 0 of each row pair for `V_PERMLANE{16,32}_SWAP` (`low_rows`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_lane_exec.h:212 @ e74d2436 -/
 def permlaneLowRows (stride : Nat) : BitVec 64 :=
   if stride == 16 then 0x0000ffff0000ffff else 0x00000000ffffffff
 

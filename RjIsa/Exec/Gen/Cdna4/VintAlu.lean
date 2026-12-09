@@ -6,13 +6,13 @@ import RjIsa.Exec.Hand.Cdna4.Vint.Spec
 # U-VINT descriptors: integer, bit, move and lane-transfer forms
 
 175 classes. Each `cN` is the descriptor of cdna4 class `N`
-(`RjIsa.Exec.Hand.Cdna4.Vint.Spec`); compare descriptors come with the `rfl` proof that their
+(`RjIsa.Exec.Vint.Spec`); compare descriptors come with the `rfl` proof that their
 mirror is the class's Wave64 entry point. `specs` lists them for `RjIsa.Exec.Families.Vint`.
 -/
 
 namespace RjIsa.Exec.Gen.Cdna4.VintAlu
 
-open RjIsa.Exec.Hand.Cdna4.Vint RjIsa.Glue RjArith
+open RjIsa.Exec.Vint RjIsa.Glue RjArith
 
 /-- `VNopVop1::execute_impl` (shared:execute_v_nop_vop1).
 

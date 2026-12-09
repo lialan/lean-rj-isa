@@ -251,7 +251,10 @@ def executePairMove (c : WaveConfig) (dst a : Opnd) : Body := do
     c.arithmeticFlags 0 dst (exec &&& wm) wa [("a", .ofVgprs (vgprPairOf va))] true none
   return { writes := ws }
 
-/-- Operand `o` advanced by `r` registers as a 32-bit word (`word.encoding_value_ += reg`). -/
+/-- Operand `o` advanced by `r` registers as a 32-bit word (`word.encoding_value_ = ... + reg`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:876 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:908 @ e74d2436 -/
 def wordOf (o : Opnd) (r : Nat) : Opnd := { o with ev := o.ev + r, size := 32 }
 
 /-- `execute_qsad`: an empty `EXEC & vgpr_write_mask` does nothing; A (64-bit) and B on those
@@ -304,8 +307,9 @@ def permDirectP (c : WaveConfig) (dst a b sel : Opnd) : Rd Bool := do
   let inBank (o : Opnd) : Bool := match decodedVgpr o with
     | some r => (c.vgprBank false).contains r 1
     | none => true
-  pure (c.waveSize == .w64 && !(c.family.modeHasGprIdxEn && mode.getLsbD WaveState.modeGprIdxEnBit) &&
-    (decodedVgpr dst).isSome && inBank dst && inBank a && inBank b && inBank sel)
+  let gprIdx := c.family.modeHasGprIdxEn && mode.getLsbD WaveState.modeGprIdxEnBit
+  pure (c.waveSize == .w64 && !gprIdx && (decodedVgpr dst).isSome && inBank dst && inBank a &&
+    inBank b && inBank sel)
 
 /-- One `V_PERM_B32` direct-path source: a VGPR's lanes, or a uniform scalar on every lane. -/
 private def permSourceP (c : WaveConfig) (o : Opnd) (exec : BitVec 64) :

@@ -10,7 +10,7 @@ import RjArith.Api.CompareFpArch
 Ports of `execute_compare` and `execute_float_compare` (`rj_arith_compare_exec.h`) with the
 Wave64 gfx950 entry points, and the mask commits the generated compare bodies pass them:
 
-* `CmpMirror`: the five Wave64 mirror families the cdna4 compares call (integer, class, integer
+* `CmpMirror` (`RjIsa.Exec.Vint`, with `MaskCommit`): the five Wave64 mirror families the cdna4 compares call (integer, class, integer
   F/T, gfx950 relational, gfx950 F/TRU), so the frame lemmas can use the library's
   `_le_exec` facts;
 * `MaskCommit`: `set_vcc_mask`, `set_vcc_mask` + `set_exec` (VOPC CMPX),
@@ -20,9 +20,9 @@ Wave64 gfx950 entry points, and the mask commits the generated compare bodies pa
   (`RjIsa.Verify.ExecVint`).
 -/
 
-namespace RjIsa.Glue
+namespace RjIsa.Exec.Vint
 
-open RjIsa.Operand RjIsa.Exec RjArith
+open RjArith
 
 /-- The Wave64 compare entry point families of cdna4. -/
 inductive CmpMirror where
@@ -37,25 +37,6 @@ inductive CmpMirror where
   /-- gfx950 floating `F`/`TRU` (`..._gfx950`). -/
   | fpConst (value : Bool) (w : Int.Width)
 
-/-- The mirror of a compare entry point (the `wave64` argument of `execute_compare` /
-`execute_float_compare`).
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:56-66 @ e74d2436 -/
-def CmpMirror.mirror : CmpMirror → Mirror
-  | .int w s p => Api.CompareInt.mirrorWave64 w s p
-  | .cls w => Api.CompareFp.classMirrorWave64 w
-  | .const v w => Api.CompareFp.constantMirrorWave64 v w
-  | .fp w p => Api.CompareFpArch.gfx950MirrorWave64 w p
-  | .fpConst v w => Api.CompareFpArch.gfx950ConstantMirrorWave64 v w
-
-/-- A predicate that never reads its sources (`F`/`T`/`TRU`): the `constant` argument of the
-generated bodies.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:22-31 @ e74d2436 -/
-def CmpMirror.constant : CmpMirror → Bool
-  | .const .. | .fpConst .. => true
-  | _ => false
-
 /-- Where a compare or carry mask goes. -/
 inductive MaskCommit where
   /-- `wf.set_vcc_mask(result)`. -/
@@ -67,11 +48,36 @@ inductive MaskCommit where
   /-- `write_wave_mask_scalar(sdst, wf, result); wf.set_exec(result)`. -/
   | sdstExec
 
+end RjIsa.Exec.Vint
+
+namespace RjIsa.Glue
+
+open RjIsa.Operand RjIsa.Exec RjIsa.Exec.Vint RjArith
+
+/-- The mirror of a compare entry point (the `wave64` argument of `execute_compare` /
+`execute_float_compare`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:56-66 @ e74d2436 -/
+def cmpMirror : CmpMirror → Mirror
+  | .int w s p => Api.CompareInt.mirrorWave64 w s p
+  | .cls w => Api.CompareFp.classMirrorWave64 w
+  | .const v w => Api.CompareFp.constantMirrorWave64 v w
+  | .fp w p => Api.CompareFpArch.gfx950MirrorWave64 w p
+  | .fpConst v w => Api.CompareFpArch.gfx950ConstantMirrorWave64 v w
+
+/-- A predicate that never reads its sources (`F`/`T`/`TRU`): the `constant` argument of the
+generated bodies.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:22-31 @ e74d2436 -/
+def cmpConstant : CmpMirror → Bool
+  | .const .. | .fpConst .. => true
+  | _ => false
+
 /-- The writes of a mask commit, in native order.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:585-589,635-648 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/simd_glue.h:91-115 @ e74d2436 -/
-def MaskCommit.run (c : WaveConfig) (sd : Opnd) (m : MaskCommit) (r : BitVec 64) :
+def runMaskCommit (c : WaveConfig) (sd : Opnd) (m : MaskCommit) (r : BitVec 64) :
     Rd (List Write) :=
   match m with
   | .vcc => pure (setVccW c r)
@@ -124,7 +130,7 @@ def executeCompare (c : WaveConfig) (name : String) (m : CmpMirror) (bitsA bitsB
   let exec ← liftRd (execMaskP c)
   let (va, vb, ws) ← liftRd (compareInputsP c exec a b bitsA bitsB mods constant)
   if failed ws then return { writes := ws }
-  let out? ← callMirror name m.mirror
+  let out? ← callMirror name (cmpMirror m)
     (kernelFrame c.arithmeticFlags mods exec [("a", va), ("b", vb)])
   match out? with
   | none => return { writes := ws ++ [.error .unsupportedOperandValue] }
@@ -163,11 +169,11 @@ def executeFloatCompare (c : WaveConfig) (name : String) (m : CmpMirror) (bits :
     (mods : BitVec 64) (a b : Opnd) (commit : BitVec 64 → Rd (List Write)) : Body := do
   let mode ← liftRd (getCell .mode)
   let flags := floatCompareFlags c.arithmeticFlags mode bits
-  let skip := m.constant && !gfx950ConstantCompareReadsInputs c.arithmeticFlags (mode.getLsbD 8)
+  let skip := cmpConstant m && !gfx950ConstantCompareReadsInputs c.arithmeticFlags (mode.getLsbD 8)
   let exec ← liftRd (execMaskP c)
   let (va, vb, ws) ← liftRd (compareInputsP c exec a b bits bits mods skip)
   if failed ws then return { writes := ws }
-  let out? ← callMirror name m.mirror
+  let out? ← callMirror name (cmpMirror m)
     (kernelFrame flags mods exec [("a", va), ("b", vb), ("trapsts", .ofWord (0 : BitVec 32))])
   match out? with
   | none => return { writes := ws ++ [.error .unsupportedOperandValue] }

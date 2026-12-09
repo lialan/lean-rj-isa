@@ -86,7 +86,7 @@ def vectorInput32BytesP (c : WaveConfig) (o : Opnd) (exec : BitVec 64) (bm : Bit
 /-- The lane loop of `VectorInput64`: `read_lane64` for each lane of `ls` in `lanes`; every other
 lane holds 0.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:296-306 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:304-315 @ e74d2436 -/
 def readLanes64P (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
     List Nat → Rd ((Nat → BitVec 64) × List Write)
   | [] => pure (fun _ => 0, [])

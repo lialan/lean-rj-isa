@@ -5,7 +5,7 @@
 Every class assigned `VINT` in `inventory/isa/cdna4/families.json` is one call of a shared
 rj-arith glue helper (`execute_compare`, `execute_binary32`, ...). For each class this reads its
 ExecSpec record (`inventory/isa/cdna4/execspec.jsonl`, body `impl`) and emits a
-`RjIsa.Exec.Hand.Cdna4.Vint.Spec`: the helper (`Shape`), the Wave64 entry point, the modifier
+`RjIsa.Exec.Vint.Spec`: the helper (`Shape`), the Wave64 entry point, the modifier
 expression, the operand slots (positions in the decoder's `src_operands_`/`dst_operands_`,
 parsed from the generated cdna4 constructor under `$RJ`) and the commit.
 
@@ -251,7 +251,7 @@ class Cls:
             if m:
                 desc = '(' + fmt.format(*m.groups()) + ')'
                 self.theorems.append(
-                    f'theorem c{self.id}_mirror : CmpMirror.mirror {desc} = Api.{entry} := rfl')
+                    f'theorem c{self.id}_mirror : cmpMirror {desc} = Api.{entry} := rfl')
                 return desc
         raise GenError(f'{self.id}: compare mirror {d!r}')
 
@@ -468,13 +468,13 @@ import RjIsa.Exec.Hand.Cdna4.Vint.Spec
 # U-VINT descriptors: {what}
 
 {count} classes. Each `cN` is the descriptor of cdna4 class `N`
-(`RjIsa.Exec.Hand.Cdna4.Vint.Spec`); compare descriptors come with the `rfl` proof that their
+(`RjIsa.Exec.Vint.Spec`); compare descriptors come with the `rfl` proof that their
 mirror is the class's Wave64 entry point. `specs` lists them for `RjIsa.Exec.Families.Vint`.
 -/
 
 namespace RjIsa.Exec.Gen.Cdna4.{module}
 
-open RjIsa.Exec.Hand.Cdna4.Vint RjIsa.Glue RjArith
+open RjIsa.Exec.Vint RjIsa.Glue RjArith
 '''
 
 WHAT = {
