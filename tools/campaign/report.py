@@ -21,6 +21,7 @@ partition per run and class.
 import argparse
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,8 +41,11 @@ COUNTERS = ("calls", "guard", "not_covered", "model_gap", "served", "effect_unsu
             "effect_memory", "served_allowance", "served_memory", "served_events", "served_dpp",
             "served_sdwa", "shadow_compared", "shadow_mismatched", "shadow_allowed",
             "shadow_allowed_words", "shadow_events_uncompared", "ub_lean", "shadow_ub_native",
-            "shadow_ub_differ", "batch_miss")
+            "shadow_ub_differ", "batch_miss", "shadow_clock_allowed")
 FALLBACKS = ("guard", "not_covered", "model_gap", "effect_unsupported")
+# The fallback reason of each kind of the adapter's per-detail histogram (`fallback_details`).
+DETAIL_REASON = {"model_gap": "model_gap", "batch_miss": "model_gap",
+                 "effect_unsupported": "effect_unsupported"}
 SERVED_TARGET = 0.99
 MAX_LISTED = 200
 
@@ -58,14 +62,47 @@ def load(rel):
     return json.load(open(os.path.join(ROOT, rel)))
 
 
-def approved_reason(approved, cls, reason, detail):
+def approved_reason(approved, u):
+    """The approval of unserved path u: its class is the entry's `class` (or one of `classes`;
+    "*" is any), its reason the entry's `reason`, its detail contains `detail` and matches the
+    whole of `detail_regex`, and with `batch_miss` every call of the path is a batch miss."""
+    detail = u["detail"] or ""
     for a in approved:
-        if a["class"] not in ("*", cls) or a["reason"] != reason:
+        classes = a.get("classes") or [a["class"]]
+        if ("*" not in classes and u["class"] not in classes) or a["reason"] != u["reason"]:
             continue
-        if a.get("detail") and a["detail"] not in (detail or ""):
+        if a.get("detail") and a["detail"] not in detail:
+            continue
+        if a.get("detail_regex") and not re.fullmatch(a["detail_regex"], detail):
+            continue
+        if a.get("batch_miss") and not (u["count"] and u.get("batch_miss") == u["count"]):
             continue
         return a
     return None
+
+
+def fallback_paths(row, reason, calls):
+    """(detail, calls, batch-miss calls) of the `calls` fallbacks of `reason` in a report row.
+    Model gaps and unsupported effects split by the adapter's per-detail histogram
+    (`fallback_details`, report v6); the calls beyond its bound form a path with detail None. A
+    report without the histogram gives one path with the row's first model-gap detail."""
+    if reason not in DETAIL_REASON.values():
+        return [(None, calls, 0)]
+    misses = row.get("batch_miss", 0) if reason == "model_gap" else 0
+    if "fallback_details" not in row:
+        return [(row.get("first_model_gap"), calls, misses)]
+    paths = {}
+    for d in row["fallback_details"]:
+        if DETAIL_REASON.get(d["kind"]) != reason:
+            continue
+        p = paths.setdefault(d["detail"], [0, 0])
+        p[0] += d["calls"]
+        p[1] += d["calls"] if d["kind"] == "batch_miss" else 0
+    out = [(detail, n, m) for detail, (n, m) in paths.items()]
+    listed = sum(n for _d, n, _m in out)
+    if calls > listed:
+        out.append((None, calls - listed, misses - sum(m for _d, _n, m in out)))
+    return out
 
 
 def triage_of(triage, m):
@@ -242,18 +279,17 @@ def build(out):
                     for reason in FALLBACKS:
                         if not fb[reason]:
                             continue
-                        detail = row.get("first_model_gap") if reason in ("model_gap", "effect_unsupported") else None
-                        key = (cid, name, mode, reason, detail)
-                        u = unserved.setdefault(key, {"class_id": cid, "class": row["class"],
-                                                      "family": fam.get(cid), "suite": name,
-                                                      "mode": mode, "reason": reason,
-                                                      "detail": detail, "count": 0, "batch_miss": 0,
-                                                      "units": []})
-                        u["count"] += fb[reason]
-                        if reason == "model_gap":
-                            u["batch_miss"] += row.get("batch_miss", 0)
-                        if len(u["units"]) < 5:
-                            u["units"].append(r["unit"])
+                        for detail, k, misses in fallback_paths(row, reason, fb[reason]):
+                            key = (cid, name, mode, reason, detail)
+                            u = unserved.setdefault(key, {"class_id": cid, "class": row["class"],
+                                                          "family": fam.get(cid), "suite": name,
+                                                          "mode": mode, "reason": reason,
+                                                          "detail": detail, "count": 0,
+                                                          "batch_miss": 0, "units": []})
+                            u["count"] += k
+                            u["batch_miss"] += misses
+                            if len(u["units"]) < 5:
+                                u["units"].append(r["unit"])
                 if mode == "shadow":
                     for rec in shadow_records(os.path.join(d, "shadow.log")):
                         if rec.get("event") not in ("shadow_mismatch", "shadow_ub_differ"):
@@ -352,7 +388,7 @@ def build(out):
                      "executed_not_compared": executed_not_compared}
     # unserved paths
     for u in sorted(unserved.values(), key=lambda u: (u["suite"], u["mode"], u["reason"], u["class_id"])):
-        a = approved_reason(approved, u["class"], u["reason"], u["detail"])
+        a = approved_reason(approved, u)
         u["approved"] = bool(a)
         u["approval"] = a.get("why") if a else None
         t = triage_of(triage, {"class": u["class"], "what": u["reason"] + ": " + (u["detail"] or ""),
@@ -391,10 +427,6 @@ MISSING_COUNTERS = [
             "aggregate it; the campaign records the CPU rule and the harnesses' own reports "
             "(fuzz arithmetic_cpu, O3 cu_arithmetic_flags)",
      "where": "a per-flags-value call count in the adapter report (ffi/rocjitsu/lean_backend_cdna4.cpp)"},
-    {"counter": "fallback detail per call (model gap / effect reason histogram)",
-     "why": "the report keeps the first model-gap detail per class; a class with several gap "
-            "reasons shows one",
-     "where": "a bounded per-class detail histogram in the adapter report"},
 ]
 
 
@@ -418,7 +450,8 @@ def done_when(doc):
         "met": compared > 0 and mism - non_semantic == 0 and not doc["classification"],
         "compared": compared, "mismatched": mism, "non_semantic": non_semantic,
         "semantic": mism - non_semantic, "mismatch_records": len(doc["mismatches"]),
-        "ub_differ": sum(m["shadow_ub_differ"] for _n, m in sh)}
+        "ub_differ": sum(m["shadow_ub_differ"] for _n, m in sh),
+        "clock_allowed": sum(m.get("shadow_clock_allowed", 0) for _n, m in sh)}
     out["shadow_supported_zero_fallback"] = {
         "met": not unapproved_sh and not doc["static"]["executed_not_compared"],
         "unapproved_fallback_paths": len(unapproved_sh),
@@ -501,6 +534,7 @@ def render(doc):
                  f"{n(s.get('compared'))} compared, {n(s.get('mismatched'))} mismatched "
                  f"({n(s.get('mismatch_records'))} logged records): {n(s.get('semantic'))} semantic, "
                  f"{n(s.get('non_semantic'))} non-semantic (triaged, listed below); "
+                 f"{n(s.get('clock_allowed'))} clock allowances; "
                  f"{n(s.get('ub_differ'))} diagnostic differences"])
     s = dw.get("shadow_supported_zero_fallback", {})
     rows.append(["shadow: supported subset has zero fallback and nonzero per-form comparisons",
@@ -549,7 +583,7 @@ def render(doc):
     L += ["## Per-suite counts", ""]
     hdr = ["suite", "mode", "runs (pass; with callbacks)", "issue attempts", "pre-callback exits", "eligible callbacks",
            "Lean results", "served", "fallback guard / not covered / model gap (batch miss) / effect",
-           "compared", "mismatched", "served / eligible", "served / dynamic"]
+           "compared (clock allowance)", "mismatched", "served / eligible", "served / dynamic"]
     rows = []
     for name, sd in doc["suites"].items():
         for mode in ("native", "shadow", "lean"):
@@ -570,7 +604,8 @@ def render(doc):
                          n(m["served"]),
                          f"{n(fb['guard'])} / {n(fb['not_covered'])} / {n(fb['model_gap'])} "
                          f"({n(fb.get('batch_miss', 0))}) / {n(fb['effect_unsupported'])}",
-                         n(m["shadow_compared"]) if mode == "shadow" else "",
+                         f"{n(m['shadow_compared'])} ({n(m.get('shadow_clock_allowed', 0))})"
+                         if mode == "shadow" else "",
                          n(m["shadow_mismatched"]) if mode == "shadow" else "",
                          pct(m["served_over_eligible"]), pct(m["served_over_dynamic"])])
     L += [table(hdr, rows), ""]
@@ -625,12 +660,16 @@ def render(doc):
             rows.append([name, mode, n(m["served_memory"]), n(m["served_events"]), n(m["served_dpp"]),
                          n(m["served_sdwa"]), n(m["served_allowance"]),
                          n(m["shadow_allowed"]) if mode == "shadow" else "",
+                         n(m.get("shadow_clock_allowed", 0)) if mode == "shadow" else "",
                          n(m["ub_lean"]), n(m["shadow_ub_native"]) if mode == "shadow" else "",
                          n(m["shadow_events_uncompared"]) if mode == "shadow" else "",
                          f"{m['seconds']:,.0f}"])
-    L += ["Served replies by effect, allowances and diagnostics:", "",
+    L += ["Served replies by effect, allowances and diagnostics (clock allowance: an s_memtime or "
+          "s_memrealtime result native sampled later than the request's clock, docs/ffi.md "
+          "\"Allowances\"):", "",
           table(["suite", "mode", "memory", "events", "DPP", "SDWA", "with allowance",
-                 "allowed-only calls", "UB (Lean)", "UB (native)", "events uncompared", "seconds"], rows), ""]
+                 "allowed-only calls", "clock allowance", "UB (Lean)", "UB (native)",
+                 "events uncompared", "seconds"], rows), ""]
     st = doc["static"]
     L += ["## Static coverage beside the dynamic counts", "",
           f"{n(st.get('classes_compared'))} of {n(st.get('classes'))} classes and "
