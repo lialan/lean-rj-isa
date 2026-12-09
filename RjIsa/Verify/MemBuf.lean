@@ -30,8 +30,9 @@ The buffer bodies of `RjIsa/Exec/Hand/Cdna4/Mem/Buf.lean` and the address phase 
     (`gfx9BufferLaneOffset_addTid`); without ADD_TID it is `index * stride + offset + soffset`
     (`gfx9BufferLaneOffset_linear`).
   * Multi-element raw accesses (DWORDX2-X4): an EXEC lane with at least one element in range is
-    at its lane address (`mubufAddresses_perElement_lane`), and element `e`'s lane mask drops
-    the lanes with at most `e` elements in range (`mubufAddresses_elementLaneMask`).
+    at its lane address (`mubufAddresses_perElement_lane`).
+  * LDS destination (the `lds` bit): a lane that fits the LDS window lands at
+    `lds_base + (M0 & 0x3ffff) + OFFSET + lane * stride` (`mubufLdsDestination_lane`).
 -/
 
 namespace RjIsa.Verify.Mem
@@ -650,6 +651,22 @@ theorem mtbufAddresses_addTid (f : IsaFamily) (i : MtbufFields) (inp : MubufInpu
   rw [mtbufAddresses_lane f i inp d words so l hw hso hl he hin,
     gfx9BufferLaneOffset_addTid _ _ _ _ _ _ _ htid hidx hsw]
   rfl
+
+/-- MUBUF loads into LDS (the `lds` bit: raw loads and MUBUF format loads): an EXEC lane whose
+payload fits the wave's LDS window lands at `lds_base + (M0 & 0x3ffff) + OFFSET + lane * stride`. -/
+theorem mubufLdsDestination_lane (i : MubufFields) (p t : Nat) (d d' : VectorReq)
+    (g : Loc → BitVec 64) (l : Fin 64)
+    (hr : (ExceptT.run (mubufLdsDestination i p t d)).run g = .ok d')
+    (hl : l.val < d.wfSize) (he : d.execMask.getLsbD l = true)
+    (hfit : ldsLaneFits (((get64 .ldsBase).run g).setWidth 32)
+      (((get64 .ldsSize).run g).setWidth 32)
+      ((((getCell .m0).run g &&& 0x3ffff).toNat : Int) + i.offset) p t l = true) :
+    d'.perLaneLdsAddr[l] = ((get64 .ldsBase).run g).setWidth 32 +
+      BitVec.ofInt 32 ((((getCell .m0).run g &&& 0x3ffff).toNat : Int) + i.offset + l.val * t) := by
+  simp only [mubufLdsDestination, run_bindX, run_liftRd, run_pureX, Except.ok.injEq] at hr
+  subst hr
+  simp at hfit
+  simp [prepareLdsDestination, hl, he, hfit]
 
 /-- A multi-element raw access (DWORDX2-X4: not atomic, not a format opcode) that is not
 rejected: an EXEC lane with at least one element in range is at its lane address (the elements
