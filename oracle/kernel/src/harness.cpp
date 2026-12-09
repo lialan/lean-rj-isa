@@ -285,8 +285,27 @@ void add_region(Launch &l, const char *name, const char *role, uint64_t addr,
 }
 
 /// Inputs of the vector_add and matmul launches (vector_add_test.cpp:119-129,
-/// matmul_test.cpp:304-308, oracle/baseline native_launch.cpp:343-353).
+/// matmul_test.cpp:304-308, oracle/baseline native_launch.cpp:343-353), and of the
+/// virtual_lds_smoke launch (cdna4_to_cdna3_dispatch_test.cpp:1078-1146: input[i] =
+/// 0x13572468 ^ (i * 0x045d9f3b), four output words per work item preset to 0xdeadbeef,
+/// kernarg {u64 input, u64 output, u32 workgroup_size} with 4 zero padding bytes) over the
+/// whole grid.
 bool make_inputs(const Args &a, Launch &l) {
+  if (a.inputs == "virtual_lds") {
+    std::vector<uint32_t> in(a.grid), out(static_cast<size_t>(a.grid) * 4, 0xDEADBEEFu);
+    for (uint32_t i = 0; i < a.grid; ++i)
+      in[i] = 0x13572468u ^ (i * 0x045d9f3bu);
+    add_region(l, "input", "input", A_ADDR, vec_bytes(in), true);
+    add_region(l, "output", "output", C_ADDR, vec_bytes(out), true);
+    std::vector<uint8_t> k(24, 0);
+    const uint64_t ia = A_ADDR, oa = C_ADDR;
+    const uint32_t ws = a.block;
+    std::memcpy(k.data() + 0, &ia, 8);
+    std::memcpy(k.data() + 8, &oa, 8);
+    std::memcpy(k.data() + 16, &ws, 4);
+    add_region(l, "kernarg", "kernarg", KERNARG_ADDR, std::move(k), false);
+    return true;
+  }
   if (a.inputs == "vector_add") {
     std::vector<float> A(a.n), B(a.n), C(a.n, 0.0f);
     for (uint32_t i = 0; i < a.n; ++i) {

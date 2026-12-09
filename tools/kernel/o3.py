@@ -372,6 +372,39 @@ TABLE = {
                         "expected": expect(4, "matmul_guard", [4, 0, 0, 0, 0, 0, 0, 0],
                                            signal_after=0)}},
     },
+    "virtual_lds_smoke@lean-rj-isa/barrier_lds": {
+        "anchors": ["$RJ/tests/kernels/virtual_lds_smoke.hip",
+                    "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:1078-1146"],
+        "dispatch": "one AQL packet on XCD 0: grid 10240 / workgroup 256 (40 workgroups of 4 "
+                    "waves, 108288 bytes of static LDS each, so one workgroup per CU at a time: "
+                    "the last 4 are placed after earlier ones retire), no fences, no signal; the "
+                    "kernel writes LDS, waits at s_barrier and reads entries other waves of its "
+                    "workgroup wrote",
+        "inputs": {"input": "input[i] = 0x13572468 ^ (i * 0x045d9f3b), 10240 u32",
+                   "output": "4 u32 per work item, preset to 0xdeadbeef",
+                   "addresses": {"code": "0x10000", "input": "0x100000", "output": "0x300000",
+                                 "kernarg": "0x400000"},
+                   "kernarg": "{u64 input, u64 output, u32 workgroup_size = 256}: 20 bytes + 4 "
+                              "zero padding bytes"},
+        "runs": {None: {"recorder": {"driver": "single", "artifact": "kernels/virtual_lds_smoke.o",
+                                     "kernel": "virtual_lds_smoke", "load": "segments",
+                                     "inputs": "virtual_lds", "grid": 10240, "block": 256,
+                                     "engine_threads": 1, "dispatch_threads": 1, "trace": True},
+                        "determinism": DETERMINISTIC,
+                        "expected": expect(160, "virtual_lds", [40, 0, 0, 0, 0, 0, 0, 0])}},
+        "model_note": "the multiwave workgroup fixture: s_barrier release, LDS shared by the "
+                      "waves of a workgroup, workgroups placed into slots freed by retired ones",
+    },
+}
+
+# Launches this repository defines for the machine, on a launch-manifest fixture's code object
+# (not upstream tests, so not in the launch manifest): the recorder drives them like the others.
+PROJECT = {
+    "virtual_lds_smoke@lean-rj-isa/barrier_lds": {
+        "fixture": "virtual_lds_smoke", "kernel": "virtual_lds_smoke", "class": "native",
+        "anchor": "oracle/kernel/src/harness.cpp", "config": "configs/gfx950_mi350x.json",
+        "expected": "every output word as virtual_lds_smoke.hip computes it from the input "
+                    "(the upstream test's check on the translated run)"},
 }
 
 DEFERRED_DBI = ("launched by the rocjitsu CLI through the interposer and ROCr on "
@@ -411,7 +444,9 @@ def observation_points(rec, expected):
         "waves": {"count": expected["waves_halted"] + expected["waves_cancelled"],
                   "key": ["dispatch", "wg", "wave"],
                   "dispatch_ordinal": "xcd" if rec["driver"] == "per-xcd" else "0"},
-        "memory": ["out"] if rec["driver"] == "kfd-scratch" else ["A", "B", "C"],
+        "memory": (["out"] if rec["driver"] == "kfd-scratch"
+                   else ["input", "output"] if rec.get("inputs") == "virtual_lds"
+                   else ["A", "B", "C"]),
         "signal": rec.get("signal", -1) >= 0,
         "trace": bool(rec.get("trace")),
     }
@@ -421,13 +456,15 @@ def fixture_entries(launch_manifest, rjb):
     lm = {l["id"]: l for l in launch_manifest["launches"]}
     fx = {f["fixture"]: f for f in launch_manifest["fixtures"]}
     eligible = [l["id"] for l in launch_manifest["launches"] if l.get("eligible")]
-    missing = [i for i in eligible if i not in TABLE and i not in DEFERRED]
-    extra = [i for i in list(TABLE) + list(DEFERRED) if i not in eligible]
-    if missing or extra:
-        die(f"O3 table out of step with {LAUNCHES}: missing {missing}, not eligible {extra}")
+    missing = [i for i in eligible + list(PROJECT) if i not in TABLE and i not in DEFERRED]
+    extra = [i for i in list(TABLE) + list(DEFERRED) if i not in eligible and i not in PROJECT]
+    clash = [i for i in PROJECT if i in lm]
+    if missing or extra or clash:
+        die(f"O3 table out of step with {LAUNCHES}: missing {missing}, not eligible {extra}, "
+            f"project launches in the launch manifest {clash}")
     out = []
-    for lid in eligible:
-        l = lm[lid]
+    for lid in eligible + list(PROJECT):
+        l = dict(PROJECT[lid], id=lid, ctest=None) if lid in PROJECT else lm[lid]
         f = fx[l["fixture"]]
         art = f["artifact"].replace("$RJB", rjb)
         code = {"fixture": l["fixture"], "artifact": f["artifact"],
@@ -487,7 +524,7 @@ def build_fixture_list(root):
                     for l in lman["launches"] if not l.get("eligible")]
     recorded = [e for e in entries if e["status"] == "recorded"]
     deferred = [e for e in entries if e["status"] == "deferred"]
-    launches_recorded = sorted({e["launch"] for e in recorded})
+    launches_recorded = sorted({e["launch"] for e in recorded if e["launch"] not in PROJECT})
     denominator = {
         "kernels_dir_entries": len(directory),
         "gfx950_fixtures": summary["gfx950_fixtures"],
@@ -499,6 +536,7 @@ def build_fixture_list(root):
         "eligible_launches_recorded": len(launches_recorded),
         "eligible_launches_deferred": len(deferred),
         "not_eligible_launches": len(not_eligible),
+        "project_launches": len(PROJECT),
         "o3_fixtures": len(entries),
         "o3_fixtures_recorded": len(recorded),
         "o3_fixtures_by_determinism": {
@@ -543,6 +581,8 @@ def doc_section(fl):
         f"- Eligible launches: {d['eligible_launches']}; recorded {d['eligible_launches_recorded']}, "
         f"deferred {d['eligible_launches_deferred']}. Not eligible: {d['not_eligible_launches']} "
         "(listed in `o3_fixtures.json`, `not_eligible`).",
+        f"- Project launches (this repository's, on launch-manifest code objects; `PROJECT` in "
+        f"`{TOOL}`): {d['project_launches']}.",
         f"- O3 fixtures: {d['o3_fixtures']} ({d['o3_fixtures_recorded']} recorded: "
         f"{d['o3_fixtures_by_determinism']['deterministic']} deterministic, "
         f"{d['o3_fixtures_by_determinism']['relational']} relational).",
@@ -838,6 +878,31 @@ def golden(kind, rec, fixture):
             if any(g != 0xA5A5A5A5 for g in guard):
                 probs.append("C guard words overwritten")
         return probs
+    if kind == "virtual_lds":
+        # virtual_lds_smoke.hip: each work item stores a low and a high uint4 in LDS, then reads
+        # the low one of work item (tid + 1) & 255 and the high one of (tid + 17) & 255 of its
+        # workgroup.
+        m = 0xFFFFFFFF
+        block = r["block"]
+        inp, out = region(rec, "input", False), region(rec, "output", True)
+
+        def low(g, t):
+            s = u32(inp, g)
+            return (s ^ 0x10203040, (s + 0x31415927) & m, s ^ ((t * 0x01010101) & m), (s + g) & m)
+
+        def high(g, t):
+            s = u32(inp, g)
+            return (s ^ 0xA5A50000, (s + 0x27182818) & m, s ^ ((g * 0x00010001) & m), s ^ m)
+
+        bad = 0
+        for g in range(r["grid"]):
+            wg, t = divmod(g, block)
+            tl, th = (t + 1) & (block - 1), (t + 17) & (block - 1)
+            lo, hi = low(wg * block + tl, tl), high(wg * block + th, th)
+            exp = (lo[0] ^ hi[3], (lo[1] + hi[2]) & m, lo[2] ^ hi[1], (lo[3] + hi[0]) & m)
+            if tuple(u32(out, 4 * g + k) for k in range(4)) != exp:
+                bad += 1
+        return [f"{bad} of {r['grid']} work items wrote the wrong words"] if bad else []
     if kind == "scratch_probe":
         c = region(rec, "out", True)
         bad = sum(1 for g in range(r["grid"]) if u32(c, g) != 4096 * g + 2016)

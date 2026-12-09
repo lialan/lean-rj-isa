@@ -101,3 +101,6 @@ import RjIsa.Logic.Examples.Machine.V5
 import RjIsa.Logic.Examples.Machine.LoopCount
 import RjIsa.Launch
 import RjIsa.Verify.Launch
+import RjIsa.Machine.Workgroup
+import RjIsa.Machine.Dispatch
+import RjIsa.Verify.Workgroup

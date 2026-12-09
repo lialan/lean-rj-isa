@@ -1015,7 +1015,7 @@ theorem nextGeneration_ne_zero (g : BitVec 64) : nextGeneration g ≠ 0 := by
   · assumption
 
 /-- A dispatched wave is valid. -/
-theorem dispatch_valid (c : ValidConfig) (ident : WaveIdent) (h : ident.Placed c.1.arch)
+theorem dispatch_valid (c : ValidConfig) (ident : WaveIdent) (h : ident.Placed c.1)
     (pc : BitVec 64) (scratch : ScratchState) :
     (WaveState.dispatch c ident pc scratch).Valid where
   writeMask := by

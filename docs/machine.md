@@ -13,6 +13,10 @@ gfx950 code natively, one `step()` at a time, and replays every record on the ma
 | `RjIsa/Machine/Step.lean` | `releaseCounter`, `updateWave`, `tickSleep`, `tick`, `issue`, `step`, `run` |
 | `RjIsa/Verify/Machine.lean` | agreement with `Mem.Issue` and `Step.issueEnv`, fetch transparency, step lemmas |
 | `RjIsa/Logic/MachineWave.lean` | the `RjIsa.Logic.Machine` instance and its step lemmas |
+| `RjIsa/Machine/Workgroup.lean` | `CuState`, `stepCu`, `runCu`: a CU with several resident waves (p4-wg) |
+| `RjIsa/Machine/Dispatch.lean` | `DState`, schedules, `runDispatch`, `initWaveAt`, `runLaunch` (p4-wg) |
+| `RjIsa/Verify/Workgroup.lean` | barrier and slot lemmas, legacy fetch, the CU's `RjIsa.Logic.Machine` instance (p4-wg) |
+| `RjIsaTest/O3/Run.lean` | the O3 machine: a recorded launch on the dispatch machine (`docs/o3.md`) |
 | `oracle/region/**` | the native region recorder (`build_rec.sh`, `rec/`), fixtures |
 | `tools/region/{regions,gen}.py` | the region corpus and the generator (assemble, record, check) |
 | `RjIsaTest/O2/**`, `isatest_o2` | the Lean replay |
@@ -36,8 +40,8 @@ over one shared CU (see "Workgroups"):
   cursor (`EnvCursor`) and the number of `step()` calls.
 * `Inputs`: what comes from outside the CU. The clock streams (`Env`), wait-counter completions
   of operations the machine does not own (`Wavefront::release_wait_counter`, applied before a
-  step) and the workgroup barrier (whether a wave in `BARRIER` is released at a step; a parameter
-  until the workgroup unit).
+  step) and the workgroup barrier (whether a wave in `BARRIER` is released at a step; the CU
+  machine computes it, "Workgroups").
 
 p4-launch produces the initial `WaveState`s and the memory image in `RjIsa.Mem` types; a machine
 state is `{ slot := { wave }, cu := { mem } }` with everything else at its default.
@@ -211,8 +215,9 @@ replaying the full corpus takes about 10 s on nod.
 ## Gaps
 
 * Self-modifying code (above).
-* The machine has one wave and takes the barrier, the counter completions of operations it does
-  not own, and the clock streams as inputs.
+* The single-wave machine takes the barrier, the counter completions of operations it does not
+  own, and the clock streams as inputs; the CU machine ("Workgroups") computes the barrier from
+  every resident wave and still takes the other two as inputs.
 * Handlers decline. An accepting handler (a debugger, a runtime trap service) is not modeled: the
   ALU-exception, memory-violation and execution-failure paths take the decline branch.
 * `Step.issue` gaps stay gaps (`Status.gap`): what it does not model (ALU-exception delivery
@@ -224,21 +229,86 @@ replaying the full corpus takes about 10 s on nod.
 * Aperture violations are not raised by the model; the replay requires the recorded count to be
   0 (it is, in every O2 record).
 
-## Workgroups
+## Workgroups (p4-wg)
 
-The next unit extends the machine to a workgroup as a list of slots over one `Cu`:
+`RjIsa/Machine/Workgroup.lean`: `CuState c` is one CU with its wave slots (`slots[i]`, `none`
+for a slot never dispatched) over the shared `Cu` (memory system and LDS, instruction cache,
+cycle counter, clock cursor), plus the queues of the scalar and global memory pipelines (slot ids
+of retained requests, in queue order). Every wave of a `CuState` has one configuration (one
+kernel). `stepCu` is one `step()` (`step_impl`, `compute_unit.cpp:4204-4356`) with every resident
+wave, in native order:
 
-* state: `slots : List (Slot c)` (or an array indexed by the slot id) and the shared `Cu`; the
-  memory system, the LDS, the instruction cache, the cycle counter and the clock cursor are
-  already in `Cu`, so no per-wave copy has to be merged;
-* step: `tick_pipelines` retries every slot's retained request in slot order, then
-  `update_wf_states` runs once over all slots, then the slot loop visits every slot in the CU's
-  order (`step_impl`'s loop) with `issue` as it is now, threading the `Cu`; `has_runnable_wfs` is
-  the disjunction over slots;
-* barrier: the `Inputs.barrier` parameter becomes the barrier pass of `update_wf_states`: a
-  barrier completes when every live wave of the workgroup waits at it (`BARRIER` state), which
-  releases them all in the same step;
-* LDS: per-workgroup LDS is the shared `Cu.mem.lds` (one workgroup per CU) or a window per
-  workgroup; the recorder's `lds_window` already parameterises the window;
-* the single-wave machine is the one-slot case; its lemmas restate per slot with the other slots
-  as a frame (a step of slot `i` changes only slot `i` and `Cu`).
+0. the inputs' wait-counter completions for the step, per slot (`WgInputs.releases n i`);
+1. `tick_pipelines`: the scalar, then the global pipeline re-initiate their retained requests in
+   queue order (`retry_entries`, `memory_pipeline.cpp:419-479`): still `unavailable` goes to the
+   back, a completion resumes the wave, a failure cancels the dispatch and ends that pipeline's
+   pass;
+2. `update_wf_states`: the cycle counter advances; per slot a satisfied `WAITCNT` runs and a
+   drained `ENDING` halts; then the barrier pass: a wave in `BARRIER` (no split-barrier bit
+   awaited) whose workgroup's live waves (same dispatch id and workgroup id, not halted) all wait
+   at the barrier releases them all (`compute_unit.cpp:2931-2981`);
+3. the slot loop in slot order: a `RUNNING`, unpaused wave burns a sleep cycle or issues
+   (`Machine.issue`, the single-wave issue, threading the `Cu`); a cancel (`abort_dispatch`)
+   cancels every live wave of the same dispatch on the CU, which then issues nothing.
+
+The step returns `has_runnable_wfs` and the slots whose wave ended (halted or cancelled) in order.
+`runCu` steps a CU until a stop condition, every wave halted, no runnable wave (`idle`), a gap, or
+the fuel. LDS is the CU's `Cu.mem.lds`, shared by the waves of a workgroup through their LDS
+window (`WaveState.lds`: base and size from the placement); a workgroup placed into slots freed
+by retired waves reuses the CU's LDS as native does. The issue moves the slot and the memory
+system out of the CU state while it runs (`issueSlots`, `retryPass`, `Machine.issue`), so the
+memory system, the access log and the LDS are updated in place.
+
+## Dispatch (p4-wg)
+
+`RjIsa/Machine/Dispatch.lean`: `DState` is the CUs that receive workgroups over one global
+address space (`Vm`), which seed occupies each `(CU, slot)`, the number of waves dispatched and
+the retired waves in retirement order, each with its slot state at retirement (the wave right
+before its registers are freed: what `onAmdgpuWavefrontHalted` and `onAmdgpuWavefrontCancelled`
+observe). A `Seed` is a wave to dispatch: CU, slot and the state `init_wavefront_regs` leaves
+(`initWaveAt`: p4-launch's `initWave` with the slot, generation, global workgroup id for the
+identity, system SGPRs and scratch slot, and relative workgroup id for the coordinates and the
+initial EXEC, as `dispatch_to_placement` uses them).
+
+A schedule is a list of `place w` (dispatch seed `w` into its slot, which must be empty or hold a
+retired wave) and `finish w` (run `w`'s CU until `w` retired). Cross-CU interleaving is the
+parameter: rocjitsu interleaves CUs by host threads and functional quanta (`kFunctionalQuantum` =
+1024 steps per turn). `Sched.ofSequence` follows an O3 recording's dispatch and end sequence
+numbers (place at the dispatch number, finish at the end number); `roundRobin`, the default, runs
+every CU with a live wave for one quantum in index order, round after round. Within a CU the
+order is always `stepCu`'s. CUs share only the global memory, so for kernels whose work items
+write disjoint words and read no other CU's results every order gives the same final state.
+`runDispatch` follows a schedule, then the default order; `runLaunch` runs a p4-launch `Launch`
+(every workgroup placed first) to the end of the dispatch: `DEnd.completed` when every wave
+retired, else a gap, an idle CU, the fuel, or a schedule step that cannot be taken.
+
+A cancel on one CU aborts the dispatch on every CU of the state at once; rocjitsu does it when
+the CU's notifications are flushed (`notify_dispatch_failure`, `command_processor.cpp:3214-3240`).
+No O3 fixture faults, so this is not checked against native.
+
+**O3.** `RjIsaTest/O3/Run.lean` plugs the dispatch machine into `isatest_o3` (`docs/o3.md`,
+"The machine"): 16 of the 18 recorded fixtures pass, including the multiwave barrier and
+shared-LDS fixture `virtual_lds_smoke@lean-rj-isa/barrier_lds` (40 workgroups of 4 waves, 4 of
+them placed into slots freed by retired workgroups); 2 are not runnable (a KFD queue; stale
+per-XCD L2 lines).
+
+**Lemmas** (`RjIsa/Verify/Workgroup.lean`): the barrier pass leaves a wave that does not wait at a
+barrier untouched (`barrierPass_not_at`), releases no wave of a workgroup while one of its live
+waves has not reached the barrier (`barrierPass_waits`), and releases a wave alone at the barrier
+(`barrierPass_one`, the single-wave machine's barrier input `true`); slot updates
+(`CuState.slot?_setSlot_self`, `slot?_setSlot_ne`, `setSlot_setSlot`); on a launch's legacy
+address space every address translates for every access kind (`legacy_translate`), so the fetch
+path's translation-fault branch is unreachable there, as in rocjitsu's legacy fetch.
+
+**Logic link.** `machineCu c k table inp` is the CU machine as an `RjIsa.Logic.Machine`, focused
+on slot `k` (`Focused c k`: CU states whose slot `k` holds a wave): the PC is the focused wave's,
+one logic step is one `stepCu` (every resident wave advances), classified for the focused wave as
+`MachineWave.toLogic` classifies the single-wave machine (`focusStep`).
+
+**Gaps.** Everything listed under "Gaps" above for one wave, plus: memory classes stop at a gap
+when pending ALU-exception causes meet the trap enables (`RjIsa/Mem/Issue.lean`, the ALU classes
+continue after the declining handler as native does, `compute_unit.cpp:4136-4164`); the cancel
+of a dispatch reaches other CUs at once; no step lemma relates `stepCu` to `Machine.step` beyond
+the barrier pass (`barrierPass_one`); the fetch path is the translated one, valid on the legacy
+address space by `legacy_translate` (fetch and translation-fault counts are not in the O3
+recordings).

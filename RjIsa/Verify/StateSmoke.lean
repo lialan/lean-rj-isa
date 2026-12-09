@@ -22,7 +22,7 @@ def ident : WaveIdent := { slot := 5, sgprBase := 112 * 5, vgprBase := 512 * 5 }
 
 def s0 : WaveState cfg.1 := WaveState.dispatch cfg ident 0x1000
 
-#guard ident.Placed .gfx950
+#guard ident.Placed cfg.1
 #guard s0.Valid
 #guard s0.execMask == BitVec.allOnes 64
 #guard s0.ident.generation == 1

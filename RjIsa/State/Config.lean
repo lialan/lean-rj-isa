@@ -5,10 +5,12 @@ import RjIsa.Arch
 # Wave configuration
 
 `WaveConfig` holds what is fixed for one dispatched wave and determines the shape of its state:
-target, wave width, the logical register allocation from the kernel descriptor, and the per-CU
-arithmetic policy (`ArithmeticExecution::flags()`). The physical register blocks a wave owns have
-the per-family sizes of `IsaFamily.sgprBlock` and `IsaFamily.vgprBlock`; `numSgprs`, `numVgprs` and
-`accumOffset` only decide which parts of them are addressable.
+target, wave width, the logical register allocation from the kernel descriptor, the per-CU
+arithmetic policy (`ArithmeticExecution::flags()`) and the CU's SGPR block size. The physical
+register blocks a wave owns have the CU configuration's `sgprs_per_wf` words (`sgprBlock`: the
+family default `IsaFamily.sgprBlock` unless the configuration sets one, 104 on mi350x) and the
+per-family size `IsaFamily.vgprBlock`; `numSgprs`, `numVgprs` and `accumOffset` only decide which
+parts of them are addressable.
 
 `WaveConfig.Valid` is the set of configurations `ComputeUnitCore::dispatch_wf_at` admits with the
 default CU configuration, restricted to supported wave sizes and to the AccVGPR split rocjitsu's
@@ -42,10 +44,14 @@ def RegAllocation.stop (a : RegAllocation) : Nat := a.base + a.count
 * `accumOffset`: `Wavefront::accum_vgpr_base_`, the descriptor's ACCUM_OFFSET in VGPRs, 0 for a
   descriptor-less wave. AccVGPR `n` is always unified VGPR `256 + n`; the offset only splits the
   allocation between the two banks (`vgprBank`);
-* `semantics`, `hostFlags`: bits 16-18 and 0-15 of the CU's `arithmetic_flags()`.
+* `semantics`, `hostFlags`: bits 16-18 and 0-15 of the CU's `arithmetic_flags()`;
+* `sgprsPerWf`: the CU configuration's `sgprs_per_wf` when the configuration sets one (the
+  mi350x config sets 104), `none` for the family default `default_sgprs_per_wf`
+  (`IsaFamily.sgprBlock`). It is the wave's physical SGPR block (`sgprBlock`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1522-1529 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/arithmetic_policy.cpp:63-66 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/arithmetic_policy.cpp:63-66 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:158,1251 @ e74d2436 -/
 structure WaveConfig where
   arch : Arch
   waveSize : WaveSize
@@ -54,6 +60,7 @@ structure WaveConfig where
   accumOffset : Nat
   semantics : RjArith.Semantics
   hostFlags : BitVec 16
+  sgprsPerWf : Option Nat := none
   deriving DecidableEq, Repr
 
 namespace WaveConfig
@@ -69,8 +76,22 @@ abbrev laneMask : BitVec 64 := c.waveSize.laneMask
 /-- Lanes per wave. -/
 abbrev lanes : Nat := c.waveSize.lanes
 
-/-- Physical SGPR words owned by the wave. -/
-abbrev sgprBlock : Nat := c.arch.sgprBlock
+/-- Physical SGPR words owned by the wave: the CU's `sgprs_per_wf`
+(`sgpr_allocation_block_size()`), which is both the stride of the slots' blocks in the CU's SGPR
+file (`sgpr_file_.init(num_wf_slots * sgprs_per_wf, sgprs_per_wf)`) and the extent
+`owns_sgpr_range` and `rounded_sgpr_count` allow. `sgpr_alloc_.count` and `num_sgprs_` are both
+the dispatch's `numSgprs` (`dispatch_wf_at`), so the descriptor's count and the block are the
+only two SGPR bounds.
+
+On a family that aliases VCC and FLAT_SCRATCH into the SGPR block (gfx942) the family default is
+kept: a smaller block leaves those pairs partly unbacked (`SgprPair::backed_words`), which the
+state model does not represent.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:465-466 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:679-719 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1251-1262 @ e74d2436 -/
+abbrev sgprBlock : Nat :=
+  if c.arch.family.aliasesSpecialSgprs then c.arch.sgprBlock else c.sgprsPerWf.getD c.arch.sgprBlock
 
 /-- Physical unified VGPRs owned by the wave. -/
 abbrev vgprBlock : Nat := c.arch.vgprBlock
