@@ -216,9 +216,9 @@ struct Builder {
     const unsigned n = dwords_of(o);
     const unsigned r = role++;
     SrcMode m = ctl.src;
-    // Apply a non-default source kind to the first eligible source only (later sources keep
-    // the default), so each record varies one thing.
-    if (m != SrcMode::Default && r != 0)
+    // Apply a non-default source kind to one source only (ctl.src_role, by default the first;
+    // the others keep the default), so each record varies one thing.
+    if (m != SrcMode::Default && r != ctl.src_role)
       m = SrcMode::Default;
     if (m == SrcMode::Literal && !(lit_ok && is_32bit_enc(pc)))
       return fail("literal not encodable");
@@ -395,6 +395,34 @@ struct Builder {
     d.locs = slocs(*b, n);
     fields[o.name] = *b;
     return true;
+  }
+
+  /// A fixed OPR_SREG selector (U-SALU budgets): SGPR, special or TTMP; a source is filled
+  /// like the other scalar sources.
+  void forced_sreg(const PlanOperand &o, DeclOperand &d, bool in) {
+    const unsigned sel = static_cast<unsigned>(ctl.sreg_sel), n = dwords_of(o);
+    d.kind = sel < 102 ? "sgpr" : "special";
+    d.value = sel < 102 ? "" : hex(sel);
+    d.locs = sel_locs(sel, n);
+    for (unsigned i = sel; i < sel + n && i < 102; ++i)
+      used_s.insert(i);
+    fields[field_of(pc.ir_encoding, o.name)] = sel;
+    if (in)
+      fill_scalar(d.locs, parse_format(o.format, o.size), role++);
+  }
+
+  /// Forced STATUS.SCC and M0 (U-SALU budgets), once the operands are chosen.
+  void salu_frame() {
+    if (ctl.scc >= 0)
+      c.pre.f.status = (c.pre.f.status & ~1u) | static_cast<uint32_t>(ctl.scc);
+    if (ctl.m0 < 0)
+      return;
+    uint32_t base = 0;
+    if (ctl.m0_rel)
+      for (const PlanOperand &o : pc.operands)
+        if (o.type == "OPR_SREG")
+          base = fields[field_of(pc.ir_encoding, o.name)];
+    c.pre.f.m0 = static_cast<uint32_t>(ctl.m0) - base;
   }
 
   uint32_t imm16(const PlanOperand &o) {
@@ -577,6 +605,8 @@ std::optional<Case> Builder::build() {
           fields["sbase"] = *b / 2;
           fill_scalar(d.locs, parse_format(o.format, o.size), role++);
         }
+      } else if (t == "OPR_SREG" && ctl.sreg_sel >= 0) {
+        forced_sreg(o, d, true);
       } else if (plain) {
         auto b = pick_s(dwords_of(o));
         ok = b.has_value();
@@ -670,6 +700,8 @@ std::optional<Case> Builder::build() {
           d.locs = slocs(*b, dwords_of(o));
           fields["sdata"] = *b;
         }
+      } else if (t == "OPR_SREG" && ctl.sreg_sel >= 0) {
+        forced_sreg(o, d, false);
       } else {
         ok = scalar_dst(o, d, t == "OPR_SDST" && is_salu(pc));
       }
@@ -683,6 +715,8 @@ std::optional<Case> Builder::build() {
     }
     c.decl.push_back(d);
   }
+
+  salu_frame();
 
   // VOP3PX2 MFMA scale pair: A and B matrices (not in the inventory operand list) and the
   // v_mfma_ld_scale_b32 prefix.
@@ -901,6 +935,128 @@ static void add_mfma_budget(const PlanClass &pc, std::vector<Control> &out) {
     }
 }
 
+// The U-SALU budgets (tools/isarec/budgets/salu.json); a class lists the kinds it takes:
+//   salu_scc     STATUS.SCC forced to 0 and to 1 in every semantics mode (sweep and random
+//                sources) and at the issue boundary;
+//   salu_pair    every special selector on each scalar source; every special SDST destination
+//                in modes 3 and 7, the TTMPs also with STATUS.PRIV and in the trap handler; fixed
+//                OPR_SREG selectors (SGPRs, FLAT_SCRATCH, XNACK_MASK, VCC, TTMPs, odd pairs)
+//                for the saveexec/wrexec and S_MOVREL operands (M0 and EXEC do not decode);
+//   salu_lit     a literal on each scalar source in every mode, and random literal values;
+//   salu_movrel  M0 for S_MOVRELS/S_MOVRELD: absolute values (in and out of range, wrapping),
+//                and offsets from fixed SGPR/VCC/TTMP base selectors to region edges,
+//                FLAT_SCRATCH, XNACK_MASK, the end of the SGPR allocation and below the base,
+//                with and without STATUS.PRIV.
+static void add_salu_budget(const PlanClass &pc, std::vector<Control> &out) {
+  auto has = [&](const char *k) {
+    return std::find(pc.budget.begin(), pc.budget.end(), k) != pc.budget.end();
+  };
+  auto lab = [](std::string a, int m, unsigned i) {
+    return a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  // Scalar sources that take a source kind: (role, special selectors accepted); the plain
+  // OPR_SDST/OPR_SREG sources take a role but no kind. Destinations: SDST width, any OPR_SREG.
+  std::vector<std::pair<unsigned, unsigned>> srcs;
+  unsigned role = 0, sdst_words = 0;
+  bool sreg = false;
+  for (const PlanOperand &o : pc.operands) {
+    if (o.implicit)
+      continue;
+    const bool in = o.dir != "out";
+    if (in && is_scalar_src(o.type)) {
+      unsigned n = 0;
+      for (const Special &s : kSpecialSrc)
+        if ((dwords_of(o) == 1 || s.pair_ok) && s.sel != 254)
+          ++n;
+      srcs.push_back({role++, n});
+    } else if (in && (o.type == "OPR_SDST" || o.type == "OPR_SREG")) {
+      ++role;
+    }
+    if (!in && o.type == "OPR_SDST")
+      sdst_words = dwords_of(o);
+    if (o.type == "OPR_SREG")
+      sreg = true;
+  }
+  const int modes[] = {0, 1, 2, 3, 7};
+  if (has("salu_scc")) {
+    for (int m : modes)
+      for (int v = 0; v < 2; ++v)
+        for (unsigned i = 0; i < 2; ++i)
+          out.push_back({.label = lab("salu_scc" + std::to_string(v), m, i), .mode = m,
+                         .phase = i, .random = i == 1, .scc = v});
+    for (int v = 0; v < 2; ++v)
+      out.push_back({.label = lab("salu_scc_issue" + std::to_string(v), 7, 0),
+                     .boundary = "issue", .mode = 7, .random = true, .scc = v});
+  }
+  if (has("salu_lit"))
+    for (const auto &s : srcs) {
+      const std::string a = "salu_lit_r" + std::to_string(s.first);
+      for (int m : modes)
+        out.push_back({.label = lab(a, m, 0), .mode = m, .phase = static_cast<unsigned>(m),
+                       .src = SrcMode::Literal, .src_role = s.first});
+      for (unsigned i = 0; i < 4; ++i)
+        out.push_back({.label = lab(a, 7, 1 + i), .mode = 7, .random = true,
+                       .src = SrcMode::Literal, .src_k = i, .src_role = s.first});
+    }
+  if (has("salu_pair")) {
+    for (const auto &s : srcs)
+      for (unsigned k = 0; k < s.second; ++k)
+        out.push_back({.label = lab("salu_src_special_r" + std::to_string(s.first), 7, k),
+                       .mode = 7, .random = true, .src = SrcMode::Special, .src_k = k,
+                       .src_role = s.first});
+    if (sdst_words) {
+      // kSpecialDst usable at this width; the TTMPs are its last entries.
+      const unsigned n = sdst_words == 1 ? 6 : 4, ttmps = sdst_words == 1 ? 2 : 1;
+      for (int m : {3, 7}) {
+        for (unsigned k = 0; k < n; ++k)
+          out.push_back({.label = lab("salu_dst_special", m, k), .mode = m, .random = true,
+                         .special_dst = true, .src_k = k});
+        for (unsigned k = n - ttmps; k < n; ++k)
+          for (unsigned v = 0; v < 2; ++v)
+            out.push_back({.label = lab("salu_dst_ttmp", m, 2 * k + v), .mode = m,
+                           .random = true, .special_dst = true, .priv = v == 0,
+                           .in_trap = v == 1, .src_k = k});
+      }
+    }
+    if (sreg) {
+      static constexpr int sels[] = {0, 100, 101, 102, 104, 106, 107, 108, 110, 122, 123};
+      for (unsigned i = 0; i < std::size(sels); ++i)
+        for (unsigned v = 0; v < 2; ++v)
+          out.push_back({.label = lab("salu_sreg", 7, 2 * i + v), .mode = 7, .random = true,
+                         .priv = v == 1, .sreg_sel = sels[i]});
+      for (int sel : {0, 106, 108})
+        out.push_back({.label = lab("salu_sreg", 3, static_cast<unsigned>(sel)), .mode = 3,
+                       .random = true, .sreg_sel = sel});
+    }
+  }
+  if (has("salu_movrel")) {
+    static constexpr int64_t fixed[] = {0,          1,          2,          3,          4,
+                                        5,          7,          8,          16,         33,
+                                        64,         101,        0x10000,    0x7fffffff, 0x80000000,
+                                        0xfffffffe, 0xffffffff};
+    for (unsigned i = 0; i < std::size(fixed); ++i)
+      out.push_back({.label = lab("salu_m0", 7, i), .mode = 7, .random = true, .m0 = fixed[i]});
+    // (base selector, selector M0 indexes to).
+    static constexpr std::pair<int, int> rel[] = {
+        {0, 0},     {0, 1},     {0, 2},     {0, 101},   {0, 102},   {0, 104},   {0, 106},
+        {0, 107},   {0, 108},   {10, 9},    {50, 51},   {99, 100},  {100, 101}, {100, 102},
+        {101, 101}, {101, 106}, {101, 107}, {105, 106}, {106, 106}, {106, 107}, {107, 107},
+        {106, 108}, {107, 108}, {106, 105}, {108, 108}, {108, 109}, {108, 111}, {108, 122},
+        {108, 123}, {108, 124}, {110, 115}, {122, 123}, {123, 123}, {123, 124}, {108, 107},
+        {109, 110}};
+    for (unsigned i = 0; i < std::size(rel); ++i)
+      for (unsigned v = 0; v < 2; ++v)
+        out.push_back({.label = lab("salu_m0_rel", 7, 2 * i + v), .mode = 7, .random = true,
+                       .priv = v == 1, .m0 = rel[i].second, .m0_rel = true,
+                       .sreg_sel = rel[i].first});
+    for (unsigned i = 0; i < 5; ++i)
+      out.push_back({.label = lab("salu_m0_rel", 3, i), .mode = 3, .random = true,
+                     .m0 = rel[i * 7].second, .m0_rel = true, .sreg_sel = rel[i * 7].first});
+    out.push_back({.label = lab("salu_m0_issue", 7, 0), .boundary = "issue", .mode = 7,
+                   .random = true, .m0 = 3});
+  }
+}
+
 std::vector<Control> schedule(const PlanClass &pc) {
   std::vector<Control> out;
   auto add = [&](Control c) { out.push_back(std::move(c)); };
@@ -1020,6 +1176,7 @@ std::vector<Control> schedule(const PlanClass &pc) {
     add_pilot_budget(pc, S7, out);
   if (std::find(pc.budget.begin(), pc.budget.end(), "mfma") != pc.budget.end())
     add_mfma_budget(pc, out);
+  add_salu_budget(pc, out);
   return out;
 }
 

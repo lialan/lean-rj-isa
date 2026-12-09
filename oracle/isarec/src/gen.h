@@ -43,6 +43,12 @@ struct Control {
   // a255 (outside the wave's registers), 3 C in place (C aliases D).
   int cbsz = -1, abid = -1, blgp = -1, acc = -1, acc_cd = -1;
   int place = 0;
+  // U-SALU budgets (gen.cpp add_salu_budget):
+  int scc = -1;          ///< STATUS.SCC forced to 0 or 1 (-1: random)
+  int64_t m0 = -1;       ///< M0 forced (-1: random); with m0_rel, the selector M0 indexes to
+  bool m0_rel = false;   ///< M0 = m0 - the OPR_SREG operand's selector (S_MOVREL), wrapping
+  int sreg_sel = -1;     ///< the selector of the OPR_SREG operands (-1: a free SGPR)
+  unsigned src_role = 0; ///< the source a non-default source kind applies to
 };
 
 /// The control cases of one class, in record order.
