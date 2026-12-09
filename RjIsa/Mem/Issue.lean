@@ -66,6 +66,9 @@ structure Trace where
   memviol : Array (Nat × Bool × Nat) := #[]
   steps : Array StepRec := #[]
   executionFailures : Nat := 0
+  /-- The execution-error detail the wave reports (`""` without an error); `none` for a class
+  body's error, whose detail the model does not carry. -/
+  detail : Option String := some ""
   deriving Repr, Inhabited
 
 /-- The result of an issue: the post-state, the boundary's effects and allowances, the memory and
@@ -241,8 +244,8 @@ def issueRequest (table : Nat → Option Form) (maxSteps : Nat) (i : Decode.Deco
   else
     let s := release s tokens
     match rj with
-    | some (.execError e _) =>
-      .ok (failInstruction { s with execError := some e } pc (stamp s m) t)
+    | some (.execError e detail) =>
+      .ok (failInstruction { s with execError := some e } pc (stamp s m) { t with detail })
     | _ => .ok (terminalFault { s with pc := pc + size } o rj pc (stamp s m) t {})
 
 /-- The issue boundary of one instruction at PC (module docstring), `maxSteps` `step()` calls
@@ -272,7 +275,7 @@ def issue (c : WaveConfig) (table : Nat → Option Form) (maxSteps : Nat) (s : W
         | .error g => .error g
         | .ok (t, r) =>
           let t := Step.raiseAluCauses t r.causes
-          if t.execError.isSome then .ok (failInstruction t s.pc m {})
+          if t.execError.isSome then .ok (failInstruction t s.pc m { detail := none })
           else if t.trap.pendingAluCauses &&& t.aluExceptionTrapEnables != 0 then
             .error { reason := "ALU exception delivery is not modeled" }
           else

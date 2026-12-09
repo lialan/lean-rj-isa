@@ -18,8 +18,14 @@ most `max_steps` steps, and a comparison of everything the record holds:
   execution-failure and aperture-violation counts, the touched data pages, and the final bytes of
   the touched pages and of the LDS (as runs against the pre-images).
 
-The effects members the Lean `Effects` does not model (`detail`, `slot_released`,
-`isa_diagnostics`, `load_mismatch`) are not compared (`unmodeledEffects`).
+The effects members beyond the Lean `Effects` are compared as the issue model determines them
+(`compareExtraEffects`): `detail` (the pipeline's execution-error detail, empty without an error;
+not compared after a class body's execution error, whose detail the model does not carry),
+`slot_released` (an issue never releases the wave's slot) and `isa_diagnostics`. The model
+does not count ISA diagnostics: the class bodies' undefined-behavior reports (the negative SMEM
+offset, the DS transpose EXEC and alignment checks) are not modeled, and completion reports none,
+so the issue count must equal the record's callback count. `load_mismatch` is the recorder's own
+pre-state check, required empty by the memory round trip.
 
 `outcomeOf` classifies a record for the counts: `complete`, `retry` (a step waited in
 `vmRetry`), `fault` (a fault was reported or offered) or `cancel` (cancelled otherwise).
@@ -38,8 +44,6 @@ def kSNop : Nat := 0xbf800000
 
 def codePages : List Nat := [kCodePc, kTba, kTma]
 
-/-- Effects members of the record that the Lean effects do not model. -/
-def unmodeledEffects : List String := ["detail", "slot_released", "isa_diagnostics", "load_mismatch"]
 
 def permOf (p : String) : Perm :=
   { readable := p.contains 'r', writable := p.contains 'w', executable := p.contains 'x' }
@@ -203,6 +207,18 @@ def compareIssueMem (seed : UInt64) (setup : MemSetup) (want : BoundaryMem) (lds
     return some s!"lds: want {want.lds.size} runs got {ldsRuns.size} (first {(ldsRuns[0]?.map (·.at_))} vs {(want.lds[0]?.map (·.at_))})"
   return none
 
+/-- The record's effects members beyond the Lean `Effects` (module docstring); `cb` is the
+record's callback effects. -/
+def compareExtraEffects (fx cb : Obj) (t : Issue.Trace) : Option String :=
+  let check (k : String) (want : Option Val) : Option String :=
+    if fx.get? k == want then none
+    else some s!"effects.{k}: want {repr (fx.get? k)} got {repr want}"
+  let detail := match t.detail with
+    | some d => check "detail" (some (.str d))
+    | none => none
+  detail.orElse fun _ => (check "slot_released" (some (.bool false))).orElse fun _ =>
+    check "isa_diagnostics" (cb.get? "isa_diagnostics")
+
 /-- The record's issue outcome for the counts. -/
 def outcomeOf (b : BoundaryMem) (fx : Obj) : String :=
   if fx.get? "cancelled" == some (.bool true) then
@@ -227,7 +243,8 @@ def verdictMemIssue (cmp : Comparator) (hook : NanHook) (table : Nat → Option 
         match compareStates cmp hook r d.allow post d.post with
         | some e => .fail s!"state: {e}"
         | none =>
-          match compareEffects r d.fx d.post with
+          match (compareEffects r d.fx d.post).orElse fun _ =>
+              compareExtraEffects m.issueEffects m.callbackEffects d.trace with
           | some e => .fail e
           | none =>
             let ldsPre := ldsInitial r.seed m.setup.layout.ldsBytes m.setup.ldsInit

@@ -260,6 +260,23 @@ def swizzledSpans (addrs : Array Nat) (lanes : Nat) (elemMasks : Array Nat)
         copied := copied + chunk
   return out.toList
 
+/-- The address of byte `k` of a lane's texel bytes at `base` (`any_texel_byte_range`, without
+element masks): `base + k`, or, for a swizzled lane, in swizzle units of `unit` bytes that lie
+`stride` bytes apart, the lane's first byte at its offset in its unit after `baseOffset`. 64-bit
+address arithmetic.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/texel_byte_range.h:56-86 @ e74d2436 -/
+def texelByteAddr (swizzled : Bool) (unit stride baseOffset base k : Nat) : Nat :=
+  if swizzled && unit != 0 then
+    let first := (base + 2 ^ 64 - baseOffset % 2 ^ 64) % 2 ^ 64 % unit
+    let logical := first + k
+    (base + 2 ^ 64 - first + logical / unit * stride + logical % unit) % 2 ^ 64
+  else (base + k) % 2 ^ 64
+
+-- A swizzled lane's bytes continue `stride` bytes on at its unit end.
+#guard (List.range 6).map (texelByteAddr true 4 64 0 2) == [2, 3, 64, 65, 66, 67]
+#guard texelByteAddr false 4 64 0 2 5 == 7
+
 -- Contiguous lanes form one run; a gap starts a new one.
 #guard (coalescedRuns #[0, 4, 8, 100] 0xF 4 4).map (fun r => (r.address, r.size)) ==
   [(0, 12), (100, 4)]
