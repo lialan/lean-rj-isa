@@ -119,7 +119,7 @@ inline uint64_t fnv1a64(const char *const *names, size_t n) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Level B (wire version 2)
+// Level B (wire version 3)
 
 // Operand and write kinds (RjIsaFfi.Slice.k*).
 enum Kind : uint8_t {
@@ -144,7 +144,7 @@ inline bool is_vector(uint8_t k) { return k == kVgpr || k == kAccVgpr; }
 
 enum Status : uint8_t { kServed = 0, kNotCovered = 1, kModelGap = 2, kRejected = 3 };
 
-constexpr uint16_t kRequestHeaderBytes = 160;
+constexpr uint16_t kRequestHeaderBytes = 248;
 constexpr uint16_t kReplyHeaderBytes = 40;
 constexpr uint32_t kMaxWrites = 64;
 constexpr uint32_t kMaxWidth = 32;
@@ -361,6 +361,11 @@ inline bool mem_value_ok(const MemFieldInfo &f, const uint8_t *v, uint32_t n) {
   }
 }
 
+// Request header flag bits (wire version 3): `trap_flags` and `cu_flags`.
+constexpr uint8_t kTrapResumeExecEdited = 1u, kTrapSelfHalted = 2u, kTrapDebugHalted = 4u,
+                  kTrapInterruptSent = 8u;
+constexpr uint8_t kCuXccPresent = 1u, kCuMultiwaveWorkgroup = 2u, kCuTrapDebugEnabled = 4u;
+
 struct RequestHeader {
   uint32_t target = RJISA_TARGET_GFX950;
   uint32_t class_id = 0;
@@ -375,6 +380,15 @@ struct RequestHeader {
   uint64_t private_aperture_base = 0, private_aperture_limit = 0;
   uint64_t code_load_bias = 0;
   uint32_t lds_base = 0, lds_size = 0, process_id = 0, wg_id = 0, wave_slot = 0;
+  // Wire version 3: the run state (WfState), the wait counters (vmcnt, lgkmcnt, expcnt, vscnt,
+  // dscnt, kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt), the trap fields, the register block
+  // bases and the CU view (topology, trap handler, multiwave flag, the clocks at the call).
+  uint8_t run = 1, trap_flags = 0, cu_flags = 0;
+  uint8_t wait[10] = {};
+  uint32_t trap_saved_status = 0, sgpr_base = 0, vgpr_base = 0;
+  uint32_t shader_engine_id = 0, shader_array_cu_id = 0, cus_per_shader_array = 0;
+  uint32_t shader_engine_cu_count = 0, xcc_id = 0;
+  uint64_t trap_saved_exec = 0, tba = 0, tma = 0, shader_cycles = 0, realtime = 0;
 };
 
 struct OperandRecord {
@@ -425,6 +439,27 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   w.u32(h.wg_id);
   w.u32(h.wave_slot);
   w.u32(0);
+  w.u8(h.run);
+  w.u8(h.trap_flags);
+  w.u8(h.cu_flags);
+  w.u8(0);
+  for (const uint8_t c : h.wait) {
+    w.u8(c);
+  }
+  w.u16(0);
+  w.u32(h.trap_saved_status);
+  w.u32(h.sgpr_base);
+  w.u32(h.vgpr_base);
+  w.u32(h.shader_engine_id);
+  w.u32(h.shader_array_cu_id);
+  w.u32(h.cus_per_shader_array);
+  w.u32(h.shader_engine_cu_count);
+  w.u32(h.xcc_id);
+  w.u64(h.trap_saved_exec);
+  w.u64(h.tba);
+  w.u64(h.tma);
+  w.u64(h.shader_cycles);
+  w.u64(h.realtime);
   for (const auto &o : ops) {
     w.u8(o.dir);
     w.u8(o.position);
@@ -480,6 +515,151 @@ struct Event {
   uint16_t kind = 0;
   std::vector<uint32_t> payload;
 };
+
+// Event kinds (RjIsa.Exec.Event.wireKind; docs/control.md, "Wire encoding").
+enum EventKind : uint16_t {
+  kEvEnd = 1,                 // [reason]: Wavefront::EndReason
+  kEvWaitFor = 2,             // 10 thresholds (WaitTarget order)
+  kEvSleepCycles = 3,         // [cycles]
+  kEvFunctionalYield = 4,     //
+  kEvSetState = 5,            // [WfState]
+  kEvWakeWorkgroup = 6,       //
+  kEvSendmsg = 7,             // [message, m0]
+  kEvTrapInterruptSent = 8,   // [0|1]
+  kEvSelfHalted = 9,          // [0|1]
+  kEvDebugHalted = 10,        // [0|1]
+  kEvDebugSingleStep = 11,    // [0|1]
+  kEvInTrapHandler = 12,      // [0|1]
+  kEvNotifyTrapComplete = 13, //
+  kEvIcacheInvalidate = 14,   //
+  kEvScalarInvalidate = 15,   //
+  kEvScalarWriteback = 16,    // [process id]
+  kEvScalarDiscard = 17,      // [addr lo, addr hi, lines, process id]
+  kEvVectorInvalidate = 18,   //
+  kEvL2Flush = 19,            // [process id]
+  kEvL2InvalidateBuffer = 20, // [sc0: 0|1]
+  kEvUndefinedBehavior = 21,  // [byte length, UTF-8 bytes four per word]
+  kEvShaderCycles = 22,       //
+  kEvRealtimeClock = 23,      //
+  kEvKinds = 24
+};
+constexpr uint32_t kMaxEventReasonBytes = 252;
+
+inline const char *event_name(uint16_t k) {
+  static const char *const names[kEvKinds] = {"?",
+                                              "end",
+                                              "wait_for",
+                                              "sleep_cycles",
+                                              "functional_yield",
+                                              "set_state",
+                                              "wake_workgroup",
+                                              "sendmsg",
+                                              "trap_interrupt_sent",
+                                              "self_halted",
+                                              "debug_halted",
+                                              "debug_single_step",
+                                              "in_trap_handler",
+                                              "notify_trap_complete",
+                                              "icache_invalidate",
+                                              "scalar_invalidate",
+                                              "scalar_writeback",
+                                              "scalar_discard",
+                                              "vector_invalidate",
+                                              "l2_flush",
+                                              "l2_invalidate_buffer",
+                                              "undefined_behavior",
+                                              "shader_cycles",
+                                              "realtime_clock"};
+  return k < kEvKinds ? names[k] : "?";
+}
+
+// The diagnostic text of an undefinedBehavior event (checked by check_event).
+inline std::string event_reason(const Event &e) {
+  std::string out;
+  const uint32_t n = e.payload.empty() ? 0 : e.payload[0];
+  for (uint32_t i = 0; i < n && 1 + i / 4 < e.payload.size(); ++i) {
+    out += static_cast<char>(e.payload[1 + i / 4] >> (8 * (i % 4)));
+  }
+  return out;
+}
+
+// Check an event record's kind and payload: the word count of its kind and every value in the
+// range of the rocjitsu call it maps to.
+inline bool check_event(const Event &e, std::string &why) {
+  const auto &p = e.payload;
+  auto words = [&](size_t n) {
+    if (p.size() != n) {
+      why = std::string("event ") + event_name(e.kind) + " with " + std::to_string(p.size()) +
+            " words, expected " + std::to_string(n);
+      return false;
+    }
+    return true;
+  };
+  auto at_most = [&](size_t i, uint32_t max) {
+    if (p[i] > max) {
+      why = std::string("event ") + event_name(e.kind) + " word " + std::to_string(i) + " is " +
+            std::to_string(p[i]);
+      return false;
+    }
+    return true;
+  };
+  switch (e.kind) {
+  case kEvFunctionalYield:
+  case kEvWakeWorkgroup:
+  case kEvNotifyTrapComplete:
+  case kEvIcacheInvalidate:
+  case kEvScalarInvalidate:
+  case kEvVectorInvalidate:
+  case kEvShaderCycles:
+  case kEvRealtimeClock:
+    return words(0);
+  case kEvEnd:
+    return words(1) && at_most(0, 3);
+  case kEvWaitFor:
+    if (!words(10)) {
+      return false;
+    }
+    for (size_t i = 0; i < 10; ++i) {
+      if (!at_most(i, 255)) {
+        return false;
+      }
+    }
+    return true;
+  case kEvSleepCycles:
+  case kEvScalarWriteback:
+  case kEvL2Flush:
+    return words(1);
+  case kEvSetState:
+    return words(1) && at_most(0, 9);
+  case kEvSendmsg:
+    return words(2);
+  case kEvTrapInterruptSent:
+  case kEvSelfHalted:
+  case kEvDebugHalted:
+  case kEvDebugSingleStep:
+  case kEvInTrapHandler:
+  case kEvL2InvalidateBuffer:
+    return words(1) && at_most(0, 1);
+  case kEvScalarDiscard:
+    return words(4);
+  case kEvUndefinedBehavior:
+    if (p.empty() || p[0] > kMaxEventReasonBytes) {
+      why = "undefined_behavior event without a reason of at most 252 bytes";
+      return false;
+    }
+    if (!words(1 + (size_t{p[0]} + 3) / 4)) {
+      return false;
+    }
+    if (p[0] % 4 != 0 && (p.back() >> (8 * (p[0] % 4))) != 0) {
+      why = "undefined_behavior event padding";
+      return false;
+    }
+    return true;
+  default:
+    why = "event kind " + std::to_string(e.kind);
+    return false;
+  }
+}
 
 struct MemField {
   uint16_t field = 0;
@@ -735,6 +915,10 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     }
     if (!r.words(e.payload, nwords)) {
       return fail("truncated event payload");
+    }
+    std::string ev_why;
+    if (!check_event(e, ev_why)) {
+      return fail(ev_why);
     }
     out.events.push_back(std::move(e));
   }
