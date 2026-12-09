@@ -51,7 +51,7 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | encoding | classes | records | callback pass | callback gap | callback fail | callback not-started | issue pass | issue gap | issue fail | issue not-started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | SMEM | 74 | 1076 | 1 | 0 | 0 | 73 | 0 | 0 | 0 | 74 |
-| DS | 122 | 2129 | 1 | 0 | 0 | 121 | 0 | 0 | 0 | 122 |
+| DS | 122 | 2129 | 121 | 0 | 0 | 1 | 0 | 0 | 0 | 122 |
 | MUBUF | 72 | 2575 | 1 | 0 | 0 | 71 | 0 | 0 | 0 | 72 |
 | MTBUF | 16 | 720 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 16 |
 | FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 0 | 0 | 0 | 66 |
