@@ -461,7 +461,9 @@ def vinPair32 (c : WaveConfig) (o : Opnd) (mask : BitVec 64) (preserve : Bool) :
   if mask == 0 then pure (fun _ => 0, [])
   else readLanes64With (readLanePair32P c o preserve) mask (List.range 64)
 
-/-- The diagnostics of `vin64` on the sources `srcs` (`Glue.Diag.vector64`). -/
+/-- The diagnostics of `vin64` on the sources `srcs` (`Glue.Diag.vector64`), in source order.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:230-319 @ e74d2436 -/
 def vin64Ub (c : WaveConfig) (srcs : List Opnd) (mask : BitVec 64) : List Event :=
   srcs.flatMap fun o => Diag.vector64 c o mask
 

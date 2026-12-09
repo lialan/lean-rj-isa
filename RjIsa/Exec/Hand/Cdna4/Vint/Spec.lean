@@ -217,7 +217,9 @@ def condUbP (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Rd (List Event)
   | _ => pure []
 
 /-- `b` with the diagnostics of its condition read (`condUbP`): only an SGPR-pair condition has
-any, so any other condition leaves `b` itself. -/
+any, so any other condition leaves `b` itself.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1129-1131 @ e74d2436 -/
 def withCondUb (c : WaveConfig) (srcs dsts : List Opnd) : Cond → Body → Body
   | .sgpr s, b => Glue.Diag.withEvents (condUbP c srcs dsts (.sgpr s)) (fun _ => pure []) b
   | _, b => b

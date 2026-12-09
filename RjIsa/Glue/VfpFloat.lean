@@ -246,7 +246,9 @@ def floatPack (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b : O
     { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
       dst := .w32 dst true 0xF false, mask := exec &&& wm }
 
-/-- The low 32 lanes of a Wave64 VGPR. -/
+/-- The low 32 lanes of a Wave64 VGPR (the Wave32 arrays of `mul_f32_compatibility_staged`).
+
+Upstream: emulation/rocjitsu/lib/arith/src/fp/binary.cpp:1052-1075 @ e74d2436 -/
 def low32 (v : Vgpr 64) : Vgpr 32 := Vector.ofFn fun i => v[i.val]'(by have := i.isLt; omega)
 
 /-- `rocjitsu::arith::mul_f32_compatibility_staged`: the Compatibility FP32 MUL of VM-routed

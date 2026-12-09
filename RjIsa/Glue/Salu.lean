@@ -237,7 +237,9 @@ def readInUb (c : WaveConfig) (ops : List Opnd) : In → Rd (List Event)
     if b == onScc then Diag.src64P c (opAt ops k) else pure []
   | _ => pure []
 
-/-- The diagnostics of the locals' reads, in declaration order. -/
+/-- The diagnostics of the locals' reads, in declaration order.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436 -/
 def readInsUb (c : WaveConfig) (ops : List Opnd) : List In → Rd (List Event)
   | [] => pure []
   | i :: is => do
@@ -259,7 +261,10 @@ def writeOutsUb (c : WaveConfig) (ops : List Opnd) : List Out → Rd (List Event
 
 /-- `run` with its diagnostics: after the SCC guard, the reads' (`readInsUb`); on the successful
 path, the 64-bit destination writes' (`writeOutsUb`). A crossing destination writes nothing, so
-the successful path is the one without an execution error. -/
+the successful path is the one without an execution error.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:369-374 @ e74d2436 -/
 def runUb (c : WaveConfig) (sp : Spec) (ops : List Opnd) : Body :=
   Diag.withEvents
     (do
@@ -271,7 +276,10 @@ def runUb (c : WaveConfig) (sp : Spec) (ops : List Opnd) : Body :=
     (run c sp ops)
 
 /-- The body of a generated class: `runUb` when an operand has a crossing 64-bit selector (the
-only operands with diagnostics), else `run`. -/
+only operands with diagnostics), else `run`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:369-374 @ e74d2436 -/
 def runForm (c : WaveConfig) (sp : Spec) (ops : List Opnd) : Body :=
   bif ops.any (fun o => scalarPairCrossesRegion c o.ev) then runUb c sp ops else run c sp ops
 

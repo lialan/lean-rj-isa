@@ -83,8 +83,10 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/add
 def dsCalculateAddressesP (c : WaveConfig) (i : DsFields) (d : VectorReq) : Rd VectorReq :=
   (dsAddresses i · d) <$> dsInputsP c i
 
-/-- `std::format("{:#x}", n)`. -/
-def hexString (n : Nat) : String := "0x" ++ String.mk (Nat.toDigits 16 n)
+/-- `std::format("{:#x}", n)`, as in the transpose alignment reason.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:69-71 @ e74d2436 -/
+def hexString (n : Nat) : String := "0x" ++ String.ofList (Nat.toDigits 16 n)
 
 /-- The reason of the transpose EXEC check.
 

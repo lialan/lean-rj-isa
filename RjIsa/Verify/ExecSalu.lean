@@ -130,10 +130,10 @@ theorem runForm_writes {c : WaveConfig} {sp : Spec} {ops : List Opnd} {g : Loc �
   unfold Glue.Salu.runForm at h
   cases hb : ops.any (fun o => scalarPairCrossesRegion c o.ev) with
   | false =>
-    simp only [hb, cond_false] at h
+    simp only [hb, Bool.cond_false] at h
     exact ⟨r, h, rfl⟩
   | true =>
-    simp only [hb, cond_true, Glue.Salu.runUb] at h
+    simp only [hb, Bool.cond_true, Glue.Salu.runUb] at h
     exact withEvents_writes h
 
 /-- `runForm` writes only `run`'s write set (`run_frame`). -/

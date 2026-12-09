@@ -32,7 +32,10 @@ namespace RjIsa.Glue.Diag
 
 open RjIsa.Operand RjIsa.Exec
 
-/-- One `report_undefined_behavior(reason)` call. -/
+/-- One `report_undefined_behavior(reason)` call: the CU counts it and logs the reason.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2046-2048 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2085-2095 @ e74d2436 -/
 def ub (reason : String) : List Event := [.undefinedBehavior reason]
 
 /-- The reason of `resolve_src_scalar64`.
@@ -120,7 +123,10 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access
 def vector64 (c : WaveConfig) (o : Opnd) (mask : BitVec 64) : List Event :=
   if mask == 0 then [] else lane64 c o
 
-/-- The number of lanes of a mask a wave of `c` loops over (`for lane < wf_size()`). -/
+/-- The number of lanes of a mask a wave of `c` loops over (`for lane < wf_size()`, the lanes of
+the mask).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:254-280 @ e74d2436 -/
 def maskLanes (c : WaveConfig) (mask : BitVec 64) : Nat :=
   (List.range c.lanes).countP (mask.getLsbD ·)
 
@@ -164,14 +170,20 @@ def staticUb (i : Decode.DecodedInst) : List Event :=
 
 /-- `b` with the diagnostics `pre` (of reads that run before `b` can stop) in front of its
 events and, when `b` reports no execution error, `post r` (of a commit that runs only on its
-successful path) after them. Both read the state the body runs on; nothing else changes. -/
+successful path) after them. Both read the state the body runs on; nothing else changes, as a
+`report_undefined_behavior` call only counts and logs.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2085-2095 @ e74d2436 -/
 def withEvents (pre : Rd (List Event)) (post : Result → Rd (List Event)) (b : Body) : Body := do
   let e ← liftRd pre
   let r ← b
   let e' ← liftRd (if failed r.writes then pure [] else post r)
   return { r with events := e ++ r.events ++ e' }
 
-/-- `b` with the diagnostics `es`, already computed, in front of its events. -/
+/-- `b` with the diagnostics `es`, already computed, in front of its events (the calls change
+nothing else).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2085-2095 @ e74d2436 -/
 def addEvents (es : List Event) (b : Body) : Body := do
   let r ← b
   return { r with events := es ++ r.events }
