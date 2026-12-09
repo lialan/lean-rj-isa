@@ -4,6 +4,7 @@ import RjIsaFfi.Version
 import RjIsaFfi.Arith
 import RjIsaFfi.Slice
 import RjIsaFfi.Exec
+import RjIsaFfi.Mem
 import RjIsaFfi.Cdna4
 import RjIsaFfi.Export
 
