@@ -82,7 +82,10 @@ std::vector<std::pair<const char *, std::string>> misc_fields(const WaveMisc &w)
           {"trap_saved_exec", qh64(w.trap_saved_exec)},
           {"pending_alu", qh32(w.pending_alu)},
           {"end_reason", q(end_reason_name(w.end_reason))},
-          {"self_halted", w.self_halted ? "true" : "false"}};
+          {"self_halted", w.self_halted ? "true" : "false"},
+          {"debug_halted", w.debug_halted ? "true" : "false"},
+          {"trap_interrupt_sent", w.trap_interrupt_sent ? "true" : "false"},
+          {"debug_single_step", w.debug_single_step ? "true" : "false"}};
 }
 
 std::string object(const std::vector<std::pair<const char *, std::string>> &kv) {
@@ -223,7 +226,8 @@ std::string record_json(const RecordId &id, const Case &c, const RunResult &r) {
     o += (i ? "," : "") + qh32(fx.alu_exceptions[i]);
   o += "],\"isa_diagnostics\":" + std::to_string(fx.isa_diagnostics) +
        ",\"step\":" + (fx.step ? "true" : "false") + ",\"load_mismatch\":" + q(r.load_mismatch) +
-       "}}";
+       "},\"env\":{\"shader_cycles\":" + qh64(r.shader_cycles) +
+       ",\"realtime\":" + qh64(r.realtime) + "}}";
   return o;
 }
 

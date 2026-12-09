@@ -121,7 +121,10 @@ def miscFields (s : WaveState c) : List (String × Json) :=
    ("trap_saved_status", .str (hex32 s.trap.savedStatus)),
    ("trap_saved_exec", .str (hex64 s.trap.savedExec)),
    ("pending_alu", .str (hex32 s.trap.pendingAluCauses)),
-   ("end_reason", .str (endName s.endReason)), ("self_halted", .bool s.trap.selfHalted)]
+   ("end_reason", .str (endName s.endReason)), ("self_halted", .bool s.trap.selfHalted),
+   ("debug_halted", .bool s.trap.debugHalted),
+   ("trap_interrupt_sent", .bool s.trap.interruptSent),
+   ("debug_single_step", .bool s.trap.singleStep)]
 
 /-- Set one frame or misc field from its record value. -/
 def setField (s : WaveState c) (k : String) (v : Json) : Except String (WaveState c) := do
@@ -154,6 +157,9 @@ def setMiscNonString (s : WaveState c) (k : String) (v : Json) : Except String (
   | "wait_target" => pure { s with waitTarget := ← targetsOf (← fromJson? v) }
   | "in_trap_handler" => pure { s with trap := { s.trap with inTrapHandler := ← fromJson? v } }
   | "self_halted" => pure { s with trap := { s.trap with selfHalted := ← fromJson? v } }
+  | "debug_halted" => pure { s with trap := { s.trap with debugHalted := ← fromJson? v } }
+  | "trap_interrupt_sent" => pure { s with trap := { s.trap with interruptSent := ← fromJson? v } }
+  | "debug_single_step" => pure { s with trap := { s.trap with singleStep := ← fromJson? v } }
   | _ => setField s k v
 
 def frameKeys : List String :=
@@ -161,6 +167,9 @@ def frameKeys : List String :=
 def miscKeys : List String :=
   ["run", "sleep_cycles", "wait", "wait_target", "in_trap_handler", "trap_id",
    "trap_saved_status", "trap_saved_exec", "pending_alu", "end_reason", "self_halted"]
+/-- Misc keys added with the U-SCTRL budgets; a record without them (the memory recorder's)
+keeps the default `false`. -/
+def optionalMiscKeys : List String := ["debug_halted", "trap_interrupt_sent", "debug_single_step"]
 
 /-- Apply the frame and misc objects; with `onlyPresent`, absent keys keep their value. -/
 def applyFields (s : WaveState c) (frame misc : Json) (onlyPresent : Bool) :
@@ -174,6 +183,8 @@ def applyFields (s : WaveState c) (frame misc : Json) (onlyPresent : Bool) :
     match misc.getObjVal? k with
     | .ok v => s ← setMiscNonString s k v
     | .error _ => if !onlyPresent then throw s!"misc lacks {k}"
+  for k in optionalMiscKeys do
+    if let .ok v := misc.getObjVal? k then s ← setMiscNonString s k v
   pure s
 
 def slot (j : Json) (k : String) (i : Nat) : Option Json :=
