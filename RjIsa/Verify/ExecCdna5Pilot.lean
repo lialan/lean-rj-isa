@@ -14,7 +14,9 @@ issued on a `WaveConfig.gfx1250Full` wave (wave32, 106 SGPRs, 1,024 VGPRs):
   and 1;
 * VOPD: `v_dual_mov_b32` and `v_dual_add_nc_u32`, Y reading X's destination before the pair
   commits;
-* the setreg hazard, replaying the p8-isarec native gate facts.
+* the setreg hazard, after the p8-isarec native gate facts;
+* the twelve native `S_SETREG*` / `S_SET_VGPR_MSB` gate sequences of the p8-isarec fixtures,
+  step by step (MODE, latch, the banks of the closing `v_mov_b32`).
 -/
 
 namespace RjIsa.Verify.ExecCdna5Pilot
@@ -211,6 +213,90 @@ def modeLo : Nat := hwreg 1 0 4
 #guard match run [sSetregImm32 modeLo 0x9003, sSetVgprMsb 0, vAddNc 3 1 2] vbank with
   | some t => lane t 259 0 == 1005 && lane t 3 0 == 0
   | none => false
+
+/-! ## The native gate sequences
+
+The twelve `S_SETREG*` / `S_SET_VGPR_MSB` sequences p8-isarec recorded on native rocjitsu
+(`oracle/isarec/fixtures/cdna5/SOPK-00.jsonl.gz` and `SOPP-00.jsonl.gz`, controls `gate_setreg_*`
+and `gate_msb_*`, corpus `e4d9b492`), replayed from the recorded words: MODE and the latch after
+every step as the recorder reports them (`sequence.steps`), and the register the closing
+`v_mov_b32 v20, v10` writes with the source bank it reads (`post.v`). Before each sequence MODE is
+0x3F0 and lane 0 of v10, v266, v522, v778 holds 0xB0000000, 0xB1000000, 0xB2000000, 0xB3000000. -/
+
+/-- The recorded pre-state of the gate sequences (only the fields the sequences read). -/
+def gpre : WaveState cfg :=
+  let s := s0.setModeRaw 0x3F0
+  let s := fill s 10 fun l => 0xB0000000 + BitVec.ofNat 32 l
+  let s := fill s 266 fun l => 0xB1000000 + BitVec.ofNat 32 l
+  let s := fill s 522 fun l => 0xB2000000 + BitVec.ofNat 32 l
+  fill s 778 fun l => 0xB3000000 + BitVec.ofNat 32 l
+
+/-- MODE and the latch after each issued instruction, and the final state (none on a gap). -/
+def trace (is : List Inst) (s : WaveState cfg) : List (BitVec 32 × Bool) × Option (WaveState cfg) :=
+  is.foldl (fun (acc, st?) i =>
+    match st? with
+    | none => (acc, none)
+    | some st =>
+      match issue cfg i st with
+      | .done t _ _ => (acc ++ [(t.mode, t.ext.setregVgprMsbHazard)], some t)
+      | .gap _ => (acc, none)) ([], some s)
+
+/-- A gate sequence agrees with its record: the per-step MODE and latch, the closing move's
+destination register `dst` holding `v` in lane 0, and v20 untouched unless it is `dst`. -/
+def gate (is : List Inst) (s : WaveState cfg) (modes : List (BitVec 32)) (latch : List Bool)
+    (dst : Nat) (v : BitVec 32) : Bool :=
+  match trace is s with
+  | (tr, some t) => tr.map (·.1) == modes && tr.map (·.2) == latch && lane t dst 0 == v &&
+      (dst == 20 || lane t 20 0 == 0)
+  | (_, none) => false
+
+/-- `hwreg(MODE, 0, 32)` (SIMM16 0xF801) and the closing `v_mov_b32 v20, v10` (0x7E28030A). -/
+def modeAll : Nat := 0xF801
+def gmov : Inst := vMov 20 10
+
+#guard (gmov.words, (sSetregImm32 modeAll 0x93F0).words, (sSetreg modeAll 34).words,
+  (sSetVgprMsb 0xC0).words, (sSetVgprMsb 0x81).words, (sSetregImm32 (hwreg 1 0 4) 0x9003).words,
+  (sSetregImm32 (hwreg 1 12 8) 0x9).words) ==
+  (#[0x7E28030A], #[0xB980F801, 0x93F0], #[0xB922F801], #[0xBF8600C0], #[0xBF860081],
+   #[0xB9801801, 0x9003], #[0xB9803B01, 0x9])
+
+-- gate_setreg_then_msb: the imm32 write arms the latch; S_SET_VGPR_MSB 0xC0 is dropped.
+#guard gate [sSetregImm32 modeAll 0x93F0, sSetVgprMsb 0xC0, gmov] gpre
+  [0x93F0, 0x93F0, 0x93F0] [true, false, false] 276 0xB2000000
+-- gate_setreg_nop_msb: S_NOP clears the latch; S_SET_VGPR_MSB 0xC0 takes effect.
+#guard gate [sSetregImm32 modeAll 0x93F0, sNop, sSetVgprMsb 0xC0, gmov] gpre
+  [0x93F0, 0x93F0, 0x33F0, 0x33F0] [true, false, false, false] 788 0xB0000000
+-- gate_setreg_setreg: a second imm32 write takes effect and re-arms.
+#guard gate [sSetregImm32 modeAll 0x93F0, sSetregImm32 modeAll 0x33F0, gmov] gpre
+  [0x93F0, 0x33F0, 0x33F0] [true, true, false] 788 0xB0000000
+-- gate_setreg_setreg_msb: ... so the following S_SET_VGPR_MSB 0x81 is dropped.
+#guard gate [sSetregImm32 modeAll 0x93F0, sSetregImm32 modeAll 0x33F0, sSetVgprMsb 0x81, gmov]
+  gpre [0x93F0, 0x33F0, 0x33F0, 0x33F0] [true, true, false, false] 788 0xB0000000
+-- gate_setreg_slice: hwreg(MODE, 0, 4) with 0x9003 sets the selectors to 0x42 (MODE 0x93F3).
+#guard gate [sSetregImm32 (hwreg 1 0 4) 0x9003, gmov] gpre
+  [0x93F3, 0x93F3] [true, false] 276 0xB2000000
+-- gate_setreg_field: hwreg(MODE, 12, 8) with 0x9 leaves MODE (and the selectors) unchanged.
+#guard gate [sSetregImm32 (hwreg 1 12 8) 0x9, gmov] gpre
+  [0x3F0, 0x3F0] [true, false] 20 0xB0000000
+-- gate_setreg_b32_msb: S_SETREG_B32 does not arm; S_SET_VGPR_MSB 0xC0 takes effect.
+#guard gate [sSetreg modeAll 34, sSetVgprMsb 0xC0, gmov] (gpre.writeSgpr 34 0x93F0)
+  [0x93F0, 0x33F0, 0x33F0] [false, false, false] 788 0xB0000000
+-- gate_setreg_b32_setreg_b32.
+#guard gate [sSetreg modeAll 78, sSetreg modeAll 77, gmov]
+  ((gpre.writeSgpr 78 0x93F0).writeSgpr 77 0x33F0)
+  [0x93F0, 0x33F0, 0x33F0] [false, false, false] 788 0xB0000000
+-- gate_setreg_imm_then_setreg_b32_msb: S_SETREG_B32 consumes the latch; 0x81 takes effect.
+#guard gate [sSetregImm32 modeAll 0x93F0, sSetreg modeAll 91, sSetVgprMsb 0x81, gmov]
+  (gpre.writeSgpr 91 0x33F0) [0x93F0, 0x33F0, 0x63F0, 0x63F0] [true, false, false, false]
+  532 0xB1000000
+-- gate_msb_hazard: an armed latch at entry drops S_SET_VGPR_MSB 0xC0.
+#guard gate [sSetVgprMsb 0xC0, gmov] gpre.armSetregVgprMsbHazard
+  [0x3F0, 0x3F0] [false, false] 20 0xB0000000
+-- gate_msb_no_hazard.
+#guard gate [sSetVgprMsb 0xC0, gmov] gpre [0x33F0, 0x33F0] [false, false] 788 0xB0000000
+-- gate_msb_msb: back-to-back S_SET_VGPR_MSB both take effect.
+#guard gate [sSetVgprMsb 0xC0, sSetVgprMsb 0x81, gmov] gpre
+  [0x33F0, 0x63F0, 0x63F0] [false, false, false] 532 0xB1000000
 
 /-! ## Table and family -/
 
