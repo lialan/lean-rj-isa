@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.VfpCore
+import RjIsa.Perf.Vfp
 import RjArith.Api.Register
 import RjArith.Api.Fp64
 

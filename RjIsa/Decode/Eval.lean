@@ -19,8 +19,33 @@ open Gen.Cdna4
 /-- The unsigned bit field at `off` of width `w` of a window. -/
 def field (win : Nat) (off w : Nat) : Nat := (win >>> off) % 2 ^ w
 
+/-- `field` on machine-sized arithmetic for widths below 63 (plan Phase 6, P80): `Nat.pow` runs
+through GMP even for a small result, while a shift and a mask of a window below `2^63` stay on
+scalars. The compiled code runs it (`field_csimp`). -/
+def fieldFast (win off w : Nat) : Nat :=
+  if w < 63 then (win >>> off) &&& ((1 <<< w) - 1) else (win >>> off) % 2 ^ w
+
+@[csimp] theorem field_csimp : @field = @fieldFast := by
+  funext win off w
+  unfold field fieldFast
+  split
+  · rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod]
+  · rfl
+
 /-- Two's-complement 64-bit image of an integer. -/
 def toU64 (x : Int) : Nat := (x % 2 ^ 64).toNat
+
+/-- `toU64` without the GMP remainder by `2^64` for an integer already in `[0, 2^64)` (plan
+Phase 6, P80); the compiled code runs it (`toU64_csimp`). -/
+def toU64Fast (x : Int) : Nat := if 0 ≤ x ∧ x < 2 ^ 64 then x.toNat else (x % 2 ^ 64).toNat
+
+@[csimp] theorem toU64_csimp : @toU64 = @toU64Fast := by
+  funext x
+  unfold toU64 toU64Fast
+  split
+  · rename_i h
+    rw [Int.emod_eq_of_lt h.1 h.2]
+  · rfl
 
 /-- The integer of a 64-bit two's-complement image. -/
 def ofU64 (n : Nat) : Int := if n < 2 ^ 63 then n else (n : Int) - 2 ^ 64

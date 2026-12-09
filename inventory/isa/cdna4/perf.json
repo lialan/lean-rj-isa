@@ -1,7 +1,7 @@
 {
  "schema": "lean-rj-isa/perf/v1",
  "generated_by": "tools/perf/perf.py report",
- "commit": "3151152",
+ "commit": "b8b97df",
  "methodology": {
   "target": "gfx950 (cdna4), wave64",
   "build": "rocjitsu e74d2436 Release (gcc-13, -O2 via CMAKE_BUILD_TYPE=Release) with ffi/patches, libRjIsaFfi.so from `lake build RjIsaFfi:shared` (Lean 4.36.0)",
@@ -22,36 +22,36 @@
  },
  "targets": {
   "vadd_microbench_ns": {
-   "value": 21592,
-   "typed_ns": 19800,
+   "value": 21452,
+   "typed_ns": 21011,
    "limit": 1500,
    "met": false
   },
   "ffi_crossing_gather_scatter_ns": {
-   "value": 2416.2,
-   "gather_ns": 1325.0,
-   "reply_ns": 830.2,
-   "bare_crossing_ns": 261,
+   "value": 2307.3,
+   "gather_ns": 1324.4,
+   "reply_ns": 702.9,
+   "bare_crossing_ns": 280,
    "limit": 500,
    "met": false
   },
   "top100_le_20x": {
    "forms": 74,
-   "met": 4,
+   "met": 5,
    "met_cold": [
     "SAddU32Sop2",
     "SXorB64Sop2",
     "SAndB32Sop2",
     "DsWriteB32Ds"
    ],
-   "not_met": 65,
-   "fallback": 5
+   "not_met": 69,
+   "fallback": 0
   },
   "e2e_le_10x": {
-   "native_total_s": 0.9481253270059824,
-   "lean_total_s": 88.01849499499076,
-   "ratio": 92.83,
-   "gate_applicable": false,
+   "native_total_s": 0.8980893139669206,
+   "lean_total_s": 65.67898832596256,
+   "ratio": 73.13,
+   "gate_applicable": true,
    "met": false
   }
  },
@@ -65,24 +65,24 @@
     "semantics": "strict",
     "flags": 12713984,
     "reps": 2000,
-    "mirror_ns": 21592,
-    "typed_ns": 19800,
+    "mirror_ns": 21452,
+    "typed_ns": 21011,
     "warm": 1127800323
    },
    {
     "semantics": "compatibility",
     "flags": 13041664,
     "reps": 2000,
-    "mirror_ns": 21703,
-    "typed_ns": 19839,
+    "mirror_ns": 21683,
+    "typed_ns": 21102,
     "warm": 1127800323
    },
    {
     "semantics": "loose",
     "flags": 12582912,
     "reps": 2000,
-    "mirror_ns": 30967,
-    "typed_ns": 30366,
+    "mirror_ns": 31768,
+    "typed_ns": 31157,
     "warm": 1127800323
    }
   ]
@@ -97,7 +97,7 @@
   {
    "class_id": 86,
    "class": "SWaitcntSopp",
-   "status": "fallback"
+   "status": "not met"
   },
   {
    "class_id": 602,
@@ -162,7 +162,7 @@
   {
    "class_id": 75,
    "class": "SEndpgmSopp",
-   "status": "fallback"
+   "status": "met"
   },
   {
    "class_id": 180,
@@ -347,17 +347,17 @@
   {
    "class_id": 123,
    "class": "SGetregB32Sopk",
-   "status": "fallback"
+   "status": "not met"
   },
   {
    "class_id": 124,
    "class": "SSetregB32Sopk",
-   "status": "fallback"
+   "status": "not met"
   },
   {
    "class_id": 125,
    "class": "SSetregImm32B32Sopk",
-   "status": "fallback"
+   "status": "not met"
   },
   {
    "class_id": 1458,
@@ -467,50 +467,47 @@
    "source": "oracle/baseline (matmul_tiled n=12, 4 waves)",
    "profile_runs": {
     "native": {
-     "seconds": 0.11385300901019946,
+     "seconds": 0.0637781000114046,
      "digest": "memory:cdd23d95da130252"
     },
     "lean": {
-     "seconds": 0.16404449701076373,
+     "seconds": 0.11389836898888461,
      "digest": "memory:cdd23d95da130252"
     }
    },
    "lean_mode_counts": {
     "calls": 584,
-    "served": 504,
+    "served": 584,
     "not_covered": 0,
-    "model_gap": 80,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 80,
-   "fallback_by_class": {
-    "SWaitcntSopp": 76,
-    "SEndpgmSopp": 4
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.06388855099794455,
-     0.06391318800160661,
-     0.06387011401238851
+     0.06387599898152985,
+     0.0637638500193134,
+     0.06434893701225519
     ],
     "lean_s": [
-     0.16414703099871986,
-     0.16412072200910188,
-     0.16408367597614415
+     0.11435960099333897,
+     0.1138579300022684,
+     0.11400830399361439
     ],
-    "native_median_s": 0.06388855099794455,
-    "lean_median_s": 0.16412072200910188,
+    "native_median_s": 0.06387599898152985,
+    "lean_median_s": 0.11400830399361439,
     "native_spread_s": [
-     0.06387011401238851,
-     0.06391318800160661
+     0.0637638500193134,
+     0.06434893701225519
     ],
     "lean_spread_s": [
-     0.16408367597614415,
-     0.16414703099871986
+     0.1138579300022684,
+     0.11435960099333897
     ],
-    "ratio": 2.57,
+    "ratio": 1.78,
     "native_digests": [
      "memory:cdd23d95da130252"
     ],
@@ -525,51 +522,45 @@
    "source": "oracle/pilot",
    "profile_runs": {
     "native": {
-     "seconds": 0.06389172599301673,
+     "seconds": 0.0638180399837438,
      "digest": "memory:4ef94362924d98df"
     },
     "lean": {
-     "seconds": 0.11467888799961656,
+     "seconds": 0.11396649299422279,
      "digest": "memory:4ef94362924d98df"
     }
    },
    "lean_mode_counts": {
     "calls": 532,
-    "served": 460,
+    "served": 532,
     "not_covered": 0,
-    "model_gap": 72,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 72,
-   "fallback_by_class": {
-    "SGetregB32Sopk": 18,
-    "SSetregB32Sopk": 18,
-    "SSetregImm32B32Sopk": 18,
-    "SWaitcntSopp": 15,
-    "SEndpgmSopp": 3
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.06391109598916955,
-     0.06396964300074615,
-     0.06394107101368718
+     0.06391963400528766,
+     0.06388677499489859,
+     0.0638503189838957
     ],
     "lean_s": [
-     0.11400526799843647,
-     0.1643809720117133,
-     0.11396178198629059
+     0.11400004199822433,
+     0.11398095299955457,
+     0.11393959101405926
     ],
-    "native_median_s": 0.06394107101368718,
-    "lean_median_s": 0.11400526799843647,
+    "native_median_s": 0.06388677499489859,
+    "lean_median_s": 0.11398095299955457,
     "native_spread_s": [
-     0.06391109598916955,
-     0.06396964300074615
+     0.0638503189838957,
+     0.06391963400528766
     ],
     "lean_spread_s": [
-     0.11396178198629059,
-     0.1643809720117133
+     0.11393959101405926,
+     0.11400004199822433
     ],
     "ratio": 1.78,
     "native_digests": [
@@ -586,48 +577,45 @@
    "source": "ffi/test/mem_pair.s",
    "profile_runs": {
     "native": {
-     "seconds": 0.06386048899730667,
+     "seconds": 0.06385670902091078,
      "digest": "pages:550ceeff848c129e"
     },
     "lean": {
-     "seconds": 0.06380033801542595,
+     "seconds": 0.0639057420194149,
      "digest": "pages:550ceeff848c129e"
     }
    },
    "lean_mode_counts": {
     "calls": 33,
-    "served": 25,
+    "served": 33,
     "not_covered": 0,
-    "model_gap": 8,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 8,
-   "fallback_by_class": {
-    "SWaitcntSopp": 7,
-    "SEndpgmSopp": 1
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.06380906098638661,
-     0.06380639801500365,
-     0.06388753902865574
+     0.06385133101139218,
+     0.06381276398315094,
+     0.0638224279973656
     ],
     "lean_s": [
-     0.11382628901628777,
-     0.06382540601771325,
-     0.06386968298465945
+     0.06440160700003617,
+     0.06377030900330283,
+     0.06394284899579361
     ],
-    "native_median_s": 0.06380906098638661,
-    "lean_median_s": 0.06386968298465945,
+    "native_median_s": 0.0638224279973656,
+    "lean_median_s": 0.06394284899579361,
     "native_spread_s": [
-     0.06380639801500365,
-     0.06388753902865574
+     0.06381276398315094,
+     0.06385133101139218
     ],
     "lean_spread_s": [
-     0.06382540601771325,
-     0.11382628901628777
+     0.06377030900330283,
+     0.06440160700003617
     ],
     "ratio": 1.0,
     "native_digests": [
@@ -645,50 +633,47 @@
    "gtest": "VectorAddStressTest.AllCUsGoldenReference",
    "profile_runs": {
     "native": {
-     "seconds": 0.11385261701070704,
+     "seconds": 0.11397164998925291,
      "digest": "gtest:PASSED"
     },
     "lean": {
-     "seconds": 0.7650990520196501,
+     "seconds": 0.6148554650135338,
      "digest": "gtest:PASSED"
     }
    },
    "lean_mode_counts": {
     "calls": 5760,
-    "served": 4608,
+    "served": 5760,
     "not_covered": 0,
-    "model_gap": 1152,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 1152,
-   "fallback_by_class": {
-    "SWaitcntSopp": 864,
-    "SEndpgmSopp": 288
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.11407189699821174,
-     0.11398437598836608,
-     0.11400360500556417
+     0.11387713899603114,
+     0.11411656701238826,
+     0.11392804398201406
     ],
     "lean_s": [
-     0.7653273990144953,
-     0.7651734490063973,
-     0.7650488819926977
+     0.6656293639971409,
+     0.6156686859903857,
+     0.614926975016715
     ],
-    "native_median_s": 0.11400360500556417,
-    "lean_median_s": 0.7651734490063973,
+    "native_median_s": 0.11392804398201406,
+    "lean_median_s": 0.6156686859903857,
     "native_spread_s": [
-     0.11398437598836608,
-     0.11407189699821174
+     0.11387713899603114,
+     0.11411656701238826
     ],
     "lean_spread_s": [
-     0.7650488819926977,
-     0.7653273990144953
+     0.614926975016715,
+     0.6656293639971409
     ],
-    "ratio": 6.71,
+    "ratio": 5.4,
     "native_digests": [
      "gtest:PASSED"
     ],
@@ -704,50 +689,47 @@
    "gtest": "MatmulStressTest.TiledAllCUs",
    "profile_runs": {
     "native": {
-     "seconds": 0.3142737740126904,
+     "seconds": 0.31434170200373046,
      "digest": "gtest:PASSED"
     },
     "lean": {
-     "seconds": 56.08157435400062,
+     "seconds": 40.13034823798807,
      "digest": "gtest:PASSED"
     }
    },
    "lean_mode_counts": {
     "calls": 435456,
-    "served": 369344,
+    "served": 435456,
     "not_covered": 0,
-    "model_gap": 66112,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 66112,
-   "fallback_by_class": {
-    "SWaitcntSopp": 65824,
-    "SEndpgmSopp": 288
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.31431764300214127,
-     0.3145406900148373,
-     0.26436212900443934
+     0.2644594919984229,
+     0.264706246991409,
+     0.2644746000005398
     ],
     "lean_s": [
-     57.879766864993144,
-     56.2741592139937,
-     55.378220182989025
+     39.64410097501241,
+     41.85206583701074,
+     40.69622581999283
     ],
-    "native_median_s": 0.31431764300214127,
-    "lean_median_s": 56.2741592139937,
+    "native_median_s": 0.2644746000005398,
+    "lean_median_s": 40.69622581999283,
     "native_spread_s": [
-     0.26436212900443934,
-     0.3145406900148373
+     0.2644594919984229,
+     0.264706246991409
     ],
     "lean_spread_s": [
-     55.378220182989025,
-     57.879766864993144
+     39.64410097501241,
+     41.85206583701074
     ],
-    "ratio": 179.04,
+    "ratio": 153.88,
     "native_digests": [
      "gtest:PASSED"
     ],
@@ -763,50 +745,47 @@
    "gtest": "MatmulStressTest.MfmaAllCUs",
    "profile_runs": {
     "native": {
-     "seconds": 0.26434522098861635,
+     "seconds": 0.21411402500234544,
      "digest": "gtest:PASSED"
     },
     "lean": {
-     "seconds": 30.580768880987307,
+     "seconds": 23.65892687800806,
      "digest": "gtest:PASSED"
     }
    },
    "lean_mode_counts": {
     "calls": 229856,
-    "served": 196256,
+    "served": 229856,
     "not_covered": 0,
-    "model_gap": 33600,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 33600,
-   "fallback_by_class": {
-    "SWaitcntSopp": 33312,
-    "SEndpgmSopp": 288
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.21414529398316517,
-     0.21414292001281865,
-     0.21414470300078392
+     0.21414391699363478,
+     0.21427187501103617,
+     0.21414702699985355
     ],
     "lean_s": [
-     29.871914760995423,
-     30.07125303900102,
-     29.22340354399057
+     24.60699136601761,
+     22.511952511995332,
+     23.460352689988213
     ],
-    "native_median_s": 0.21414470300078392,
-    "lean_median_s": 29.871914760995423,
+    "native_median_s": 0.21414702699985355,
+    "lean_median_s": 23.460352689988213,
     "native_spread_s": [
-     0.21414292001281865,
-     0.21414529398316517
+     0.21414391699363478,
+     0.21427187501103617
     ],
     "lean_spread_s": [
-     29.22340354399057,
-     30.07125303900102
+     22.511952511995332,
+     24.60699136601761
     ],
-    "ratio": 139.49,
+    "ratio": 109.55,
     "native_digests": [
      "gtest:PASSED"
     ],
@@ -822,50 +801,47 @@
    "gtest": "XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
    "profile_runs": {
     "native": {
-     "seconds": 0.1641262900084257,
+     "seconds": 0.16415310799493454,
      "digest": "gtest:PASSED"
     },
     "lean": {
-     "seconds": 0.7652093619981315,
+     "seconds": 0.565463174978504,
      "digest": "gtest:PASSED"
     }
    },
    "lean_mode_counts": {
     "calls": 3688,
-    "served": 3600,
+    "served": 3688,
     "not_covered": 0,
-    "model_gap": 88,
+    "model_gap": 0,
     "effect_unsupported": 0,
     "guard": 0
    },
-   "fallback": 88,
-   "fallback_by_class": {
-    "SWaitcntSopp": 80,
-    "SEndpgmSopp": 8
-   },
+   "fallback": 0,
+   "fallback_by_class": {},
    "e2e": {
     "reps": 3,
     "native_s": [
-     0.1140206929994747,
-     0.1138575469958596,
-     0.1639744960120879
+     0.11392374502611347,
+     0.1140156330075115,
+     0.11395444101071917
     ],
     "lean_s": [
-     0.7651437759923283,
-     0.7652518980030436,
-     0.7658178089768626
+     0.5646950289956294,
+     0.6148090240021702,
+     0.6148185680212919
     ],
-    "native_median_s": 0.1140206929994747,
-    "lean_median_s": 0.7652518980030436,
+    "native_median_s": 0.11395444101071917,
+    "lean_median_s": 0.6148090240021702,
     "native_spread_s": [
-     0.1138575469958596,
-     0.1639744960120879
+     0.11392374502611347,
+     0.1140156330075115
     ],
     "lean_spread_s": [
-     0.7651437759923283,
-     0.7658178089768626
+     0.5646950289956294,
+     0.6148185680212919
     ],
-    "ratio": 6.71,
+    "ratio": 5.4,
     "native_digests": [
      "gtest:PASSED"
     ],
@@ -887,32 +863,32 @@
     "matmul_tiled",
     "mem_pair"
    ],
-   "native_ns": 50.8,
-   "lean_ns": 8510.0,
-   "ratio": 167.5,
-   "lean_ns_per_lane": 133.0,
-   "native_ns_per_lane": 0.79,
-   "gather_ns": 460.9,
-   "call_ns": 7887.1,
-   "reply_ns": 162.0,
+   "native_ns": 67.8,
+   "lean_ns": 9800.0,
+   "ratio": 144.5,
+   "lean_ns_per_lane": 153.1,
+   "native_ns_per_lane": 1.06,
+   "gather_ns": 653.2,
+   "call_ns": 8971.3,
+   "reply_ns": 175.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 5899,
-    "full_ns_min": 5368,
-    "full_ns_max": 6419,
-    "parse_ns": 1582,
-    "decode_ns": 1052,
-    "execute_ns": 2483,
-    "encode_ns": 180,
+    "full_ns": 7532,
+    "full_ns_min": 6741,
+    "full_ns_max": 8022,
+    "parse_ns": 2954,
+    "decode_ns": 1212,
+    "execute_ns": 2553,
+    "encode_ns": 170,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "d37a1b1f1ece0a98"
+    "reply_digest": "167fd9c455763968"
    },
-   "ffi_call_ns": 5659,
-   "crossing_ns": -240
+   "ffi_call_ns": 6660,
+   "crossing_ns": -872
   },
   {
    "class_id": 1,
@@ -922,32 +898,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 141.7,
-   "lean_ns": 9606.2,
-   "ratio": 67.8,
-   "lean_ns_per_lane": 150.1,
-   "native_ns_per_lane": 2.21,
-   "gather_ns": 527.5,
-   "call_ns": 8854.8,
-   "reply_ns": 223.8,
+   "native_ns": 165.3,
+   "lean_ns": 11770.7,
+   "ratio": 71.2,
+   "lean_ns_per_lane": 183.9,
+   "native_ns_per_lane": 2.58,
+   "gather_ns": 816.0,
+   "call_ns": 10696.3,
+   "reply_ns": 258.3,
    "fallback_calls": 0,
    "replay": {
     "records": 6,
-    "full_ns": 6540,
-    "full_ns_min": 6190,
-    "full_ns_max": 7140,
-    "parse_ns": 1612,
-    "decode_ns": 1062,
-    "execute_ns": 3014,
-    "encode_ns": 190,
+    "full_ns": 8162,
+    "full_ns_min": 7762,
+    "full_ns_max": 8653,
+    "parse_ns": 2974,
+    "decode_ns": 1232,
+    "execute_ns": 3074,
+    "encode_ns": 180,
     "lanes": 16,
     "status": [
      "served"
     ],
-    "reply_digest": "1c9f0cc4dd114ae1"
+    "reply_digest": "8ce7e062e25d2fdd"
    },
-   "ffi_call_ns": 6169,
-   "crossing_ns": -371
+   "ffi_call_ns": 7842,
+   "crossing_ns": -320
   },
   {
    "class_id": 28,
@@ -957,32 +933,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 305.5,
-   "lean_ns": 13860.5,
-   "ratio": 45.4,
-   "lean_ns_per_lane": 216.6,
-   "native_ns_per_lane": 4.77,
-   "gather_ns": 621.0,
-   "call_ns": 12919.5,
-   "reply_ns": 320.0,
+   "native_ns": 370.5,
+   "lean_ns": 19263.5,
+   "ratio": 52.0,
+   "lean_ns_per_lane": 301.0,
+   "native_ns_per_lane": 5.79,
+   "gather_ns": 1071.0,
+   "call_ns": 17832.0,
+   "reply_ns": 360.5,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 6430,
-    "full_ns_min": 6310,
-    "full_ns_max": 6430,
-    "parse_ns": 1572,
-    "decode_ns": 871,
-    "execute_ns": 2895,
-    "encode_ns": 221,
+    "full_ns": 8042,
+    "full_ns_min": 7962,
+    "full_ns_max": 8042,
+    "parse_ns": 2964,
+    "decode_ns": 1011,
+    "execute_ns": 3065,
+    "encode_ns": 211,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "c25c9158047c5e8d"
+    "reply_digest": "ecee272f618c3c71"
    },
-   "ffi_call_ns": 5949,
-   "crossing_ns": -481
+   "ffi_call_ns": 7752,
+   "crossing_ns": -290
   },
   {
    "class_id": 32,
@@ -996,32 +972,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 101.8,
-   "lean_ns": 15616.5,
-   "ratio": 153.4,
-   "lean_ns_per_lane": 244.0,
-   "native_ns_per_lane": 1.59,
-   "gather_ns": 713.0,
-   "call_ns": 14543.6,
-   "reply_ns": 359.9,
+   "native_ns": 106.2,
+   "lean_ns": 17598.1,
+   "ratio": 165.7,
+   "lean_ns_per_lane": 275.0,
+   "native_ns_per_lane": 1.66,
+   "gather_ns": 914.9,
+   "call_ns": 16291.0,
+   "reply_ns": 392.3,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 10936,
-    "full_ns_min": 9804,
-    "full_ns_max": 11116,
-    "parse_ns": 2414,
-    "decode_ns": 1402,
-    "execute_ns": 5979,
-    "encode_ns": 331,
+    "full_ns": 12038,
+    "full_ns_min": 10375,
+    "full_ns_max": 12749,
+    "parse_ns": 3666,
+    "decode_ns": 1522,
+    "execute_ns": 5849,
+    "encode_ns": 310,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "dd8a897f2f84c33d"
+    "reply_digest": "44677c4a4984d14d"
    },
-   "ffi_call_ns": 10286,
-   "crossing_ns": -650
+   "ffi_call_ns": 11177,
+   "crossing_ns": -861
   },
   {
    "class_id": 35,
@@ -1031,32 +1007,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 450.5,
-   "lean_ns": 19734.5,
-   "ratio": 43.8,
-   "lean_ns_per_lane": 308.4,
-   "native_ns_per_lane": 7.04,
-   "gather_ns": 1097.0,
-   "call_ns": 18192.0,
-   "reply_ns": 445.5,
+   "native_ns": 636.0,
+   "lean_ns": 26375.0,
+   "ratio": 41.5,
+   "lean_ns_per_lane": 412.1,
+   "native_ns_per_lane": 9.94,
+   "gather_ns": 1116.5,
+   "call_ns": 24757.5,
+   "reply_ns": 501.0,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 9524,
-    "full_ns_min": 9134,
-    "full_ns_max": 9524,
-    "parse_ns": 2183,
-    "decode_ns": 1252,
-    "execute_ns": 5078,
-    "encode_ns": 300,
+    "full_ns": 11427,
+    "full_ns_min": 10797,
+    "full_ns_max": 11427,
+    "parse_ns": 3516,
+    "decode_ns": 1432,
+    "execute_ns": 5368,
+    "encode_ns": 291,
     "lanes": 48,
     "status": [
      "served"
     ],
-    "reply_digest": "fc243f122a781543"
+    "reply_digest": "19554f620f588ea7"
    },
-   "ffi_call_ns": 11077,
-   "crossing_ns": 1553
+   "ffi_call_ns": 11718,
+   "crossing_ns": 291
   },
   {
    "class_id": 60,
@@ -1068,32 +1044,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 19.6,
-   "lean_ns": 10075.1,
-   "ratio": 514.6,
-   "lean_ns_per_lane": 157.4,
-   "native_ns_per_lane": 0.31,
-   "gather_ns": 439.0,
-   "call_ns": 9484.0,
-   "reply_ns": 152.1,
+   "native_ns": 18.0,
+   "lean_ns": 10996.0,
+   "ratio": 611.3,
+   "lean_ns_per_lane": 171.8,
+   "native_ns_per_lane": 0.28,
+   "gather_ns": 617.9,
+   "call_ns": 10220.6,
+   "reply_ns": 157.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 7220,
-    "full_ns_min": 6890,
-    "full_ns_max": 7762,
-    "parse_ns": 1793,
-    "decode_ns": 1422,
-    "execute_ns": 3165,
+    "full_ns": 9334,
+    "full_ns_min": 8442,
+    "full_ns_max": 9474,
+    "parse_ns": 3234,
+    "decode_ns": 1702,
+    "execute_ns": 3505,
     "encode_ns": 170,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "c6d0267ed5af4c45"
+    "reply_digest": "463b7cd0ad466b45"
    },
-   "ffi_call_ns": 7271,
-   "crossing_ns": 51
+   "ffi_call_ns": 8223,
+   "crossing_ns": -1111
   },
   {
    "class_id": 63,
@@ -1103,32 +1079,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 36.5,
-   "lean_ns": 9713.2,
-   "ratio": 265.8,
-   "lean_ns_per_lane": 151.8,
-   "native_ns_per_lane": 0.57,
-   "gather_ns": 437.9,
-   "call_ns": 9132.1,
-   "reply_ns": 143.2,
+   "native_ns": 26.0,
+   "lean_ns": 10399.6,
+   "ratio": 400.1,
+   "lean_ns_per_lane": 162.5,
+   "native_ns_per_lane": 0.41,
+   "gather_ns": 569.3,
+   "call_ns": 9688.8,
+   "reply_ns": 141.6,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 7001,
-    "full_ns_min": 6910,
-    "full_ns_max": 7802,
-    "parse_ns": 1702,
-    "decode_ns": 1372,
-    "execute_ns": 3105,
+    "full_ns": 8542,
+    "full_ns_min": 8392,
+    "full_ns_max": 9435,
+    "parse_ns": 2975,
+    "decode_ns": 1572,
+    "execute_ns": 3234,
     "encode_ns": 160,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "370d04473291a225"
+    "reply_digest": "11d8bb19ac838465"
    },
-   "ffi_call_ns": 7351,
-   "crossing_ns": 350
+   "ffi_call_ns": 8223,
+   "crossing_ns": -319
   },
   {
    "class_id": 74,
@@ -1142,32 +1118,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 10.5,
-   "lean_ns": 6148.3,
-   "ratio": 587.9,
-   "lean_ns_per_lane": 96.1,
-   "native_ns_per_lane": 0.16,
-   "gather_ns": 531.8,
-   "call_ns": 5514.9,
-   "reply_ns": 101.7,
+   "native_ns": 3.3,
+   "lean_ns": 7476.6,
+   "ratio": 2267.6,
+   "lean_ns_per_lane": 116.8,
+   "native_ns_per_lane": 0.05,
+   "gather_ns": 789.8,
+   "call_ns": 6574.0,
+   "reply_ns": 112.8,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 2844,
-    "full_ns_min": 2814,
-    "full_ns_max": 2904,
-    "parse_ns": 1172,
-    "decode_ns": 511,
+    "full_ns": 4187,
+    "full_ns_min": 4106,
+    "full_ns_max": 4307,
+    "parse_ns": 2354,
+    "decode_ns": 620,
     "execute_ns": 791,
     "encode_ns": 110,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "dea3ecb3b906cf25"
+    "reply_digest": "d970c9366aab6e65"
    },
-   "ffi_call_ns": 2994,
-   "crossing_ns": 150
+   "ffi_call_ns": 4126,
+   "crossing_ns": -61
   },
   {
    "class_id": 75,
@@ -1183,32 +1159,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 511.2,
-   "lean_ns": null,
-   "ratio": null,
-   "lean_ns_per_lane": null,
-   "native_ns_per_lane": 7.99,
-   "gather_ns": null,
-   "call_ns": null,
-   "reply_ns": null,
-   "fallback_calls": 880,
+   "native_ns": 443.3,
+   "lean_ns": 6696.0,
+   "ratio": 15.1,
+   "lean_ns_per_lane": 104.6,
+   "native_ns_per_lane": 6.93,
+   "gather_ns": 517.8,
+   "call_ns": 5099.5,
+   "reply_ns": 1078.7,
+   "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 2174,
-    "full_ns_min": 2153,
-    "full_ns_max": 2223,
-    "parse_ns": 822,
-    "decode_ns": 380,
-    "execute_ns": 611,
-    "encode_ns": 121,
+    "full_ns": 3636,
+    "full_ns_min": 3575,
+    "full_ns_max": 3976,
+    "parse_ns": 1953,
+    "decode_ns": 481,
+    "execute_ns": 911,
+    "encode_ns": 130,
     "lanes": 64,
     "status": [
-     "model_gap"
+     "served"
     ],
-    "reply_digest": "9fb37d98a19a8ae5"
+    "reply_digest": "2f369bc724aa9525"
    },
-   "ffi_call_ns": 2284,
-   "crossing_ns": 110
+   "ffi_call_ns": 3855,
+   "crossing_ns": 219
   },
   {
    "class_id": 76,
@@ -1218,32 +1194,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 8.0,
-   "lean_ns": 7009.0,
-   "ratio": 881.3,
-   "lean_ns_per_lane": 109.5,
-   "native_ns_per_lane": 0.12,
-   "gather_ns": 422.9,
-   "call_ns": 6426.9,
-   "reply_ns": 159.3,
+   "native_ns": 3.6,
+   "lean_ns": 7961.4,
+   "ratio": 2225.0,
+   "lean_ns_per_lane": 124.4,
+   "native_ns_per_lane": 0.06,
+   "gather_ns": 546.2,
+   "call_ns": 7243.6,
+   "reply_ns": 171.6,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 4647,
-    "full_ns_min": 4246,
-    "full_ns_max": 4727,
-    "parse_ns": 1272,
-    "decode_ns": 561,
-    "execute_ns": 2153,
-    "encode_ns": 181,
+    "full_ns": 6240,
+    "full_ns_min": 5609,
+    "full_ns_max": 6360,
+    "parse_ns": 2554,
+    "decode_ns": 671,
+    "execute_ns": 2354,
+    "encode_ns": 180,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "d87adc2d4f4d825"
+    "reply_digest": "2da9cc3b5f362365"
    },
-   "ffi_call_ns": 4907,
-   "crossing_ns": 260
+   "ffi_call_ns": 6099,
+   "crossing_ns": -141
   },
   {
    "class_id": 78,
@@ -1256,32 +1232,32 @@
     "matmul_tiled",
     "pilot_alu"
    ],
-   "native_ns": 2.8,
-   "lean_ns": 8687.2,
-   "ratio": 3109.9,
-   "lean_ns_per_lane": 135.7,
+   "native_ns": 2.3,
+   "lean_ns": 9804.4,
+   "ratio": 4247.5,
+   "lean_ns_per_lane": 153.2,
    "native_ns_per_lane": 0.04,
-   "gather_ns": 446.1,
-   "call_ns": 8074.0,
-   "reply_ns": 167.1,
+   "gather_ns": 651.2,
+   "call_ns": 8974.7,
+   "reply_ns": 178.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 5739,
-    "full_ns_min": 4277,
-    "full_ns_max": 5829,
-    "parse_ns": 1592,
-    "decode_ns": 691,
-    "execute_ns": 2824,
+    "full_ns": 7481,
+    "full_ns_min": 5358,
+    "full_ns_max": 7712,
+    "parse_ns": 2944,
+    "decode_ns": 791,
+    "execute_ns": 3105,
     "encode_ns": 180,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "55409159cc6a78f9"
+    "reply_digest": "330018e73219d529"
    },
-   "ffi_call_ns": 6239,
-   "crossing_ns": 500
+   "ffi_call_ns": 7361,
+   "crossing_ns": -120
   },
   {
    "class_id": 79,
@@ -1291,32 +1267,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 4.2,
-   "lean_ns": 6286.2,
-   "ratio": 1494.0,
-   "lean_ns_per_lane": 98.2,
-   "native_ns_per_lane": 0.07,
-   "gather_ns": 378.3,
-   "call_ns": 5807.4,
-   "reply_ns": 100.5,
+   "native_ns": 4.9,
+   "lean_ns": 7285.4,
+   "ratio": 1494.4,
+   "lean_ns_per_lane": 113.8,
+   "native_ns_per_lane": 0.08,
+   "gather_ns": 585.0,
+   "call_ns": 6599.6,
+   "reply_ns": 100.8,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 4286,
-    "full_ns_min": 4237,
-    "full_ns_max": 4327,
-    "parse_ns": 1582,
-    "decode_ns": 691,
-    "execute_ns": 1572,
+    "full_ns": 5889,
+    "full_ns_min": 5318,
+    "full_ns_max": 6109,
+    "parse_ns": 2915,
+    "decode_ns": 781,
+    "execute_ns": 1703,
     "encode_ns": 120,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "f6b23021f8c10a65"
+    "reply_digest": "1176c06a9492a425"
    },
-   "ffi_call_ns": 4587,
-   "crossing_ns": 301
+   "ffi_call_ns": 5819,
+   "crossing_ns": -70
   },
   {
    "class_id": 82,
@@ -1330,32 +1306,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 8.3,
-   "lean_ns": 6717.5,
-   "ratio": 812.9,
-   "lean_ns_per_lane": 105.0,
-   "native_ns_per_lane": 0.13,
-   "gather_ns": 423.0,
-   "call_ns": 6193.0,
-   "reply_ns": 101.5,
+   "native_ns": 7.8,
+   "lean_ns": 8115.0,
+   "ratio": 1044.7,
+   "lean_ns_per_lane": 126.8,
+   "native_ns_per_lane": 0.12,
+   "gather_ns": 638.6,
+   "call_ns": 7368.3,
+   "reply_ns": 108.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 4576,
-    "full_ns_min": 4286,
-    "full_ns_max": 5648,
-    "parse_ns": 1552,
-    "decode_ns": 681,
-    "execute_ns": 1833,
-    "encode_ns": 120,
+    "full_ns": 6019,
+    "full_ns_min": 5799,
+    "full_ns_max": 7391,
+    "parse_ns": 2724,
+    "decode_ns": 731,
+    "execute_ns": 2103,
+    "encode_ns": 110,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "23ccd9dd49e58370"
+    "reply_digest": "d680fc87dac5eaf8"
    },
-   "ffi_call_ns": 5167,
-   "crossing_ns": 591
+   "ffi_call_ns": 6289,
+   "crossing_ns": 270
   },
   {
    "class_id": 86,
@@ -1371,32 +1347,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 4.2,
-   "lean_ns": null,
-   "ratio": null,
-   "lean_ns_per_lane": null,
-   "native_ns_per_lane": 0.07,
-   "gather_ns": null,
-   "call_ns": null,
-   "reply_ns": null,
-   "fallback_calls": 100178,
+   "native_ns": 3.8,
+   "lean_ns": 6826.5,
+   "ratio": 1782.5,
+   "lean_ns_per_lane": 106.7,
+   "native_ns_per_lane": 0.06,
+   "gather_ns": 548.1,
+   "call_ns": 6040.5,
+   "reply_ns": 237.9,
+   "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 3335,
-    "full_ns_min": 3054,
-    "full_ns_max": 3395,
-    "parse_ns": 1282,
-    "decode_ns": 561,
-    "execute_ns": 1081,
-    "encode_ns": 130,
+    "full_ns": 4878,
+    "full_ns_min": 4778,
+    "full_ns_max": 5398,
+    "parse_ns": 2334,
+    "decode_ns": 621,
+    "execute_ns": 1402,
+    "encode_ns": 190,
     "lanes": 64,
     "status": [
-     "model_gap"
+     "served"
     ],
-    "reply_digest": "8aee5e6568e38e85"
+    "reply_digest": "104178a4afaeacc5"
    },
-   "ffi_call_ns": 3585,
-   "crossing_ns": 250
+   "ffi_call_ns": 5207,
+   "crossing_ns": 329
   },
   {
    "class_id": 106,
@@ -1406,32 +1382,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 300.5,
-   "lean_ns": 12579.0,
-   "ratio": 41.9,
-   "lean_ns_per_lane": 196.5,
-   "native_ns_per_lane": 4.7,
-   "gather_ns": 716.5,
-   "call_ns": 11612.5,
-   "reply_ns": 250.0,
+   "native_ns": 360.5,
+   "lean_ns": 15008.0,
+   "ratio": 41.6,
+   "lean_ns_per_lane": 234.5,
+   "native_ns_per_lane": 5.63,
+   "gather_ns": 986.5,
+   "call_ns": 13686.0,
+   "reply_ns": 335.5,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 5479,
-    "full_ns_min": 4957,
-    "full_ns_max": 5479,
-    "parse_ns": 1593,
-    "decode_ns": 782,
-    "execute_ns": 2364,
-    "encode_ns": 180,
+    "full_ns": 6490,
+    "full_ns_min": 6449,
+    "full_ns_max": 6490,
+    "parse_ns": 2674,
+    "decode_ns": 811,
+    "execute_ns": 2263,
+    "encode_ns": 160,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "fd37b724f071c2a1"
+    "reply_digest": "d5a74045577c0b15"
    },
-   "ffi_call_ns": 5779,
-   "crossing_ns": 300
+   "ffi_call_ns": 7001,
+   "crossing_ns": 511
   },
   {
    "class_id": 123,
@@ -1441,32 +1417,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 101.8,
-   "lean_ns": null,
-   "ratio": null,
-   "lean_ns_per_lane": null,
-   "native_ns_per_lane": 1.59,
-   "gather_ns": null,
-   "call_ns": null,
-   "reply_ns": null,
-   "fallback_calls": 18,
+   "native_ns": 136.3,
+   "lean_ns": 20194.7,
+   "ratio": 148.2,
+   "lean_ns_per_lane": 315.5,
+   "native_ns_per_lane": 2.13,
+   "gather_ns": 849.5,
+   "call_ns": 19018.0,
+   "reply_ns": 327.2,
+   "fallback_calls": 0,
    "replay": {
     "records": 18,
-    "full_ns": 5738,
-    "full_ns_min": 5688,
-    "full_ns_max": 5829,
-    "parse_ns": 1562,
-    "decode_ns": 782,
-    "execute_ns": 2765,
-    "encode_ns": 140,
+    "full_ns": 11006,
+    "full_ns_min": 9935,
+    "full_ns_max": 11447,
+    "parse_ns": 2934,
+    "decode_ns": 871,
+    "execute_ns": 6419,
+    "encode_ns": 170,
     "lanes": 64,
     "status": [
-     "model_gap"
+     "served"
     ],
-    "reply_digest": "277568aa21d68a7d"
+    "reply_digest": "27b6a5fb54549fed"
    },
-   "ffi_call_ns": 5989,
-   "crossing_ns": 251
+   "ffi_call_ns": 11277,
+   "crossing_ns": 271
   },
   {
    "class_id": 124,
@@ -1476,32 +1452,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 30.6,
-   "lean_ns": null,
-   "ratio": null,
-   "lean_ns_per_lane": null,
-   "native_ns_per_lane": 0.48,
-   "gather_ns": null,
-   "call_ns": null,
-   "reply_ns": null,
-   "fallback_calls": 18,
+   "native_ns": 46.8,
+   "lean_ns": 19489.1,
+   "ratio": 416.6,
+   "lean_ns_per_lane": 304.5,
+   "native_ns_per_lane": 0.73,
+   "gather_ns": 1002.6,
+   "call_ns": 18180.6,
+   "reply_ns": 305.9,
+   "fallback_calls": 0,
    "replay": {
     "records": 18,
-    "full_ns": 5999,
-    "full_ns_min": 5929,
-    "full_ns_max": 6079,
-    "parse_ns": 1572,
-    "decode_ns": 781,
-    "execute_ns": 2975,
-    "encode_ns": 140,
+    "full_ns": 10496,
+    "full_ns_min": 10245,
+    "full_ns_max": 11507,
+    "parse_ns": 2734,
+    "decode_ns": 802,
+    "execute_ns": 6360,
+    "encode_ns": 160,
     "lanes": 64,
     "status": [
-     "model_gap"
+     "served"
     ],
-    "reply_digest": "c9b98b182867180b"
+    "reply_digest": "82b51136d3a7bb99"
    },
-   "ffi_call_ns": 6269,
-   "crossing_ns": 270
+   "ffi_call_ns": 11517,
+   "crossing_ns": 1021
   },
   {
    "class_id": 125,
@@ -1511,32 +1487,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 51.8,
-   "lean_ns": null,
-   "ratio": null,
-   "lean_ns_per_lane": null,
-   "native_ns_per_lane": 0.81,
-   "gather_ns": null,
-   "call_ns": null,
-   "reply_ns": null,
-   "fallback_calls": 18,
+   "native_ns": 64.6,
+   "lean_ns": 16690.2,
+   "ratio": 258.5,
+   "lean_ns_per_lane": 260.8,
+   "native_ns_per_lane": 1.01,
+   "gather_ns": 696.1,
+   "call_ns": 15719.1,
+   "reply_ns": 275.1,
+   "fallback_calls": 0,
    "replay": {
     "records": 18,
-    "full_ns": 6209,
-    "full_ns_min": 6149,
-    "full_ns_max": 6289,
-    "parse_ns": 1572,
-    "decode_ns": 911,
-    "execute_ns": 3064,
-    "encode_ns": 140,
+    "full_ns": 10566,
+    "full_ns_min": 10235,
+    "full_ns_max": 11738,
+    "parse_ns": 2704,
+    "decode_ns": 912,
+    "execute_ns": 6369,
+    "encode_ns": 160,
     "lanes": 64,
     "status": [
-     "model_gap"
+     "served"
     ],
-    "reply_digest": "68aa43a450b7d39d"
+    "reply_digest": "8713a7ea2b0f1885"
    },
-   "ffi_call_ns": 6490,
-   "crossing_ns": 281
+   "ffi_call_ns": 11768,
+   "crossing_ns": 1202
   },
   {
    "class_id": 127,
@@ -1546,32 +1522,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 1015.0,
-   "lean_ns": 13364.1,
-   "ratio": 13.2,
-   "lean_ns_per_lane": 208.8,
-   "native_ns_per_lane": 15.86,
-   "gather_ns": 596.0,
-   "call_ns": 12471.2,
-   "reply_ns": 297.0,
+   "native_ns": 1159.2,
+   "lean_ns": 15600.3,
+   "ratio": 13.5,
+   "lean_ns_per_lane": 243.8,
+   "native_ns_per_lane": 18.11,
+   "gather_ns": 803.6,
+   "call_ns": 14446.8,
+   "reply_ns": 349.9,
    "fallback_calls": 0,
    "replay": {
     "records": 20,
-    "full_ns": 7982,
-    "full_ns_min": 7752,
-    "full_ns_max": 11687,
-    "parse_ns": 2144,
-    "decode_ns": 1472,
-    "execute_ns": 3435,
-    "encode_ns": 221,
+    "full_ns": 9574,
+    "full_ns_min": 8693,
+    "full_ns_max": 13050,
+    "parse_ns": 3535,
+    "decode_ns": 1563,
+    "execute_ns": 3605,
+    "encode_ns": 220,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "4d820e34bcc79985"
+    "reply_digest": "6835eac8668e2749"
    },
-   "ffi_call_ns": 8203,
-   "crossing_ns": 221
+   "ffi_call_ns": 8593,
+   "crossing_ns": -981
   },
   {
    "class_id": 129,
@@ -1583,32 +1559,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 28.7,
-   "lean_ns": 12742.4,
-   "ratio": 444.5,
-   "lean_ns_per_lane": 199.1,
-   "native_ns_per_lane": 0.45,
-   "gather_ns": 555.4,
-   "call_ns": 11917.8,
-   "reply_ns": 269.1,
+   "native_ns": 25.6,
+   "lean_ns": 13569.7,
+   "ratio": 529.5,
+   "lean_ns_per_lane": 212.0,
+   "native_ns_per_lane": 0.4,
+   "gather_ns": 718.1,
+   "call_ns": 12563.5,
+   "reply_ns": 288.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 8312,
-    "full_ns_min": 7421,
-    "full_ns_max": 8363,
-    "parse_ns": 2113,
-    "decode_ns": 1433,
-    "execute_ns": 3896,
-    "encode_ns": 220,
+    "full_ns": 9584,
+    "full_ns_min": 9254,
+    "full_ns_max": 10286,
+    "parse_ns": 3325,
+    "decode_ns": 1472,
+    "execute_ns": 3925,
+    "encode_ns": 201,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "6cdd85bca4054e95"
+    "reply_digest": "c75580e5137d45"
    },
-   "ffi_call_ns": 8713,
-   "crossing_ns": 401
+   "ffi_call_ns": 9234,
+   "crossing_ns": -350
   },
   {
    "class_id": 130,
@@ -1620,32 +1596,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 36.2,
-   "lean_ns": 11139.4,
-   "ratio": 307.5,
-   "lean_ns_per_lane": 174.1,
+   "native_ns": 36.6,
+   "lean_ns": 12056.2,
+   "ratio": 329.5,
+   "lean_ns_per_lane": 188.4,
    "native_ns_per_lane": 0.57,
-   "gather_ns": 504.8,
-   "call_ns": 10430.5,
-   "reply_ns": 204.1,
+   "gather_ns": 639.5,
+   "call_ns": 11204.5,
+   "reply_ns": 212.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 8372,
-    "full_ns_min": 8292,
-    "full_ns_max": 8442,
-    "parse_ns": 2133,
-    "decode_ns": 1443,
-    "execute_ns": 3946,
-    "encode_ns": 220,
+    "full_ns": 9645,
+    "full_ns_min": 9294,
+    "full_ns_max": 10405,
+    "parse_ns": 3285,
+    "decode_ns": 1462,
+    "execute_ns": 3956,
+    "encode_ns": 201,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "3dd556d1f279479"
+    "reply_digest": "df377a1ce07f3269"
    },
-   "ffi_call_ns": 8783,
-   "crossing_ns": 411
+   "ffi_call_ns": 9855,
+   "crossing_ns": 210
   },
   {
    "class_id": 131,
@@ -1655,32 +1631,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 625.5,
-   "lean_ns": 18017.0,
-   "ratio": 28.8,
-   "lean_ns_per_lane": 281.5,
-   "native_ns_per_lane": 9.77,
-   "gather_ns": 520.5,
-   "call_ns": 17251.0,
-   "reply_ns": 245.5,
+   "native_ns": 270.0,
+   "lean_ns": 20686.0,
+   "ratio": 76.6,
+   "lean_ns_per_lane": 323.2,
+   "native_ns_per_lane": 4.22,
+   "gather_ns": 1021.5,
+   "call_ns": 19369.0,
+   "reply_ns": 295.5,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 12449,
-    "full_ns_min": 12409,
-    "full_ns_max": 12449,
-    "parse_ns": 2474,
-    "decode_ns": 2854,
-    "execute_ns": 6169,
-    "encode_ns": 340,
+    "full_ns": 14893,
+    "full_ns_min": 14813,
+    "full_ns_max": 14893,
+    "parse_ns": 3845,
+    "decode_ns": 3435,
+    "execute_ns": 6770,
+    "encode_ns": 220,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "74635ff716882535"
+    "reply_digest": "89057678f4c45479"
    },
-   "ffi_call_ns": 12850,
-   "crossing_ns": 401
+   "ffi_call_ns": 13801,
+   "crossing_ns": -1092
   },
   {
    "class_id": 137,
@@ -1691,32 +1667,32 @@
     "matmul_mfma",
     "pilot_alu"
    ],
-   "native_ns": 22.0,
-   "lean_ns": 10780.4,
-   "ratio": 490.3,
-   "lean_ns_per_lane": 168.4,
-   "native_ns_per_lane": 0.34,
-   "gather_ns": 458.9,
-   "call_ns": 10182.6,
-   "reply_ns": 138.8,
+   "native_ns": 29.9,
+   "lean_ns": 11634.8,
+   "ratio": 389.0,
+   "lean_ns_per_lane": 181.8,
+   "native_ns_per_lane": 0.47,
+   "gather_ns": 612.9,
+   "call_ns": 10881.4,
+   "reply_ns": 140.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 8392,
-    "full_ns_min": 7581,
-    "full_ns_max": 8593,
-    "parse_ns": 2113,
-    "decode_ns": 1472,
-    "execute_ns": 3946,
-    "encode_ns": 180,
+    "full_ns": 10416,
+    "full_ns_min": 9284,
+    "full_ns_max": 10816,
+    "parse_ns": 3555,
+    "decode_ns": 1582,
+    "execute_ns": 4337,
+    "encode_ns": 171,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "1a27bba87fa29336"
+    "reply_digest": "dc5803e4733a6776"
    },
-   "ffi_call_ns": 8903,
-   "crossing_ns": 511
+   "ffi_call_ns": 9934,
+   "crossing_ns": -482
   },
   {
    "class_id": 139,
@@ -1726,32 +1702,32 @@
    "fixtures": [
     "mem_pair"
    ],
-   "native_ns": 4667.0,
-   "lean_ns": 19790.0,
-   "ratio": 4.2,
-   "lean_ns_per_lane": 309.2,
-   "native_ns_per_lane": 72.92,
-   "gather_ns": 941.0,
-   "call_ns": 18148.0,
-   "reply_ns": 701.0,
+   "native_ns": 4977.0,
+   "lean_ns": 25238.0,
+   "ratio": 5.1,
+   "lean_ns_per_lane": 394.3,
+   "native_ns_per_lane": 77.77,
+   "gather_ns": 1122.0,
+   "call_ns": 23355.0,
+   "reply_ns": 761.0,
    "fallback_calls": 0,
    "replay": {
     "records": 1,
-    "full_ns": 7992,
-    "full_ns_min": 7992,
-    "full_ns_max": 7992,
-    "parse_ns": 1983,
-    "decode_ns": 1492,
-    "execute_ns": 3956,
-    "encode_ns": 210,
+    "full_ns": 10736,
+    "full_ns_min": 10736,
+    "full_ns_max": 10736,
+    "parse_ns": 3555,
+    "decode_ns": 1753,
+    "execute_ns": 4506,
+    "encode_ns": 201,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "8527fe20958730ee"
+    "reply_digest": "eeff796bc961708f"
    },
-   "ffi_call_ns": 9294,
-   "crossing_ns": 1302
+   "ffi_call_ns": 10245,
+   "crossing_ns": -491
   },
   {
    "class_id": 142,
@@ -1761,32 +1737,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 431.0,
-   "lean_ns": 14847.0,
-   "ratio": 34.4,
-   "lean_ns_per_lane": 232.0,
-   "native_ns_per_lane": 6.73,
-   "gather_ns": 716.0,
-   "call_ns": 13806.0,
-   "reply_ns": 325.0,
+   "native_ns": 345.5,
+   "lean_ns": 18132.5,
+   "ratio": 52.5,
+   "lean_ns_per_lane": 283.3,
+   "native_ns_per_lane": 5.4,
+   "gather_ns": 1071.5,
+   "call_ns": 16670.0,
+   "reply_ns": 391.0,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 9013,
-    "full_ns_min": 8392,
-    "full_ns_max": 9013,
-    "parse_ns": 1993,
-    "decode_ns": 1382,
-    "execute_ns": 4787,
-    "encode_ns": 220,
+    "full_ns": 10556,
+    "full_ns_min": 9834,
+    "full_ns_max": 10556,
+    "parse_ns": 3255,
+    "decode_ns": 1433,
+    "execute_ns": 4987,
+    "encode_ns": 210,
     "lanes": 16,
     "status": [
      "served"
     ],
-    "reply_digest": "eb95f0887246e537"
+    "reply_digest": "eb915954db2bf6e3"
    },
-   "ffi_call_ns": 10205,
-   "crossing_ns": 1192
+   "ffi_call_ns": 11418,
+   "crossing_ns": 862
   },
   {
    "class_id": 144,
@@ -1796,32 +1772,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 3375.0,
-   "lean_ns": 17997.0,
-   "ratio": 5.3,
-   "lean_ns_per_lane": 281.2,
-   "native_ns_per_lane": 52.73,
-   "gather_ns": 821.5,
-   "call_ns": 16840.0,
-   "reply_ns": 335.5,
+   "native_ns": 2724.0,
+   "lean_ns": 17306.0,
+   "ratio": 6.4,
+   "lean_ns_per_lane": 270.4,
+   "native_ns_per_lane": 42.56,
+   "gather_ns": 916.0,
+   "call_ns": 16024.0,
+   "reply_ns": 366.0,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 9334,
-    "full_ns_min": 8663,
-    "full_ns_max": 9334,
-    "parse_ns": 2003,
-    "decode_ns": 1372,
-    "execute_ns": 4918,
-    "encode_ns": 271,
+    "full_ns": 10986,
+    "full_ns_min": 10496,
+    "full_ns_max": 10986,
+    "parse_ns": 3565,
+    "decode_ns": 1553,
+    "execute_ns": 5629,
+    "encode_ns": 270,
     "lanes": 48,
     "status": [
      "served"
     ],
-    "reply_digest": "8cd4e64eb233494d"
+    "reply_digest": "d681f3098992cab1"
    },
-   "ffi_call_ns": 10236,
-   "crossing_ns": 902
+   "ffi_call_ns": 11257,
+   "crossing_ns": 271
   },
   {
    "class_id": 155,
@@ -1831,32 +1807,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 42.9,
-   "lean_ns": 11736.4,
-   "ratio": 273.5,
-   "lean_ns_per_lane": 183.4,
-   "native_ns_per_lane": 0.67,
-   "gather_ns": 514.0,
-   "call_ns": 10995.8,
-   "reply_ns": 226.6,
+   "native_ns": 40.4,
+   "lean_ns": 12161.8,
+   "ratio": 301.0,
+   "lean_ns_per_lane": 190.0,
+   "native_ns_per_lane": 0.63,
+   "gather_ns": 633.4,
+   "call_ns": 11317.1,
+   "reply_ns": 211.3,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 7812,
-    "full_ns_min": 7721,
-    "full_ns_max": 8633,
-    "parse_ns": 1973,
-    "decode_ns": 1332,
-    "execute_ns": 3676,
+    "full_ns": 9634,
+    "full_ns_min": 9324,
+    "full_ns_max": 10456,
+    "parse_ns": 3295,
+    "decode_ns": 1462,
+    "execute_ns": 3976,
     "encode_ns": 201,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "fe73878c3000305"
+    "reply_digest": "b915ddda1d5c9ce5"
    },
-   "ffi_call_ns": 8883,
-   "crossing_ns": 1071
+   "ffi_call_ns": 9945,
+   "crossing_ns": 311
   },
   {
    "class_id": 157,
@@ -1866,32 +1842,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 118.8,
-   "lean_ns": 13610.4,
-   "ratio": 114.6,
-   "lean_ns_per_lane": 212.7,
-   "native_ns_per_lane": 1.86,
-   "gather_ns": 571.6,
-   "call_ns": 12728.3,
-   "reply_ns": 310.5,
+   "native_ns": 121.8,
+   "lean_ns": 13521.2,
+   "ratio": 111.0,
+   "lean_ns_per_lane": 211.3,
+   "native_ns_per_lane": 1.9,
+   "gather_ns": 665.7,
+   "call_ns": 12600.4,
+   "reply_ns": 255.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 8432,
-    "full_ns_min": 7652,
-    "full_ns_max": 8653,
-    "parse_ns": 2083,
-    "decode_ns": 1432,
-    "execute_ns": 3976,
-    "encode_ns": 220,
+    "full_ns": 9584,
+    "full_ns_min": 9244,
+    "full_ns_max": 10365,
+    "parse_ns": 3255,
+    "decode_ns": 1452,
+    "execute_ns": 3946,
+    "encode_ns": 201,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "34fb1ef5bf5fbe65"
+    "reply_digest": "b2c785a046118c25"
    },
-   "ffi_call_ns": 8263,
-   "crossing_ns": -169
+   "ffi_call_ns": 9384,
+   "crossing_ns": -200
   },
   {
    "class_id": 163,
@@ -1904,32 +1880,32 @@
     "matmul_tiled",
     "scratch_spill_probe"
    ],
-   "native_ns": 66.5,
-   "lean_ns": 10225.3,
-   "ratio": 153.8,
-   "lean_ns_per_lane": 159.8,
-   "native_ns_per_lane": 1.04,
-   "gather_ns": 431.5,
-   "call_ns": 9637.2,
-   "reply_ns": 156.5,
+   "native_ns": 67.5,
+   "lean_ns": 11182.3,
+   "ratio": 165.7,
+   "lean_ns_per_lane": 174.7,
+   "native_ns_per_lane": 1.05,
+   "gather_ns": 587.6,
+   "call_ns": 10430.2,
+   "reply_ns": 164.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 6961,
-    "full_ns_min": 6870,
-    "full_ns_max": 7651,
-    "parse_ns": 1722,
-    "decode_ns": 1222,
-    "execute_ns": 3285,
-    "encode_ns": 161,
+    "full_ns": 9344,
+    "full_ns_min": 8482,
+    "full_ns_max": 9444,
+    "parse_ns": 3214,
+    "decode_ns": 1432,
+    "execute_ns": 3715,
+    "encode_ns": 170,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "1f3e7d34ad9b825"
+    "reply_digest": "3722d3015924ae25"
    },
-   "ffi_call_ns": 7271,
-   "crossing_ns": 310
+   "ffi_call_ns": 8954,
+   "crossing_ns": -390
   },
   {
    "class_id": 171,
@@ -1939,32 +1915,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 29.6,
-   "lean_ns": 9428.1,
-   "ratio": 318.8,
-   "lean_ns_per_lane": 147.3,
-   "native_ns_per_lane": 0.46,
-   "gather_ns": 403.4,
-   "call_ns": 8888.6,
-   "reply_ns": 136.1,
+   "native_ns": 28.1,
+   "lean_ns": 10283.9,
+   "ratio": 365.8,
+   "lean_ns_per_lane": 160.7,
+   "native_ns_per_lane": 0.44,
+   "gather_ns": 594.9,
+   "call_ns": 9554.8,
+   "reply_ns": 134.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 7631,
-    "full_ns_min": 6921,
-    "full_ns_max": 7712,
-    "parse_ns": 1863,
-    "decode_ns": 1332,
-    "execute_ns": 3615,
-    "encode_ns": 180,
+    "full_ns": 8673,
+    "full_ns_min": 8463,
+    "full_ns_max": 9425,
+    "parse_ns": 2994,
+    "decode_ns": 1322,
+    "execute_ns": 3455,
+    "encode_ns": 160,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "395ce08c184015"
+    "reply_digest": "c244b4c41ec9c6b5"
    },
-   "ffi_call_ns": 7331,
-   "crossing_ns": -300
+   "ffi_call_ns": 8252,
+   "crossing_ns": -421
   },
   {
    "class_id": 180,
@@ -1979,32 +1955,32 @@
     "pilot_alu",
     "vector_add"
    ],
-   "native_ns": 171.7,
-   "lean_ns": 23804.5,
-   "ratio": 138.7,
-   "lean_ns_per_lane": 371.9,
-   "native_ns_per_lane": 2.68,
-   "gather_ns": 780.8,
-   "call_ns": 22195.0,
-   "reply_ns": 828.8,
+   "native_ns": 153.7,
+   "lean_ns": 25592.7,
+   "ratio": 166.5,
+   "lean_ns_per_lane": 399.9,
+   "native_ns_per_lane": 2.4,
+   "gather_ns": 953.3,
+   "call_ns": 23750.3,
+   "reply_ns": 889.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 17215,
-    "full_ns_min": 15533,
-    "full_ns_max": 17526,
-    "parse_ns": 2144,
-    "decode_ns": 1102,
-    "execute_ns": 12759,
-    "encode_ns": 521,
+    "full_ns": 18738,
+    "full_ns_min": 18458,
+    "full_ns_max": 20631,
+    "parse_ns": 3264,
+    "decode_ns": 1131,
+    "execute_ns": 15183,
+    "encode_ns": 500,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "16f15a4fd75f33ef"
+    "reply_digest": "676a0333e49ce11f"
    },
-   "ffi_call_ns": 16795,
-   "crossing_ns": -420
+   "ffi_call_ns": 19339,
+   "crossing_ns": 601
   },
   {
    "class_id": 181,
@@ -2020,32 +1996,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 84.6,
-   "lean_ns": 20506.5,
-   "ratio": 242.3,
-   "lean_ns_per_lane": 320.4,
-   "native_ns_per_lane": 1.32,
-   "gather_ns": 515.9,
-   "call_ns": 19362.7,
-   "reply_ns": 627.9,
+   "native_ns": 77.2,
+   "lean_ns": 22549.8,
+   "ratio": 292.1,
+   "lean_ns_per_lane": 352.3,
+   "native_ns_per_lane": 1.21,
+   "gather_ns": 741.8,
+   "call_ns": 21163.1,
+   "reply_ns": 644.9,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 17166,
-    "full_ns_min": 15543,
-    "full_ns_max": 17777,
-    "parse_ns": 2144,
-    "decode_ns": 1101,
-    "execute_ns": 12759,
-    "encode_ns": 521,
+    "full_ns": 20340,
+    "full_ns_min": 18468,
+    "full_ns_max": 20541,
+    "parse_ns": 3546,
+    "decode_ns": 1212,
+    "execute_ns": 16445,
+    "encode_ns": 531,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "4fd9e87134a56681"
+    "reply_digest": "c64f928bbfb36449"
    },
-   "ffi_call_ns": 16566,
-   "crossing_ns": -600
+   "ffi_call_ns": 19419,
+   "crossing_ns": -921
   },
   {
    "class_id": 182,
@@ -2059,32 +2035,32 @@
     "pilot_alu",
     "vector_add"
    ],
-   "native_ns": 54.0,
-   "lean_ns": 21543.0,
-   "ratio": 399.1,
-   "lean_ns_per_lane": 336.6,
-   "native_ns_per_lane": 0.84,
-   "gather_ns": 607.3,
-   "call_ns": 20168.7,
-   "reply_ns": 767.0,
+   "native_ns": 53.1,
+   "lean_ns": 23909.9,
+   "ratio": 450.5,
+   "lean_ns_per_lane": 373.6,
+   "native_ns_per_lane": 0.83,
+   "gather_ns": 818.5,
+   "call_ns": 22258.1,
+   "reply_ns": 833.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 17085,
-    "full_ns_min": 15484,
-    "full_ns_max": 17276,
-    "parse_ns": 2153,
-    "decode_ns": 1092,
-    "execute_ns": 12659,
-    "encode_ns": 521,
+    "full_ns": 20430,
+    "full_ns_min": 18438,
+    "full_ns_max": 20631,
+    "parse_ns": 3566,
+    "decode_ns": 1221,
+    "execute_ns": 16465,
+    "encode_ns": 531,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "31262b2bf2ee3a75"
+    "reply_digest": "fc0c8313415c5875"
    },
-   "ffi_call_ns": 18238,
-   "crossing_ns": 1153
+   "ffi_call_ns": 19379,
+   "crossing_ns": -1051
   },
   {
    "class_id": 265,
@@ -2100,32 +2076,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 41.9,
-   "lean_ns": 189750.4,
-   "ratio": 4533.1,
-   "lean_ns_per_lane": 2964.8,
-   "native_ns_per_lane": 0.65,
-   "gather_ns": 1071.2,
-   "call_ns": 188285.0,
-   "reply_ns": 394.2,
+   "native_ns": 42.4,
+   "lean_ns": 123354.3,
+   "ratio": 2909.5,
+   "lean_ns_per_lane": 1927.4,
+   "native_ns_per_lane": 0.66,
+   "gather_ns": 1203.5,
+   "call_ns": 121739.2,
+   "reply_ns": 411.7,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 170926,
-    "full_ns_min": 43345,
-    "full_ns_max": 179369,
-    "parse_ns": 2033,
-    "decode_ns": 2704,
-    "execute_ns": 164527,
-    "encode_ns": 581,
+    "full_ns": 119660,
+    "full_ns_min": 42464,
+    "full_ns_max": 120892,
+    "parse_ns": 3555,
+    "decode_ns": 2775,
+    "execute_ns": 113450,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "b9f252984f5590d9"
+    "reply_digest": "8d2d08249d58c129"
    },
-   "ffi_call_ns": 184477,
-   "crossing_ns": 13551
+   "ffi_call_ns": 107000,
+   "crossing_ns": -12660
   },
   {
    "class_id": 266,
@@ -2135,32 +2111,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 65.7,
-   "lean_ns": 14158.3,
-   "ratio": 215.6,
-   "lean_ns_per_lane": 221.2,
-   "native_ns_per_lane": 1.03,
-   "gather_ns": 769.9,
-   "call_ns": 13235.1,
-   "reply_ns": 153.3,
+   "native_ns": 63.6,
+   "lean_ns": 14626.0,
+   "ratio": 229.9,
+   "lean_ns_per_lane": 228.5,
+   "native_ns_per_lane": 0.99,
+   "gather_ns": 849.4,
+   "call_ns": 13605.6,
+   "reply_ns": 171.0,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 8443,
-    "full_ns_min": 8352,
-    "full_ns_max": 9274,
-    "parse_ns": 1723,
-    "decode_ns": 1202,
-    "execute_ns": 4727,
-    "encode_ns": 161,
+    "full_ns": 10947,
+    "full_ns_min": 10886,
+    "full_ns_max": 11177,
+    "parse_ns": 3245,
+    "decode_ns": 1412,
+    "execute_ns": 5528,
+    "encode_ns": 170,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "dd4a80e4bbbc3e5"
+    "reply_digest": "65926f0a122a6365"
    },
-   "ffi_call_ns": 9735,
-   "crossing_ns": 1292
+   "ffi_call_ns": 9975,
+   "crossing_ns": -972
   },
   {
    "class_id": 270,
@@ -2172,32 +2148,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 222.8,
-   "lean_ns": 97237.4,
-   "ratio": 436.5,
-   "lean_ns_per_lane": 1519.3,
-   "native_ns_per_lane": 3.48,
-   "gather_ns": 999.7,
-   "call_ns": 95798.0,
-   "reply_ns": 439.6,
+   "native_ns": 183.7,
+   "lean_ns": 89498.6,
+   "ratio": 487.2,
+   "lean_ns_per_lane": 1398.4,
+   "native_ns_per_lane": 2.87,
+   "gather_ns": 1154.3,
+   "call_ns": 87865.7,
+   "reply_ns": 478.6,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 81803,
-    "full_ns_min": 43446,
-    "full_ns_max": 82974,
-    "parse_ns": 1873,
-    "decode_ns": 2734,
-    "execute_ns": 75463,
-    "encode_ns": 581,
+    "full_ns": 78107,
+    "full_ns_min": 43515,
+    "full_ns_max": 78718,
+    "parse_ns": 3255,
+    "decode_ns": 2784,
+    "execute_ns": 70856,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "8cda59c16f3500eb"
+    "reply_digest": "effa3cdc61129343"
    },
-   "ffi_call_ns": 84677,
-   "crossing_ns": 2874
+   "ffi_call_ns": 78027,
+   "crossing_ns": -80
   },
   {
    "class_id": 271,
@@ -2209,32 +2185,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 132.0,
-   "lean_ns": 130940.0,
-   "ratio": 991.6,
-   "lean_ns_per_lane": 2045.9,
-   "native_ns_per_lane": 2.06,
-   "gather_ns": 1156.6,
-   "call_ns": 129383.5,
-   "reply_ns": 399.8,
+   "native_ns": 120.1,
+   "lean_ns": 106807.6,
+   "ratio": 889.1,
+   "lean_ns_per_lane": 1668.9,
+   "native_ns_per_lane": 1.88,
+   "gather_ns": 1352.7,
+   "call_ns": 105003.0,
+   "reply_ns": 451.9,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 114693,
-    "full_ns_min": 51688,
-    "full_ns_max": 116495,
-    "parse_ns": 2173,
-    "decode_ns": 2754,
-    "execute_ns": 108503,
-    "encode_ns": 581,
+    "full_ns": 95723,
+    "full_ns_min": 49014,
+    "full_ns_max": 96866,
+    "parse_ns": 3555,
+    "decode_ns": 2795,
+    "execute_ns": 87501,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "9f4ed11cf0cf5c27"
+    "reply_digest": "29c37f7db39f896f"
    },
-   "ffi_call_ns": 119770,
-   "crossing_ns": 5077
+   "ffi_call_ns": 89545,
+   "crossing_ns": -6178
   },
   {
    "class_id": 298,
@@ -2246,32 +2222,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 478.3,
-   "lean_ns": 151287.8,
-   "ratio": 316.3,
-   "lean_ns_per_lane": 2363.9,
-   "native_ns_per_lane": 7.47,
-   "gather_ns": 1170.8,
-   "call_ns": 149704.4,
-   "reply_ns": 412.7,
+   "native_ns": 490.6,
+   "lean_ns": 127023.3,
+   "ratio": 258.9,
+   "lean_ns_per_lane": 1984.7,
+   "native_ns_per_lane": 7.67,
+   "gather_ns": 1346.9,
+   "call_ns": 125201.2,
+   "reply_ns": 475.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 135844,
-    "full_ns_min": 52819,
-    "full_ns_max": 144006,
-    "parse_ns": 2173,
-    "decode_ns": 2754,
-    "execute_ns": 128993,
-    "encode_ns": 581,
+    "full_ns": 115553,
+    "full_ns_min": 51668,
+    "full_ns_max": 116525,
+    "parse_ns": 3536,
+    "decode_ns": 2815,
+    "execute_ns": 106520,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "e51c30c3a37effab"
+    "reply_digest": "330cfc993c37e7f3"
    },
-   "ffi_call_ns": 139559,
-   "crossing_ns": 3715
+   "ffi_call_ns": 108873,
+   "crossing_ns": -6680
   },
   {
    "class_id": 497,
@@ -2282,32 +2258,32 @@
     "baseline_matmul_tiled",
     "matmul_tiled"
    ],
-   "native_ns": 59.1,
-   "lean_ns": 129526.4,
-   "ratio": 2193.1,
-   "lean_ns_per_lane": 2023.8,
-   "native_ns_per_lane": 0.92,
-   "gather_ns": 829.4,
-   "call_ns": 128482.3,
-   "reply_ns": 214.7,
+   "native_ns": 68.2,
+   "lean_ns": 124146.8,
+   "ratio": 1819.6,
+   "lean_ns_per_lane": 1939.8,
+   "native_ns_per_lane": 1.07,
+   "gather_ns": 1093.8,
+   "call_ns": 122788.8,
+   "reply_ns": 264.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 116765,
-    "full_ns_min": 48663,
-    "full_ns_max": 117737,
-    "parse_ns": 2143,
-    "decode_ns": 2664,
-    "execute_ns": 110736,
+    "full_ns": 116315,
+    "full_ns_min": 51497,
+    "full_ns_max": 117306,
+    "parse_ns": 3545,
+    "decode_ns": 2724,
+    "execute_ns": 109845,
     "encode_ns": 180,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "5fb3c27dcd04cb8e"
+    "reply_digest": "cc983383ce56c72"
    },
-   "ffi_call_ns": 124997,
-   "crossing_ns": 8232
+   "ffi_call_ns": 121202,
+   "crossing_ns": 4887
   },
   {
    "class_id": 498,
@@ -2321,32 +2297,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 292.0,
-   "lean_ns": 130598.2,
-   "ratio": 447.3,
-   "lean_ns_per_lane": 2040.6,
-   "native_ns_per_lane": 4.56,
-   "gather_ns": 840.8,
-   "call_ns": 129522.6,
-   "reply_ns": 234.8,
+   "native_ns": 305.8,
+   "lean_ns": 127853.3,
+   "ratio": 418.1,
+   "lean_ns_per_lane": 1997.7,
+   "native_ns_per_lane": 4.78,
+   "gather_ns": 1139.7,
+   "call_ns": 126432.5,
+   "reply_ns": 281.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 108833,
-    "full_ns_min": 104498,
-    "full_ns_max": 116896,
-    "parse_ns": 2013,
-    "decode_ns": 2473,
-    "execute_ns": 108093,
-    "encode_ns": 170,
+    "full_ns": 116765,
+    "full_ns_min": 106971,
+    "full_ns_max": 118127,
+    "parse_ns": 3555,
+    "decode_ns": 2724,
+    "execute_ns": 110226,
+    "encode_ns": 180,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "31c25bedd93b0c3d"
+    "reply_digest": "de5298dd9f4858dd"
    },
-   "ffi_call_ns": 126140,
-   "crossing_ns": 17307
+   "ffi_call_ns": 120871,
+   "crossing_ns": 4106
   },
   {
    "class_id": 499,
@@ -2356,32 +2332,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 475.5,
-   "lean_ns": 89239.0,
-   "ratio": 187.7,
-   "lean_ns_per_lane": 1394.4,
-   "native_ns_per_lane": 7.43,
-   "gather_ns": 1011.0,
-   "call_ns": 87953.0,
-   "reply_ns": 275.0,
+   "native_ns": 655.5,
+   "lean_ns": 100745.5,
+   "ratio": 153.7,
+   "lean_ns_per_lane": 1574.1,
+   "native_ns_per_lane": 10.24,
+   "gather_ns": 1402.0,
+   "call_ns": 98877.5,
+   "reply_ns": 466.0,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 97086,
-    "full_ns_min": 44987,
-    "full_ns_max": 97086,
-    "parse_ns": 2193,
-    "decode_ns": 2714,
-    "execute_ns": 99680,
-    "encode_ns": 181,
+    "full_ns": 105419,
+    "full_ns_min": 48553,
+    "full_ns_max": 105419,
+    "parse_ns": 3536,
+    "decode_ns": 2754,
+    "execute_ns": 98928,
+    "encode_ns": 180,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "34a1dad6f33cd3bf"
+    "reply_digest": "2b1e2788f4ee6a47"
    },
-   "ffi_call_ns": 112899,
-   "crossing_ns": 15813
+   "ffi_call_ns": 109564,
+   "crossing_ns": 4145
   },
   {
    "class_id": 550,
@@ -2392,32 +2368,32 @@
     "baseline_matmul_tiled",
     "matmul_tiled"
    ],
-   "native_ns": 70.3,
-   "lean_ns": 196597.9,
-   "ratio": 2798.0,
-   "lean_ns_per_lane": 3071.8,
-   "native_ns_per_lane": 1.1,
-   "gather_ns": 1694.6,
-   "call_ns": 194477.0,
-   "reply_ns": 426.2,
+   "native_ns": 77.3,
+   "lean_ns": 126415.4,
+   "ratio": 1635.5,
+   "lean_ns_per_lane": 1975.2,
+   "native_ns_per_lane": 1.21,
+   "gather_ns": 1888.5,
+   "call_ns": 124043.0,
+   "reply_ns": 483.9,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 176485,
-    "full_ns_min": 60681,
-    "full_ns_max": 184647,
-    "parse_ns": 3015,
-    "decode_ns": 3295,
-    "execute_ns": 169254,
-    "encode_ns": 581,
+    "full_ns": 120411,
+    "full_ns_min": 53120,
+    "full_ns_max": 128352,
+    "parse_ns": 4467,
+    "decode_ns": 3305,
+    "execute_ns": 112048,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "dda861071753d58b"
+    "reply_digest": "8da23dd80a1a9023"
    },
-   "ffi_call_ns": 188282,
-   "crossing_ns": 11797
+   "ffi_call_ns": 111637,
+   "crossing_ns": -8774
   },
   {
    "class_id": 551,
@@ -2428,32 +2404,32 @@
     "pilot_alu",
     "vector_add"
    ],
-   "native_ns": 349.7,
-   "lean_ns": 257077.6,
-   "ratio": 735.2,
-   "lean_ns_per_lane": 4016.8,
-   "native_ns_per_lane": 5.46,
-   "gather_ns": 1408.8,
-   "call_ns": 255201.8,
-   "reply_ns": 467.0,
+   "native_ns": 396.6,
+   "lean_ns": 255256.3,
+   "ratio": 643.6,
+   "lean_ns_per_lane": 3988.4,
+   "native_ns_per_lane": 6.2,
+   "gather_ns": 1967.1,
+   "call_ns": 252675.1,
+   "reply_ns": 614.0,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 229284,
-    "full_ns_min": 12439,
-    "full_ns_max": 252759,
-    "parse_ns": 2674,
+    "full_ns": 246140,
+    "full_ns_min": 13540,
+    "full_ns_max": 262424,
+    "parse_ns": 4156,
     "decode_ns": 3175,
-    "execute_ns": 229365,
-    "encode_ns": 581,
+    "execute_ns": 244116,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "f462c9ab0bf6788c"
+    "reply_digest": "450d382e109ec8c8"
    },
-   "ffi_call_ns": 259900,
-   "crossing_ns": 30616
+   "ffi_call_ns": 241122,
+   "crossing_ns": -5018
   },
   {
    "class_id": 555,
@@ -2465,32 +2441,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 544.4,
-   "lean_ns": 412126.5,
-   "ratio": 757.0,
-   "lean_ns_per_lane": 6439.5,
-   "native_ns_per_lane": 8.51,
-   "gather_ns": 1355.9,
-   "call_ns": 410206.9,
-   "reply_ns": 563.7,
+   "native_ns": 580.1,
+   "lean_ns": 375735.9,
+   "ratio": 647.7,
+   "lean_ns_per_lane": 5870.9,
+   "native_ns_per_lane": 9.06,
+   "gather_ns": 1558.8,
+   "call_ns": 373531.6,
+   "reply_ns": 645.6,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 357857,
-    "full_ns_min": 124537,
-    "full_ns_max": 386651,
-    "parse_ns": 2323,
-    "decode_ns": 2984,
-    "execute_ns": 360040,
-    "encode_ns": 551,
+    "full_ns": 385458,
+    "full_ns_min": 128774,
+    "full_ns_max": 389765,
+    "parse_ns": 3856,
+    "decode_ns": 3175,
+    "execute_ns": 373671,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "65c06971b5ae47fd"
+    "reply_digest": "b89b8fc2f9d9c815"
    },
-   "ffi_call_ns": 395404,
-   "crossing_ns": 37547
+   "ffi_call_ns": 347141,
+   "crossing_ns": -38317
   },
   {
    "class_id": 565,
@@ -2500,32 +2476,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 6259.7,
-   "lean_ns": 218270.7,
-   "ratio": 34.9,
-   "lean_ns_per_lane": 3410.5,
-   "native_ns_per_lane": 97.81,
-   "gather_ns": 1598.7,
-   "call_ns": 216121.0,
-   "reply_ns": 551.0,
+   "native_ns": 7628.3,
+   "lean_ns": 157803.7,
+   "ratio": 20.7,
+   "lean_ns_per_lane": 2465.7,
+   "native_ns_per_lane": 119.19,
+   "gather_ns": 1953.3,
+   "call_ns": 155179.3,
+   "reply_ns": 671.0,
    "fallback_calls": 0,
    "replay": {
     "records": 3,
-    "full_ns": 181882,
-    "full_ns_min": 171167,
-    "full_ns_max": 184016,
-    "parse_ns": 2313,
-    "decode_ns": 2994,
-    "execute_ns": 175623,
-    "encode_ns": 581,
+    "full_ns": 125618,
+    "full_ns_min": 124948,
+    "full_ns_max": 127151,
+    "parse_ns": 3856,
+    "decode_ns": 3184,
+    "execute_ns": 118418,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "576f485ef767005d"
+    "reply_digest": "979cb02f6cfcf248"
    },
-   "ffi_call_ns": 194502,
-   "crossing_ns": 12620
+   "ffi_call_ns": 112639,
+   "crossing_ns": -12979
   },
   {
    "class_id": 566,
@@ -2535,32 +2511,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 591.0,
-   "lean_ns": 143515.5,
-   "ratio": 242.8,
-   "lean_ns_per_lane": 2242.4,
-   "native_ns_per_lane": 9.23,
-   "gather_ns": 1387.0,
-   "call_ns": 141617.5,
-   "reply_ns": 511.0,
+   "native_ns": 640.5,
+   "lean_ns": 109945.5,
+   "ratio": 171.7,
+   "lean_ns_per_lane": 1717.9,
+   "native_ns_per_lane": 10.01,
+   "gather_ns": 1863.0,
+   "call_ns": 107511.5,
+   "reply_ns": 571.0,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 181252,
-    "full_ns_min": 64427,
-    "full_ns_max": 181252,
-    "parse_ns": 2474,
-    "decode_ns": 3175,
-    "execute_ns": 174993,
-    "encode_ns": 581,
+    "full_ns": 125329,
+    "full_ns_min": 55493,
+    "full_ns_max": 125329,
+    "parse_ns": 3906,
+    "decode_ns": 3184,
+    "execute_ns": 106549,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "d43fcdea1d3d4663"
+    "reply_digest": "dd73266ea0207493"
    },
-   "ffi_call_ns": 195133,
-   "crossing_ns": 13881
+   "ffi_call_ns": 113290,
+   "crossing_ns": -12039
   },
   {
    "class_id": 568,
@@ -2572,32 +2548,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 180.9,
-   "lean_ns": 215193.6,
-   "ratio": 1189.8,
-   "lean_ns_per_lane": 3362.4,
-   "native_ns_per_lane": 2.83,
-   "gather_ns": 1272.6,
-   "call_ns": 213337.9,
-   "reply_ns": 583.1,
+   "native_ns": 174.4,
+   "lean_ns": 136888.2,
+   "ratio": 784.7,
+   "lean_ns_per_lane": 2138.9,
+   "native_ns_per_lane": 2.73,
+   "gather_ns": 1611.9,
+   "call_ns": 134803.3,
+   "reply_ns": 473.0,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 175123,
-    "full_ns_min": 59460,
-    "full_ns_max": 187322,
-    "parse_ns": 2323,
-    "decode_ns": 2955,
-    "execute_ns": 171498,
-    "encode_ns": 571,
+    "full_ns": 125418,
+    "full_ns_min": 50446,
+    "full_ns_max": 126450,
+    "parse_ns": 3846,
+    "decode_ns": 3145,
+    "execute_ns": 118037,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "89aab027b9eeb83a"
+    "reply_digest": "ac98fb78f3404742"
    },
-   "ffi_call_ns": 196575,
-   "crossing_ns": 21452
+   "ffi_call_ns": 113739,
+   "crossing_ns": -11679
   },
   {
    "class_id": 569,
@@ -2609,32 +2585,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 182.8,
-   "lean_ns": 211815.0,
-   "ratio": 1158.8,
-   "lean_ns_per_lane": 3309.6,
-   "native_ns_per_lane": 2.86,
-   "gather_ns": 1466.0,
-   "call_ns": 209895.1,
-   "reply_ns": 453.9,
+   "native_ns": 140.8,
+   "lean_ns": 138799.6,
+   "ratio": 986.0,
+   "lean_ns_per_lane": 2168.7,
+   "native_ns_per_lane": 2.2,
+   "gather_ns": 1606.9,
+   "call_ns": 136716.8,
+   "reply_ns": 475.9,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 180821,
-    "full_ns_min": 59590,
-    "full_ns_max": 187241,
-    "parse_ns": 2454,
-    "decode_ns": 3145,
-    "execute_ns": 169865,
-    "encode_ns": 581,
+    "full_ns": 126580,
+    "full_ns_min": 56125,
+    "full_ns_max": 127481,
+    "parse_ns": 3866,
+    "decode_ns": 3165,
+    "execute_ns": 118789,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "dcdee903a684ac5"
+    "reply_digest": "19d388e464c867d5"
    },
-   "ffi_call_ns": 194743,
-   "crossing_ns": 13922
+   "ffi_call_ns": 113641,
+   "crossing_ns": -12939
   },
   {
    "class_id": 570,
@@ -2645,32 +2621,32 @@
     "matmul_mfma",
     "scratch_spill_probe"
    ],
-   "native_ns": 98.6,
-   "lean_ns": 217863.6,
-   "ratio": 2208.9,
-   "lean_ns_per_lane": 3404.1,
-   "native_ns_per_lane": 1.54,
-   "gather_ns": 1388.3,
-   "call_ns": 215980.9,
-   "reply_ns": 494.4,
+   "native_ns": 103.4,
+   "lean_ns": 143135.9,
+   "ratio": 1384.3,
+   "lean_ns_per_lane": 2236.5,
+   "native_ns_per_lane": 1.62,
+   "gather_ns": 1558.8,
+   "call_ns": 141082.6,
+   "reply_ns": 494.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 192809,
-    "full_ns_min": 179621,
-    "full_ns_max": 201833,
-    "parse_ns": 2494,
-    "decode_ns": 3165,
-    "execute_ns": 186730,
-    "encode_ns": 581,
+    "full_ns": 133941,
+    "full_ns_min": 121893,
+    "full_ns_max": 135423,
+    "parse_ns": 3856,
+    "decode_ns": 3154,
+    "execute_ns": 126400,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "9efd678abfaa0e25"
+    "reply_digest": "9f545612b744325"
    },
-   "ffi_call_ns": 207201,
-   "crossing_ns": 14392
+   "ffi_call_ns": 130556,
+   "crossing_ns": -3385
   },
   {
    "class_id": 575,
@@ -2680,32 +2656,32 @@
    "fixtures": [
     "mem_pair"
    ],
-   "native_ns": 5949.0,
-   "lean_ns": 261562.0,
-   "ratio": 44.0,
-   "lean_ns_per_lane": 4086.9,
-   "native_ns_per_lane": 92.95,
-   "gather_ns": 2173.0,
-   "call_ns": 257617.0,
-   "reply_ns": 1772.0,
+   "native_ns": 5588.0,
+   "lean_ns": 194220.0,
+   "ratio": 34.8,
+   "lean_ns_per_lane": 3034.7,
+   "native_ns_per_lane": 87.31,
+   "gather_ns": 1852.0,
+   "call_ns": 190966.0,
+   "reply_ns": 1402.0,
    "fallback_calls": 0,
    "replay": {
     "records": 1,
-    "full_ns": 207462,
-    "full_ns_min": 207462,
-    "full_ns_max": 207462,
-    "parse_ns": 2804,
-    "decode_ns": 3275,
-    "execute_ns": 199189,
-    "encode_ns": 631,
+    "full_ns": 148242,
+    "full_ns_min": 148242,
+    "full_ns_max": 148242,
+    "parse_ns": 3736,
+    "decode_ns": 2935,
+    "execute_ns": 130426,
+    "encode_ns": 601,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "55bd95875939e9e4"
+    "reply_digest": "6ad13525fe2c2d11"
    },
-   "ffi_call_ns": 224076,
-   "crossing_ns": 16614
+   "ffi_call_ns": 143866,
+   "crossing_ns": -4376
   },
   {
    "class_id": 578,
@@ -2715,32 +2691,32 @@
    "fixtures": [
     "mem_pair"
    ],
-   "native_ns": 1362.0,
-   "lean_ns": 233431.0,
-   "ratio": 171.4,
-   "lean_ns_per_lane": 3647.4,
-   "native_ns_per_lane": 21.28,
-   "gather_ns": 1763.0,
-   "call_ns": 230486.0,
-   "reply_ns": 1182.0,
+   "native_ns": 1412.0,
+   "lean_ns": 163144.0,
+   "ratio": 115.5,
+   "lean_ns_per_lane": 2549.1,
+   "native_ns_per_lane": 22.06,
+   "gather_ns": 1963.0,
+   "call_ns": 160170.0,
+   "reply_ns": 1011.0,
    "fallback_calls": 0,
    "replay": {
     "records": 1,
-    "full_ns": 199089,
-    "full_ns_min": 199089,
-    "full_ns_max": 199089,
-    "parse_ns": 3064,
-    "decode_ns": 3386,
-    "execute_ns": 187752,
-    "encode_ns": 631,
+    "full_ns": 141352,
+    "full_ns_min": 141352,
+    "full_ns_max": 141352,
+    "parse_ns": 4457,
+    "decode_ns": 3465,
+    "execute_ns": 127261,
+    "encode_ns": 581,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "eb4fb000a1b4fa04"
+    "reply_digest": "743da72a204e02a9"
    },
-   "ffi_call_ns": 212740,
-   "crossing_ns": 13651
+   "ffi_call_ns": 138278,
+   "crossing_ns": -3074
   },
   {
    "class_id": 602,
@@ -2755,32 +2731,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 69.1,
-   "lean_ns": 215051.3,
-   "ratio": 3110.1,
-   "lean_ns_per_lane": 3360.2,
-   "native_ns_per_lane": 1.08,
-   "gather_ns": 1130.6,
-   "call_ns": 213494.1,
-   "reply_ns": 426.7,
+   "native_ns": 65.5,
+   "lean_ns": 140870.0,
+   "ratio": 2152.1,
+   "lean_ns_per_lane": 2201.1,
+   "native_ns_per_lane": 1.02,
+   "gather_ns": 1268.3,
+   "call_ns": 139151.4,
+   "reply_ns": 450.3,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 182915,
-    "full_ns_min": 174802,
-    "full_ns_max": 230026,
-    "parse_ns": 2314,
+    "full_ns": 133911,
+    "full_ns_min": 122423,
+    "full_ns_max": 149625,
+    "parse_ns": 3686,
     "decode_ns": 2924,
-    "execute_ns": 177847,
-    "encode_ns": 540,
+    "execute_ns": 124497,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "541921362fab7e93"
+    "reply_digest": "9268a25625bc0e13"
    },
-   "ffi_call_ns": 208443,
-   "crossing_ns": 25528
+   "ffi_call_ns": 132569,
+   "crossing_ns": -1342
   },
   {
    "class_id": 603,
@@ -2791,32 +2767,32 @@
     "baseline_matmul_tiled",
     "matmul_tiled"
    ],
-   "native_ns": 73.3,
-   "lean_ns": 261855.9,
-   "ratio": 3572.2,
-   "lean_ns_per_lane": 4091.5,
-   "native_ns_per_lane": 1.15,
-   "gather_ns": 1316.3,
-   "call_ns": 260133.2,
-   "reply_ns": 406.4,
+   "native_ns": 76.2,
+   "lean_ns": 166759.3,
+   "ratio": 2189.3,
+   "lean_ns_per_lane": 2605.6,
+   "native_ns_per_lane": 1.19,
+   "gather_ns": 1798.7,
+   "call_ns": 164506.3,
+   "reply_ns": 454.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 229154,
-    "full_ns_min": 79820,
-    "full_ns_max": 247913,
-    "parse_ns": 2614,
-    "decode_ns": 2955,
-    "execute_ns": 227422,
-    "encode_ns": 540,
+    "full_ns": 167051,
+    "full_ns_min": 67221,
+    "full_ns_max": 169665,
+    "parse_ns": 4146,
+    "decode_ns": 3174,
+    "execute_ns": 157676,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "436839a7757d0a19"
+    "reply_digest": "8d11820330d00c09"
    },
-   "ffi_call_ns": 262724,
-   "crossing_ns": 33570
+   "ffi_call_ns": 161401,
+   "crossing_ns": -5650
   },
   {
    "class_id": 604,
@@ -2828,32 +2804,32 @@
     "matmul_mfma",
     "matmul_tiled"
    ],
-   "native_ns": 99.5,
-   "lean_ns": 225895.6,
-   "ratio": 2269.3,
-   "lean_ns_per_lane": 3529.6,
-   "native_ns_per_lane": 1.56,
-   "gather_ns": 1116.3,
-   "call_ns": 224366.5,
-   "reply_ns": 412.7,
+   "native_ns": 95.4,
+   "lean_ns": 153201.5,
+   "ratio": 1606.4,
+   "lean_ns_per_lane": 2393.8,
+   "native_ns_per_lane": 1.49,
+   "gather_ns": 1291.8,
+   "call_ns": 151468.5,
+   "reply_ns": 441.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 207692,
-    "full_ns_min": 66369,
-    "full_ns_max": 215904,
-    "parse_ns": 2394,
-    "decode_ns": 2975,
-    "execute_ns": 201352,
-    "encode_ns": 581,
+    "full_ns": 153540,
+    "full_ns_min": 62003,
+    "full_ns_max": 156945,
+    "parse_ns": 3856,
+    "decode_ns": 3135,
+    "execute_ns": 144087,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "b07ddb09714ddd72"
+    "reply_digest": "e52b2ce840559142"
    },
-   "ffi_call_ns": 224048,
-   "crossing_ns": 16356
+   "ffi_call_ns": 144878,
+   "crossing_ns": -8662
   },
   {
    "class_id": 609,
@@ -2864,32 +2840,32 @@
     "baseline_matmul_tiled",
     "matmul_tiled"
    ],
-   "native_ns": 97.5,
-   "lean_ns": 270988.3,
-   "ratio": 2779.3,
-   "lean_ns_per_lane": 4234.2,
+   "native_ns": 97.3,
+   "lean_ns": 202623.9,
+   "ratio": 2082.4,
+   "lean_ns_per_lane": 3166.0,
    "native_ns_per_lane": 1.52,
-   "gather_ns": 1991.6,
-   "call_ns": 268538.7,
-   "reply_ns": 458.1,
+   "gather_ns": 2166.6,
+   "call_ns": 199920.7,
+   "reply_ns": 536.6,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 228042,
-    "full_ns_min": 80190,
-    "full_ns_max": 258267,
-    "parse_ns": 3325,
-    "decode_ns": 2064,
-    "execute_ns": 220461,
-    "encode_ns": 581,
+    "full_ns": 191076,
+    "full_ns_min": 74632,
+    "full_ns_max": 193740,
+    "parse_ns": 4757,
+    "decode_ns": 2153,
+    "execute_ns": 181542,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "a87367e1ba46a262"
+    "reply_digest": "f7cbb7dd544c0446"
    },
-   "ffi_call_ns": 252859,
-   "crossing_ns": 24817
+   "ffi_call_ns": 181953,
+   "crossing_ns": -9123
   },
   {
    "class_id": 663,
@@ -2899,32 +2875,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 100.0,
-   "lean_ns": 328586.3,
-   "ratio": 3285.0,
-   "lean_ns_per_lane": 5134.2,
-   "native_ns_per_lane": 1.56,
-   "gather_ns": 3898.9,
-   "call_ns": 323464.0,
-   "reply_ns": 1223.3,
+   "native_ns": 97.7,
+   "lean_ns": 312242.4,
+   "ratio": 3196.7,
+   "lean_ns_per_lane": 4878.8,
+   "native_ns_per_lane": 1.53,
+   "gather_ns": 3515.2,
+   "call_ns": 307563.3,
+   "reply_ns": 1163.8,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 282905,
-    "full_ns_min": 266300,
-    "full_ns_max": 301442,
-    "parse_ns": 4787,
-    "decode_ns": 1432,
-    "execute_ns": 275904,
-    "encode_ns": 1762,
+    "full_ns": 292679,
+    "full_ns_min": 263475,
+    "full_ns_max": 300632,
+    "parse_ns": 6550,
+    "decode_ns": 1613,
+    "execute_ns": 276956,
+    "encode_ns": 1943,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "157da96b88a30205"
+    "reply_digest": "7390a2a38be45605"
    },
-   "ffi_call_ns": 314261,
-   "crossing_ns": 31356
+   "ffi_call_ns": 305319,
+   "crossing_ns": 12640
   },
   {
    "class_id": 805,
@@ -2934,32 +2910,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 771.7,
-   "lean_ns": 173842.8,
-   "ratio": 225.3,
-   "lean_ns_per_lane": 2716.3,
-   "native_ns_per_lane": 12.06,
-   "gather_ns": 1469.0,
-   "call_ns": 171891.0,
-   "reply_ns": 482.9,
+   "native_ns": 800.2,
+   "lean_ns": 178484.4,
+   "ratio": 223.0,
+   "lean_ns_per_lane": 2788.8,
+   "native_ns_per_lane": 12.5,
+   "gather_ns": 1961.4,
+   "call_ns": 175957.9,
+   "reply_ns": 565.1,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 245519,
-    "full_ns_min": 194452,
-    "full_ns_max": 255263,
-    "parse_ns": 2784,
-    "decode_ns": 992,
-    "execute_ns": 241883,
-    "encode_ns": 581,
+    "full_ns": 255774,
+    "full_ns_min": 209074,
+    "full_ns_max": 264607,
+    "parse_ns": 4146,
+    "decode_ns": 1101,
+    "execute_ns": 254593,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "71358826b5c4dbf4"
+    "reply_digest": "db935d335df2b724"
    },
-   "ffi_call_ns": 269344,
-   "crossing_ns": 23825
+   "ffi_call_ns": 256044,
+   "crossing_ns": 270
   },
   {
    "class_id": 862,
@@ -2969,32 +2945,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 2479.0,
-   "lean_ns": 165539.0,
-   "ratio": 66.8,
-   "lean_ns_per_lane": 2586.5,
-   "native_ns_per_lane": 38.73,
-   "gather_ns": 1557.5,
-   "call_ns": 163435.5,
-   "reply_ns": 546.0,
+   "native_ns": 996.5,
+   "lean_ns": 128182.0,
+   "ratio": 128.6,
+   "lean_ns_per_lane": 2002.8,
+   "native_ns_per_lane": 15.57,
+   "gather_ns": 1572.5,
+   "call_ns": 125969.0,
+   "reply_ns": 640.5,
    "fallback_calls": 0,
    "replay": {
     "records": 2,
-    "full_ns": 198959,
-    "full_ns_min": 67132,
-    "full_ns_max": 198959,
-    "parse_ns": 2804,
-    "decode_ns": 1162,
-    "execute_ns": 186901,
-    "encode_ns": 581,
+    "full_ns": 133560,
+    "full_ns_min": 59710,
+    "full_ns_max": 133560,
+    "parse_ns": 4226,
+    "decode_ns": 1292,
+    "execute_ns": 127632,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "8cb9ed13a5bc4f33"
+    "reply_digest": "9abb2ce9866c7187"
    },
-   "ffi_call_ns": 214091,
-   "crossing_ns": 15132
+   "ffi_call_ns": 133049,
+   "crossing_ns": -511
   },
   {
    "class_id": 911,
@@ -3007,32 +2983,32 @@
     "pilot_alu",
     "vector_add"
    ],
-   "native_ns": 376.3,
-   "lean_ns": 218937.5,
-   "ratio": 581.8,
-   "lean_ns_per_lane": 3420.9,
-   "native_ns_per_lane": 5.88,
-   "gather_ns": 1341.9,
-   "call_ns": 217127.7,
-   "reply_ns": 468.0,
+   "native_ns": 407.0,
+   "lean_ns": 149943.3,
+   "ratio": 368.4,
+   "lean_ns_per_lane": 2342.9,
+   "native_ns_per_lane": 6.36,
+   "gather_ns": 1576.0,
+   "call_ns": 147835.5,
+   "reply_ns": 531.8,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 195473,
-    "full_ns_min": 180752,
-    "full_ns_max": 207101,
-    "parse_ns": 2744,
-    "decode_ns": 1142,
-    "execute_ns": 191518,
-    "encode_ns": 581,
+    "full_ns": 140310,
+    "full_ns_min": 126390,
+    "full_ns_max": 142364,
+    "parse_ns": 4126,
+    "decode_ns": 1261,
+    "execute_ns": 134131,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "1e3deebc26c92eb1"
+    "reply_digest": "6003298fb7f8d3c1"
    },
-   "ffi_call_ns": 216855,
-   "crossing_ns": 21382
+   "ffi_call_ns": 138768,
+   "crossing_ns": -1542
   },
   {
    "class_id": 913,
@@ -3042,32 +3018,32 @@
    "fixtures": [
     "scratch_spill_probe"
    ],
-   "native_ns": 133.6,
-   "lean_ns": 342096.0,
-   "ratio": 2560.0,
-   "lean_ns_per_lane": 5345.2,
-   "native_ns_per_lane": 2.09,
-   "gather_ns": 2092.0,
-   "call_ns": 339432.9,
-   "reply_ns": 571.1,
+   "native_ns": 119.2,
+   "lean_ns": 196992.1,
+   "ratio": 1652.0,
+   "lean_ns_per_lane": 3078.0,
+   "native_ns_per_lane": 1.86,
+   "gather_ns": 2409.9,
+   "call_ns": 194045.9,
+   "reply_ns": 536.4,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 288022,
-    "full_ns_min": 268713,
-    "full_ns_max": 297206,
-    "parse_ns": 3375,
-    "decode_ns": 1182,
-    "execute_ns": 281743,
-    "encode_ns": 581,
+    "full_ns": 183886,
+    "full_ns_min": 173260,
+    "full_ns_max": 187982,
+    "parse_ns": 4767,
+    "decode_ns": 1332,
+    "execute_ns": 176905,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "1fdaaa81a226ba96"
+    "reply_digest": "1856603d38eabf92"
    },
-   "ffi_call_ns": 297917,
-   "crossing_ns": 9895
+   "ffi_call_ns": 183134,
+   "crossing_ns": -752
   },
   {
    "class_id": 914,
@@ -3077,32 +3053,32 @@
    "fixtures": [
     "matmul_mfma"
    ],
-   "native_ns": 116.2,
-   "lean_ns": 220001.1,
-   "ratio": 1893.8,
-   "lean_ns_per_lane": 3437.5,
-   "native_ns_per_lane": 1.82,
-   "gather_ns": 1373.5,
-   "call_ns": 218231.8,
-   "reply_ns": 395.8,
+   "native_ns": 113.2,
+   "lean_ns": 151410.5,
+   "ratio": 1337.4,
+   "lean_ns_per_lane": 2365.8,
+   "native_ns_per_lane": 1.77,
+   "gather_ns": 1356.0,
+   "call_ns": 149642.7,
+   "reply_ns": 411.9,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 198578,
-    "full_ns_min": 182374,
-    "full_ns_max": 202014,
-    "parse_ns": 2764,
-    "decode_ns": 1142,
-    "execute_ns": 193090,
-    "encode_ns": 581,
+    "full_ns": 138989,
+    "full_ns_min": 128313,
+    "full_ns_max": 142444,
+    "parse_ns": 4106,
+    "decode_ns": 1172,
+    "execute_ns": 129804,
+    "encode_ns": 561,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "b0795d190e9411e5"
+    "reply_digest": "546d02e2b308e3a5"
    },
-   "ffi_call_ns": 213180,
-   "crossing_ns": 14602
+   "ffi_call_ns": 138118,
+   "crossing_ns": -871
   },
   {
    "class_id": 922,
@@ -3117,32 +3093,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 145.3,
-   "lean_ns": 282211.5,
-   "ratio": 1942.4,
-   "lean_ns_per_lane": 4409.6,
-   "native_ns_per_lane": 2.27,
-   "gather_ns": 1934.0,
-   "call_ns": 279587.8,
-   "reply_ns": 689.7,
+   "native_ns": 148.5,
+   "lean_ns": 199001.7,
+   "ratio": 1340.0,
+   "lean_ns_per_lane": 3109.4,
+   "native_ns_per_lane": 2.32,
+   "gather_ns": 2066.2,
+   "call_ns": 196218.3,
+   "reply_ns": 717.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 261783,
-    "full_ns_min": 237306,
-    "full_ns_max": 268333,
-    "parse_ns": 3405,
-    "decode_ns": 1152,
-    "execute_ns": 255323,
-    "encode_ns": 1022,
+    "full_ns": 190436,
+    "full_ns_min": 176796,
+    "full_ns_max": 193510,
+    "parse_ns": 4747,
+    "decode_ns": 1262,
+    "execute_ns": 183595,
+    "encode_ns": 1051,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "ce6b7e961b523075"
+    "reply_digest": "e1630a94c23264c5"
    },
-   "ffi_call_ns": 280211,
-   "crossing_ns": 18428
+   "ffi_call_ns": 182184,
+   "crossing_ns": -8252
   },
   {
    "class_id": 924,
@@ -3153,32 +3129,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 440.9,
-   "lean_ns": 225259.0,
-   "ratio": 510.9,
-   "lean_ns_per_lane": 3519.7,
-   "native_ns_per_lane": 6.89,
-   "gather_ns": 1451.1,
-   "call_ns": 223251.1,
-   "reply_ns": 556.8,
+   "native_ns": 453.9,
+   "lean_ns": 154343.9,
+   "ratio": 340.0,
+   "lean_ns_per_lane": 2411.6,
+   "native_ns_per_lane": 7.09,
+   "gather_ns": 1628.8,
+   "call_ns": 152159.3,
+   "reply_ns": 555.8,
    "fallback_calls": 0,
    "replay": {
     "records": 10,
-    "full_ns": 198237,
-    "full_ns_min": 70777,
-    "full_ns_max": 201893,
-    "parse_ns": 2754,
-    "decode_ns": 1803,
-    "execute_ns": 190075,
-    "encode_ns": 581,
+    "full_ns": 128323,
+    "full_ns_min": 57366,
+    "full_ns_max": 138447,
+    "parse_ns": 3836,
+    "decode_ns": 2114,
+    "execute_ns": 130066,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "bc17fdaa1f576093"
+    "reply_digest": "5b554dd3182ed677"
    },
-   "ffi_call_ns": 197236,
-   "crossing_ns": -1001
+   "ffi_call_ns": 135223,
+   "crossing_ns": 6900
   },
   {
    "class_id": 983,
@@ -3192,32 +3168,32 @@
     "mem_pair",
     "pilot_alu"
    ],
-   "native_ns": 180.3,
-   "lean_ns": 205453.3,
-   "ratio": 1139.6,
-   "lean_ns_per_lane": 3210.2,
-   "native_ns_per_lane": 2.82,
-   "gather_ns": 1222.2,
-   "call_ns": 203829.5,
-   "reply_ns": 401.6,
+   "native_ns": 170.6,
+   "lean_ns": 134380.5,
+   "ratio": 787.8,
+   "lean_ns_per_lane": 2099.7,
+   "native_ns_per_lane": 2.67,
+   "gather_ns": 1561.0,
+   "call_ns": 132380.2,
+   "reply_ns": 439.3,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 178308,
-    "full_ns_min": 56825,
-    "full_ns_max": 213331,
-    "parse_ns": 2304,
-    "decode_ns": 892,
-    "execute_ns": 172889,
-    "encode_ns": 531,
+    "full_ns": 129454,
+    "full_ns_min": 52669,
+    "full_ns_max": 147491,
+    "parse_ns": 3856,
+    "decode_ns": 1091,
+    "execute_ns": 123766,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "d95995d494446c95"
+    "reply_digest": "2fa4bee9af982851"
    },
-   "ffi_call_ns": 202765,
-   "crossing_ns": 24457
+   "ffi_call_ns": 126930,
+   "crossing_ns": -2524
   },
   {
    "class_id": 984,
@@ -3228,32 +3204,32 @@
     "baseline_matmul_tiled",
     "matmul_tiled"
    ],
-   "native_ns": 61.3,
-   "lean_ns": 243685.9,
-   "ratio": 3973.3,
-   "lean_ns_per_lane": 3807.6,
-   "native_ns_per_lane": 0.96,
-   "gather_ns": 1284.5,
-   "call_ns": 242034.1,
-   "reply_ns": 367.4,
+   "native_ns": 78.5,
+   "lean_ns": 148154.6,
+   "ratio": 1888.4,
+   "lean_ns_per_lane": 2314.9,
+   "native_ns_per_lane": 1.23,
+   "gather_ns": 1746.8,
+   "call_ns": 145998.5,
+   "reply_ns": 409.2,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 230586,
-    "full_ns_min": 70606,
-    "full_ns_max": 236725,
-    "parse_ns": 2764,
-    "decode_ns": 992,
-    "execute_ns": 223876,
-    "encode_ns": 581,
+    "full_ns": 146069,
+    "full_ns_min": 57276,
+    "full_ns_max": 148053,
+    "parse_ns": 4166,
+    "decode_ns": 1102,
+    "execute_ns": 139770,
+    "encode_ns": 591,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "484687bcda9f1d89"
+    "reply_digest": "bda4898d8c8f32b1"
    },
-   "ffi_call_ns": 246960,
-   "crossing_ns": 16374
+   "ffi_call_ns": 139529,
+   "crossing_ns": -6540
   },
   {
    "class_id": 992,
@@ -3264,32 +3240,32 @@
     "pilot_alu",
     "vector_add"
    ],
-   "native_ns": 228.5,
-   "lean_ns": 238900.5,
-   "ratio": 1045.5,
-   "lean_ns_per_lane": 3732.8,
-   "native_ns_per_lane": 3.57,
-   "gather_ns": 1835.9,
-   "call_ns": 236394.3,
-   "reply_ns": 670.4,
+   "native_ns": 223.5,
+   "lean_ns": 169640.3,
+   "ratio": 758.9,
+   "lean_ns_per_lane": 2650.6,
+   "native_ns_per_lane": 3.49,
+   "gather_ns": 2253.3,
+   "call_ns": 166627.2,
+   "reply_ns": 759.8,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 227682,
-    "full_ns_min": 66610,
-    "full_ns_max": 236185,
-    "parse_ns": 3055,
-    "decode_ns": 981,
-    "execute_ns": 220400,
-    "encode_ns": 1022,
+    "full_ns": 158478,
+    "full_ns_min": 62504,
+    "full_ns_max": 160241,
+    "parse_ns": 4456,
+    "decode_ns": 1092,
+    "execute_ns": 151968,
+    "encode_ns": 1042,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "55d5b2d69fe08ba9"
+    "reply_digest": "4fc53e2dc4db79c9"
    },
-   "ffi_call_ns": 240751,
-   "crossing_ns": 13069
+   "ffi_call_ns": 153260,
+   "crossing_ns": -5218
   },
   {
    "class_id": 1241,
@@ -3299,32 +3275,32 @@
    "fixtures": [
     "mem_pair"
    ],
-   "native_ns": 5548.0,
-   "lean_ns": 85088.0,
-   "ratio": 15.3,
-   "lean_ns_per_lane": 1329.5,
-   "native_ns_per_lane": 86.69,
-   "gather_ns": 1482.0,
-   "call_ns": 79700.0,
-   "reply_ns": 3906.0,
+   "native_ns": 5348.0,
+   "lean_ns": 101602.0,
+   "ratio": 19.0,
+   "lean_ns_per_lane": 1587.5,
+   "native_ns_per_lane": 83.56,
+   "gather_ns": 2073.0,
+   "call_ns": 93881.0,
+   "reply_ns": 5648.0,
    "fallback_calls": 0,
    "replay": {
     "records": 1,
-    "full_ns": 57897,
-    "full_ns_min": 57897,
-    "full_ns_max": 57897,
-    "parse_ns": 2273,
-    "decode_ns": 832,
-    "execute_ns": 52339,
-    "encode_ns": 1512,
+    "full_ns": 57987,
+    "full_ns_min": 57987,
+    "full_ns_max": 57987,
+    "parse_ns": 3625,
+    "decode_ns": 952,
+    "execute_ns": 52939,
+    "encode_ns": 1433,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "6bf2f839c6d091ae"
+    "reply_digest": "95a6830f6100c7a7"
    },
-   "ffi_call_ns": 65869,
-   "crossing_ns": 7972
+   "ffi_call_ns": 58438,
+   "crossing_ns": 451
   },
   {
    "class_id": 1277,
@@ -3334,32 +3310,32 @@
    "fixtures": [
     "mem_pair"
    ],
-   "native_ns": 651.0,
-   "lean_ns": 51858.0,
-   "ratio": 79.7,
-   "lean_ns_per_lane": 810.3,
-   "native_ns_per_lane": 10.17,
-   "gather_ns": 1142.0,
-   "call_ns": 47221.0,
-   "reply_ns": 3495.0,
+   "native_ns": 932.0,
+   "lean_ns": 65068.0,
+   "ratio": 69.8,
+   "lean_ns_per_lane": 1016.7,
+   "native_ns_per_lane": 14.56,
+   "gather_ns": 1873.0,
+   "call_ns": 58017.0,
+   "reply_ns": 5178.0,
    "fallback_calls": 0,
    "replay": {
     "records": 1,
-    "full_ns": 36064,
-    "full_ns_min": 36064,
-    "full_ns_max": 36064,
-    "parse_ns": 2344,
-    "decode_ns": 871,
-    "execute_ns": 31337,
-    "encode_ns": 1452,
+    "full_ns": 37296,
+    "full_ns_min": 37296,
+    "full_ns_max": 37296,
+    "parse_ns": 3525,
+    "decode_ns": 941,
+    "execute_ns": 31597,
+    "encode_ns": 1422,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "876ff1016cb4cbb0"
+    "reply_digest": "8939f02d3fa0722d"
    },
-   "ffi_call_ns": 40851,
-   "crossing_ns": 4787
+   "ffi_call_ns": 36786,
+   "crossing_ns": -510
   },
   {
    "class_id": 1374,
@@ -3369,32 +3345,32 @@
    "fixtures": [
     "mem_pair"
    ],
-   "native_ns": 2484.0,
-   "lean_ns": 161171.0,
-   "ratio": 64.9,
-   "lean_ns_per_lane": 2518.3,
-   "native_ns_per_lane": 38.81,
-   "gather_ns": 1983.0,
-   "call_ns": 154602.0,
-   "reply_ns": 4586.0,
+   "native_ns": 6680.0,
+   "lean_ns": 151328.0,
+   "ratio": 22.7,
+   "lean_ns_per_lane": 2364.5,
+   "native_ns_per_lane": 104.38,
+   "gather_ns": 1793.0,
+   "call_ns": 144096.0,
+   "reply_ns": 5439.0,
    "fallback_calls": 0,
    "replay": {
     "records": 1,
-    "full_ns": 126901,
-    "full_ns_min": 126901,
-    "full_ns_max": 126901,
-    "parse_ns": 3084,
-    "decode_ns": 2454,
-    "execute_ns": 118008,
-    "encode_ns": 1402,
+    "full_ns": 118388,
+    "full_ns_min": 118388,
+    "full_ns_max": 118388,
+    "parse_ns": 4086,
+    "decode_ns": 2814,
+    "execute_ns": 150585,
+    "encode_ns": 1552,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "3f300ceca4d3ce67"
+    "reply_digest": "cb6f9a97e819d556"
    },
-   "ffi_call_ns": 124497,
-   "crossing_ns": -2404
+   "ffi_call_ns": 111978,
+   "crossing_ns": -6410
   },
   {
    "class_id": 1448,
@@ -3410,32 +3386,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 363.4,
-   "lean_ns": 84015.3,
-   "ratio": 231.2,
-   "lean_ns_per_lane": 1312.7,
-   "native_ns_per_lane": 5.68,
-   "gather_ns": 1749.0,
-   "call_ns": 79586.7,
-   "reply_ns": 2679.6,
+   "native_ns": 360.7,
+   "lean_ns": 72826.8,
+   "ratio": 201.9,
+   "lean_ns_per_lane": 1137.9,
+   "native_ns_per_lane": 5.64,
+   "gather_ns": 1876.2,
+   "call_ns": 68633.8,
+   "reply_ns": 2316.8,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 66740,
-    "full_ns_min": 64887,
-    "full_ns_max": 72629,
-    "parse_ns": 2845,
-    "decode_ns": 2083,
-    "execute_ns": 59429,
-    "encode_ns": 1423,
+    "full_ns": 62333,
+    "full_ns_min": 62113,
+    "full_ns_max": 63055,
+    "parse_ns": 4427,
+    "decode_ns": 2433,
+    "execute_ns": 57977,
+    "encode_ns": 1552,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "5e03a8080ef02a85"
+    "reply_digest": "d955f445657c5f35"
    },
-   "ffi_call_ns": 73811,
-   "crossing_ns": 7071
+   "ffi_call_ns": 63536,
+   "crossing_ns": 1203
   },
   {
    "class_id": 1456,
@@ -3451,32 +3427,32 @@
     "scratch_spill_probe",
     "vector_add"
    ],
-   "native_ns": 466.3,
-   "lean_ns": 112093.4,
-   "ratio": 240.4,
-   "lean_ns_per_lane": 1751.5,
-   "native_ns_per_lane": 7.29,
-   "gather_ns": 1976.3,
-   "call_ns": 106997.1,
-   "reply_ns": 3120.1,
+   "native_ns": 451.1,
+   "lean_ns": 100307.4,
+   "ratio": 222.4,
+   "lean_ns_per_lane": 1567.3,
+   "native_ns_per_lane": 7.05,
+   "gather_ns": 1995.3,
+   "call_ns": 95683.6,
+   "reply_ns": 2628.5,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 91027,
-    "full_ns_min": 79279,
-    "full_ns_max": 97406,
-    "parse_ns": 2854,
-    "decode_ns": 2084,
-    "execute_ns": 87531,
-    "encode_ns": 1412,
+    "full_ns": 84307,
+    "full_ns_min": 75474,
+    "full_ns_max": 85348,
+    "parse_ns": 4456,
+    "decode_ns": 2404,
+    "execute_ns": 80050,
+    "encode_ns": 1532,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "20320702baf5563d"
+    "reply_digest": "8406da89b455191d"
    },
-   "ffi_call_ns": 98758,
-   "crossing_ns": 7731
+   "ffi_call_ns": 87241,
+   "crossing_ns": 2934
   },
   {
    "class_id": 1457,
@@ -3486,32 +3462,32 @@
    "fixtures": [
     "pilot_alu"
    ],
-   "native_ns": 474.8,
-   "lean_ns": 124679.5,
-   "ratio": 262.6,
-   "lean_ns_per_lane": 1948.1,
-   "native_ns_per_lane": 7.42,
-   "gather_ns": 1967.0,
-   "call_ns": 119681.8,
-   "reply_ns": 3030.7,
+   "native_ns": 440.5,
+   "lean_ns": 120900.1,
+   "ratio": 274.5,
+   "lean_ns_per_lane": 1889.1,
+   "native_ns_per_lane": 6.88,
+   "gather_ns": 2073.0,
+   "call_ns": 115553.2,
+   "reply_ns": 3273.9,
    "fallback_calls": 0,
    "replay": {
     "records": 10,
-    "full_ns": 110846,
-    "full_ns_min": 89855,
-    "full_ns_max": 121573,
-    "parse_ns": 3155,
-    "decode_ns": 2123,
-    "execute_ns": 102844,
-    "encode_ns": 1442,
+    "full_ns": 96655,
+    "full_ns_min": 95233,
+    "full_ns_max": 105058,
+    "parse_ns": 4747,
+    "decode_ns": 2404,
+    "execute_ns": 92729,
+    "encode_ns": 1553,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "95184c111c14909b"
+    "reply_digest": "da2b9c1b3275a27b"
    },
-   "ffi_call_ns": 123095,
-   "crossing_ns": 12249
+   "ffi_call_ns": 107922,
+   "crossing_ns": 11267
   },
   {
    "class_id": 1458,
@@ -3522,32 +3498,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 467.4,
-   "lean_ns": 154261.1,
-   "ratio": 330.0,
-   "lean_ns_per_lane": 2410.3,
-   "native_ns_per_lane": 7.3,
-   "gather_ns": 2167.7,
-   "call_ns": 148641.6,
-   "reply_ns": 3451.8,
+   "native_ns": 583.2,
+   "lean_ns": 146146.6,
+   "ratio": 250.6,
+   "lean_ns_per_lane": 2283.5,
+   "native_ns_per_lane": 9.11,
+   "gather_ns": 2374.2,
+   "call_ns": 139801.5,
+   "reply_ns": 3970.9,
    "fallback_calls": 0,
    "replay": {
     "records": 18,
-    "full_ns": 114683,
-    "full_ns_min": 103735,
-    "full_ns_max": 134101,
-    "parse_ns": 3305,
-    "decode_ns": 2064,
-    "execute_ns": 105038,
-    "encode_ns": 1432,
+    "full_ns": 114241,
+    "full_ns_min": 105568,
+    "full_ns_max": 125087,
+    "parse_ns": 5047,
+    "decode_ns": 2444,
+    "execute_ns": 108733,
+    "encode_ns": 1562,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "276d28f38738b41f"
+    "reply_digest": "96ddbaab92848613"
    },
-   "ffi_call_ns": 148162,
-   "crossing_ns": 33479
+   "ffi_call_ns": 118187,
+   "crossing_ns": 3946
   },
   {
    "class_id": 1459,
@@ -3558,32 +3534,32 @@
     "pilot_alu",
     "scratch_spill_probe"
    ],
-   "native_ns": 326.3,
-   "lean_ns": 175123.7,
-   "ratio": 536.8,
-   "lean_ns_per_lane": 2736.3,
-   "native_ns_per_lane": 5.1,
-   "gather_ns": 2282.3,
-   "call_ns": 169310.7,
-   "reply_ns": 3530.7,
+   "native_ns": 313.4,
+   "lean_ns": 162147.0,
+   "ratio": 517.4,
+   "lean_ns_per_lane": 2533.5,
+   "native_ns_per_lane": 4.9,
+   "gather_ns": 2675.9,
+   "call_ns": 155911.7,
+   "reply_ns": 3559.3,
    "fallback_calls": 0,
    "replay": {
     "records": 32,
-    "full_ns": 136575,
-    "full_ns_min": 120802,
-    "full_ns_max": 164158,
-    "parse_ns": 3335,
-    "decode_ns": 2243,
-    "execute_ns": 128603,
-    "encode_ns": 1433,
+    "full_ns": 126809,
+    "full_ns_min": 125969,
+    "full_ns_max": 145980,
+    "parse_ns": 4748,
+    "decode_ns": 2454,
+    "execute_ns": 122945,
+    "encode_ns": 1563,
     "lanes": 64,
     "status": [
      "served"
     ],
-    "reply_digest": "3a928b57a12b077d"
+    "reply_digest": "4447939b1e8b67a5"
    },
-   "ffi_call_ns": 160952,
-   "crossing_ns": 24377
+   "ffi_call_ns": 131597,
+   "crossing_ns": 4788
   }
  ]
 }
