@@ -106,6 +106,66 @@ theorem lift_writeLanes64P (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
   rw [writeLanes64Aux_csimp]
   exact lift_listLoopWith _ _ (fun l => by rw [RdC.lift_ite, lift_writeLane64P]; rfl) _ _
 
+/-! ## Lane loops as read trees
+
+As in `RjIsa.Perf.Vector`: the read trees of the loops above, switched in for every caller
+compiled after this module (`readLanes64P` and `writeLanesMaskedAux` replace their earlier `Rd`
+fast paths there). -/
+
+/-- The read tree of `vectorInput32BytesC`. -/
+def vectorInput32BytesL (c : WaveConfig) (o : Opnd) (exec : BitVec 64) (bm : BitVec 4) :
+    Rd ((Nat → BitVec 32) × List Write) :=
+  (vectorInput32BytesC c o exec bm).lower
+
+@[csimp] theorem vectorInput32BytesP_cps : @vectorInput32BytesP = @vectorInput32BytesL := by
+  funext c o exec bm
+  rw [vectorInput32BytesL, ← lift_vectorInput32BytesP, RdC.lower_lift]
+
+/-- The read tree of `readLanes64C`. -/
+def readLanes64L (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (ls : List Nat) :
+    Rd ((Nat → BitVec 64) × List Write) :=
+  (readLanes64C c o lanes ls).lower
+
+@[csimp] theorem readLanes64P_cps : @readLanes64P = @readLanes64L := by
+  funext c o lanes ls
+  rw [readLanes64L, ← lift_readLanes64P, RdC.lower_lift]
+
+/-- The read tree of `vectorInput64C`. -/
+def vectorInput64L (c : WaveConfig) (o : Opnd) (exec : BitVec 64) :
+    Rd ((Nat → BitVec 64) × List Write) :=
+  (vectorInput64C c o exec).lower
+
+@[csimp] theorem vectorInput64P_cps : @vectorInput64P = @vectorInput64L := by
+  funext c o exec
+  rw [vectorInput64L, ← lift_vectorInput64P, RdC.lower_lift]
+
+/-- The read tree of `writeLanesMaskedC`. -/
+def writeLanesMaskedL (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32)
+    (bm : BitVec 4) (ls : List Nat) : Rd (List Write) :=
+  (writeLanesMaskedC c o lanes vals bm ls).lower
+
+@[csimp] theorem writeLanesMaskedAux_cps : @writeLanesMaskedAux = @writeLanesMaskedL := by
+  funext c o lanes vals bm ls
+  rw [writeLanesMaskedL, ← lift_writeLanesMaskedAux, RdC.lower_lift]
+
+/-- The read tree of `writeLanesBytesC`. -/
+def writeLanesBytesL (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32)
+    (bm : BitVec 4) : Rd (List Write) :=
+  (writeLanesBytesC c o lanes vals bm).lower
+
+@[csimp] theorem writeLanesBytesP_cps : @writeLanesBytesP = @writeLanesBytesL := by
+  funext c o lanes vals bm
+  rw [writeLanesBytesL, ← lift_writeLanesBytesP, RdC.lower_lift]
+
+/-- The read tree of `writeLanes64C`. -/
+def writeLanes64L (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 64) :
+    Rd (List Write) :=
+  (writeLanes64C c o lanes vals).lower
+
+@[csimp] theorem writeLanes64P_cps : @writeLanes64P = @writeLanes64L := by
+  funext c o lanes vals
+  rw [writeLanes64L, ← lift_writeLanes64P, RdC.lower_lift]
+
 /-! ## Publications -/
 
 /-- `vector32ResultP` in continuation-passing form. -/

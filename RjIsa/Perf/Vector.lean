@@ -51,6 +51,41 @@ theorem lift_writeLanes32P (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
   rw [writeLanesAux_csimp]
   exact lift_listLoopWith _ _ (fun l => by rw [RdC.lift_ite, lift_writeLane32P]; rfl) _ _
 
+/-! ## Lane loops as read trees
+
+The read trees of the continuation-passing loops, with `@[csimp]` theorems that switch the
+compiled code of every caller compiled after this module (the VFP glue and the other families
+that read or write lanes through these loops) to them. `readLanesP` already has a fast path
+(`readLanesP_csimp`, an `Rd` loop); the later `@[csimp]` theorem here replaces it for the modules
+that import this one. -/
+
+/-- The read tree of `readLanesC`. -/
+def readLanesL (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (ls : List Nat) :
+    Rd ((Nat → BitVec 32) × List Write) :=
+  (readLanesC c o lanes ls).lower
+
+@[csimp] theorem readLanesP_cps : @readLanesP = @readLanesL := by
+  funext c o lanes ls
+  rw [readLanesL, ← lift_readLanesP, RdC.lower_lift]
+
+/-- The read tree of `vectorInput32C`. -/
+def vectorInput32L (c : WaveConfig) (o : Opnd) (exec : BitVec 64) :
+    Rd ((Nat → BitVec 32) × List Write) :=
+  (vectorInput32C c o exec).lower
+
+@[csimp] theorem vectorInput32P_cps : @vectorInput32P = @vectorInput32L := by
+  funext c o exec
+  rw [vectorInput32L, ← lift_vectorInput32P, RdC.lower_lift]
+
+/-- The read tree of `writeLanes32C`. -/
+def writeLanes32L (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) :
+    Rd (List Write) :=
+  (writeLanes32C c o lanes vals).lower
+
+@[csimp] theorem writeLanes32P_cps : @writeLanes32P = @writeLanes32L := by
+  funext c o lanes vals
+  rw [writeLanes32L, ← lift_writeLanes32P, RdC.lower_lift]
+
 /-! ## `execute_unary32` -/
 
 /-- `executeUnary32` in continuation-passing form. -/
