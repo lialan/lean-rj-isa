@@ -288,9 +288,8 @@ and their order only sets the order of the observer callbacks. The state after `
 state after the native callback whenever the values agree, which shadow mode checks.
 
 **Batch miss.** The body may need a register cell the batch does not hold. Examples:
-- a register selected through GPR_IDX (`s_set_gpr_idx_on`: the register depends on M0 and
-  MODE, and the gather sends the decoded operands' registers);
-- a register the decoded operands do not name;
+- a register the decoded operands do not name (`Operand::to_register_ref` names none for some
+  encodings the fuzz harness reaches: issue log U94-U96);
 - lanes 32-63 of a VGPR in a wave32 (inside `vgprLanes` but not sent);
 - a masked write of a cell outside the batch.
 
@@ -425,14 +424,21 @@ bytes. A key named twice reads its first position. The adapter's gather (`gather
 decoded destination (`Instruction::src_operand(i)`, `dst_operand(i)`, `Operand::to_register_ref`):
 - SGPRs inside the 16-rounded allocation (`rounded_sgpr_count`, `read_sgpr_storage`);
 - VGPR n at offset n of the wave's VGPR allocation and AccVGPR n at `ACC_VGPR_OFFSET` (256) + n,
-  inside their banks (`Wavefront::vgpr_bank`, raw storage), every lane;
+  inside their banks (`Wavefront::vgpr_bank`, raw storage), every lane, at the offset the native
+  body accesses: with VGPR indexing on (`s_set_gpr_idx_on`: MODE bit 27 GPR_IDX_EN, M0[7:0]
+  the offset, M0[15:12] the roles SRC0, SRC1, SRC2, DST) the offset plus M0[7:0] when the
+  operand's role is enabled (`amdgpu::apply_gpr_idx`, `vm/amdgpu/wavefront.h:1737-1753`). A
+  source takes its `vgpr_msb_role()`, a destination its role or DST when that is none, as the
+  native operand reads and writes do (`generated/cdna4/operand_exec.cpp:126-127`, `:158-160`);
+  the key is the indexed register;
 - TTMPs (`wf.ttmp`).
 
 Values are read without observation callbacks, and each register is sent once. Constants,
 special registers and registers outside those ranges are not sent; the header holds the special
-registers. The keys name the decoded operands' registers without GPR_IDX relative indexing. MODE
-and M0 are in the header, so a body that applies GPR_IDX reads the indexed register, and when the
-batch lacks it the call is a batch miss.
+registers. MODE and M0 are in the header too, and Lean applies the same index
+(`RjIsa/Operand/Slice.lean` `applyGprIdxP`), so an indexed read or write finds the indexed
+register in the batch. `ffi/test/ffi_gpr_idx.s` checks indexed sources, destinations, both, and a
+partial EXEC in lean and shadow mode.
 
 **The request as operand-layer locations** (`RjIsaFfi.Exec.loc?`). Lean reads a request as the
 operand layer's slice (`RjIsa.Operand.Loc`, docs/operands.md). From the header, so every location
@@ -558,6 +564,20 @@ and an allowance of a word no write covers.
 
 `lean` mode applies the representative (the written value). `shadow` mode counts a differing
 native word inside its allowance as an allowed difference, any other difference as a mismatch.
+
+**Clock allowance** (shadow mode only, no wire field). The cdna4 callbacks that sample a clock
+are `s_memtime` (`Wavefront::shader_cycles`) and `s_memrealtime` (`Wavefront::realtime_clock`),
+which write the 64-bit value to SDATA and SDATA + 1 (`generated/shared/execute_shared.h:347-361`,
+called from `generated/cdna4/smem_exec.cpp:516` and `:520`); the CDNA3/4 HWREG table has no
+clock register (`vm/amdgpu/hwreg.cpp:246`, `:442-443`). Lean writes the request's sample
+(`shader_cycles` or `realtime` in the header, see "Events"), and the native callback samples the
+same counter again, later (the real-time clock is the host clock for KFD-queue dispatches,
+`vm/amdgpu/wavefront.cpp:243-251`). When the reply carries the class's clock event (22 or 23)
+and writes exactly the sample in two 32-bit units (low word first), a native value after the
+sample (unsigned, 64 bits) is accepted for those two words; the call counts as
+`shadow_clock_allowed` (when it has no other difference) besides `shadow_compared`. Any other
+difference stays a mismatch, a Lean value other than the sample and a native value before it
+included. `lean` mode applies Lean's value, as before.
 
 ### Events
 
@@ -809,21 +829,25 @@ same `RJISA_STUB_INJECT` for the test library). Fatal errors print the same reco
 
 ### Reports
 
-`RJISA_FFI_REPORT` names a JSON report written at exit (`lean-rj-isa/lean-backend-report/v5`):
+`RJISA_FFI_REPORT` names a JSON report written at exit (`lean-rj-isa/lean-backend-report/v6`;
+`%p` in the name becomes the process id, so processes sharing the variable write separate files):
 modes used, covered classes, totals and per executed class: `calls`, `guard`, `not_covered`,
 `model_gap`, `served`, `effect_unsupported` (`effect_memory`), `served_allowance` (served replies
 with an allowance), `served_memory` (served replies whose memory request was attached or
 compared), `served_events` (served replies with events, applied or compared), `served_dpp`,
 `served_sdwa` (served calls on a modifier path), `shadow_compared`, `shadow_mismatched`,
-`shadow_allowed`, `shadow_allowed_words`, `shadow_events_uncompared` (per event), `ub_lean`,
-`shadow_ub_native`, `shadow_ub_differ` (see "Events"), the class's `first_model_gap` detail, `batch_miss` (model gaps
-flagged as batch misses) and `first_batch_miss`, plus
-`shadow_logged`, `shadow_ub_logged` and the time in Lean. v4 dropped `effect_event` and added the
-event, modifier and diagnostic counters; v5 added `batch_miss` and `first_batch_miss`. A one-line
-summary goes to stderr.
+`shadow_allowed`, `shadow_allowed_words`, `shadow_clock_allowed` (see "Allowances"),
+`shadow_events_uncompared` (per event), `ub_lean`, `shadow_ub_native`, `shadow_ub_differ` (see
+"Events"), the class's `first_model_gap` detail, `batch_miss` (model gaps flagged as batch
+misses) and `first_batch_miss`, and `fallback_details`: every model gap, batch miss and
+unsupported effect by kind and detail with its call count (the first 16 distinct details of a
+class; the calls of further details in `fallback_details_other`), plus `shadow_logged`,
+`shadow_ub_logged` and the time in Lean. v4 dropped `effect_event` and added the event, modifier
+and diagnostic counters; v5 added `batch_miss` and `first_batch_miss`; v6 added
+`shadow_clock_allowed` and `fallback_details`. A one-line summary goes to stderr.
 `tools/ffi/check_ffi_report.py` checks these counters and prints the summary served (with
-memory, events, DPP, SDWA) / fallbacks by reason / compared / allowed / mismatched /
-diagnostics.
+memory, events, DPP, SDWA) / fallbacks by reason / compared / allowed / clock allowances /
+mismatched / diagnostics, and every fallback detail.
 
 ### The test library
 
@@ -1057,8 +1081,9 @@ build does not refer to the checkout (a worktree) it was started from.
   (`image_bc_format`, `aux_state`) are not built, and the `pipeline` fields belong to rocjitsu.
 - NaN allowances name SGPR, VGPR, AccVGPR and TTMP words only, in groups of at most 8 words and
   64 elements; an allowance outside that is a model gap.
-- The batch holds the decoded operands' registers; a body that reads another register (GPR_IDX
-  redirection, wave32 lanes 32-63) is a batch miss and runs natively. SDWA/DPP selection and
+- The batch holds the decoded operands' registers (VGPRs at their GPR-indexed offset); a body
+  that reads another register (an operand `to_register_ref` does not name, wave32 lanes 32-63)
+  is a batch miss and runs natively. SDWA/DPP selection and
   source modifiers are left to the Lean function (the encoding words are in the request).
 - Level A returns the mirror's representative for NaN-free elements of loose-mode calls; a
   native NaN payload may differ there (the baseline launch has none).
