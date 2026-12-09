@@ -2,6 +2,7 @@
 import RjIsa.Operand.Access
 import RjIsa.Exec.Types
 import RjIsa.Mem.Fields
+import RjIsa.Perf.Rd
 
 /-!
 # Memory glue: shared request pieces
@@ -72,6 +73,28 @@ def readVgprLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
     let v ← getCell (.vgpr reg l)
     let rest ← readVgprLanesP reg ls
     pure fun k => if k = l then v else rest k
+
+/-- `readVgprLanesP` with right-nested reads and an array-backed lane function (plan Phase 6,
+`RjIsa.Perf`); the compiled code runs it (`readVgprLanesP_csimp`). -/
+def _root_.RjIsa.Perf.readVgprLanesPFast (reg : Nat) (ls : List Nat) :
+    Rd (Nat → BitVec 32) :=
+  Perf.listLoopTable (fun l => getCell (.vgpr reg l)) 0 ls
+
+theorem _root_.RjIsa.Perf.readVgprLanesP_eq (reg : Nat) :
+    ∀ ls, readVgprLanesP reg ls =
+      Perf.listLoop
+        (fun l => getCell (.vgpr reg l))
+        (fun l v r => fun k => if k = l then v else r k) (fun _ => 0) ls
+  | [] => rfl
+  | l :: ls => by
+    rw [readVgprLanesP, Perf.readVgprLanesP_eq reg ls, Perf.listLoop_cons]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.readVgprLanesP_csimp :
+    @readVgprLanesP = @Perf.readVgprLanesPFast := by
+  funext reg ls
+  rw [Perf.readVgprLanesP_eq]
+  exact Perf.listLoop_eq_table _ 0 ls
 
 /-- Register `rel` of the region `[reg, reg + count)` under `mask`: its lanes
 (`VgprReadRegion::lane`, `lanes`), all 0 for an invalid or unobserved region.

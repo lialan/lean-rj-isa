@@ -64,3 +64,16 @@ path = "ffi/glue/rjisa_ffi_glue.c"
 [[lean_exe]]
 name = "isatest_atomic"
 root = "RjIsaTest.Atomic.Main"
+
+[[lean_lib]]
+name = "RjIsaBench"
+# The Lean-side cost harness (tools/perf/README.md): replay of captured FFI requests and the
+# v_add_f32_w64 microbenchmark. Outside RjIsa (isalint) and the FFI library.
+globs = ["RjIsaBench.+"]
+
+[[lean_exe]]
+name = "rjisa_bench"
+root = "RjIsaBench.Main"
+# The link includes RjIsaFfi's C glue (a moreLinkObjs input), compiled with the toolchain clang's
+# freestanding headers as the library build does.
+moreLinkArgs = ["-nostdinc", "-isystem=/include/clang", "-I=/include"]
