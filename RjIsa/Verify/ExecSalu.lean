@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.Scalar
 import RjIsa.Exec.Table
 
 /-!
@@ -18,9 +19,9 @@ form of `RjIsa.Exec.Families.Salu.table`.
   only with a `write_exec` or through a destination operand (`run_exec`), VCC only through a
   destination operand (`run_vcc`).
 * Lanes outside the write mask unchanged: a SALU body writes only scalar cells and STATUS
-  (`ScalarCell`, `writeScalar32P_scalar`, `writeScalar64P_scalar`, `table_frame`), so at the
-  callback boundary every other cell (each VGPR lane, MODE, TRAPSTS, PC) keeps its value
-  (`salu_unchanged`, `salu_vgpr_unchanged`).
+  (`ScalarCell`, `writeScalar32P_scalar`, `writeScalar64P_scalar` of `RjIsa.Verify.Scalar`,
+  `table_frame`), so at the callback boundary every other cell (each VGPR lane, MODE, TRAPSTS,
+  PC) keeps its value (`salu_unchanged`, `salu_vgpr_unchanged`).
 * Slice factoring: at the callback boundary of `RjIsa.Exec.Table.forms`, a SALU class runs as its
   slice (`salu_eq_slice`, instantiating `exec_eq_slice`).
 * Functional specs: `s_and_saveexec_b64` (`sAndSaveexecB64_spec`), `s_cselect_b32`
@@ -35,36 +36,6 @@ open RjIsa.Operand RjIsa.Exec
 variable {c : WaveConfig}
 
 /-! ## Reads write nothing -/
-
-theorem resolveSrcScalar64P_locs (c : WaveConfig) (ev m0 : Nat) (g : Loc → BitVec 64) :
-    writeSet ((resolveSrcScalar64P c ev m0).run g).2 = [] := by
-  unfold resolveSrcScalar64P
-  dsimp only
-  simp only [run_ite, snd_ite, writeSet_ite, noW_run, invalidEncoding, Rd.run_pure', Rd.run_map,
-    resolveSrcScalarP_locs, writeSet_nil, writeSet_error, ite_self]
-
-theorem readScalar64ExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
-    writeSet ((readScalar64ExecP c o).run g).2 = [] := by
-  unfold readScalar64ExecP
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · exact resolveSrcScalar64P_locs c o.ev _ g
-
-theorem readScalar64P_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
-    writeSet ((readScalar64P c o).run g).2 = [] := by
-  unfold readScalar64P
-  simp only [Rd.run_bind]
-  split
-  · split
-    · simp
-    · split
-      · simp
-      · exact readScalar64ExecP_locs c o g
-  · exact readScalar64ExecP_locs c o g
 
 theorem readIn_locs (c : WaveConfig) (ops : List Opnd) (g : Loc → BitVec 64) (i : In) :
     writeSet ((Glue.Salu.readIn c ops i).run g).2 = [] := by
@@ -153,82 +124,6 @@ theorem run_frame (c : WaveConfig) (sp : Spec) (ops : List Opnd) (g : Loc → Bi
           exact writeOuts_frame c ops _ g sp.outs x hx))
 
 /-! ## SCC, VCC and EXEC change only when declared -/
-
-/-- The scalar cells a destination operand can write: SGPRs, TTMPs, VCC, EXEC, M0 and
-FLAT_SCRATCH. -/
-def ScalarCell : Loc → Prop
-  | .cell (.sgpr _) | .cell (.ttmp _) | .cell .vccLo | .cell .vccHi | .cell .execLo
-  | .cell .execHi | .cell .m0 | .cell .flatScratchLo | .cell .flatScratchHi => True
-  | _ => False
-
-theorem scalarCell_vccCell (c : WaveConfig) (hi : Bool) : ScalarCell (.cell (c.vccCell hi)) := by
-  unfold WaveConfig.vccCell
-  split
-  · exact True.intro
-  · split <;> exact True.intro
-
-theorem scalarCell_flatScratchCell (c : WaveConfig) (hi : Bool) :
-    ScalarCell (.cell (c.flatScratchCell hi)) := by
-  unfold WaveConfig.flatScratchCell
-  split
-  · exact True.intro
-  · split <;> exact True.intro
-
-/-- `resolve_dst_write` writes only scalar cells. -/
-theorem resolveDstWriteP_scalar (c : WaveConfig) (ev : Nat) (v : BitVec 32) (m0 : Nat)
-    (g : Loc → BitVec 64) : ∀ x ∈ writeSet ((resolveDstWriteP c ev v m0).run g), ScalarCell x := by
-  intro x hx
-  unfold resolveDstWriteP at hx
-  simp only [run_ite, Rd.run_bind, Rd.run_pure', writeTtmpP, writeSgprW, setFlatScratchW,
-    setVccRawW, setM0W] at hx
-  repeat' split at hx
-  all_goals
-    simp only [writeSet_cons, writeSet_nil, Write.word, Write.locs,
-      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx
-  all_goals
-    first
-    | (rcases hx with rfl | rfl <;>
-        first | exact True.intro | exact scalarCell_vccCell c _ | exact scalarCell_flatScratchCell c _)
-    | (subst hx; exact True.intro)
-
-/-- `resolve_dst_write64` writes only scalar cells. -/
-theorem resolveDstWrite64P_scalar (c : WaveConfig) (ev : Nat) (v : BitVec 64)
-    (g : Loc → BitVec 64) : ∀ x ∈ writeSet ((resolveDstWrite64P c ev v).run g), ScalarCell x := by
-  intro x hx
-  unfold resolveDstWrite64P at hx
-  simp only [run_ite, Rd.run_bind, Rd.run_pure', writeTtmp64P, writeSgpr64W, setFlatScratchW,
-    setVccRawW, writeExecW] at hx
-  repeat' split at hx
-  all_goals
-    simp only [writeSet_cons, writeSet_nil, Write.word, Write.locs,
-      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx
-  all_goals
-    first
-    | (rcases hx with rfl | rfl <;>
-        first | exact True.intro | exact scalarCell_vccCell c _ | exact scalarCell_flatScratchCell c _)
-    | (subst hx; exact True.intro)
-
-/-- `RegisterAccess::write_scalar` writes only scalar cells. -/
-theorem writeScalar32P_scalar (c : WaveConfig) (o : Opnd) (v : BitVec 32) (g : Loc → BitVec 64) :
-    ∀ x ∈ writeSet ((writeScalar32P c o v).run g), ScalarCell x := by
-  intro x hx
-  unfold writeScalar32P writeScalarExecP at hx
-  simp only [run_ite, Rd.run_bind] at hx
-  repeat' split at hx
-  all_goals first
-    | (simp at hx; done)
-    | exact resolveDstWriteP_scalar c o.ev v _ g x hx
-
-/-- `RegisterAccess::write_scalar64` writes only scalar cells. -/
-theorem writeScalar64P_scalar (c : WaveConfig) (o : Opnd) (v : BitVec 64) (g : Loc → BitVec 64) :
-    ∀ x ∈ writeSet ((writeScalar64P c o v).run g), ScalarCell x := by
-  intro x hx
-  unfold writeScalar64P writeScalar64ExecP at hx
-  simp only [Rd.run_bind] at hx
-  repeat' split at hx
-  all_goals first
-    | (simp at hx; done)
-    | exact resolveDstWrite64P_scalar c o.ev v g x hx
 
 /-- A SALU body's cells: scalar cells and STATUS. -/
 def SaluCell (x : Loc) : Prop := ScalarCell x ∨ x = .cell .status
@@ -354,18 +249,24 @@ theorem table_frame {k : Nat} {f : Cdna4.Form} (hf : table k = some f) (c : Wave
   · rw [genForm_callback] at hr
     exact (run_frame c _ _ g r hr x hx).salu
 
+open Families.Salu in
+/-- A form of the family table belongs to a listed class. -/
+theorem table_mem {k : Nat} {f : Cdna4.Form} (h : table k = some f) : k ∈ classes := by
+  rcases table_cases h with hh | ⟨e, he, rfl, -⟩
+  · unfold hand at hh
+    split at hh <;> first | (simp only [reduceCtorEq] at hh; done) | decide
+  · exact List.mem_append_right _ (List.mem_map_of_mem he)
+
+/-- The family is one of `RjIsa.Exec.Table.families`. -/
+theorem mem_families :
+    (Families.Salu.table, Families.Salu.classes) ∈ Table.families ++ Table.memFamilies := by
+  simp [Table.families]
+
 /-- A class of the family table has the same form in `RjIsa.Exec.Table.forms`. -/
 theorem forms_of_salu {k : Nat} {f : Cdna4.Form} (h : Families.Salu.table k = some f) :
     Table.forms k = some f := by
-  have hp : Cdna4.formsWith none k = none := by
-    unfold Cdna4.formsWith
-    split
-    · exact absurd h (by rw [show Families.Salu.table 127 = none from rfl]; simp)
-    · exact absurd h (by rw [show Families.Salu.table 265 = none from rfl]; simp)
-    · exact absurd h (by rw [show Families.Salu.table 551 = none from rfl]; simp)
-    · exact absurd h (by rw [show Families.Salu.table 805 = none from rfl]; simp)
-    · rfl
-  simp only [Table.forms, Table.formsWith, hp, Table.families, List.findSome?, h]
+  rw [Table.forms_of_family (t := Families.Salu.table) (by simp [Table.families])
+    (table_mem h), h]
 
 /-! ## The callback boundary -/
 
@@ -435,10 +336,8 @@ theorem salu_vgpr_unchanged {i : Decode.DecodedInst} {s t : WaveState c} {e : Ef
   salu_unchanged hf h (by rintro (h | h) <;> cases h)
 
 /-- Every listed class has a form. -/
-theorem table_covers : ∀ k ∈ Families.Salu.classes, (Families.Salu.table k).isSome = true := by
-  intro k hk
-  have : Families.Salu.classes.all (fun k => (Families.Salu.table k).isSome) = true := by decide
-  exact List.all_eq_true.1 this k hk
+theorem table_covers : ∀ k ∈ Families.Salu.classes, (Families.Salu.table k).isSome = true :=
+  fun _ hk => Table.family_covers mem_families hk
 
 /-- The V1 frame instantiated for every class of the family: its form exists, and its callback
 writes only scalar cells and STATUS. -/

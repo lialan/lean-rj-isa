@@ -527,17 +527,24 @@ theorem table_mem {k : Nat} {f : Cdna4.Form} (h : table k = some f) : k ∈ clas
     simp only [Gen.Cdna4.Sctrl.forms, List.mem_cons, List.not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl <;> simp only [beq_iff_eq] at hk <;> subst hk <;> decide
 
+/-- The family is one of `RjIsa.Exec.Table.families`. -/
+theorem mem_families :
+    (Families.Sctrl.table, Families.Sctrl.classes) ∈ Table.families ++ Table.memFamilies := by
+  simp [Table.families]
+
 /-- No class of the family has a pilot or SALU form. -/
 theorem classes_free : Families.Sctrl.classes.all
-    (fun k => (Cdna4.formsWith none k).isNone && (Families.Salu.table k).isNone) = true := by
-  decide
+    (fun k => (Cdna4.formsWith none k).isNone && (Families.Salu.table k).isNone) = true :=
+  List.all_eq_true.2 fun _ hk => by
+    simp only [Table.family_pilot mem_families hk,
+      Table.family_none mem_families Salu.mem_families (by decide) hk, Option.isNone_none,
+      Bool.and_self]
 
 /-- A class of the family table has the same form in `RjIsa.Exec.Table.forms`. -/
 theorem forms_of_sctrl {k : Nat} {f : Cdna4.Form} (h : Families.Sctrl.table k = some f) :
     Table.forms k = some f := by
-  have hk := List.all_eq_true.1 classes_free k (table_mem h)
-  simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at hk
-  simp only [Table.forms, Table.formsWith, hk.1, Table.families, List.findSome?, hk.2, h]
+  rw [Table.forms_of_family (t := Families.Sctrl.table) (by simp [Table.families])
+    (table_mem h), h]
 
 /-! ## The callback boundary -/
 
@@ -664,10 +671,8 @@ theorem branch_unchanged {i : Decode.DecodedInst} {s t : WaveState c} {e : Effec
   rcases hb with hc | hc | hc | hc | hc | hc | hc | hc | hc | hc | hc <;> rw [hc] <;> exact hp
 
 /-- Every listed class has a form. -/
-theorem table_covers : ∀ k ∈ Families.Sctrl.classes, (Families.Sctrl.table k).isSome = true := by
-  intro k hk
-  have : Families.Sctrl.classes.all (fun k => (Families.Sctrl.table k).isSome) = true := by decide
-  exact List.all_eq_true.1 this k hk
+theorem table_covers : ∀ k ∈ Families.Sctrl.classes, (Families.Sctrl.table k).isSome = true :=
+  fun _ hk => Table.family_covers mem_families hk
 
 /-- The V1 frame instantiated for every class of the family: its form exists, and its callback
 writes only the class's declared cells. -/
