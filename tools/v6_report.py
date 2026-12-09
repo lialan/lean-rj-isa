@@ -4,7 +4,7 @@
 loop spec) apply to rocjitsu?
 
   v6_report.py [--root DIR] [--out FILE] [--o2-results FILE] [--check]
-  v6_report.py --refresh-snapshot [--ffi-root DIR]
+  v6_report.py --refresh-snapshot [--runs-root DIR]...
 
 Every input of the report and of --check is in the tree; nothing outside it is read:
 
@@ -19,9 +19,11 @@ Every input of the report and of --check is in the tree; nothing outside it is r
   class (report schema v4): a DPP path counts the class's `served_dpp` calls (served calls with
   a DPP word, each compared in shadow mode), `execute_impl` the compared calls without a DPP or
   SDWA word; mismatches are the class's (not attributable to a path). `--refresh-snapshot`
-  rewrites the snapshot from `FFI_ROOT/ffi-runs*/runs/` (default ~/rjisa-builds), listing each
-  report it read with its sha256; run it after the FFI suites are rerun, then regenerate the
-  report.
+  rewrites the snapshot from `RUNS_ROOT/runs/` of each `--runs-root` (default only the shared
+  run root of scripts/run_ffi_rocjitsu.sh, ~/rjisa-builds/ffi-runs; other units' run roots are
+  never read unless named), listing each report it read with its sha256; it fails when a named
+  root has no production shadow report. Run it after the FFI suites are rerun, then regenerate
+  the report.
 * O2: the committed region fixtures (oracle/region/fixtures), replayed on the wave machine by
   isatest_o2 (built in the tree; `--o2-results` takes the results of a replay already run). The
   manifest must match the shards and the tree (inputs, generator, recorder sources; the
@@ -44,7 +46,6 @@ ones. Counts may drift without failing the check; verdicts and axioms may not.
 
 import argparse
 import collections
-import glob
 import gzip
 import hashlib
 import importlib.util
@@ -194,9 +195,11 @@ def o1_status(classes, form):
 
 # ---- shadow snapshot ----
 
-def refresh_snapshot(root, ffi_root):
+def refresh_snapshot(root, runs_roots):
     classes, reports = {}, []
-    for d in sorted(glob.glob(os.path.join(ffi_root, "ffi-runs*", ""))):
+    for d in runs_roots:
+        d = os.path.abspath(os.path.expanduser(d))
+        found = 0
         for n in PRODUCTION:
             p = os.path.join(d, "runs", n + ".report.json")
             if not os.path.exists(p):
@@ -206,7 +209,8 @@ def refresh_snapshot(root, ffi_root):
             r = json.loads(raw)
             if "shadow" not in r.get("modes", []):
                 continue
-            reports.append({"path": os.path.relpath(p, ffi_root), "sha256": sha256(raw),
+            found += 1
+            reports.append({"path": os.path.relpath(p, os.path.dirname(d)), "sha256": sha256(raw),
                             "schema": r.get("schema")})
             for row in r.get("per_class", []):
                 t = classes.setdefault(str(row["class_id"]), {
@@ -218,8 +222,12 @@ def refresh_snapshot(root, ffi_root):
                 t["compared"][E] += comp - dpp - sdwa
                 t["compared"][DPP] += dpp
                 t["compared"][SDWA] += sdwa
+        if not found:
+            sys.exit(f"v6_report: no production shadow report under {d}/runs; snapshot not "
+                     "written")
+    tilde = lambda d: os.path.abspath(os.path.expanduser(d)).replace(os.path.expanduser("~"), "~")
     head = {"schema": 1, "generated_by": "tools/v6_report.py --refresh-snapshot",
-            "ffi_root": ffi_root.replace(os.path.expanduser("~"), "~"),
+            "runs_roots": [tilde(d) for d in runs_roots],
             "production": PRODUCTION, "reports": reports}
     text = json.dumps(head, indent=1, sort_keys=True)
     rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, sort_keys=True)}"
@@ -445,7 +453,13 @@ def evaluate(root, o2_results):
 def render(res, info):
     snap = info["snapshot"] or {}
     reports = snap.get("reports", [])
-    dirs = sorted({r["path"].split("/")[0] for r in reports})
+    if "runs_roots" in snap:
+        roots = ", ".join(f"`{d}`" for d in snap["runs_roots"])
+    else:
+        # A snapshot written before `--runs-root`: every ffi-runs* directory under `ffi_root`.
+        base = snap.get("ffi_root", "?")
+        roots = ", ".join(f"`{base}/{d}`"
+                          for d in sorted({r["path"].split("/")[0] for r in reports}))
     o2 = info["o2"]
     o1 = info["o1"]
     lines = [
@@ -458,7 +472,7 @@ def render(res, info):
         f"* O1: `tools/isa_status.py` path status; {o1['rows']} evidence rows of the pin, "
         f"{o1['stale']} stale.",
         f"* Shadow counters: the snapshot `{SNAPSHOT}` ({len(reports)} production shadow reports "
-        f"under `{snap.get('ffi_root', '?')}`: {', '.join(dirs)}), summed per class.",
+        f"from the run roots {roots}), summed per class.",
         f"* O2: the region fixtures (`oracle/region/fixtures`, corpus `{o2['corpus']}`, "
         f"{o2['records']} records) replayed by `isatest_o2`: {len(o2['passing'])} passing"
         + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", "",
@@ -556,11 +570,14 @@ def main():
     ap.add_argument("--o2-results", default=None)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--refresh-snapshot", action="store_true")
-    ap.add_argument("--ffi-root", default=os.path.expanduser("~/rjisa-builds"))
+    ap.add_argument("--runs-root", action="append", default=None,
+                    help="an FFI run root (RJISA_FFI_OUT of scripts/run_ffi_rocjitsu.sh) whose "
+                    "runs/ hold production shadow reports; repeatable; default "
+                    "~/rjisa-builds/ffi-runs only")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     if a.refresh_snapshot:
-        refresh_snapshot(root, a.ffi_root)
+        refresh_snapshot(root, a.runs_root or [os.path.expanduser("~/rjisa-builds/ffi-runs")])
         return
     res, info = evaluate(root, a.o2_results)
     for t in res:
