@@ -495,6 +495,11 @@ def render(d):
     L.append(f"| fixtures end to end, lean vs native | {fmt(v['ratio'], 2)}× "
              f"({fmt(v['lean_total_s'], 2)} s vs {fmt(v['native_total_s'], 2)} s) | 10× | {gate} |")
     L.append("")
+    fb = [g for g in d["top100"] if g["status"] == "fallback"]
+    if fb:
+        L.append(f"Top forms not served in lean mode (native fallback, outside the 20× gate): "
+                 + ", ".join(f"`{g['class']}`" for g in fb) + ".")
+        L.append("")
     L.append("## Methodology")
     L.append("")
     for k in ("target", "build", "cpu_tier", "threads", "warmup", "order", "native_timing",
