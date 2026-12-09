@@ -160,7 +160,10 @@ it follows):
 - **Lean serves ≥ 99%** of the eligible callbacks in lean mode and in shadow mode, every unserved
   path listed by form, mode and reason;
 - **runs clean**: no failing run in any mode (missing library, disabled or skipped gfx950 fixture,
-  time-out outside the CTS time box, failed output check).
+  time-out outside the CTS time box, failed output check). A gtest case that skips itself in
+  shadow mode without a cdna4 callback (the program's own "not a gfx950 op" or host-only skips) is
+  not a gfx950 case: it is listed with its skip location and not run in the other modes; a case
+  that skips after a callback fails.
 
 An unserved path is approved when `tools/campaign/approved.json` has its class (or `*`), its reason
 and a substring of its detail, with the reason it is out of scope. Two approvals exist: wave32
@@ -170,8 +173,9 @@ fuzz harness selects).
 
 ## Triage
 
-`triage.py all` (part of `campaign_run.sh`) writes a reproducer for every unserved path (first
-unit of each suite, mode and class) and every mismatching class: the unit rerun in shadow mode
+`triage.py all` (part of `campaign_run.sh`) writes a reproducer for every unserved path (per
+suite and class, the listed shadow unit with the fewest calls of the class, preferring one within
+the capture limit of 20,000 requests per class) and every mismatching class: the unit rerun in shadow mode
 with request capture (`RJISA_FFI_CAPTURE`), the records of the class (encoding words, literal,
 request bytes: the registers, lanes and memory replies the instruction reads), each replayed alone
 through Lean (`rjisa_bench replay`) for Lean's status, the shadow-log records of the class (native

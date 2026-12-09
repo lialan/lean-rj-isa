@@ -72,7 +72,9 @@ def lean_statuses(bench, recs, work):
         for r in recs:
             f.write(r["raw"])
     out = os.path.join(work, "one.json")
-    p = subprocess.run([bench, "replay", path, out, "--reps", "1"], capture_output=True, text=True)
+    # rjisa_bench replay keeps the first 32 records of a class unless told otherwise.
+    p = subprocess.run([bench, "replay", path, out, "--reps", "1", "--max-records", str(len(recs))],
+                       capture_output=True, text=True)
     if p.returncode != 0:
         return {f"replay failed: {p.stderr.strip()[-200:]}"}
     j = json.load(open(out))
@@ -156,6 +158,18 @@ def repro(ctx, suite, uid, cls, cap_max, want=4):
     return out
 
 
+def repro_unit(out, u, cap_max):
+    """The listed unit of an unserved path whose shadow run made the fewest calls of the class
+    (preferring one within the capture limit, so every record of the class is captured)."""
+    best = []
+    for uid in u["units"]:
+        rep = runner.read_json(os.path.join(out, u["suite"], "shadow", runner.safe(uid), "report.json"), {})
+        row = next((x for x in rep.get("per_class", []) if x["class"] == u["class"]), None)
+        if row:
+            best.append((row["calls"] > cap_max, row["calls"], uid))
+    return min(best)[2] if best else u["units"][0]
+
+
 def cmd_all(ctx, cap_max, want):
     import report
     # Every reproducer is remade from the current runs.
@@ -166,7 +180,7 @@ def cmd_all(ctx, cap_max, want):
     for u in doc["unserved"]:
         if u["mode"] != "shadow" or not u["units"]:
             continue
-        key = (u["suite"], u["units"][0], u["class"])
+        key = (u["suite"], repro_unit(ctx["out"], u, cap_max), u["class"])
         if key not in seen:
             seen.add(key)
             todo.append(key)

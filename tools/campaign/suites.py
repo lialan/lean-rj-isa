@@ -606,9 +606,15 @@ class CliSuite(Suite):
         bad = []
         if res.get("exit") != 0:
             bad.append(f"exit {res.get('exit')}")
+        gfx950 = bool(rep and rep["totals"]["calls"] > 0)
+        skipped = "[  SKIPPED ]" in text
+        # A case the program skips without a cdna4 callback (an op gfx950 does not have, a
+        # host-only build branch) is not a gfx950 case: shadow mode lists it, the other modes
+        # do not run it. A gfx950 case that skips is a disabled fixture and fails.
+        own_skip = skipped and mode == "shadow" and not gfx950
         if unit.meta.get("gtest", True):
             m = re.search(r"\[  PASSED  \] (\d+) test", text)
-            if not m or int(m.group(1)) == 0:
+            if (not m or int(m.group(1)) == 0) and not own_skip:
                 bad.append("gtest reported no passed test")
             if "[  FAILED  ]" in text:
                 bad.append("gtest reported a failed test")
@@ -631,10 +637,13 @@ class CliSuite(Suite):
         if att is not None:
             facts["issue_attempts"] = att
             facts["stats_complete"] = complete
-        gfx950 = bool(rep and rep["totals"]["calls"] > 0)
-        if "[  SKIPPED ]" in text:
-            facts["skipped"] = True
-            if mode != "shadow" or gfx950:
+        if skipped:
+            # gtest prints "<file>:<line>: Skipped" and the GTEST_SKIP message.
+            why = re.search(r"^(\S+):(\d+): Skipped\n(.*)$", text, re.M)
+            facts["skipped"] = (f"{os.path.basename(why.group(1))}:{why.group(2)}"
+                                f"{': ' + why.group(3).strip() if why.group(3).strip() else ''}"
+                                if why else "skipped")
+            if not own_skip:
                 bad.append("skipped (a disabled fixture)")
         if mode == "shadow":
             facts["gfx950"] = gfx950

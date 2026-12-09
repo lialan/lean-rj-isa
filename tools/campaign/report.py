@@ -84,6 +84,14 @@ def triage_of(triage, m):
 REQUEST_HEX = 4096
 
 
+def hex_words(h):
+    """A shadow-log encoding (hex of the little-endian bytes) as 32-bit words."""
+    if not isinstance(h, str) or not h or len(h) % 8:
+        return str(h)
+    return " ".join("0x%08x" % int.from_bytes(bytes.fromhex(h[i:i + 8]), "little")
+                    for i in range(0, len(h), 8))
+
+
 def repro_of(out, suite, uid, cls):
     """The triage.py reproducer of (suite, unit, class), if one was made."""
     rel = os.path.join("triage", suite, runner.safe(cls), runner.safe(uid), "repro.json")
@@ -159,7 +167,7 @@ def build(out):
         sd = {"title": s.title, "selection": s.selection, "counting": s.counting,
               "output_check": s.output_check, "planned_units": len(units["units"]), "modes": {},
               "failures": [], "excluded": units.get("excluded", []),
-              "not_built": units.get("not_built", []), "time_boxed": []}
+              "not_built": units.get("not_built", []), "time_boxed": [], "skipped_by_program": []}
         if name == "simd":
             sd["source_tests"] = units.get("source_tests")
         for mode in runner.MODES:
@@ -178,6 +186,8 @@ def build(out):
             for r in mv["runs"]:
                 if r["problems"]:
                     sd["failures"].append({"unit": r["unit"], "mode": mode, "problems": r["problems"][:5]})
+                elif mode == "shadow" and r["facts"].get("skipped"):
+                    sd["skipped_by_program"].append({"unit": r["unit"], "why": r["facts"]["skipped"]})
             for r in mv["runs"]:
                 for k in ("arithmetic_cpu", "arithmetic_semantics", "cu_arithmetic_flags"):
                     v = r["facts"].get(k)
@@ -344,7 +354,9 @@ def build(out):
                                "words": None})
         u["classification"] = t["classification"] if t else ("approved" if a else "unclassified")
         u["evidence"] = t.get("evidence") if t else None
-        u["repro"] = repro_of(out, u["suite"], u["units"][0], u["class"]) if u["units"] else None
+        # triage.py all makes the reproducer from one of the listed units (repro_unit).
+        u["repro"] = next((r for r in (repro_of(out, u["suite"], x, u["class"]) for x in u["units"]) if r),
+                          None)
         doc["unserved"].append(u)
     for mm in doc["mismatches"]:
         mm["repro"] = repro_of(out, mm["suite"], mm["unit"], mm["class"])
@@ -545,7 +557,10 @@ def render(doc):
                 continue
             fb = m["fallback"]
             rows.append([name, mode, f"{m['runs']} ({m['passed']}; {m['units_with_callbacks']})",
-                         n(m["issue_attempts"]),
+                         n(m["issue_attempts"]) + (
+                             f" ({m['issue_attempts_units']} of {m['units_with_callbacks']} runs)"
+                             if m["issue_attempts"] is not None
+                             and m["issue_attempts_units"] < m["units_with_callbacks"] else ""),
                          n(m["pre_callback_exits"]), n(m["eligible"]), n(m["lean_results"]),
                          n(m["served"]),
                          f"{n(fb['guard'])} / {n(fb['not_covered'])} / {n(fb['model_gap'])} / "
@@ -580,6 +595,17 @@ def render(doc):
         for (name, why), tests in reasons.items():
             shown = ", ".join(f"`{t}`" for t in tests[:6]) + (f" and {len(tests) - 6} more" if len(tests) > 6 else "")
             L += [f"- **{name}**, {len(tests)}: {why}. {shown}."]
+        L += [""]
+    own = {}
+    for name, sd in doc["suites"].items():
+        for x in sd.get("skipped_by_program", []):
+            own.setdefault((name, x["why"]), []).append(x["unit"])
+    if own:
+        L += ["Skipped by the program itself without a cdna4 callback in shadow mode (not gfx950 "
+              "cases; a gfx950 case that skips fails its run):", ""]
+        L += [f"- **{name}**, {len(us)}: `{why}`: " + ", ".join(f"`{u}`" for u in us[:6])
+              + (f" and {len(us) - 6} more" if len(us) > 6 else "") + "."
+              for (name, why), us in sorted(own.items())]
         L += [""]
     boxed = [(name, x) for name, sd in doc["suites"].items() for x in sd.get("time_boxed", [])]
     L += [f"Time-boxed (killed at the suite's time box; not completed, no counts): "
@@ -654,7 +680,7 @@ def render(doc):
     if doc["mismatches"]:
         L += [table(["suite", "unit", "class", "words", "what", "native vs Lean", "classification",
                      "semantic"],
-                    [[m["suite"], f"`{m['unit']}`", f"{m['class']} ({m['class_id']})", f"`{m['words']}`",
+                    [[m["suite"], f"`{m['unit']}`", f"{m['class']} ({m['class_id']})", f"`{hex_words(m['words'])}`",
                       m["what"], "; ".join(f"{d.get('loc')}: native {d.get('native')} lean {d.get('lean')}"
                                            for d in m["details"][:2]).replace("|", "\\|")[:200],
                       m["classification"], "yes" if m.get("semantic", True) else "no"]
