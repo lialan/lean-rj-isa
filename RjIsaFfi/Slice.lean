@@ -267,13 +267,32 @@ structure Event where
   payload : Array UInt32
   deriving Inhabited
 
-/-- A prepared memory request record (`docs/ffi.md`, "Memory requests"): kind 1 a vector request
-(`VectorMemState`), 2 a scalar request (`ScalarMemState`); the payload encoding is reserved for
-Phase 3. -/
+/-- Memory request record kinds (`docs/ffi.md`, "Memory requests"): the request tags of the O1
+memory oracle (`docs/memory_oracle.md`). -/
+def memGlobal : UInt16 := 1
+def memLocal : UInt16 := 2
+def memScalar : UInt16 := 3
+
+/-- Field-list version of a memory request record: 1 is `RjIsaTest.O1.Mem.vectorFields` (89
+fields) and `scalarFields` (16) as of main 7d1c989. -/
+def memSchema : UInt16 := 1
+
+/-- One field of a memory request record: `field` indexes the schema's field list (0-based, the
+`pipeline` fields count but may not appear), `enc` is its value encoding (`docs/ffi.md`,
+"Memory requests"), `value` the encoded value. -/
+structure MemField where
+  field : UInt16
+  enc : UInt8
+  value : ByteArray
+  deriving Inhabited
+
+/-- A prepared memory request (`VectorMemState` for kinds `memGlobal`/`memLocal`,
+`ScalarMemState` for `memScalar`): its `exact` fields in schema order; an absent field is at its
+member initializer. Reserved in wire version 2: nothing produces one before Phase 3. -/
 structure MemRecord where
   kind : UInt16
-  schema : UInt16
-  payload : ByteArray
+  schema : UInt16 := memSchema
+  fields : Array MemField
   deriving Inhabited
 
 /-- A Level B reply. -/
@@ -304,8 +323,16 @@ def encodeAllowance (b : ByteArray) (a : Allowance) : ByteArray :=
 def encodeEvent (b : ByteArray) (e : Event) : ByteArray :=
   putWords (putU32 (putU16 (putU16 b e.kind) 0) e.payload.size.toUInt32) e.payload
 
+/-- Zero bytes up to a multiple of 4. -/
+def pad4 (b : ByteArray) : ByteArray :=
+  (List.range ((4 - b.size % 4) % 4)).foldl (fun b _ => putU8 b 0) b
+
+def encodeMemField (b : ByteArray) (f : MemField) : ByteArray :=
+  pad4 (putBytes (putU32 (putU8 (putU8 (putU16 b f.field) f.enc) 0) f.value.size.toUInt32) f.value)
+
 def encodeMemRecord (b : ByteArray) (m : MemRecord) : ByteArray :=
-  putBytes (putU32 (putU16 (putU16 b m.kind) m.schema) m.payload.size.toUInt32) m.payload
+  let payload := m.fields.foldl encodeMemField (putU32 ByteArray.empty m.fields.size.toUInt32)
+  putBytes (putU32 (putU16 (putU16 b m.kind) m.schema) payload.size.toUInt32) payload
 
 def encodeReply (classId : UInt32) (r : Reply) : ByteArray :=
   let detail := r.detail.toUTF8

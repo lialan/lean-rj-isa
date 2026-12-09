@@ -9,6 +9,7 @@
 #include "rjisa_ffi.h"
 
 #include <algorithm>
+#include <iterator>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -174,8 +175,191 @@ enum Format : uint8_t {
 constexpr uint32_t kMaxAllowWords = 8;
 constexpr uint32_t kMaxAllowElems = 64;
 
-// Memory request record kinds (reserved for Phase 3; the payload encoding is not defined yet).
-enum MemKind : uint16_t { kMemVector = 1, kMemScalar = 2 };
+// Memory request records (docs/ffi.md, "Memory requests"; reserved in wire version 2, filled in
+// Phase 3). Kinds are the O1 memory oracle's request tags; the payload is the request's `exact`
+// fields (RjIsaTest/O1/MemCompare.lean, docs/memory_oracle.md) as (field, encoding, bytes)
+// entries in schema order. Schema 1 is the field lists below (tools/ffi/check_mem_schema.py checks
+// them against MemCompare.lean).
+enum MemKind : uint16_t { kMemGlobal = 1, kMemLocal = 2, kMemScalar = 3 };
+constexpr uint16_t kMemSchema = 1;
+enum MemEnc : uint8_t {
+  kEncU64 = 1,     // hex64, nat: 8 bytes
+  kEncI64 = 2,     // int: 8 bytes, two's complement
+  kEncU32 = 3,     // hex32: 4 bytes
+  kEncBool = 4,    // 1 byte, 0 or 1
+  kEncAtomicOp = 5, // 1 byte, the AtomicOp index (atomic_op.h order, < kAtomicOps)
+  kEncOptU64 = 6,  // 0 bytes (null) or 8
+  kEncOptU32 = 7,  // 0 bytes (null) or 4
+  kEncLanes64 = 8, // 64 lanes x 8 bytes, lane 0 first
+  kEncLanes32 = 9, // 64 lanes x 4 bytes
+  kEncLanes8 = 10, // 64 lanes x 1 byte
+  kEncWords16 = 11, // 16 x 4 bytes
+  kEncBytes = 12,  // any number of bytes
+  kEncU64List = 13, // n x 8 bytes
+  kEncStrList = 14, // NUL-terminated UTF-8 strings, concatenated
+  kEncObject = 15, // members in order (hex64/nat 8, hex32 4, bool 1, lists u32 count + items);
+                   // 0 bytes is null for a nullable object
+};
+constexpr uint32_t kAtomicOps = 30;
+constexpr uint32_t kMaxMemFieldBytes = 1u << 16;
+
+struct MemFieldInfo {
+  const char *key;
+  uint8_t enc;
+  bool exact;         // rule `exact`; `pipeline` fields may not appear in a record
+  bool nullable;      // objects: 0 bytes is null
+  uint16_t obj_bytes; // objects: fixed size, 0 when variable
+};
+
+// RjIsaTest.O1.Mem.vectorFields (VectorMemState, kinds kMemGlobal and kMemLocal).
+inline constexpr MemFieldInfo kVectorMemFields[89] = {
+    {"lane_mask", kEncU64, true, false, 0},
+    {"block_dword_mask", kEncU32, true, false, 0},
+    {"is_block_transfer", kEncBool, true, false, 0},
+    {"exec_mask", kEncU64, true, false, 0},
+    {"wf_size", kEncU64, true, false, 0},
+    {"dst_reg_base", kEncU64, true, false, 0},
+    {"elem_size", kEncU64, true, false, 0},
+    {"num_elems", kEncU64, true, false, 0},
+    {"is_load", kEncBool, true, false, 0},
+    {"mtype", kEncU64, true, false, 0},
+    {"wait_counter_type", kEncU64, true, false, 0},
+    {"routed_issue_info", kEncObject, false, true, 0},
+    {"flat_local_lane_mask", kEncU64, true, false, 0},
+    {"flat_dds_lane_mask", kEncU64, true, false, 0},
+    {"flat_local_oob_lane_mask", kEncU64, true, false, 0},
+    {"ds_oob_lane_mask", kEncU64, true, false, 0},
+    {"ds2_oob_lane_mask", kEncU64, true, false, 0},
+    {"flat_memory_violation", kEncBool, true, false, 0},
+    {"flat_aperture_offset", kEncI64, true, false, 0},
+    {"flat_local_allocation_end", kEncOptU64, true, false, 0},
+    {"lds_allocation", kEncObject, true, true, 12},
+    {"gds", kEncBool, true, false, 0},
+    {"gds_addresses_normalized", kEncBool, true, false, 0},
+    {"ds_memviol", kEncBool, true, false, 0},
+    {"gds_register", kEncObject, true, true, 38},
+    {"buffer_missing_lanes", kEncU64, false, false, 0},
+    {"buffer_residency_checked", kEncBool, false, false, 0},
+    {"buffer_tfe", kEncBool, true, false, 0},
+    {"non_temporal", kEncBool, true, false, 0},
+    {"request_force_l1_bypass", kEncBool, true, false, 0},
+    {"sign_extend", kEncBool, true, false, 0},
+    {"buffer_format", kEncU32, true, false, 0},
+    {"decoded_buffer_format", kEncObject, true, false, 0},
+    {"buffer_format_encoding", kEncU64, true, false, 0},
+    {"buffer_selectors", kEncU32, true, false, 0},
+    {"buffer_components", kEncU64, true, false, 0},
+    {"buffer_d16", kEncBool, true, false, 0},
+    {"check_texel_residency", kEncBool, true, false, 0},
+    {"image_store_component_mask", kEncU32, true, false, 0},
+    {"image_srgb", kEncBool, true, false, 0},
+    {"image_bc_format", kEncBool, true, false, 0},
+    {"image_sampling", kEncBool, true, false, 0},
+    {"scratch_swizzle", kEncBool, true, false, 0},
+    {"requires_scratch_backing", kEncBool, true, false, 0},
+    {"scratch_lane_mask", kEncU64, true, false, 0},
+    {"scratch_addr_stride", kEncU64, true, false, 0},
+    {"scratch_swizzle_unit", kEncU64, true, false, 0},
+    {"scratch_addr_base_offset", kEncU64, true, false, 0},
+    {"d16_hi", kEncBool, true, false, 0},
+    {"d16_lo", kEncBool, true, false, 0},
+    {"atomic_op", kEncAtomicOp, true, false, 0},
+    {"packed_denorm_mode", kEncU64, true, false, 0},
+    {"atomic_denorm_mode", kEncU64, true, false, 0},
+    {"atomic_lds_denorm_mode", kEncU64, true, false, 0},
+    {"atomic_legacy_minmax", kEncBool, true, false, 0},
+    {"atomic_minmax_snan_wins", kEncBool, true, false, 0},
+    {"atomic_source_nan_first", kEncBool, true, false, 0},
+    {"lds_dword_extend", kEncBool, true, false, 0},
+    {"lds_dst", kEncBool, true, false, 0},
+    {"lds_base", kEncU32, true, false, 0},
+    {"lds_src", kEncBool, true, false, 0},
+    {"lds_per_lane_addr", kEncBool, true, false, 0},
+    {"cluster_multicast", kEncBool, true, false, 0},
+    {"cluster_mcast_mask", kEncU32, true, false, 0},
+    {"issue_pc", kEncU64, false, false, 0},
+    {"wg_id", kEncU64, true, false, 0},
+    {"wf_id", kEncU64, true, false, 0},
+    {"transpose", kEncU64, true, false, 0},
+    {"lds_stack_inputs", kEncU64, true, false, 0},
+    {"lds_stack_size", kEncU64, true, false, 0},
+    {"lds_stack_flags", kEncU64, true, false, 0},
+    {"gds_m0", kEncOptU32, true, false, 0},
+    {"ordered_count", kEncObject, true, true, 18},
+    {"ds_src2", kEncBool, true, false, 0},
+    {"ds2_active", kEncBool, true, false, 0},
+    {"ds2_dst_reg_base", kEncU64, true, false, 0},
+    {"address_range_violation_lanes", kEncU64, true, false, 0},
+    {"per_lane_addr", kEncLanes64, true, false, 0},
+    {"image_bc_texels", kEncLanes8, true, false, 0},
+    {"per_lane_lds_addr", kEncLanes32, true, false, 0},
+    {"per_lane_lds_src_bytes", kEncLanes8, true, false, 0},
+    {"ds2_per_lane_addr", kEncLanes64, true, false, 0},
+    {"element_lane_masks", kEncU64List, true, false, 0},
+    {"aux_state", kEncStrList, true, false, 0},
+    {"response_data", kEncBytes, false, false, 0},
+    {"store_data", kEncBytes, true, false, 0},
+    {"ds2_store_data", kEncBytes, true, false, 0},
+    {"ds2_response_data", kEncBytes, false, false, 0},
+    {"translated", kEncObject, false, false, 0},
+};
+
+// RjIsaTest.O1.Mem.scalarFields (ScalarMemState, kind kMemScalar).
+inline constexpr MemFieldInfo kScalarMemFields[16] = {
+    {"addr", kEncU64, true, false, 0},
+    {"request_force_l1_bypass", kEncBool, true, false, 0},
+    {"translation_probe", kEncBool, true, false, 0},
+    {"memviol", kEncBool, true, false, 0},
+    {"dst_register", kEncObject, true, false, 24},
+    {"num_dwords", kEncU64, true, false, 0},
+    {"elem_size", kEncU64, true, false, 0},
+    {"sign_extend", kEncBool, true, false, 0},
+    {"is_load", kEncBool, true, false, 0},
+    {"atomic_op", kEncAtomicOp, true, false, 0},
+    {"mtype", kEncU64, true, false, 0},
+    {"wait_counter_type", kEncU64, true, false, 0},
+    {"load_dword_mask", kEncU32, true, false, 0},
+    {"response_data", kEncWords16, false, false, 0},
+    {"store_data", kEncWords16, true, false, 0},
+    {"translated", kEncObject, false, false, 0},
+};
+
+inline const MemFieldInfo *mem_schema(uint16_t kind, uint32_t &count) {
+  switch (kind) {
+  case kMemGlobal:
+  case kMemLocal:
+    count = std::size(kVectorMemFields);
+    return kVectorMemFields;
+  case kMemScalar:
+    count = std::size(kScalarMemFields);
+    return kScalarMemFields;
+  default:
+    count = 0;
+    return nullptr;
+  }
+}
+
+// Whether `n` bytes `v` are a value of field `f` (fixed sizes, bool/atomic ranges, list framing).
+inline bool mem_value_ok(const MemFieldInfo &f, const uint8_t *v, uint32_t n) {
+  switch (f.enc) {
+  case kEncU64:
+  case kEncI64: return n == 8;
+  case kEncU32: return n == 4;
+  case kEncBool: return n == 1 && v[0] <= 1;
+  case kEncAtomicOp: return n == 1 && v[0] < kAtomicOps;
+  case kEncOptU64: return n == 0 || n == 8;
+  case kEncOptU32: return n == 0 || n == 4;
+  case kEncLanes64: return n == 64 * 8;
+  case kEncLanes32: return n == 64 * 4;
+  case kEncLanes8: return n == 64;
+  case kEncWords16: return n == 16 * 4;
+  case kEncBytes: return true;
+  case kEncU64List: return n % 8 == 0;
+  case kEncStrList: return n == 0 || v[n - 1] == 0;
+  case kEncObject: return (f.nullable && n == 0) || f.obj_bytes == 0 || n == f.obj_bytes;
+  default: return false;
+  }
+}
 
 struct RequestHeader {
   uint32_t target = RJISA_TARGET_GFX950;
@@ -297,9 +481,15 @@ struct Event {
   std::vector<uint32_t> payload;
 };
 
+struct MemField {
+  uint16_t field = 0;
+  uint8_t enc = 0;
+  std::vector<uint8_t> value;
+};
+
 struct MemRecord {
   uint16_t kind = 0, schema = 0;
-  std::vector<uint8_t> payload;
+  std::vector<MemField> fields; // increasing field indices, `exact` fields only
 };
 
 struct Reply {
@@ -557,12 +747,59 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     if (!r.ok()) {
       return fail("truncated memory request record");
     }
-    if ((m.kind != kMemVector && m.kind != kMemScalar) || nbytes > r.left()) {
-      return fail("memory request record kind " + std::to_string(m.kind));
+    uint32_t nschema = 0;
+    const MemFieldInfo *schema = mem_schema(m.kind, nschema);
+    if (!schema || m.schema != kMemSchema) {
+      return fail("memory request record kind " + std::to_string(m.kind) + " schema " +
+                  std::to_string(m.schema));
     }
-    m.payload.resize(nbytes);
-    if (nbytes) {
-      r.raw(m.payload.data(), nbytes);
+    if (nbytes > r.left() || nbytes < 4 || nbytes % 4 != 0) {
+      return fail("memory request record of " + std::to_string(nbytes) + " bytes");
+    }
+    const size_t end = r.pos() + nbytes;
+    const uint32_t nfields = r.u32();
+    if (nfields > nschema) {
+      return fail("memory request record with " + std::to_string(nfields) + " fields");
+    }
+    int last = -1;
+    for (uint32_t k = 0; k < nfields; ++k) {
+      MemField f;
+      f.field = r.u16();
+      f.enc = r.u8();
+      const uint8_t pad = r.u8();
+      const uint32_t nvalue = r.u32();
+      if (!r.ok() || r.pos() > end) {
+        return fail("truncated memory request field");
+      }
+      if (f.field >= nschema || int{f.field} <= last || pad != 0) {
+        return fail("memory request field " + std::to_string(f.field) + " out of order");
+      }
+      last = f.field;
+      const MemFieldInfo &info = schema[f.field];
+      if (!info.exact) {
+        return fail(std::string("memory request field ") + info.key + " is a pipeline field");
+      }
+      if (f.enc != info.enc || nvalue > kMaxMemFieldBytes || nvalue > end - r.pos()) {
+        return fail(std::string("memory request field ") + info.key + " encoding " +
+                    std::to_string(f.enc) + " of " + std::to_string(nvalue) + " bytes");
+      }
+      f.value.resize(nvalue);
+      if (nvalue) {
+        r.raw(f.value.data(), nvalue);
+      }
+      if (!mem_value_ok(info, f.value.data(), nvalue)) {
+        return fail(std::string("memory request field ") + info.key + " value of " +
+                    std::to_string(nvalue) + " bytes");
+      }
+      for (uint32_t z = (4 - nvalue % 4) % 4; z > 0; --z) {
+        if (r.pos() >= end || r.u8() != 0) {
+          return fail(std::string("memory request field ") + info.key + " padding");
+        }
+      }
+      m.fields.push_back(std::move(f));
+    }
+    if (!r.ok() || r.pos() != end) {
+      return fail("memory request record size");
     }
     out.mem.push_back(std::move(m));
   }
