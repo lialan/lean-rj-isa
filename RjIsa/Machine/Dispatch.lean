@@ -152,6 +152,31 @@ def runAt (table : Nat → Option Form) (inp : WgInputs) (k : Nat) (stop : CuSta
   let ds := (cancelledDispatches k ev ds).foldl (fun ds (did, s) => abortElsewhere k did s ds) ds
   (ds, e)
 
+/-- CU `k` and the global address space out of `ds` for a run (placeholders in their place). A
+call the compiler does not inline, so that the reference's update of `ds` is not compiled after
+the run: the run would see the CU state and the address space shared (the address space's first
+access of the run copied its whole log). -/
+@[noinline] def takeCu (ds : DState c) (k : Nat) : CuState c × Vm × DState c :=
+  (ds.cus[k]?.getD default, ds.vm, { ds with vm := vmHole, cus := ds.cus.set! k default })
+
+/-- `runAt` with CU `k` and the address space taken out through `takeCu`. -/
+def runAtF (table : Nat → Option Form) (inp : WgInputs) (k : Nat) (stop : CuState c → Bool)
+    (fuel : Nat) (ds : DState c) : DState c × CuEnd :=
+  let (cs, vm, ds) := ds.takeCu k
+  let cs := { cs with cu := { cs.cu with mem := { cs.cu.mem with vm } } }
+  let (cs, e, ev) := runCu table inp stop fuel cs #[]
+  let vm := cs.cu.mem.vm
+  let cs := { cs with cu := { cs.cu with mem := { cs.cu.mem with vm := vmHole } } }
+  let ds := { ds with vm, cus := ds.cus.set! k cs }
+  let ev := ev.toList.map fun (_, i, s) => (i, s)
+  let ds := retire k ev ds
+  let ds := (cancelledDispatches k ev ds).foldl (fun ds (did, s) => abortElsewhere k did s ds) ds
+  (ds, e)
+
+@[csimp] theorem runAt_csimp : @runAt = @runAtF := by
+  funext c table inp k stop fuel ds
+  rfl
+
 /-- Every placed wave has retired. -/
 def allHalted (ds : DState c) : Bool := ds.cus.all (·.allHalted)
 
