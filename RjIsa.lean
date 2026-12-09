@@ -47,6 +47,7 @@ import RjIsa.Mem.Issue
 import RjIsa.Verify.MemSys
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.ExecVfpForms
 import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
 import RjIsa.Verify.VintMask
