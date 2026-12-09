@@ -7,12 +7,13 @@ import RjIsa.Logic.Examples.V5.Pr241946
 import RjIsa.Logic.Examples.V5.Pr248230
 import RjIsa.Logic.Examples.V5.Pr230701Div
 import RjIsa.Logic.Examples.V5.Pr243196Div
+import RjIsa.Logic.Examples.V5.Pr237629
 
 /-!
 # V5 on the wave machine
 
-The V5 equivalences (`docs/v5.md`: the six of the first unit and the divergent variants of
-#230701 and #243196) restated over the single-wave machine of `RjIsa.Machine`
+The V5 equivalences (`docs/v5.md`: the six of the first unit, the divergent variants of
+#230701 and #243196, and #237629) restated over the single-wave machine of `RjIsa.Machine`
 (`MachineWave.machine`): the before code at `b₁` and the after code at `b₂` are bytes of one
 memory image, fetched through the instruction cache and the address space, and issued by the
 machine's `step()` with the clocks the inputs stream (`MEquiv`).
@@ -106,5 +107,11 @@ theorem equiv230701Div (hp : Placed b₁ 6 b₂ 4) :
 theorem equiv243196Div (hp : Placed b₁ 5 b₂ 3) :
     MEquiv inp (lanes 0) b₁ Pr243196Div.before b₂ Pr243196Div.after :=
   lift hrel hp (Pr243196Div.equivAt b₁ b₂)
+
+/-- **V5 machine, PR #237629** (`Pr237629.equiv` on the wave machine): two `v_mov_b32` against
+one `v_pk_mov_b32 op_sel:[1,0]`. -/
+theorem equiv237629 (hp : Placed b₁ 2 b₂ 2) :
+    MEquiv inp (lanes 0 ++ lanes 1) b₁ Pr237629.before b₂ Pr237629.after :=
+  lift hrel hp (Pr237629.equivAt b₁ b₂)
 
 end RjIsa.Logic.Examples.Machine.V5

@@ -89,6 +89,8 @@ import RjIsa.Logic.Examples.V5.InstsDiv
 import RjIsa.Logic.Examples.V5.Pr230701Div
 import RjIsa.Logic.Examples.V5.Pr243196Div
 import RjIsa.Logic.Examples.V5.LoopCount
+import RjIsa.Verify.VfpPairMove
+import RjIsa.Logic.Examples.V5.Pr237629
 import RjIsa.Machine.State
 import RjIsa.Machine.Fetch
 import RjIsa.Machine.Issue
