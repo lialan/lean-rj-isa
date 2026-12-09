@@ -169,10 +169,14 @@ def vMovB32Vop1 (c : WaveConfig) (src0Field : Nat) (vdst src0 : Opnd) : Body :=
   else executeUnary32 c "rj_arith_v_mov_b32_w32" RjArith.Api.rj_arith_v_mov_b32_w32
     c.arithmeticFlags 0 vdst src0
 
-/-- `kVopdMovB32`, `kVopdAddNcU32`.
+/-- `kVopdMovB32`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:31,35 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:31 @ e74d2436 -/
 def vopdMovB32 : Nat := 8
+
+/-- `kVopdAddNcU32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:35 @ e74d2436 -/
 def vopdAddNcU32 : Nat := 16
 
 /-- One slot of the dual pair (`invoke` of `Vopd::execute_impl`): read the slot's sources on the
@@ -299,7 +303,16 @@ def pilot : Nat → Option Form
                       (opnd i.srcs 0) (opnd i.srcs 1) }
   | _ => none
 
-/-- The skeleton's class ids. -/
+/-- The skeleton's class ids (the dispatch-table positions of `Vopd`, `SNopSopp`,
+`SSetVgprMsbSopp`, `SSetregB32Sopk`, `SSetregImm32B32Sopk`, `SAddCoU32Sop2`, `VMovB32Vop1`,
+`VAddNcU32Vop2`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend_exec.cpp:55 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend_exec.cpp:192 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend_exec.cpp:197 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend_exec.cpp:241-244 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend_exec.cpp:347 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend_exec.cpp:652 @ e74d2436 -/
 def pilotClasses : List Nat := [0, 137, 142, 186, 187, 189, 292, 597]
 
 end RjIsa.Exec.Hand.Cdna5
