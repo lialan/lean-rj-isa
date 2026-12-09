@@ -74,8 +74,8 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 | id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap | Lean/native |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | S_MOV_B32 | SOP1 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 172.9× |
-| 1 | S_MOV_B64 | SOP1 | passing | 0 | 127 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 67.8× |
+| 0 | S_MOV_B32 | SOP1 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 144.5× |
+| 1 | S_MOV_B64 | SOP1 | passing | 0 | 127 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 71.2× |
 | 2 | S_CMOV_B32 | SOP1 | passing | 0 | 137 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 3 | S_CMOV_B64 | SOP1 | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 4 | S_NOT_B32 | SOP1 | passing | 0 | 137 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -102,11 +102,11 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 25 | S_BITSET0_B64 | SOP1 | passing | 0 | 144 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 26 | S_BITSET1_B32 | SOP1 | passing | 0 | 115 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 27 | S_BITSET1_B64 | SOP1 | passing | 0 | 144 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 28 | S_GETPC_B64 | SOP1 | passing | 0 | 81 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 42× |
-| 32 | S_AND_SAVEEXEC_B64 | SOP1 | passing | 0 | 162 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 133.9× |
+| 28 | S_GETPC_B64 | SOP1 | passing | 0 | 81 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 52× |
+| 32 | S_AND_SAVEEXEC_B64 | SOP1 | passing | 0 | 162 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 165.7× |
 | 33 | S_OR_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 34 | S_XOR_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 35 | S_ANDN2_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 57× |
+| 35 | S_ANDN2_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 41.5× |
 | 36 | S_ORN2_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 37 | S_NAND_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 38 | S_NOR_SAVEEXEC_B64 | SOP1 | passing | 0 | 131 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -129,10 +129,10 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 57 | S_CMP_GE_I32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 58 | S_CMP_LT_I32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 59 | S_CMP_LE_I32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 60 | S_CMP_EQ_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 503.2× |
+| 60 | S_CMP_EQ_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 611.3× |
 | 61 | S_CMP_LG_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 62 | S_CMP_GT_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 63 | S_CMP_GE_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 379.1× |
+| 63 | S_CMP_GE_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 400.1× |
 | 64 | S_CMP_LT_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 65 | S_CMP_LE_U32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 66 | S_BITCMP0_B32 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -141,7 +141,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 69 | S_BITCMP1_B64 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 72 | S_CMP_EQ_U64 | SOPC | passing | 0 | 181 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 73 | S_CMP_LG_U64 | SOPC | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 106 | S_MOVK_I32 | SOPK | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 42× |
+| 106 | S_MOVK_I32 | SOPK | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 41.6× |
 | 107 | S_CMOVK_I32 | SOPK | passing | 0 | 91 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 108 | S_CMPK_EQ_I32 | SOPK | passing | 0 | 91 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 109 | S_CMPK_LG_I32 | SOPK | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -157,24 +157,24 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 119 | S_CMPK_LE_U32 | SOPK | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 120 | S_ADDK_I32 | SOPK | passing | 0 | 111 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 121 | S_MULK_I32 | SOPK | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 127 | S_ADD_U32 | SOP2 | passing | 0 | 197 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 20.7× |
+| 127 | S_ADD_U32 | SOP2 | passing | 0 | 197 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 13.5× |
 | 128 | S_SUB_U32 | SOP2 | passing | 0 | 163 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 129 | S_ADD_I32 | SOP2 | passing | 0 | 177 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 440.7× |
-| 130 | S_SUB_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 306.6× |
-| 131 | S_ADDC_U32 | SOP2 | passing | 0 | 163 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 52.1× |
+| 129 | S_ADD_I32 | SOP2 | passing | 0 | 177 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 529.5× |
+| 130 | S_SUB_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 329.5× |
+| 131 | S_ADDC_U32 | SOP2 | passing | 0 | 163 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 76.6× |
 | 132 | S_SUBB_U32 | SOP2 | passing | 0 | 145 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 133 | S_MIN_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 134 | S_MIN_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 135 | S_MAX_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 136 | S_MAX_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 137 | S_CSELECT_B32 | SOP2 | passing | 0 | 163 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 396.5× |
+| 137 | S_CSELECT_B32 | SOP2 | passing | 0 | 163 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 389× |
 | 138 | S_CSELECT_B64 | SOP2 | passing | 0 | 193 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 139 | S_AND_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 7× |
+| 139 | S_AND_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 5.1× |
 | 140 | S_AND_B64 | SOP2 | passing | 0 | 171 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 141 | S_OR_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 142 | S_OR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 47.1× |
+| 142 | S_OR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 52.5× |
 | 143 | S_XOR_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 144 | S_XOR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 5.5× |
+| 144 | S_XOR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 6.4× |
 | 145 | S_ANDN2_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 146 | S_ANDN2_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 147 | S_ORN2_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -185,21 +185,21 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 152 | S_NOR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 153 | S_XNOR_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 154 | S_XNOR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 155 | S_LSHL_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 266.9× |
+| 155 | S_LSHL_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 301× |
 | 156 | S_LSHL_B64 | SOP2 | passing | 0 | 201 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 157 | S_LSHR_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 95.3× |
+| 157 | S_LSHR_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 111× |
 | 158 | S_LSHR_B64 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 159 | S_ASHR_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 160 | S_ASHR_I64 | SOP2 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 161 | S_BFM_B32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 162 | S_BFM_B64 | SOP2 | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 163 | S_MUL_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 152.5× |
+| 163 | S_MUL_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 165.7× |
 | 164 | S_BFE_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 165 | S_BFE_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 166 | S_BFE_U64 | SOP2 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 167 | S_BFE_I64 | SOP2 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 169 | S_ABSDIFF_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 171 | S_MUL_HI_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 300.3× |
+| 171 | S_MUL_HI_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 365.8× |
 | 172 | S_MUL_HI_I32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 173 | S_LSHL1_ADD_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 174 | S_LSHL2_ADD_U32 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -220,19 +220,19 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 48 | S_SET_GPR_IDX_IDX | SOP1 | passing | 0 | 151 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 70 | S_SETVSKIP | SOPC | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 71 | S_SET_GPR_IDX_ON | SOPC | passing | 0 | 475 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 74 | S_NOP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 679.9× |
-| 75 | S_ENDPGM | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 76 | S_BRANCH | SOPP | passing | 0 | 88 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1277.5× |
+| 74 | S_NOP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2267.6× |
+| 75 | S_ENDPGM | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 15.1× |
+| 76 | S_BRANCH | SOPP | passing | 0 | 88 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2225× |
 | 77 | S_WAKEUP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 78 | S_CBRANCH_SCC0 | SOPP | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 3244.2× |
-| 79 | S_CBRANCH_SCC1 | SOPP | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1508.9× |
+| 78 | S_CBRANCH_SCC0 | SOPP | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 4247.5× |
+| 79 | S_CBRANCH_SCC1 | SOPP | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1494.4× |
 | 80 | S_CBRANCH_VCCZ | SOPP | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 81 | S_CBRANCH_VCCNZ | SOPP | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 82 | S_CBRANCH_EXECZ | SOPP | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 946.5× |
+| 82 | S_CBRANCH_EXECZ | SOPP | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1044.7× |
 | 83 | S_CBRANCH_EXECNZ | SOPP | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 84 | S_BARRIER | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 85 | S_SETKILL | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 86 | S_WAITCNT | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
+| 86 | S_WAITCNT | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1782.5× |
 | 87 | S_SETHALT | SOPP | passing | 0 | 146 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 88 | S_SLEEP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 89 | S_SETPRIO | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -253,9 +253,9 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 104 | S_ENDPGM_ORDERED_PS_DONE | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 105 | S_SET_VALU_COEXEC_MODE | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 122 | S_CBRANCH_I_FORK | SOPK | passing | 0 | 213 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 123 | S_GETREG_B32 | SOPK | passing | 0 | 461 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 124 | S_SETREG_B32 | SOPK | passing | 0 | 473 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 125 | S_SETREG_IMM32_B32 | SOPK | passing | 0 | 473 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
+| 123 | S_GETREG_B32 | SOPK | passing | 0 | 461 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 148.2× |
+| 124 | S_SETREG_B32 | SOPK | passing | 0 | 473 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 416.6× |
+| 125 | S_SETREG_IMM32_B32 | SOPK | passing | 0 | 473 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 258.5× |
 | 126 | S_CALL_B64 | SOPK | passing | 0 | 117 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 168 | S_CBRANCH_G_FORK | SOP2 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 170 | S_RFE_RESTORE_B64 | SOP2 | passing | 0 | 291 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -278,8 +278,8 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap | Lean/native |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 264 | V_NOP | VOP1 | passing | 0 | 111 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 265 | V_MOV_B32 | VOP1 | passing | 0 | 372 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2899.7× |
-| 266 | V_READFIRSTLANE_B32 | VOP1 | passing | 0 | 84 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 179.1× |
+| 265 | V_MOV_B32 | VOP1 | passing | 0 | 372 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2909.5× |
+| 266 | V_READFIRSTLANE_B32 | VOP1 | passing | 0 | 84 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 229.9× |
 | 306 | V_NOT_B32 | VOP1 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 307 | V_BFREV_B32 | VOP1 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 308 | V_FFBH_U32 | VOP1 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -439,9 +439,9 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 494 | V_CMP_F_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 495 | V_CMP_LT_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 496 | V_CMP_EQ_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 497 | V_CMP_LE_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2134.3× |
-| 498 | V_CMP_GT_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 455.4× |
-| 499 | V_CMP_NE_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 191.4× |
+| 497 | V_CMP_LE_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1819.6× |
+| 498 | V_CMP_GT_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 418.1× |
+| 499 | V_CMP_NE_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 153.7× |
 | 500 | V_CMP_GE_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 501 | V_CMP_T_U32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 502 | V_CMPX_F_I32 | VOPC | passing | 0 | 152 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -492,7 +492,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 547 | V_CMPX_NE_U64 | VOPC | passing | 0 | 58 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 548 | V_CMPX_GE_U64 | VOPC | passing | 0 | 58 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 549 | V_CMPX_T_U64 | VOPC | passing | 0 | 58 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 550 | V_CNDMASK_B32 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2266.7× |
+| 550 | V_CNDMASK_B32 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1635.5× |
 | 556 | V_MUL_I32_I24 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 557 | V_MUL_HI_I32_I24 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 558 | V_MUL_U32_U24 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -500,17 +500,17 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 562 | V_MIN_I32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 563 | V_MAX_I32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 564 | V_MIN_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 565 | V_MAX_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 11.5× |
-| 566 | V_LSHRREV_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 185.2× |
+| 565 | V_MAX_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 20.7× |
+| 566 | V_LSHRREV_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 171.7× |
 | 567 | V_ASHRREV_I32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 568 | V_LSHLREV_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 812.9× |
-| 569 | V_AND_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 842.6× |
-| 570 | V_OR_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1423.1× |
+| 568 | V_LSHLREV_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 784.7× |
+| 569 | V_AND_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 986× |
+| 570 | V_OR_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1384.3× |
 | 571 | V_XOR_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 575 | V_ADD_CO_U32 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 29.3× |
+| 575 | V_ADD_CO_U32 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 34.8× |
 | 576 | V_SUB_CO_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 577 | V_SUBREV_CO_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 578 | V_ADDC_CO_U32 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 107.9× |
+| 578 | V_ADDC_CO_U32 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 115.5× |
 | 579 | V_SUBB_CO_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 580 | V_SUBBREV_CO_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 588 | V_ADD_U16 | VOP2 | passing | 0 | 379 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -524,9 +524,9 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 598 | V_MAX_I16 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 599 | V_MIN_U16 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 600 | V_MIN_I16 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 602 | V_ADD_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2075.7× |
-| 603 | V_SUB_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2846× |
-| 604 | V_SUBREV_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1525.3× |
+| 602 | V_ADD_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2152.1× |
+| 603 | V_SUB_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2189.3× |
+| 604 | V_SUBREV_U32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1606.4× |
 | 611 | V_XNOR_B32 | VOP2 | passing | 0 | 334 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 718 | V_NOP | VOP3 | passing | 0 | 141 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 719 | V_MOV_B32 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -577,7 +577,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 855 | V_XNOR_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 856 | V_MAD_I32_I24 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 857 | V_MAD_U32_U24 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 862 | V_BFE_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 106.9× |
+| 862 | V_BFE_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 128.6× |
 | 863 | V_BFE_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 864 | V_BFI_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 867 | V_LERP_U8 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -609,28 +609,28 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 907 | V_MAX3_U16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 909 | V_MED3_I16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 910 | V_MED3_U16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 911 | V_LSHL_ADD_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 332.6× |
+| 911 | V_LSHL_ADD_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 368.4× |
 | 912 | V_ADD_LSHL_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 913 | V_ADD3_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1398.4× |
-| 914 | V_LSHL_OR_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1223.2× |
+| 913 | V_ADD3_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1652× |
+| 914 | V_LSHL_OR_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1337.4× |
 | 915 | V_AND_OR_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 916 | V_OR3_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 918 | V_MAD_U16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 919 | V_MAD_I16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 922 | V_LSHL_ADD_U64 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1363.3× |
+| 922 | V_LSHL_ADD_U64 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1340× |
 | 923 | V_BITOP3_B16 | VOP3 | passing | 0 | 144 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 924 | V_BITOP3_B32 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 333.1× |
+| 924 | V_BITOP3_B32 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 340× |
 | 972 | V_ASHR_PK_I8_I32 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 973 | V_ASHR_PK_U8_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 983 | V_MUL_LO_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 712.4× |
-| 984 | V_MUL_HI_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2532× |
+| 983 | V_MUL_LO_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 787.8× |
+| 984 | V_MUL_HI_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 1888.4× |
 | 985 | V_MUL_HI_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 987 | V_READLANE_B32 | VOP3 | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 988 | V_WRITELANE_B32 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 989 | V_BCNT_U32_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 990 | V_MBCNT_LO_U32_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 991 | V_MBCNT_HI_U32_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 992 | V_LSHLREV_B64 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 747.9× |
+| 992 | V_LSHLREV_B64 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 758.9× |
 | 993 | V_LSHRREV_B64 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 994 | V_ASHRREV_I64 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 996 | V_BFM_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -857,8 +857,8 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 267 | V_CVT_I32_F64 | VOP1 | passing | 0 | 175 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 268 | V_CVT_F64_I32 | VOP1 | passing | 0 | 175 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 269 | V_CVT_F32_I32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 270 | V_CVT_F32_U32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 400.4× |
-| 271 | V_CVT_U32_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 742.7× |
+| 270 | V_CVT_F32_U32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 487.2× |
+| 271 | V_CVT_U32_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 889.1× |
 | 272 | V_CVT_I32_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 273 | V_CVT_F16_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 274 | V_CVT_F32_F16 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -885,7 +885,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 295 | V_EXP_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0); P14 (O1:callback m0); P14 (O1:callback m0) | |
 | 296 | V_LOG_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0) | |
 | 297 | V_RCP_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 298 | V_RCP_IFLAG_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 263.6× |
+| 298 | V_RCP_IFLAG_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 258.9× |
 | 299 | V_RSQ_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 300 | V_RCP_F64 | VOP1 | passing | 0 | 175 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 301 | V_RSQ_F64 | VOP1 | passing | 0 | 175 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -925,11 +925,11 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 349 | V_CVT_F32_BF16 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 350 | V_EXP_LEGACY_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0); P14 (O1:callback m0); P14 (O1:callback m0) | |
 | 351 | V_LOG_LEGACY_F32 | VOP1 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0) | |
-| 551 | V_ADD_F32 | VOP2 | passing | 0 | 371 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 644.9× |
+| 551 | V_ADD_F32 | VOP2 | passing | 0 | 371 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 643.6× |
 | 552 | V_SUB_F32 | VOP2 | passing | 0 | 397 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 553 | V_SUBREV_F32 | VOP2 | passing | 0 | 397 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 554 | V_FMAC_F64 | VOP2 | passing | 0 | 315 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 555 | V_MUL_F32 | VOP2 | passing | 0 | 397 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 643.4× |
+| 555 | V_MUL_F32 | VOP2 | passing | 0 | 397 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 647.7× |
 | 560 | V_MIN_F32 | VOP2 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 561 | V_MAX_F32 | VOP2 | passing | 0 | 451 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 572 | V_DOT2C_F32_BF16 | VOP2 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -949,7 +949,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 606 | V_DOT2C_I32_I16 | VOP2 | passing | 0 | 241 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 607 | V_DOT4C_I32_I8 | VOP2 | passing | 0 | 271 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 608 | V_DOT8C_I32_I4 | VOP2 | passing | 0 | 241 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 609 | V_FMAC_F32 | VOP2 | passing | 0 | 273 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2239.1× |
+| 609 | V_FMAC_F32 | VOP2 | passing | 0 | 273 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 2082.4× |
 | 610 | V_PK_FMAC_F16 | VOP2 | passing | 0 | 397 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 612 | V_PK_MAD_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 613 | V_PK_MUL_LO_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -1058,7 +1058,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 798 | V_CVT_PK_F32_FP8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 799 | V_CVT_PK_F32_BF8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 803 | V_CVT_F32_BF16 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 805 | V_ADD_F32 | VOP3 | passing | 0 | 250 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 235.2× |
+| 805 | V_ADD_F32 | VOP3 | passing | 0 | 250 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 223× |
 | 806 | V_SUB_F32 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 807 | V_SUBREV_F32 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 808 | V_FMAC_F64 | VOP3 | passing | 0 | 291 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
@@ -1199,7 +1199,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | 660 | V_SMFMAC_F32_16X16X128_FP8_BF8 | VOP3P | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 661 | V_MFMA_F32_32X32X1_2B_F32 | VOP3P | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 662 | V_MFMA_F32_16X16X1_4B_F32 | VOP3P | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
-| 663 | V_MFMA_F32_4X4X1_16B_F32 | VOP3P | passing | 0 | 117 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 3165.2× |
+| 663 | V_MFMA_F32_4X4X1_16B_F32 | VOP3P | passing | 0 | 117 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | 3196.7× |
 | 664 | V_SMFMAC_F32_16X16X128_FP8_FP8 | VOP3P | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 665 | V_MFMA_F32_32X32X2_F32 | VOP3P | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
 | 666 | V_MFMA_F32_16X16X4_F32 | VOP3P | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  | |
