@@ -1,9 +1,11 @@
 {
  "schema": 1,
- "compare": ["frame", "misc", "s", "t", "v", "effects.result", "effects.exec_error", "effects.halted", "effects.cancelled", "effects.trap_entries", "effects.sendmsg", "callback.request", "issue.request", "issue.routed", "issue.accesses", "issue.faults", "issue.memviol", "issue.steps", "issue.pages", "issue.lds"],
+ "compare": ["frame", "misc", "s", "t", "v", "effects.result", "effects.exec_error", "effects.halted", "effects.cancelled", "effects.slot_released", "effects.trap_entries", "effects.sendmsg", "effects.alu_exceptions", "effects.step", "callback.post", "callback.diff", "callback.effects", "callback.request", "issue.request_delta", "issue.routed", "issue.accesses", "issue.faults", "issue.memviol", "issue.steps", "issue.fetches", "issue.translation_faults", "issue.execution_failures", "issue.aperture_violations", "issue.pages", "issue.lds"],
+ "diagnostic": ["effects.detail", "effects.isa_diagnostics", "issue.pages_touched"],
+ "request_rules": {"exact": "callback.request against the Lean MemRequest rendered to the schema, every lane", "pipeline": "reset value at the callback boundary; issue.request_delta"},
+ "request_schema": "RjIsaTest.O1.MemCompare (vectorFields, scalarFields, observationFields, accessFields); docs/memory_oracle.md",
  "exact_modes": [2, 3],
  "nan_allowance_modes": [0, 1, 7],
  "nan_allowance": "hook: in modes 0, 1 and 7 a destination word (register or memory) whose recorded and replayed values are both NaNs of the class's declared format may compare equal; off until a unit enables it per class",
- "request_schema": "RjIsaTest.O1.MemCompare.requestSchema (docs/memory_oracle.md)",
  "masked": []
 }

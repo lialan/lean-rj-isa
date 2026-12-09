@@ -22,7 +22,8 @@ rocjitsu build id, the compiler, and the target, address-space and arithmetic en
 record carries it ("corpus"). results_identity adds the comparator options
 (oracle/isarec/comparator_mem.json) and the ordered shard list; replay results carry it. `check`
 recomputes the identity from the working tree and refuses a manifest, record directory or shard
-that does not match, including extra (stale) shard files. `check-results` refuses results from
+that does not match, including extra (stale) shard files, and requires the planned classes to be
+the MEM classes of inventory/isa/cdna4/families.json. `check-results` refuses results from
 another identity.
 
 Environment: RJB (pinned rocjitsu build), ISAREC_MEM_BUILD (recorder build dir, default
@@ -57,6 +58,7 @@ MANIFEST = "inventory/isa/cdna4/o1_mem_manifest.json"
 RECORDS = "oracle/isarec/records_mem"
 FIXTURES = "oracle/isarec/fixtures/mem"
 FIXTURE_MANIFEST = "oracle/isarec/fixtures/mem/manifest.json"
+FAMILIES = "inventory/isa/cdna4/families.json"  # checked: MEM = the planned classes
 SEED = 0x6D656D2026
 SCHEMA = 1
 CLASSES_PER_SHARD = 40
@@ -399,6 +401,15 @@ def write_json(path, obj):
 
 # ---- check ----
 
+def families_mem(root):
+    """The class ids inventory/isa/cdna4/families.json assigns to MEM (None without the file)."""
+    p = os.path.join(root, FAMILIES)
+    if not os.path.exists(p):
+        return None
+    with open(p) as f:
+        return sorted(int(k) for k, v in json.load(f)["classes"].items() if v == "MEM")
+
+
 def check(root, manifest_path, records_dir, regen=False, manifest_only=False, jobs=None):
     """Return a list of violations (empty = ok)."""
     bad = []
@@ -407,7 +418,11 @@ def check(root, manifest_path, records_dir, regen=False, manifest_only=False, jo
     m = json.load(open(manifest_path))
     bpath = os.path.join(build_dir(), "build.json")
     fast = json.load(open(bpath)) if os.path.exists(bpath) else None
-    ident, corpus_id, _classes = corpus_identity(root, rjb_dir(), fast)
+    ident, corpus_id, classes = corpus_identity(root, rjb_dir(), fast)
+    mem = families_mem(root)
+    if mem is not None and mem != sorted(c["id"] for c in classes):
+        bad.append(f"the planned classes differ from {FAMILIES} MEM: "
+                   f"{sorted(set(mem) ^ {c['id'] for c in classes})[:10]}")
     old = m.get("identity", {})
     for key in sorted(set(ident) | set(old)):
         if canonical(ident.get(key)) != canonical(old.get(key)):

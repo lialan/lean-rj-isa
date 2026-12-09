@@ -1,0 +1,442 @@
+{
+ "comparator": {
+  "path": "oracle/isarec/comparator_mem.json",
+  "sha256": "1fca503add1fa86dfe38cb1372b3228f9363cc80436b7365d3f7fbd44f7ff2e4"
+ },
+ "corpus_identity": "fc1698022972765bc183a4880bb9369d",
+ "coverage": {
+  "DS": {
+   "classes": 122,
+   "exercised": 122,
+   "records": 2129
+  },
+  "FLAT": {
+   "classes": 54,
+   "exercised": 54,
+   "records": 1718
+  },
+  "FLAT_LDS": {
+   "classes": 12,
+   "exercised": 12,
+   "records": 156
+  },
+  "MTBUF": {
+   "classes": 16,
+   "exercised": 16,
+   "records": 720
+  },
+  "MUBUF": {
+   "classes": 72,
+   "exercised": 72,
+   "records": 2575
+  },
+  "SMEM": {
+   "classes": 74,
+   "exercised": 74,
+   "records": 1076
+  }
+ },
+ "host_probe": {
+  "RJ_FORCE_SCALAR": null,
+  "arithmetic_flags": {
+   "0": "0x0000000000000000",
+   "1": "0x0000000000010000",
+   "2": "0x0000000000020000",
+   "3": "0x0000000000030000",
+   "7": "0x0000000000070000"
+  },
+  "cpu_limit": "baseline",
+  "cpuid": {
+   "avx2": true,
+   "avx512f": true,
+   "fma": true,
+   "fma4": false
+  },
+  "fegetround_is_nearest": true,
+  "glibc": "glibc 2.35",
+  "glibc_tunables": null,
+  "libm_probe": {
+   "fma(0, inf, qNaN 0x7ff8000000000009)": "0x7ff8000000000009",
+   "fmaf(1, qNaN 0x7fc00009, sNaN 0x7f800005)": "0x7fc00009"
+  },
+  "mxcsr": "0x00001f81",
+  "rj_cpu_init_flags": "0x0000000000000003",
+  "rj_cpu_name": "x86-64-zen4",
+  "util_force_scalar": false
+ },
+ "identity": {
+  "generator": {
+   "gen_mem.py": "f095c4fad71394cd7c5926a795370bedfafec9f4af65f04978329c1176d338fd",
+   "plan_sha256": "4a4151aee1bcf587ee9fad64f04e8f4f0bf6b49645005b38207b1f97ce3333b9",
+   "recorder_sources_sha256": "f51897a481b933a3916c119964c02741b3b7688a26fc996484e3f2275d8cd9ca",
+   "seed": "0x6d656d2026"
+  },
+  "inputs": {
+   "inventory/isa/cdna4/forms.jsonl": "7c84656dcbd94c4b780397ae65386ff14d0245166d8e15dc7da8df6b0104e188"
+  },
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "target": {
+   "arch": "cdna4",
+   "code_pc": "0x100000",
+   "cpu_limit": "baseline",
+   "cu": {
+    "exec_mode": "FUNCTIONAL",
+    "lds_size_kb": 64,
+    "memory_wait_diagnostics": "Off",
+    "num_wf_slots": 1,
+    "sgprs_per_wf": 112,
+    "vgprs_per_wf": 256
+   },
+   "memory": {
+    "global": {
+     "base": "0x100000000",
+     "pages": 16,
+     "read_only": [
+      13
+     ],
+     "unmapped": [
+      9
+     ]
+    },
+    "lds_bytes": 65536,
+    "private_aperture": [
+     "0x200000000000",
+     "0x2000ffffffff"
+    ],
+    "scratch": {
+     "base": "0x200000000",
+     "pages": 32
+    },
+    "shared_aperture": [
+     "0x100000000000",
+     "0x1000ffffffff"
+    ],
+    "vm": "GpuVm translated (not legacy), identity translation, 4 KiB pages",
+    "vmid": 9
+   },
+   "target": "gfx950",
+   "trap_handler": {
+    "tba": "0x200000",
+    "tma": "0x300000"
+   },
+   "wave": 64
+  },
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "not_exercised": [],
+ "note": "fixtures: Every scheduled case of one class per family (FIXTURE_ALL), the first case of every 8th\n    class, and the edge variants (FIXTURE_EDGES) of every 24th class",
+ "recorder": {
+  "binary_sha256": "ab627ea8edd08a4356e4a4456bdeefc5c975850428ce36b05023ec9cf8a7f99c",
+  "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+ },
+ "results_identity": "3d743a11359271bf3522713b91eafd7a",
+ "schema": 1,
+ "shards": [
+  {
+   "bytes": 27955,
+   "classes": [
+    1228,
+    1268
+   ],
+   "family": "DS",
+   "path": "DS-00.jsonl.gz",
+   "records": 20,
+   "sha256": "fb1c2f95e73280ff615783ce775cf76acd4dc599cb9961cd58bf9a4132b20a9f"
+  },
+  {
+   "bytes": 31900,
+   "classes": [
+    1269,
+    1311
+   ],
+   "family": "DS",
+   "path": "DS-01.jsonl.gz",
+   "records": 18,
+   "sha256": "0fd3d8b7f3a52b19f1fc59f08ed25f7f303988cc532a0a81d6ac5cafb097c071"
+  },
+  {
+   "bytes": 30330,
+   "classes": [
+    1312,
+    1351
+   ],
+   "family": "DS",
+   "path": "DS-02.jsonl.gz",
+   "records": 17,
+   "sha256": "dff38fb8298715bd759bcf589e2588f99192084c9eda87f415cbe535dbc0e908"
+  },
+  {
+   "bytes": 4357,
+   "classes": [
+    1352,
+    1353
+   ],
+   "family": "DS",
+   "path": "DS-03.jsonl.gz",
+   "records": 1,
+   "sha256": "5e3ca9974aea5e1cf6d1d541e8f861f3f2d881051135ac91939211b9726dd269"
+  },
+  {
+   "bytes": 134330,
+   "classes": [
+    1444,
+    1483
+   ],
+   "family": "FLAT",
+   "path": "FLAT-00.jsonl.gz",
+   "records": 44,
+   "sha256": "8dbfffcec5e7804cd1d3fa20d6f4dbc414623fc7a85d10a72f3eac46bcfe5d77"
+  },
+  {
+   "bytes": 47909,
+   "classes": [
+    1484,
+    1497
+   ],
+   "family": "FLAT",
+   "path": "FLAT-01.jsonl.gz",
+   "records": 11,
+   "sha256": "ca6480eb2acfe16ad1794a6028ae74be0d4281b5b8c425be6c3dd69bc1ae5605"
+  },
+  {
+   "bytes": 25751,
+   "classes": [
+    1498,
+    1509
+   ],
+   "family": "FLAT_LDS",
+   "path": "FLAT_LDS-00.jsonl.gz",
+   "records": 16,
+   "sha256": "0765c3faf2f468f2c965c3077e8864dc558442bf2c10615569e1a4d186e3de86"
+  },
+  {
+   "bytes": 98702,
+   "classes": [
+    1428,
+    1443
+   ],
+   "family": "MTBUF",
+   "path": "MTBUF-00.jsonl.gz",
+   "records": 57,
+   "sha256": "863072ce6e86a2e1da76a26b466d2332373e85c48f43267797958fa921435cb6"
+  },
+  {
+   "bytes": 153327,
+   "classes": [
+    1354,
+    1393
+   ],
+   "family": "MUBUF",
+   "path": "MUBUF-00.jsonl.gz",
+   "records": 69,
+   "sha256": "98f5f4a97e516f2bf51248ccf6cc59aa096489d93e29e4f6183c747af2b49048"
+  },
+  {
+   "bytes": 39903,
+   "classes": [
+    1396,
+    1427
+   ],
+   "family": "MUBUF",
+   "path": "MUBUF-01.jsonl.gz",
+   "records": 12,
+   "sha256": "990ebec1503db533dd86f1d0867f53d2d27bb18b183594d91630c7e613e14e3d"
+  },
+  {
+   "bytes": 6930,
+   "classes": [
+    180,
+    229
+   ],
+   "family": "SMEM",
+   "path": "SMEM-00.jsonl.gz",
+   "records": 15,
+   "sha256": "8a56b8003ab1219ab0a3f3dd0a6f5bc0795a08ce8765b3c559393b792ec58b8b"
+  },
+  {
+   "bytes": 6379,
+   "classes": [
+    230,
+    263
+   ],
+   "family": "SMEM",
+   "path": "SMEM-01.jsonl.gz",
+   "records": 22,
+   "sha256": "59da8d897a9bbc5e1ec5cbc21392b9c0d63e5eac2dd6cc1760f470ec98cd2315"
+  }
+ ],
+ "skipped_cases": {},
+ "totals": {
+  "bytes": 607773,
+  "classes": 350,
+  "records": 302,
+  "shards": 12
+ },
+ "variant_classes": {
+  "DS": {
+   "acc": 122,
+   "alias": 122,
+   "basic": 122,
+   "contig": 122,
+   "ds2_same": 13,
+   "exec_partial": 4,
+   "exec_zero": 122,
+   "fp": 20,
+   "full": 122,
+   "gds": 122,
+   "misaligned": 122,
+   "mode_reg": 20,
+   "oob": 122,
+   "pairs": 122,
+   "same_addr": 122,
+   "single": 122,
+   "window": 122,
+   "wrap": 122
+  },
+  "FLAT": {
+   "acc": 54,
+   "alias": 54,
+   "cache_bits": 22,
+   "contig": 54,
+   "dst_unowned": 46,
+   "exec_zero": 54,
+   "fault_hole": 54,
+   "fault_ro": 54,
+   "fault_unmapped": 54,
+   "flat_global": 54,
+   "flat_lds": 54,
+   "flat_mixed": 54,
+   "flat_null": 54,
+   "flat_private": 54,
+   "fp": 6,
+   "full": 54,
+   "global": 54,
+   "global_neg": 54,
+   "global_saddr": 54,
+   "inject_fault": 54,
+   "misaligned": 46,
+   "mode_reg": 6,
+   "noret": 32,
+   "page_cross": 14,
+   "pairs": 32,
+   "retry": 54,
+   "retry2": 54,
+   "same_addr": 40,
+   "scratch_both": 22,
+   "scratch_oob": 22,
+   "scratch_saddr": 22,
+   "scratch_vaddr": 22,
+   "single": 54
+  },
+  "FLAT_LDS": {
+   "basic": 12,
+   "cache_bits": 12,
+   "exec_zero": 12,
+   "fault_hole": 7,
+   "fault_unmapped": 7,
+   "full": 12,
+   "inject_fault": 7,
+   "lds_oob": 12,
+   "misaligned": 5,
+   "page_cross": 5,
+   "retry": 7,
+   "saddr": 7,
+   "scratch_both": 5,
+   "scratch_oob": 5,
+   "scratch_saddr": 5,
+   "single": 12,
+   "window": 12
+  },
+  "MTBUF": {
+   "acc": 16,
+   "add_tid": 16,
+   "alias": 16,
+   "basic": 16,
+   "both": 16,
+   "cache_bits": 16,
+   "contig": 16,
+   "dst_unowned": 8,
+   "exec_zero": 16,
+   "fault_hole": 16,
+   "fault_ro": 16,
+   "fault_unmapped": 16,
+   "fmt": 16,
+   "fmt_float": 16,
+   "fp": 16,
+   "full": 16,
+   "idxen": 16,
+   "inject_fault": 16,
+   "misaligned": 16,
+   "mode_reg": 16,
+   "offen": 16,
+   "oob": 16,
+   "oob_index": 16,
+   "page_cross": 16,
+   "raw": 16,
+   "retry": 16,
+   "retry2": 16,
+   "same_addr": 8,
+   "single": 16,
+   "soffset_inline": 16,
+   "swizzle": 16
+  },
+  "MUBUF": {
+   "acc": 72,
+   "add_tid": 72,
+   "alias": 72,
+   "basic": 72,
+   "both": 72,
+   "cache_bits": 40,
+   "contig": 72,
+   "dfmt0": 54,
+   "dst_unowned": 23,
+   "exec_zero": 72,
+   "fault_hole": 72,
+   "fault_ro": 72,
+   "fault_unmapped": 72,
+   "fmt": 18,
+   "fmt_float": 18,
+   "fp": 24,
+   "full": 72,
+   "idxen": 72,
+   "inject_fault": 72,
+   "lds": 5,
+   "misaligned": 64,
+   "mode_reg": 24,
+   "noret": 32,
+   "offen": 72,
+   "oob": 72,
+   "oob_index": 72,
+   "page_cross": 32,
+   "pairs": 32,
+   "raw": 72,
+   "retry": 72,
+   "retry2": 72,
+   "same_addr": 49,
+   "single": 72,
+   "soffset_inline": 72,
+   "swizzle": 72
+  },
+  "SMEM": {
+   "alias": 74,
+   "both": 74,
+   "cache_bits": 74,
+   "fault_hole": 68,
+   "fault_ro": 58,
+   "imm": 74,
+   "inject_fault": 74,
+   "misaligned": 74,
+   "neg": 74,
+   "noret": 52,
+   "oob": 34,
+   "page_cross": 16,
+   "retry": 74,
+   "sgpr_offset": 74,
+   "soffset": 74
+  }
+ }
+}

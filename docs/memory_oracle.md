@@ -19,14 +19,16 @@ its `MemRequest` field by field against the schema below.
 | `tools/isarec/test_identity_mem.py` | identity self-test (four violations) |
 | `RjIsaTest/O1/Mem*.lean`, exe `isatest_o1_mem` | Lean replay: identity, decode, register and memory round trip, request schema |
 | `scripts/ci_isarec_mem.sh` | CI step (fixtures only) |
+| `scripts/isarec_mem_full.sh` | on-demand full check: build, re-record against the manifest, replay every shard |
 
-Regenerate (on nod, about a minute including the build check):
+Regenerate (on nod):
 
 ```
-oracle/isarec/build_mem.sh                      # only after recorder source changes
-python3 -I tools/isarec/gen_mem.py run          # full corpus + manifest
-python3 -I tools/isarec/gen_mem.py fixtures     # committed fixtures + their manifest
-python3 -I tools/isarec/gen_mem.py check --regen  # re-record and compare digests
+oracle/isarec/build_mem.sh                        # only after recorder source changes
+python3 -I tools/isarec/gen_mem.py run            # full corpus + manifest
+python3 -I tools/isarec/gen_mem.py fixtures       # committed fixtures + their manifest
+python3 -I tools/isarec/gen_mem.py check --regen  # re-record, compare with the manifest
+scripts/isarec_mem_full.sh                        # all of it plus the full Lean replay
 ```
 
 ## Environment
@@ -103,9 +105,10 @@ are unprefixed hex (lane 0 / byte 0 first); enums are their numeric values; `nul
 ## `MemRequest` comparison schema
 
 `RjIsaTest.O1.MemCompare` holds the schema as data: `vectorFields`, `scalarFields`,
-`observationFields`, `accessFields` (key, kind, rule). The record's field lists must equal the
-schema's key lists in order; `isatest_o1_mem` parses every value by its kind into typed Lean
-values and renders it back (round trip).
+`observationFields`, `accessFields` (key, kind, rule; kinds in `RjIsaTest.O1.MemField`). The
+recorder writes the fields in schema order; the replay requires each object's key set to equal
+the schema's (a `request_delta` holds a subset) and `isatest_o1_mem` parses every value by its
+kind into typed Lean values and renders it back (round trip).
 
 **Comparison.** A Lean `MemRequest` is rendered to the schema's field list (fields the Lean type
 does not model render their member initializers: `ScalarMemoryFields`,
