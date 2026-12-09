@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.Vector
+import RjIsa.Perf.Rd
 
 /-!
 # VALU floating-point glue: operands, destinations and the entry call (U-VFP)
@@ -47,6 +48,24 @@ def readLanes64With (rd : Nat → Rd (BitVec 64 × List Write)) (lanes : BitVec 
     let rs ← readLanes64With rd lanes ls
     pure (fun k => if k = l then r.1 else rs.1 k, r.2 ++ rs.2)
 
+/-- `readLanes64With` with right-nested reads and an array-backed lane function (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
+(`readLanes64With_csimp`). -/
+def _root_.RjIsa.Perf.readLanes64WithFast (rd : Nat → Rd (BitVec 64 × List Write)) (lanes : BitVec 64) (ls : List Nat) :
+    Rd ((Nat → BitVec 64) × List Write) :=
+  Perf.listLoopWith (fun l => if lanes.getLsbD l then rd l else pure (0, [])) (Perf.readFinish 0) ls
+
+theorem _root_.RjIsa.Perf.readLanes64With_eq (rd : Nat → Rd (BitVec 64 × List Write)) (lanes : BitVec 64) :
+    ∀ ls, readLanes64With rd lanes ls = Perf.listLoop (fun l => if lanes.getLsbD l then rd l else pure (0, [])) Perf.readComb (fun _ => 0, []) ls
+  | [] => rfl
+  | l :: ls => by
+    rw [readLanes64With, Perf.readLanes64With_eq rd lanes ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.readLanes64With_csimp : @readLanes64With = @Perf.readLanes64WithFast := by
+  funext rd lanes ls
+  rw [Perf.readLanes64With_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (Perf.readFinish_eq 0) ls
+
 /-- The 64 lane words of VGPR `reg` as stored (the destination storage a direct store passes
 as `d`). -/
 def readRegLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
@@ -55,6 +74,24 @@ def readRegLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
     let v ← getCell (.vgpr reg l)
     let r ← readRegLanesP reg ls
     pure fun k => if k = l then v else r k
+
+/-- `readRegLanesP` with right-nested reads and an array-backed lane function (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
+(`readRegLanesP_csimp`). -/
+def _root_.RjIsa.Perf.readRegLanesPFast (reg : Nat) (ls : List Nat) :
+    Rd (Nat → BitVec 32) :=
+  Perf.listLoopWith (fun l => getCell (.vgpr reg l)) (Perf.laneTable 0) ls
+
+theorem _root_.RjIsa.Perf.readRegLanesP_eq (reg : Nat) :
+    ∀ ls, readRegLanesP reg ls = Perf.listLoop (fun l => getCell (.vgpr reg l)) (fun l v r => fun k => if k = l then v else r k) (fun _ => 0) ls
+  | [] => rfl
+  | l :: ls => by
+    rw [readRegLanesP, Perf.readRegLanesP_eq reg ls, Perf.listLoop_cons]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.readRegLanesP_csimp : @readRegLanesP = @Perf.readRegLanesPFast := by
+  funext reg ls
+  rw [Perf.readRegLanesP_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (Perf.laneTable_eq_combine 0) ls
 
 /-- The lane words of `n` consecutive VGPRs from `base`, VGPR-major. -/
 def readRegsP (base : Nat) : Nat → Rd (List (Nat → BitVec 32))
@@ -114,6 +151,24 @@ def lanesW (lanes : BitVec 64) (w : Nat → Rd (List Write)) : List Nat → Rd (
     let x ← if lanes.getLsbD l then w l else pure []
     let xs ← lanesW lanes w ls
     pure (x ++ xs)
+
+/-- `lanesW` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
+(`lanesW_csimp`). -/
+def _root_.RjIsa.Perf.lanesWFast (lanes : BitVec 64) (w : Nat → Rd (List Write)) (ls : List Nat) :
+    Rd (List Write) :=
+  Perf.listLoopWith (fun l => if lanes.getLsbD l then w l else pure []) (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
+
+theorem _root_.RjIsa.Perf.lanesW_eq (lanes : BitVec 64) (w : Nat → Rd (List Write)) :
+    ∀ ls, lanesW lanes w ls = Perf.listLoop (fun l => if lanes.getLsbD l then w l else pure []) (fun _ w ws => w ++ ws) [] ls
+  | [] => rfl
+  | l :: ls => by
+    rw [lanesW, Perf.lanesW_eq lanes w ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.lanesW_csimp : @lanesW = @Perf.lanesWFast := by
+  funext lanes w ls
+  rw [Perf.lanesW_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls
 
 /-- Whole-word stores of `regs` VGPRs from `base` on the lanes of `lanes` (the direct bulk store
 and the physical region store). -/

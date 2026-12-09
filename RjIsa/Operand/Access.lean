@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Operand.Scalar
+import RjIsa.Perf.Rd
 
 /-!
 # Operand reads and writes
@@ -418,6 +419,24 @@ def writeLanesAux (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat �
     let w ← if lanes.getLsbD l then writeLane32P c o l (vals l) else pure []
     let ws ← writeLanesAux c o lanes vals ls
     pure (w ++ ws)
+
+/-- `writeLanesAux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
+(`writeLanesAux_csimp`). -/
+def _root_.RjIsa.Perf.writeLanesAuxFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) (ls : List Nat) :
+    Rd (List Write) :=
+  Perf.listLoopWith (fun l => if lanes.getLsbD l then writeLane32P c o l (vals l) else pure []) (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
+
+theorem _root_.RjIsa.Perf.writeLanesAux_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) :
+    ∀ ls, writeLanesAux c o lanes vals ls = Perf.listLoop (fun l => if lanes.getLsbD l then writeLane32P c o l (vals l) else pure []) (fun _ w ws => w ++ ws) [] ls
+  | [] => rfl
+  | l :: ls => by
+    rw [writeLanesAux, Perf.writeLanesAux_eq c o lanes vals ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rfl
+
+@[csimp] theorem _root_.RjIsa.Perf.writeLanesAux_csimp : @writeLanesAux = @Perf.writeLanesAuxFast := by
+  funext c o lanes vals ls
+  rw [Perf.writeLanesAux_eq]
+  exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls
 
 /-- Write lane `l` of `o` with `vals l` for every lane `l < 64` in `lanes`. -/
 def writeLanes32P (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) :
