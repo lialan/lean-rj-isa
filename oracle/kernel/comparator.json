@@ -1,0 +1,24 @@
+{
+ "schema": "lean-rj-isa/o3-comparator/v1",
+ "machine": {
+  "outcome": ["engine", "waves_dispatched", "waves_halted", "waves_cancelled", "waves_resident", "traps", "exec_errors", "signal_after"],
+  "wave": ["wg_coord", "end", "exec_error", "traps", "wf_size", "num_sgprs", "num_vgprs", "accum_base", "pc", "exec", "vcc", "flat_scratch", "m0", "status", "mode", "trapsts", "ttmp", "sgpr", "vgpr"],
+  "memory": "observed"
+ },
+ "relational": {
+  "outcome": ["engine", "exit_code", "exit_message", "any_cu_active_after", "signal_after", "waves_dispatched", "waves_halted", "waves_cancelled", "waves_resident", "traps", "exec_errors", "wgs_per_xcd"],
+  "wave": ["wg_coord", "placement", "end", "exec_error", "traps", "wf_size", "num_sgprs", "num_vgprs", "accum_base", "pc", "exec", "vcc", "flat_scratch", "m0", "status", "mode", "trapsts", "ttmp", "sgpr", "vgpr"],
+  "memory": "observed"
+ },
+ "not_compared": {
+  "machine": {
+   "outcome exit_code, exit_message, any_cu_active_after, wgs_per_xcd": "rocjitsu engine and placement details: the placement is a machine input (the schedule), not an output",
+   "wave placement, seq": "the schedule: given to the machine, not produced by it",
+   "wave insts": "the recorder's per-wave instruction count, 0 without a trace"
+  },
+  "relational": {
+   "wave seq": "the host-scheduled interleaving the relational fixture is free to change",
+   "wave insts": "0 in recordings without a trace (the multithreaded and dt8 fixtures)"
+  }
+ }
+}
