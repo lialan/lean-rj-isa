@@ -245,6 +245,25 @@
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
     }
    },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "artifact": "kernels/vector_add.o",
     "block": 64,
@@ -323,6 +342,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -407,6 +445,25 @@
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
     }
    },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "artifact": "kernels/vector_add.o",
     "block": 64,
@@ -486,6 +543,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -568,6 +644,25 @@
     }
    },
    "note": "not an upstream launch: the same launch with one engine thread, the deterministic schedule the multithreaded launch is compared to",
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "artifact": "kernels/vector_add.o",
     "block": 64,
@@ -648,6 +743,25 @@
     }
    },
    "model_note": "the agent-scope acquire invalidates every XCD's stale lines, so a machine with coherent memory (no cache model) must reproduce the golden C",
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "acquire": "agent",
     "artifact": "kernels/vector_add.o",
@@ -729,6 +843,25 @@
     }
    },
    "model_note": "negative control: C is computed from stale cached inputs, so only a machine that models per-XCD L2 contents can reproduce it",
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "acquire": "none",
     "artifact": "kernels/vector_add.o",
@@ -810,6 +943,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -896,6 +1048,25 @@
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
     }
    },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "acquire": "agent",
     "artifact": "kernels/vector_add.o",
@@ -976,6 +1147,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -1059,6 +1249,25 @@
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
     }
    },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "artifact": "kernels/vector_add.o",
     "block": 64,
@@ -1137,6 +1346,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -1220,6 +1448,25 @@
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
     }
    },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "artifact": "kernels/matmul_tiled.o",
     "block": 64,
@@ -1298,6 +1545,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -1381,6 +1647,25 @@
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
     }
    },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
    "recorder": {
     "artifact": "kernels/matmul_mfma.o",
     "block": 64,
@@ -1452,6 +1737,23 @@
      "kernarg": "{u64 out, u32 n = 512, u32 workgroup_size = 64}",
      "out": "512 u32, zero",
      "scratch": "8 MiB queue-owned pool, compute_tmpring_size = 4 | (wave_stride / 1024) << 12"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "out"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": true,
+    "waves": {
+     "count": 8,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {
@@ -1624,6 +1926,25 @@
       "kernarg": "0x400000"
      },
      "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": true,
+    "waves": {
+     "count": 4,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
     }
    },
    "recorder": {

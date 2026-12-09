@@ -1,19 +1,19 @@
 {
  "build": {
   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
-  "recorder_sources_sha256": "d6c2509ab79963a8bc129b96e226442badfe496b6724076ff7b8d63138bb7a72",
+  "recorder_sources_sha256": "067309bf92e0e8c9913d872a278fe7993fd08cf06f918f0cfc80b8e25e3f0f82",
   "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02"
  },
  "comparator": {
   "path": "oracle/kernel/comparator.json",
   "sha256": "8c966a67d84c21907eb69b200c4ad4cc1aa70e72da51fc71f86dfeb2684be009"
  },
- "corpus_identity": "792a4b659d468effd03feddd68c6243a",
+ "corpus_identity": "81757427ea49e48d3770dca03d4d0fa2",
  "identity": {
   "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
-  "fixtures_sha256": "e54f34233ee73ab18a85f7841a92564e67e6aee896a3f9c582b5462c2ebfd5a0",
+  "fixtures_sha256": "4c4248761347bada5d91f41391cf4ecf008bab22a781435b8f93c29ae5c458a1",
   "memory_keeper_sha256": "c3a221a4b7ea9d6903a70ecf2cb97f4b802053c46258dbeb549df1dad43ae2d9",
-  "recorder_sources_sha256": "d6c2509ab79963a8bc129b96e226442badfe496b6724076ff7b8d63138bb7a72",
+  "recorder_sources_sha256": "067309bf92e0e8c9913d872a278fe7993fd08cf06f918f0cfc80b8e25e3f0f82",
   "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
   "schema": "lean-rj-isa/o3-manifest/v1",
   "target": {
@@ -21,7 +21,7 @@
    "rocjitsu_arch": "cdna4",
    "wave": 64
   },
-  "tool_sha256": "35d7da20705db0265616540298c4f4ac6437c421092607bbe94ae5e86d71f33e",
+  "tool_sha256": "ca22056accd374d11f5cdc07e3d57f2940e150439466b9056bd5476427565667",
   "toolchain": {
    "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
   }
@@ -30,9 +30,9 @@
   {
    "bytes": 2144591,
    "fixture": "vector_add@VectorAddStressTest.AllCUsGoldenReference",
-   "json_sha256": "481a3cc3daac1cbafa7e5f258017000d7b4f2be8cbc485370b8f99f122a162d5",
+   "json_sha256": "44e3514f342912c0b26f09c6bd417a9206e3185c93ce52c82759da55983a7d2c",
    "path": "vector_add@VectorAddStressTest.AllCUsGoldenReference.json.gz",
-   "sha256": "f19d89cb67a058d93af99b0817cc0392ec60621f5a66c9ef08a28cb71369883f",
+   "sha256": "081cc1e42deea24e97ff284e011dccafd9e847312ccedcf5ff1f7f1a4246a66b",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -43,9 +43,9 @@
   {
    "bytes": 2144611,
    "fixture": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1",
-   "json_sha256": "70003d95e724aa93e0e6bf76072f860ccc5baf5623842ed94af5a9f5483248b7",
+   "json_sha256": "b5523b72b29d639ea08c4462f65bef217aad1174ab49a7788315bb3c042d54c8",
    "path": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1.json.gz",
-   "sha256": "c44690682427d6492c27403566e9f41ace3970053df17ff0ee94df957efa3369",
+   "sha256": "4d4664cc22094d583ef78bc5b3788055831bb1009ca76ecb45265d1be056b1ed",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -56,9 +56,9 @@
   {
    "bytes": 2143979,
    "fixture": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8",
-   "json_sha256": "851d3cabf53bdbf16835b0db63d59648de6257f2d2d8ad9abb66b413342d0a5e",
+   "json_sha256": "9f3a7e896b57f97b12fae635993e60b0c1f92adedab642aeb61fdda4767dfad1",
    "path": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8.json.gz",
-   "sha256": "ad862bc086bec1d2339692cde87ee62f0bb8a5507df421a64ff3605d0bd9b424",
+   "sha256": "f6a8760347c039812eb9ab824513e10891f4fa3861eb872083471c1d201f5d4c",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -69,9 +69,9 @@
   {
    "bytes": 2147485,
    "fixture": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
-   "json_sha256": "87d04cadbb978e6e687a012069bca3ea48c02621a18780da42a793fa92ed6107",
+   "json_sha256": "f41dfe0711deb3ef4d50b111a61b5f999515d6caeda6201a2008f95b829669ce",
    "path": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded.json.gz",
-   "sha256": "80075dfa6ffbed961d81b92062d5cd478256c4019141c8d4bdeb2b0e9ce19b60",
+   "sha256": "714201ef09068b66b58b69279f334f0b9af6f1c1207115900960bc637a5b151d",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -82,9 +82,9 @@
   {
    "bytes": 2148125,
    "fixture": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial",
-   "json_sha256": "53ccfed94cb5b9a08a105bf195676f82041b557322dbb67d4a0e6a213fd9a155",
+   "json_sha256": "ff8aaa737b9651dd1f0570507d03a34bdf046da064fa84f8cd9d8c32664ae305",
    "path": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial.json.gz",
-   "sha256": "19f0afa214881873d6734c8b76fcea3600518e18c8ea2b04ab49d659ed6ba488",
+   "sha256": "e789835116449d79b779f6ee370697a5c19722aa67111c9e8d8c79590f4410fb",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -95,9 +95,9 @@
   {
    "bytes": 2147102,
    "fixture": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
-   "json_sha256": "d138b1cfc5c982fa85b38c204704f4b715a422f5cfc20582413a4245da203b4f",
+   "json_sha256": "3b75ff65d64259c260dce076c1a241e0813f067e147ba2e8f2b7916a1ca23104",
    "path": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches.json.gz",
-   "sha256": "d98a968adfe8b837d3502fe00e696e5c92dea37d2b6d133ea7f6a570dc499ce6",
+   "sha256": "3fc65662fc2ad513a67a766806fbeab8e544278482afba9afc124623c6600f82",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -108,9 +108,9 @@
   {
    "bytes": 2147102,
    "fixture": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
-   "json_sha256": "a821346175c4997b78103d12c883edaa00936c7087e12cd43fcbc8945668c62f",
+   "json_sha256": "40525344d03570974ad95bd858173b96985c91c9d026dcd6e7a52be8a94eb1e4",
    "path": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches.json.gz",
-   "sha256": "d2a93f4a0e4b6a259282c8057fb4685e2f70a4399a5f9bc186904ba57e8dad32",
+   "sha256": "f66335abd8f8735e40ed8814d9b5353f32001086112fc93f12fe873df22205c6",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -121,9 +121,9 @@
   {
    "bytes": 2147031,
    "fixture": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
-   "json_sha256": "7cba61446d2f2e682533c0e6e7b710f4a14d0137141ba5839124f935948350a4",
+   "json_sha256": "d6e17702b399d73f62e709ebeb2f9fd3bcb8438dc2f0cf96000ff6b166b65aa0",
    "path": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires.json.gz",
-   "sha256": "bfcc60b3c5b7f31dd0049ff381ab02038dc1216a6dcc74ae9c38074b42fd82f1",
+   "sha256": "778dce70f77e49c8d7d27813ca9ec3abe487dc660f04ab9246f449faa90d360b",
    "summary": {
     "engine": "completed",
     "signal_after": 4,
@@ -134,9 +134,9 @@
   {
    "bytes": 2146412,
    "fixture": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
-   "json_sha256": "e61409b5fea3e5fcc07e0850c8de06ef81905e9def297e803b1f2d9e220c5d47",
+   "json_sha256": "2f3f985e76ccef903edc9f9b471374e379d1d1c246671df7c3ef79526e4e78a7",
    "path": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded.json.gz",
-   "sha256": "b21ea2307b45d21874a31db8ae3902ee843b5cb0c1066c1dacf73fae4d44fc25",
+   "sha256": "7d24c021612f18d75253dec23a28ac7052535c038da03ec9d64a57c0381a3c6b",
    "summary": {
     "engine": "completed",
     "signal_after": 4,
@@ -147,9 +147,9 @@
   {
    "bytes": 2146973,
    "fixture": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
-   "json_sha256": "8e7b9f4faf5b692ec32ce1f34b5b86189605abae0113ec959df3ec77a0c8efab",
+   "json_sha256": "5c498a74d0fccb3d5793b13771550c54b3176fa27bd394f5bca968bda6364947",
    "path": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference.json.gz",
-   "sha256": "7e8dad3f0f326fc7ced0f966a3ba166636a00657e54dea3f99a3745c5f4e1b14",
+   "sha256": "c75e7cdd5f265b4ee8f169f3dc9482e7846e7cb8e39af7e638c2042bcc88beeb",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -160,9 +160,9 @@
   {
    "bytes": 2146354,
    "fixture": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
-   "json_sha256": "acc17118d34540bb7563edfae39fa2b65779467a2bb4a813df10fc0b5670404a",
+   "json_sha256": "0071a9bdfd3b427e93f5a6eebc26646c63f527726d0b5f9bd0df03e7f2699f73",
    "path": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded.json.gz",
-   "sha256": "511f00436ff663445f17a0ab711b1ddba6536210eb7f48bd5e92bb63db4debee",
+   "sha256": "fe59b3b1a9247251249871f6f670f5c2fa32a6e09a9a872327d664e4c8f18cd3",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -173,9 +173,9 @@
   {
    "bytes": 3271096,
    "fixture": "matmul_tiled@MatmulStressTest.TiledAllCUs",
-   "json_sha256": "317639e067182b8f9b6d120f3024a557e6b3158ac64d0eed265ed659101a052b",
+   "json_sha256": "0ae021377ada05e1c042d30cf5793fa9df9924f483edd99659bf35a1b94a37f5",
    "path": "matmul_tiled@MatmulStressTest.TiledAllCUs.json.gz",
-   "sha256": "83eafd4fb32dccd29520dee0abe4c98c581c4d64e12fc2d8872a6dbecaf6c413",
+   "sha256": "d44de4943f7ac08b597e60b37df500044922b972af10686a9e817e62aac57846",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -186,9 +186,9 @@
   {
    "bytes": 3269638,
    "fixture": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded",
-   "json_sha256": "00e485923600f528bf45c6799369ad76a1569e38a23fc461cc408f6f9e95bf11",
+   "json_sha256": "a7969e070860dff0b91165628f97f07e6a57bba8560cf3396f772cbd6098173e",
    "path": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded.json.gz",
-   "sha256": "db34005526a51058ec8efb5a7fd9b32b669f8539ef7e3465500b6dfc7117f1dd",
+   "sha256": "7eb06d3875dd33fda0ab72646969f5395df5ebd97c5c5a6477803b433d8bfc76",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -199,9 +199,9 @@
   {
    "bytes": 2878425,
    "fixture": "matmul_mfma@MatmulStressTest.MfmaAllCUs",
-   "json_sha256": "b0b6dbfc075507971b9f33fba42a4abd290bb109ca7f26191199c312a9a1771e",
+   "json_sha256": "c43c52e658c832dcd21dd0fa350954f1ac3abec7baed457f4ba1e495e77635c7",
    "path": "matmul_mfma@MatmulStressTest.MfmaAllCUs.json.gz",
-   "sha256": "2210297eac24b4048e8007f02c9036ea93480f83f5eed05e20c502d483994f8b",
+   "sha256": "23fafb571e0fc4821ef4eba62a18944f4ea193da48c4ac6880e535c64b1f8724",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -212,9 +212,9 @@
   {
    "bytes": 2877170,
    "fixture": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded",
-   "json_sha256": "d2ef30a5262bb9cc18ea754660f01b8e74f19e39152f9050ddcde1042f1a83da",
+   "json_sha256": "0e029112be2a8adab05ff8bfceee473c77d759aa7c03492ef003a7daba5c736c",
    "path": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded.json.gz",
-   "sha256": "61f69618752bc439e53bca0239a4ddd0d5a8b6ca572729eb82477fcccaf48de3",
+   "sha256": "8579bfba7b22b2df5cf2db09f300c0817d7e2b0d4d9331b4448547df37dd4283",
    "summary": {
     "engine": "completed",
     "signal_after": -1,
@@ -225,9 +225,9 @@
   {
    "bytes": 308509,
    "fixture": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
-   "json_sha256": "587639e05ee4bd6b0aff1d401a188a1759b8639292e9ea9ce19e23d563942c7a",
+   "json_sha256": "2f3c501ec322dee0daf97beff21e340caf1e81342b6934d5d025cb7e912feddc",
    "path": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd.json.gz",
-   "sha256": "a5e1eeb907059ece1b33f58361a1fdb28b9a0b0660c29981348801405220eee6",
+   "sha256": "8b0f4fb3f6f9421aed7f884b4d24414b919cb3190d909b118efd73c8d85be148",
    "summary": {
     "engine": "completed",
     "signal_after": 0,
@@ -238,9 +238,9 @@
   {
    "bytes": 62859,
    "fixture": "matmul_tiled@lean-rj-isa/native_baseline",
-   "json_sha256": "923403bd4bdb6db80da5c6591b1bba827b16c39560e58595e2376cf3c469d34b",
+   "json_sha256": "d37709a10f743a70b3850f3c6f49db8649a4e3b5cfe1bf5ded8a55c61e833b2c",
    "path": "matmul_tiled@lean-rj-isa_native_baseline.json.gz",
-   "sha256": "5142700ccf3db58237db2b82c9a70ec04763fbc941f4317d3f74e16d93c29400",
+   "sha256": "d7a877d732d993b1f583072d8f2c3f71a406ca59b11ab44b000b215cb25e1fcc",
    "summary": {
     "engine": "completed",
     "signal_after": 0,
@@ -249,6 +249,6 @@
    }
   }
  ],
- "results_identity": "b49c2af877d2eda2730f3a3bd70b4788",
+ "results_identity": "b451e71d27d10ddc4a6a0bbb40fd9e63",
  "schema": "lean-rj-isa/o3-manifest/v1"
 }

@@ -833,15 +833,17 @@ int run_kfd(const Args &a, Launch &l, Outcome &out, Observed &obs) {
                                                 (create.doorbell_offset % static_cast<size_t>(page)));
   std::atomic_ref<uint64_t>(*doorbell).store(1, std::memory_order_release);
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
-  while (std::atomic_ref<uint64_t>(signal[1]).load(std::memory_order_acquire) !=
-             static_cast<uint64_t>(a.signal - 1) &&
+  bool dropped = false;
+  while (!(dropped = std::atomic_ref<uint64_t>(signal[1]).load(std::memory_order_acquire) ==
+                     static_cast<uint64_t>(a.signal - 1)) &&
          std::chrono::steady_clock::now() < deadline)
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-  engine->request_exit("recording finished");
+  engine->request_exit(dropped ? "recording finished" : "completion signal timeout (60 s)");
   sim.join();
   exit_outcome(*engine, out);
   // The run is ended by request_exit once the signal has dropped; that is the normal end here.
-  if (out.engine == "exit-request" && out.exit_message == "recording finished")
+  // A timeout stays an exit-request.
+  if (dropped && out.engine == "exit-request" && out.exit_message == "recording finished")
     out.engine = "completed";
   out.signal_after = static_cast<int64_t>(std::atomic_ref<uint64_t>(signal[1]).load());
   for_each_cu(soc, [&](amdgpu::ComputeUnitCore *cu) { out.any_cu_active_after |= cu->has_active_wfs(); });

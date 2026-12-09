@@ -404,6 +404,19 @@ OBSERVATIONS = {
 }
 
 
+def observation_points(rec, expected):
+    """What the recording of a fixture observes (OBSERVATIONS describes each point)."""
+    return {
+        "outcome": True,
+        "waves": {"count": expected["waves_halted"] + expected["waves_cancelled"],
+                  "key": ["dispatch", "wg", "wave"],
+                  "dispatch_ordinal": "xcd" if rec["driver"] == "per-xcd" else "0"},
+        "memory": ["out"] if rec["driver"] == "kfd-scratch" else ["A", "B", "C"],
+        "signal": rec.get("signal", -1) >= 0,
+        "trace": bool(rec.get("trace")),
+    }
+
+
 def fixture_entries(launch_manifest, rjb):
     lm = {l["id"]: l for l in launch_manifest["launches"]}
     fx = {f["fixture"]: f for f in launch_manifest["fixtures"]}
@@ -439,7 +452,8 @@ def fixture_entries(launch_manifest, rjb):
                                                           "inputs": t["inputs"]},
                      recorder=rec, determinism=r["determinism"], expected=r["expected"],
                      requires=t.get("requires", []),
-                     upstream_expected=l.get("expected"))
+                     upstream_expected=l.get("expected"),
+                     observation_points=observation_points(rec, r["expected"]))
             if "note" in r:
                 e["note"] = r["note"]
             if "model_note" in t:
@@ -848,6 +862,11 @@ def check_recording(rec, e, corpus_id):
             bad.append(f"outcome {k} = {o.get(k)}, expected {v}")
     if len(rec["waves"]) != exp["waves_halted"] + exp["waves_cancelled"]:
         bad.append(f"{len(rec['waves'])} wave records")
+    obs = e["observation_points"]
+    if [m["name"] for m in rec["memory"]] != obs["memory"]:
+        bad.append(f"observed regions {[m['name'] for m in rec['memory']]} != {obs['memory']}")
+    if (rec["launch"]["signal"] is not None) != obs["signal"]:
+        bad.append("completion signal presence differs from the fixture")
     keys = [(w["key"]["dispatch"], w["key"]["wg"], w["key"]["wave"]) for w in rec["waves"]]
     if len(set(keys)) != len(keys):
         bad.append("duplicate wave keys")
