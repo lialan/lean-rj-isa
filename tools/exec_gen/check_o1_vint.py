@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: MIT
 """Check isatest_o1 results for the U-VINT classes (generalizes tools/pilot/check_o1_pilot.py).
 
-  check_o1_vint.py [--require-modes] [--table] RESULTS.json...
+  check_o1_vint.py [--require-modes] [--fixtures] [--table] RESULTS.json...
 
 RESULTS are `isatest_o1 --results` files (summed when several). Requires: no failure; for every
 class assigned VINT in inventory/isa/cdna4/families.json, no failing record at either boundary in
 any semantics mode, and no gap other than the DPP/SDWA modifier paths (unit U-DPPSDWA) of the
 VOP1/VOP2/VOPC encodings. Every VINT class must have at least one passing record at both
-boundaries; with --require-modes, in each of the semantics modes 0, 1, 2, 3 and 7.
+boundaries; with --require-modes, in each of the semantics modes 0, 1, 2, 3 and 7. With
+--fixtures (the committed fixture shards hold the budgeted classes only), the coverage
+requirements apply to the classes of tools/isarec/budgets/vint.json.
 
 Prints per-shape totals (the class's ExecSpec shape and encoding) and, with --table, one line
 per class with the pass/gap counts per boundary and mode. Exit status 1 when a check fails.
@@ -46,6 +48,7 @@ def load():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--require-modes', action='store_true')
+    ap.add_argument('--fixtures', action='store_true')
     ap.add_argument('--table', action='store_true')
     ap.add_argument('results', nargs='+')
     a = ap.parse_args()
@@ -84,7 +87,7 @@ def main():
                 if a.require_modes and cls in budget and v.get('pass', 0) == 0:
                     bad.append(f'class {cls} {b} mode {m}: no passing record ({v})')
                 cells.append(f'{v.get("pass", 0)}/{v.get("gap", 0)}')
-            if any_pass == 0:
+            if any_pass == 0 and (not a.fixtures or cls in budget):
                 bad.append(f'class {cls} ({forms[cls]["mnemonic"]} {enc}) {b}: no passing record')
         if a.table:
             print(f'{cls:5d} {forms[cls]["mnemonic"]:28s} {enc:8s} ' + ' '.join(cells))
