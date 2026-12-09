@@ -2,6 +2,7 @@
 import RjIsa.Operand.Guard
 import RjIsa.Decode.Core
 import RjArith.Core.Frame
+import RjIsa.Mem.Request
 
 /-!
 # Instruction bodies
@@ -44,6 +45,9 @@ structure Result where
   /-- `raise_alu_causes`: ORed into the wave's pending ALU causes. -/
   causes : BitVec 32 := 0
   allow : List Allow := []
+  /-- The memory request the body hands to the memory pipeline (`set_data`); `none` when it
+  hands over none (every ALU body, and a memory body that returns early). -/
+  mem : Option Mem.MemRequest := none
 
 /-- A body under construction: reads, then a result or a gap. -/
 abbrev BodyM := ExceptT Gap Rd
@@ -93,6 +97,8 @@ structure Effects where
   aluExceptions : List Nat := []
   /-- The issue step's return value (`false` at the callback boundary). -/
   step : Bool := false
+  /-- The memory request the callback handed over (`Result.mem`). -/
+  mem : Option Mem.MemRequest := none
   deriving Repr, DecidableEq
 
 /-- The outcome of one boundary: the post-state with its effects and allowances, or a gap. -/

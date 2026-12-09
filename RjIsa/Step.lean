@@ -62,7 +62,7 @@ def executeInstruction (c : WaveConfig) (i : Decode.DecodedInst) (s : WaveState 
     | .error g => .gap g
     | .ok (t, r) =>
       let t := raiseAluCauses t r.causes
-      .done t { result := t.execError.isNone } r.allow
+      .done t { result := t.execError.isNone, mem := r.mem } r.allow
 
 /-- MODE.VSKIP (bit 28).
 
