@@ -103,4 +103,130 @@ theorem forms_of_pilot {c : Nat} {f : Cdna4.Form} (h : Cdna4.forms c = some f) :
   simp only [Cdna4.forms] at h
   simp only [forms, formsWith, h]
 
+/-! ## Family lookup
+
+The guards above as one kernel-checked fact (`listed_tables`): a listed class has a form in its
+own family table, none in the pilot table, and a form in exactly one family table. From it, on a
+class of any family the production table is that family's table (`forms_of_family`,
+`forms_of_memFamily`), the family table covers it (`family_covers`), the pilot table does not
+(`family_pilot`), and another family's table has no form for it (`family_none`). These
+lemmas name a family only by its membership in `families` or `memFamilies`, so lemmas stated
+through them do not depend on the order of the families or on the other tables. -/
+
+/-- Two members of a list that satisfy `P`, when at most one entry does, are equal. -/
+theorem eq_of_countP_le_one {α : Type _} {P : α → Bool} :
+    ∀ {l : List α} {p q : α}, p ∈ l → q ∈ l → P p = true → P q = true → l.countP P ≤ 1 → p = q
+  | a :: l, p, q, hp, hq, hPp, hPq, h => by
+    rw [List.countP_cons] at h
+    rcases List.mem_cons.1 hp with rfl | hp' <;> rcases List.mem_cons.1 hq with rfl | hq'
+    · rfl
+    · have := List.countP_pos_iff.2 ⟨q, hq', hPq⟩
+      simp only [hPp, ↓reduceIte] at h
+      omega
+    · have := List.countP_pos_iff.2 ⟨p, hp', hPp⟩
+      simp only [hPq, ↓reduceIte] at h
+      omega
+    · by_cases ha : P a = true
+      · have := List.countP_pos_iff.2 ⟨q, hq', hPq⟩
+        simp only [ha, ↓reduceIte] at h
+        omega
+      · simp only [ha, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at h
+        exact eq_of_countP_le_one hp' hq' hPp hPq h
+
+/-- `findSome?` returns the value of the only entry with one. -/
+theorem findSome?_eq_of_countP {β α : Type _} {F : β → Option α} {l : List β} {p : β}
+    (hp : p ∈ l) (hs : (F p).isSome = true) (h : l.countP (fun q => (F q).isSome) ≤ 1) :
+    l.findSome? F = F p := by
+  cases hf : l.findSome? F with
+  | none =>
+    rw [List.findSome?_eq_none_iff] at hf
+    rw [hf p hp] at hs
+    cases hs
+  | some b =>
+    obtain ⟨q, hq, hqb⟩ := List.exists_of_findSome?_eq_some hf
+    rw [← eq_of_countP_le_one (P := fun q => (F q).isSome) hq hp (by simp [hqb]) hs h, hqb]
+
+set_option maxRecDepth 100000 in
+/-- Every listed class has a form in its own family table, none in the pilot table, and a form in
+exactly one family table, ALU or memory (kernel-checked). -/
+theorem listed_tables : (families ++ memFamilies).all (fun p => p.2.all fun c =>
+    (p.1 c).isSome && (Cdna4.formsWith none c).isNone &&
+      (families ++ memFamilies).countP (fun q => (q.1 c).isSome) == 1) = true := by
+  decide +kernel
+
+/-- `listed_tables` for one class of one family. -/
+theorem listed {t : Nat → Option Cdna4.Form} {cs : List Nat}
+    (hm : (t, cs) ∈ families ++ memFamilies) {c : Nat} (hc : c ∈ cs) :
+    (t c).isSome = true ∧ Cdna4.formsWith none c = none ∧
+      (families ++ memFamilies).countP (fun q => (q.1 c).isSome) = 1 := by
+  have := List.all_eq_true.1 (List.all_eq_true.1 listed_tables _ hm) c hc
+  simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none] at this
+  exact ⟨this.1.1, this.1.2, this.2⟩
+
+/-- A class of a family has a form in its family table. -/
+theorem family_covers {t : Nat → Option Cdna4.Form} {cs : List Nat}
+    (hm : (t, cs) ∈ families ++ memFamilies) {c : Nat} (hc : c ∈ cs) : (t c).isSome = true :=
+  (listed hm hc).1
+
+/-- A class of a family has no pilot form. -/
+theorem family_pilot {t : Nat → Option Cdna4.Form} {cs : List Nat}
+    (hm : (t, cs) ∈ families ++ memFamilies) {c : Nat} (hc : c ∈ cs) :
+    Cdna4.formsWith none c = none :=
+  (listed hm hc).2.1
+
+/-- A family table with a form for a class of a family is that family's table: no other family
+covers the class. -/
+theorem family_unique {t t' : Nat → Option Cdna4.Form} {cs cs' : List Nat}
+    (hm : (t, cs) ∈ families ++ memFamilies) (hm' : (t', cs') ∈ families ++ memFamilies)
+    {c : Nat} (hc : c ∈ cs) (h : (t' c).isSome = true) : (t', cs') = (t, cs) :=
+  eq_of_countP_le_one (P := fun q => (q.1 c).isSome) hm' hm h (listed hm hc).1
+    (Nat.le_of_eq (listed hm hc).2.2)
+
+/-- Another family (one with a different class list) has no form for a class of a family. -/
+theorem family_none {t t' : Nat → Option Cdna4.Form} {cs cs' : List Nat}
+    (hm : (t, cs) ∈ families ++ memFamilies) (hm' : (t', cs') ∈ families ++ memFamilies)
+    (hne : cs' ≠ cs) {c : Nat} (hc : c ∈ cs) : t' c = none := by
+  cases h : t' c with
+  | none => rfl
+  | some f => exact absurd (congrArg Prod.snd (family_unique hm hm' hc (by simp [h]))) hne
+
+/-- On a class of an ALU family the production table is the family's table. -/
+theorem forms_of_family {t : Nat → Option Cdna4.Form} {cs : List Nat} (hm : (t, cs) ∈ families)
+    {c : Nat} (hc : c ∈ cs) : forms c = t c := by
+  obtain ⟨hs, hp, h1⟩ := listed (List.mem_append_left _ hm) hc
+  have hle : families.countP (fun q => (q.1 c).isSome) ≤ 1 := by
+    rw [List.countP_append] at h1
+    omega
+  have hf := findSome?_eq_of_countP (F := fun q : (Nat → Option Cdna4.Form) × List Nat => q.1 c)
+    hm hs hle
+  obtain ⟨f, ht⟩ := Option.isSome_iff_exists.1 hs
+  show (match Cdna4.formsWith none c with
+    | some f => some (Families.DppSdwa.compose c f)
+    | none => match families.findSome? (fun q => q.1 c) with
+      | some f => some f
+      | none => memFamilies.findSome? fun q => q.1 c) = t c
+  rw [hp, hf]
+  dsimp only
+  rw [ht]
+
+/-- On a class of a memory family the production table is the family's table. -/
+theorem forms_of_memFamily {t : Nat → Option Cdna4.Form} {cs : List Nat}
+    (hm : (t, cs) ∈ memFamilies) {c : Nat} (hc : c ∈ cs) : forms c = t c := by
+  obtain ⟨hs, hp, h1⟩ := listed (List.mem_append_right _ hm) hc
+  have hpos := List.countP_pos_iff (p := fun q : (Nat → Option Cdna4.Form) × List Nat =>
+    (q.1 c).isSome) |>.2 ⟨(t, cs), hm, hs⟩
+  rw [List.countP_append] at h1
+  have hn : families.findSome? (fun q => q.1 c) = none :=
+    List.findSome?_eq_none_iff.2 fun q hq => by
+      have hz : families.countP (fun q => (q.1 c).isSome) = 0 := by omega
+      simpa using List.countP_eq_zero.1 hz q hq
+  have hf := findSome?_eq_of_countP (F := fun q : (Nat → Option Cdna4.Form) × List Nat => q.1 c)
+    hm hs (by omega)
+  show (match Cdna4.formsWith none c with
+    | some f => some (Families.DppSdwa.compose c f)
+    | none => match families.findSome? (fun q => q.1 c) with
+      | some f => some f
+      | none => memFamilies.findSome? fun q => q.1 c) = t c
+  rw [hp, hn, hf]
+
 end RjIsa.Exec.Table

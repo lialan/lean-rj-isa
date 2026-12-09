@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.Scalar
 import RjIsa.Exec.Hand.Cdna4.Vfp.Common
 
 /-!
@@ -151,13 +152,6 @@ theorem VfpFrame.lane {g : Loc → BitVec 64} {sd : Option Opnd} {x : Loc}
     VfpFrame c g sd x := .inl h
 
 /-! ## Reads write no location -/
-
-theorem resolveSrcScalar64P_locs (c : WaveConfig) (ev m0 : Nat) (g : Loc → BitVec 64) :
-    writeSet ((resolveSrcScalar64P c ev m0).run g).2 = [] := by
-  unfold resolveSrcScalar64P
-  dsimp only
-  simp only [run_ite, snd_ite, writeSet_ite, noW_run, invalidEncoding, Rd.run_pure',
-    writeSet_nil, writeSet_error, Rd.run_map, resolveSrcScalarP_locs, ite_self]
 
 theorem readLane64ExecP_locs (c : WaveConfig) (o : Opnd) (lane : Nat) (g : Loc → BitVec 64) :
     writeSet ((readLane64ExecP c o lane).run g).2 = [] := by

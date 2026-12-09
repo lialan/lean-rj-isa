@@ -48,6 +48,15 @@
   "comparison_policy": "exact, or the allowed difference (e.g. allowed NaN payload per mirror)",
   "proof_status": "Lean theorems covering the path (V1 frame/lane, V2 decoder, ...)"
  },
+ "evidence_identity": {
+  "corpus": {
+   "o1_manifest.json": null,
+   "o1_mem_manifest.json": null
+  },
+  "rows": 0,
+  "stale": 0,
+  "files": {}
+ },
  "summary": {
   "classes": 1623,
   "paths": 2873,
