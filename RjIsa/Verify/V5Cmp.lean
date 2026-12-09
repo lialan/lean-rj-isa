@@ -89,6 +89,25 @@ theorem compareWave32_b32 (p : ComparePredicate) (ex : BitVec 32)
   simp only
   exact compareWave32Body_b32 p ex a b
 
+/-- One unsigned 32-bit lane of the baseline loop (`Int.laneCompare_b32` without `bv_decide`). -/
+theorem laneCompare_u32 (mode : BitVec 64) (a0 a1 b0 b1 : BitVec 32) :
+    Int.laneCompare .b32 false mode a0 a1 b0 b1 = (a0.ult b0, a0 == b0) := by
+  have w : ∀ x : BitVec 32, (x.setWidth 64).toNat = x.toNat := fun x => by
+    rw [BitVec.toNat_setWidth]
+    exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le x.isLt (by decide))
+  simp only [Int.laneCompare, Int.laneValue, Int.laneOperand, Bool.false_eq_true, ↓reduceIte,
+    Prod.mk.injEq]
+  constructor
+  · unfold BitVec.ult
+    rw [w, w]
+  · rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]
+    constructor
+    · intro h
+      apply BitVec.eq_of_toNat_eq
+      rw [← w a0, ← w b0, h]
+    · rintro rfl
+      rfl
+
 theorem laneWord_half {k : Nat} (v : Vector (Vgpr 64) k) (hk : 0 < k) (h : Nat) {i : Nat}
     (hi : i < 32) : Int.laneWord (v.map fun v => v.half h) 0 i = v[0].lane (32 * h + i) := by
   unfold Int.laneWord
@@ -109,9 +128,8 @@ theorem compareLanes_half' (p : ComparePredicate) (e : BitVec 64)
   have hx := execHalf_getLsbD e h ⟨i, hi⟩
   simp only at hx
   rw [hx, getLsbD_laneMask, getLsbD_laneMask, dite_eq_left hi, dite_eq_left hi,
-    Int.laneCompare_b32]
+    laneCompare_u32]
   have h1 : (0 : Nat) < Int.Width.b32.words := by decide
-  simp only [Bool.false_eq_true, ↓reduceIte]
   rw [laneWord_half va h1 h hi, laneWord_half vb h1 h hi, Bool.and_comm]
   rfl
 
