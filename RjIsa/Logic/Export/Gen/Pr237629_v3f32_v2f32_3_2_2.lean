@@ -24,8 +24,9 @@ new (from 0x130c):
 
     0x130c  d3b34800 18020502  v_pk_mov_b32 v[0:1], v[2:3], v[2:3] op_sel:[1,0]
 
-Undefined inputs (old m0; new m0; new v0,v1): the goal compares them exactly (no case needed the
-don't-care mask).
+Undefined inputs (old m0; new m0; new v0,v1): the goal compares every live-out exactly. rj_isa_diff
+accepts any new value where old passes an undefined input through (1100 case(s), `undef_masked`) and
+no case needed its per-bit don't-care mask, so the goal is at least as strong as the contract.
 -/
 
 namespace RjIsa.Logic.Export.Gen.Pr237629_v3f32_v2f32_3_2_2

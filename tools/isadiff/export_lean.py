@@ -307,8 +307,11 @@ def plan(case, results, rid):
                                         ("undef_new", "new"), ("vgpr_undef_new", "new"))
              if c.get(f)]
     if undef:
-        notes.append("Undefined inputs (" + "; ".join(undef) + "): the goal compares them "
-                     "exactly (no case needed the don't-care mask).")
+        notes.append("Undefined inputs (" + "; ".join(undef) + "): the goal compares every "
+                     "live-out exactly. rj_isa_diff accepts any new value where old passes an "
+                     f"undefined input through ({counts.get('undef_masked', 0)} case(s), "
+                     "`undef_masked`) and no case needed its per-bit don't-care mask, so the "
+                     "goal is at least as strong as the contract.")
     return {
         "region": rid,
         "old": (old_pc, old_words, old_lines),

@@ -300,8 +300,10 @@ never weaker than the contract. It can be stronger: the VGPR write mask, VGPRs a
 - **R4** no test result (rj_isa_diff tests `f0` only when the regions leave the verdict open), a
   test status other than `NO_MISMATCH_FOUND`, NaN-tolerant cases (they need each output's FP
   format, which the JSON does not carry), or don't-care-masked cases (a refinement over refills
-  of undefined inputs, which an observation of the exit state cannot state). Undefined inputs
-  without don't-care cases are compared exactly, which is the stronger goal.
+  of undefined inputs, which an observation of the exit state cannot state). Without
+  don't-care cases, undefined inputs are compared exactly. rj_isa_diff accepts any new value
+  where old passes an undefined input through (`counts.undef_masked`, e.g. M0 in every
+  #237629 case); the goal compares those exactly too, which is stronger.
 - **R5** a register map, different entry MODEs, or an `UNRESOLVED` contract.
 - **R6** an unknown contract field, frame item or location (AGPRs included), a region that is
   not `READY`, a synthetic side, or a side that is not one contiguous range.
@@ -328,9 +330,14 @@ gfx950`):
 | `Pr230701_and_anyext_bool` | `combine-and-sext-bool.ll` `and_anyext_bool`, 0x1304 | proved: `Proofs.Pr230701_and_anyext_bool.goal_holds` from `V5.Pr230701Div.equivAt` |
 | `Pr243196_or_sext_bool` | `or.ll` `or_sext_bool`, 0x1304 | proved: `Proofs.Pr243196_or_sext_bool.goal_holds` from `V5.Pr243196Div.equivAt` |
 | `Pr243196_or_sext_bool_uniform_cond` | `or.ll` `or_sext_bool_uniform_cond`, 0x1304 | proved from `V5.Pr243196.equivAt` |
-| `Pr230701_and_anyext_bool_uniform_cond` | `and_anyext_bool` with an `inreg` operand, 0x1308 | stated. The region starts after the common `s_cmp`, so no V5 window matches |
+| `Pr230701_and_anyext_bool_uniform_cond` | `and_anyext_bool` with an `inreg` operand, 0x1308 | proved directly. The region starts after the common `s_cmp`, so no V5 window matches; `Proofs.Pr230701_and_anyext_bool_uniform_cond.equivAt` runs both sides with the V5 step equations |
 | `Pr230701_setcc_multiple_use_f` | `setcc-multiple-use.ll` `f`, 0x1314 | stated |
 | `Pr237629_v3i32_v2i32_1_0_0` and five more `Pr237629_*` (`v3f32`, `v3i32`, `v3p3`; `1_0_0`, `3_2_2`) | `shufflevector.*.ll`, 0x130c | stated. `v3i32_v2i32_1_0_0` is p7-v5c's `Pr237629` window |
+
+There is no automation tactic for the stated goals. The remaining ones use instruction
+encodings without a step equation yet (`v_mov_b32_e32` and `v_pk_mov_b32` in #237629,
+`v_cndmask_b32_e64 v1, 0, 1, vcc` in `setcc-multiple-use.ll` `f`), and step equations for every
+operand choice need the decoder's field facts ("Status and deferred work").
 
 The proofs use `goal_of_v5` (`RjIsa/Logic/Export/Adapt.lean`). The V5 theorem compares every
 lane of the result VGPR from every `Ready` state, on the plain ALU issue step. The contract's

@@ -108,6 +108,7 @@ import RjIsa.Logic.Export
 import RjIsa.Logic.Export.Adapt
 import RjIsa.Logic.Export.Proofs
 import RjIsa.Logic.Export.Proofs.Pr230701_and_anyext_bool
+import RjIsa.Logic.Export.Proofs.Pr230701_and_anyext_bool_uniform_cond
 import RjIsa.Logic.Export.Proofs.Pr243196_or_sext_bool
 import RjIsa.Logic.Export.Proofs.Pr243196_or_sext_bool_uniform_cond
 -- export:begin (tools/isadiff/export_lean.py gen writes this block)
