@@ -862,6 +862,49 @@ static void add_pilot_budget(const PlanClass &pc, unsigned S7, std::vector<Contr
                    .random = true, .wmask = true});
 }
 
+// The VFP family budget (p2-vfp, after the pilot budget): MODE trap enables (EXCP_EN [18:12])
+// at the callback boundary in modes 0, 2 and 7 (sweeps and random sources) with two single
+// enables in mode 7, and at the issue boundary in modes 0 and 2; MODE variants in mode 1 (the
+// pilot budget covers 0 and 2, the common schedule 3 and 7); VOP3P modifiers (op_sel, op_sel_hi,
+// neg_lo, neg_hi, clamp) in modes 0-3, which the pilot budget leaves out; two more VOP3 modifier
+// cases (op_sel halves and byte selects) in modes 2 and 7; a random VGPR write mask under random
+// EXEC in modes 0, 2 and 7; TRAPSTS causes already set on entry in modes 0 and 7.
+static void add_vfp_budget(const PlanClass &pc, unsigned S7, std::vector<Control> &out) {
+  auto lab = [](std::string a, int m, unsigned i) {
+    return a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  constexpr uint32_t kExcpEn = kModeBase | 0x7fu << 12;
+  for (int m : {0, 2, 7}) {
+    const unsigned np = std::min(S7, 2u);
+    for (unsigned p = 0; p < np; ++p)
+      out.push_back({.label = lab("vfp_excp_en", m, p), .mode = m, .mode_reg = kExcpEn, .phase = p});
+    out.push_back({.label = lab("vfp_excp_en", m, np), .mode = m, .mode_reg = kExcpEn, .exec = 4,
+                   .random = true});
+    out.push_back({.label = lab("vfp_wmask", m, 0), .mode = m, .exec = 4, .random = true,
+                   .wmask = true});
+  }
+  for (unsigned b : {12u, 17u}) // invalid, inexact
+    out.push_back({.label = lab("vfp_excp_en_" + std::to_string(b), 7, 0), .mode = 7,
+                   .mode_reg = kModeBase | 1u << b, .random = true});
+  for (int m : {0, 2})
+    out.push_back({.label = lab("vfp_issue_excp_en", m, 0), .boundary = "issue", .mode = m,
+                   .mode_reg = kExcpEn, .random = true});
+  if (pc.fp)
+    for (const ModeVariant &v : kModeVariants)
+      out.push_back({.label = lab(std::string("vfp_mode_") + v.name, 1, 0), .mode = 1,
+                     .mode_reg = v.mode, .random = true});
+  if (pc.ir_encoding == "ENC_VOP3P")
+    for (int m : {0, 1, 2, 3})
+      for (unsigned i = 0; i < 6; ++i)
+        out.push_back({.label = lab("vfp_mods", m, i), .mode = m, .phase = i, .mods = true});
+  if (is_vop3(pc))
+    for (int m : {2, 7})
+      out.push_back({.label = lab("vfp_mods", m, 0), .mode = m, .random = true, .mods = true});
+  for (int m : {0, 7})
+    out.push_back({.label = lab("vfp_trapsts", m, 0), .mode = m, .random = true,
+                   .trapsts = 0x5});
+}
+
 // The U-VINT budget: per semantics mode 0, 1, 2, 3 the EXEC patterns (EXEC = 0, alternating,
 // one lane, random), a narrowed VGPR write mask under random and full EXEC, VOP3 modifiers and
 // the issue boundary; in mode 7 the write mask under every EXEC pattern, under M0 GPR indexing
@@ -1262,6 +1305,8 @@ std::vector<Control> schedule(const PlanClass &pc) {
   // 11. Extra budgets (tools/isarec/gen.py BUDGETS), after the rejected-mode thinning.
   if (std::find(pc.budget.begin(), pc.budget.end(), "pilot") != pc.budget.end())
     add_pilot_budget(pc, S7, out);
+  if (std::find(pc.budget.begin(), pc.budget.end(), "vfp") != pc.budget.end())
+    add_vfp_budget(pc, S7, out);
   if (std::find(pc.budget.begin(), pc.budget.end(), "vint") != pc.budget.end())
     add_vint_budget(pc, out);
   if (std::find(pc.budget.begin(), pc.budget.end(), "vint_sdst") != pc.budget.end())

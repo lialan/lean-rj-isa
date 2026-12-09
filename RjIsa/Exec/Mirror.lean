@@ -14,9 +14,10 @@ frame) with a complete frame, the shape the mirror's `_eq` theorem states:
   status): the C entry returned non-zero, and the glue reports `UnsupportedOperandValue`;
 * `notTranslated` or `badFrame`: the Lean library has no result, a model gap.
 
-`laneOk` is the NaN freedom of one written lane: an observed word is allowed when the output with
-that lane replaced is in the mirror's allowed set (`OutOperand.laneAllowed`); `nanSetOf` is the
-same set as data (`NanSet`), which the FFI reply carries.
+`laneOk` is the NaN freedom of one written word (a lane of one register of the output): an
+observed word is allowed when the output with that word replaced is in the mirror's allowed set
+(`OutOperand.laneAllowed`); `nanSetOf` is the same set as data (`NanSet`), which the FFI reply
+carries.
 -/
 
 namespace RjIsa.Exec
@@ -61,34 +62,45 @@ def outLane (m : MirrorOut) (name : String) (l : Nat) : BitVec 32 :=
   | some v => if h : 0 < v.layout.regs then (v.rep[0]'h).lane l else 0
   | none => 0
 
-/-- Whether `w` in lane `l` of the first register of VGPR output `name` is allowed: the output
-with that lane replaced by `w` passes `OutOperand.laneAllowed` at lane `l`. -/
-def laneOk (m : MirrorOut) (name : String) (l : Nat) (w : BitVec 32) : Bool :=
+/-- Whether `w` as lane `l` of register `r` of VGPR output `name` is allowed: the output with
+that word replaced passes `OutOperand.laneAllowed` at lane `l`. `r` is the written word's
+register position in the output (0 for a one-register output; 0 and 1 for the low and high words
+of an f64 pair). -/
+def laneOk (m : MirrorOut) (name : String) (r l : Nat) (w : BitVec 32) : Bool :=
   match outVgpr? m name with
   | some v =>
-    if h : 0 < v.layout.regs ∧ l < m.lanes then
-      let r0 := v.rep[0]'h.1
-      v.laneAllowed (v.rep.set 0 (r0.set l w h.2) h.1) ⟨l, h.2⟩
+    if h : r < v.layout.regs ∧ l < m.lanes then
+      let rr := v.rep[r]'h.1
+      v.laneAllowed (v.rep.set r (rr.set l w h.2) h.1) ⟨l, h.2⟩
     else false
   | none => false
 
-/-- `laneOk m name l` as data (`NanSet`): lane `l` of every register of VGPR output `name`
-(register 0 lowest, the written word at position 0) and the output's freedom in lane `l`. -/
-def nanSetOf (m : MirrorOut) (name : String) (l : Nat) : Option NanSet :=
+/-- `laneOk m name r l` as data (`NanSet`): lane `l` of every register of VGPR output `name`
+(register 0 lowest), the written word at position `r`, and the output's freedom in lane `l`. -/
+def nanSetOf (m : MirrorOut) (name : String) (r l : Nat) : Option NanSet :=
   match outVgpr? m name with
   | some v =>
-    if h : 0 < v.layout.regs ∧ l < m.lanes then
-      some { fmt := v.layout.fmt, reps := v.rep.toArray.map (·.lane l), pos := 0,
+    if h : r < v.layout.regs ∧ l < m.lanes then
+      some { fmt := v.layout.fmt, reps := v.rep.toArray.map (·.lane l), pos := r,
              free := v.free ⟨l, h.2⟩ }
     else none
   | none => none
 
-/-- The allowances of lane writes of VGPR output `name`: one per VGPR word written, with its
-data form. -/
-def allowOf (m : MirrorOut) (name : String) (ws : List Write) : List Allow :=
+/-- The lowest VGPR that `ws` writes (0 if none). -/
+def lowVgpr (ws : List Write) : Nat :=
+  (ws.filterMap fun w => match w with
+    | .bits (.vgpr r _) _ _ => some r
+    | _ => none).min?.getD 0
+
+/-- The allowances of lane writes of VGPR output `name` stored from VGPR `base` (by default the
+lowest VGPR written, right for whole-lane writes): one per VGPR word written, at its register
+position `r - base`, with its data form. -/
+def allowOf (m : MirrorOut) (name : String) (ws : List Write) (base : Nat := lowVgpr ws) :
+    List Allow :=
   ws.filterMap fun w => match w with
     | .bits (.vgpr r l) _ _ =>
-      some { cell := .vgpr r l, ok := laneOk m name l, wire := nanSetOf m name l }
+      some { cell := .vgpr r l, ok := laneOk m name (r - base) l,
+             wire := nanSetOf m name (r - base) l }
     | _ => none
 
 end RjIsa.Exec

@@ -11,6 +11,10 @@ when the base, the register offset or the buffer's record count does not resolve
 hands over no request). The negative-offset check only logs an undefined-behavior diagnostic
 (`report_undefined_behavior`), which the Lean model does not record.
 
+The stores and atomics also read their SDATA range: `scalarStoreDataP` fills the request's store
+data, and `scalarWriteRangeP` (`scalar_write_range`) turns an atomic's data range into its
+destination.
+
 The encoding fields are `RjIsa.Mem.SmemFields` (`RjIsa/Mem/Fields.lean`).
 -/
 
@@ -99,5 +103,39 @@ def smemCalculateAddressP (c : WaveConfig) (i : SmemFields) (d : ScalarReq) :
         | none => pure (none, d)
         | some (a, d) => pure (some a, d)
       else pure (some (base + instOffset + reg), d)
+
+/-- `scalar_write_range`: a TTMP range the shader may not write becomes `DISCARD`; the atomics
+apply it to their separately resolved data range.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_read.h:135-142 @ e74d2436 -/
+def scalarWriteRangeP (r : ScalarRange) : Rd ScalarRange :=
+  if r.storage == .ttmp then do
+    let w ← shaderCanWriteTtmpP
+    pure (if w then r else { r with storage := .discard })
+  else pure r
+
+/-- Dwords `0 ..< k` of a scalar request's store data: `store_data[j] =
+read_scalar_register(range, j)` for `j < n`; the others keep the initializer 0. Defined by
+well-founded recursion, so it is irreducible and unification does not unroll the sixteen reads
+(the proofs use its equations).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem_exec.cpp:314-316 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/mem_state.h:205 @ e74d2436 -/
+def scalarStoreWordsP (c : WaveConfig) (r : ScalarRange) (n : Nat) :
+    Nat → Rd (Vector (BitVec 32) 16)
+  | 0 => pure (Vector.replicate 16 0)
+  | k + 1 => do
+    let v ← scalarStoreWordsP c r n k
+    if k < n then do
+      let w ← readScalarRegisterP c r k
+      pure (v.setIfInBounds k w)
+    else pure v
+termination_by k => k
+
+/-- The store data of a scalar request: the first `n` dwords of the range, the rest 0.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem_exec.cpp:314-316 @ e74d2436 -/
+def scalarStoreDataP (c : WaveConfig) (r : ScalarRange) (n : Nat) : Rd (Vector (BitVec 32) 16) :=
+  scalarStoreWordsP c r n 16
 
 end RjIsa.Glue.Mem

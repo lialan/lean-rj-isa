@@ -127,11 +127,23 @@ theorem bufferLoadDword_noRegWrites (i : MubufFields) : NoRegWrites (bufferLoadD
 def MemForm (f : Cdna4.Form) : Prop :=
   f.isValu = false ∧ f.isSalu = false ∧ ∀ c i srcs dsts, NoRegWrites (f.body c i srcs dsts)
 
+-- Every SMEM class body is one of three shape bodies; sealing them keeps a wrong shape's
+-- unification cheap. The per-class lemmas are in `RjIsa.Verify.MemSmem`.
+set_option maxRecDepth 8192 in
+attribute [local irreducible] smemLoad smemStore smemAtomic in
 theorem memForm_of_memSmem {cls : Nat} {f : Cdna4.Form} (h : Families.MemSmem.table cls = some f) :
     MemForm f := by
+  have hl : ∀ c n i, NoRegWrites (smemLoad c n i) := by
+    intro c n i; unfold smemLoad; no_reg_writes
+  have hs : ∀ c n i, NoRegWrites (smemStore c n i) := by
+    intro c n i; unfold smemStore; no_reg_writes
+  have ha : ∀ c op n w i, NoRegWrites (smemAtomic c op n w i) := by
+    intro c op n w i; unfold smemAtomic; no_reg_writes
   unfold Families.MemSmem.table at h
-  split at h <;> cases h
-  exact ⟨rfl, rfl, fun _ i _ _ => sLoadDword_noRegWrites (smemFields i)⟩
+  split at h <;> cases h <;> first
+    | exact ⟨rfl, rfl, fun c i _ _ => ha c _ _ _ (smemFields i)⟩
+    | exact ⟨rfl, rfl, fun c i _ _ => hl c _ (smemFields i)⟩
+    | exact ⟨rfl, rfl, fun c i _ _ => hs c _ (smemFields i)⟩
 
 set_option maxRecDepth 8192 in
 theorem memForm_of_memDs {cls : Nat} {f : Cdna4.Form} (h : Families.MemDs.table cls = some f) :
@@ -142,12 +154,89 @@ theorem memForm_of_memDs {cls : Nat} {f : Cdna4.Form} (h : Families.MemDs.table 
   show NoRegWrites (dsWriteB32 c (dsFields i))
   exact dsWriteB32_noRegWrites _
 
+set_option maxRecDepth 8192 in
 theorem memForm_of_memFlat {cls : Nat} {f : Cdna4.Form} (h : Families.MemFlat.table cls = some f) :
     MemForm f := by
+  have hsub (c : WaveConfig) (e : Nat) (s hi lo : Bool) (i : FlatFields) :
+      NoRegWrites (flatLoadSub c e s hi lo i) := by
+    unfold flatLoadSub; no_reg_writes
+  have hssub (c : WaveConfig) (e sh : Nat) (i : FlatFields) :
+      NoRegWrites (flatStoreSub c e sh i) := by
+    unfold flatStoreSub; no_reg_writes
+  have hatom (c : WaveConfig) (op : AtomicOp) (e k : Nat) (fp : Rd (VectorReq → VectorReq))
+      (i : FlatFields) : NoRegWrites (flatAtomic c op e k fp i) := by
+    unfold flatAtomic; no_reg_writes
+  have hlds (c : WaveConfig) (e n : Nat) (s : Bool) (p st : Nat) (i : FlatFields) :
+      NoRegWrites (flatLoadLds c e n s p st i) := by
+    unfold flatLoadLds; no_reg_writes
   unfold Families.MemFlat.table at h
   split at h <;> cases h
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 1 false false false (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 1 true false false (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 2 false false false (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 2 true false false (flatFields i)⟩
   · exact ⟨rfl, rfl, fun _ i _ _ => flatLoadDword_noRegWrites (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun _ i _ _ => flatLoad_noRegWrites 2 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun _ i _ _ => flatLoad_noRegWrites 3 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun _ i _ _ => flatLoad_noRegWrites 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hssub c 1 0 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hssub c 1 16 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hssub c 2 0 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hssub c 2 16 (flatFields i)⟩
   · exact ⟨rfl, rfl, fun _ i _ _ => flatStoreDword_noRegWrites (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun _ i _ _ => flatStore_noRegWrites 2 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun _ i _ _ => flatStore_noRegWrites 3 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun _ i _ _ => flatStore_noRegWrites 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 1 false false true (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 1 false true false (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 1 true false true (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 1 true true false (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 2 false false true (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hsub c 2 false true false (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .swap 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .cmpswap 4 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .add 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .sub 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .smin 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .umin 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .smax 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .umax 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .and 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .or 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .xor 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .inc 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .dec 4 1 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .fadd 4 1 atomicAddF32Fields (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .pkAddF16 4 1 atomicPkAddFields (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .fadd 8 2 atomicAddF64Fields (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .fmin 8 2 atomicMinMaxF64Fields (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .fmax 8 2 atomicMinMaxF64Fields (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .pkAddBf16 4 1 atomicPkAddFields (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .swap 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .cmpswap 8 4 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .add 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .sub 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .smin 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .umin 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .smax 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .umax 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .and 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .or 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .xor 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .inc 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hatom c .dec 8 2 (pure id) (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 1 1 false 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 1 1 true 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 2 1 false 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 2 1 true 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 4 1 false 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 4 4 false 16 16 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 4 3 false 12 16 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 1 1 false 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 1 1 true 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 2 1 false 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 2 1 true 4 4 (flatFields i)⟩
+  · exact ⟨rfl, rfl, fun c i _ _ => hlds c 4 1 false 4 4 (flatFields i)⟩
 
 set_option maxRecDepth 8192 in
 theorem memForm_of_memBuf {cls : Nat} {f : Cdna4.Form} (h : Families.MemBuf.table cls = some f) :
