@@ -19,9 +19,9 @@ form of `RjIsa.Exec.Families.Salu.table`.
   only with a `write_exec` or through a destination operand (`run_exec`), VCC only through a
   destination operand (`run_vcc`).
 * Lanes outside the write mask unchanged: a SALU body writes only scalar cells and STATUS
-  (`ScalarCell`, `writeScalar32P_scalar`, `writeScalar64P_scalar`, `table_frame`), so at the
-  callback boundary every other cell (each VGPR lane, MODE, TRAPSTS, PC) keeps its value
-  (`salu_unchanged`, `salu_vgpr_unchanged`).
+  (`ScalarCell`, `writeScalar32P_scalar`, `writeScalar64P_scalar` of `RjIsa.Verify.Scalar`,
+  `table_frame`), so at the callback boundary every other cell (each VGPR lane, MODE, TRAPSTS,
+  PC) keeps its value (`salu_unchanged`, `salu_vgpr_unchanged`).
 * Slice factoring: at the callback boundary of `RjIsa.Exec.Table.forms`, a SALU class runs as its
   slice (`salu_eq_slice`, instantiating `exec_eq_slice`).
 * Functional specs: `s_and_saveexec_b64` (`sAndSaveexecB64_spec`), `s_cselect_b32`

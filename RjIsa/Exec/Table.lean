@@ -108,7 +108,8 @@ theorem forms_of_pilot {c : Nat} {f : Cdna4.Form} (h : Cdna4.forms c = some f) :
 The guards above as one kernel-checked fact (`listed_tables`): a listed class has a form in its
 own family table, none in the pilot table, and a form in exactly one family table. From it, on a
 class of any family the production table is that family's table (`forms_of_family`,
-`forms_of_memFamily`), and another family's table has no form for it (`family_none`). These
+`forms_of_memFamily`), the family table covers it (`family_covers`), the pilot table does not
+(`family_pilot`), and another family's table has no form for it (`family_none`). These
 lemmas name a family only by its membership in `families` or `memFamilies`, so lemmas stated
 through them do not depend on the order of the families or on the other tables. -/
 
@@ -153,6 +154,7 @@ theorem listed_tables : (families ++ memFamilies).all (fun p => p.2.all fun c =>
       (families ++ memFamilies).countP (fun q => (q.1 c).isSome) == 1) = true := by
   decide +kernel
 
+/-- `listed_tables` for one class of one family. -/
 theorem listed {t : Nat → Option Cdna4.Form} {cs : List Nat}
     (hm : (t, cs) ∈ families ++ memFamilies) {c : Nat} (hc : c ∈ cs) :
     (t c).isSome = true ∧ Cdna4.formsWith none c = none ∧
