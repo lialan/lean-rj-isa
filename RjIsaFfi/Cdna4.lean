@@ -42,12 +42,16 @@ open RjIsa RjIsa.Operand RjIsaFfi.Slice RjIsaFfi.Exec
 
 /-- A body of the execution layer (`RjIsa.Exec.Body`, reads then a result or a gap) as a
 handler body: the same reads in the same order, then the result's writes, ending in its pending
-ALU causes and NaN allowances, or the gap's reason. -/
+ALU causes and NaN allowances, or the gap's reason. A result with events (`RjIsa.Exec.Event`) is
+a model gap until the wire serializes them (`Event.wireKind`, `Event.wirePayload`). -/
 def ofExec (b : RjIsa.Exec.Body) : Body := go (ExceptT.run b)
 where
   go : Rd (Except RjIsa.Exec.Gap RjIsa.Exec.Result) → Body
     | .pure (.error g) => Body.gap g.reason
-    | .pure (.ok r) => Body.ofEffWith { causes := r.causes, allow := r.allow } (.pure r.writes)
+    | .pure (.ok r) =>
+      if r.events.isEmpty then
+        Body.ofEffWith { causes := r.causes, allow := r.allow } (.pure r.writes)
+      else Body.gap "events are not serialized"
     | .get x k => .get x fun v => go (k v)
 
 /-- The handler of a class of a form table: its class callback (`Form.callback`). -/

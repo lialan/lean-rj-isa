@@ -147,7 +147,8 @@ def cell? (r : Request) (c : WaveConfig) (x : Cell) : Option (BitVec 32) :=
   | .vgpr u l => vgprCell? r u l
 
 /-- The value of a location in the request (`readLoc`), when the request holds it: every location
-but a register cell outside the gathered records. -/
+but a register cell outside the gathered records and the wave and CU state the request does not
+carry (run state, wait counters, trap fields, the CU view, register block bases). -/
 def loc? (r : Request) (c : WaveConfig) : Loc → Option (BitVec 64)
   | .cell x => (cell? r c x).map (·.setWidth 64)
   | .inTrapHandler => some (if r.inTrapHandler then 1 else 0)
@@ -162,6 +163,7 @@ def loc? (r : Request) (c : WaveConfig) : Loc → Option (BitVec 64)
   | .processId => some (BitVec.ofNat 64 r.processId.toNat)
   | .wgId => some (BitVec.ofNat 64 r.wgId.toNat)
   | .waveSlot => some (BitVec.ofNat 64 r.waveSlot.toNat)
+  | _ => none
 
 /-! ## Running a body -/
 

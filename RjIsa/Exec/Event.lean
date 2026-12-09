@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.State.Access
+import RjIsa.Operand.Slice
 
 /-!
 # Instruction events
@@ -122,6 +122,86 @@ def sendmsgs (es : List Event) : List (Nat × Nat) :=
   es.filterMap fun
     | .sendmsg m m0 => some (m.toNat, m0.toNat)
     | _ => none
+
+/-! ## Wire encoding
+
+The serialization contract of the FFI event record (`docs/ffi.md`, "Events"; `docs/control.md`,
+"Wire encoding"): a kind code (never 0) and at most 64 payload words. Flags are 0 or 1, run
+states are `RunState.code` (`WfState` order), end reasons `EndReason` order, wait targets the ten
+thresholds in record order (`WaitCounters.get`). -/
+
+/-- `Wavefront::EndReason` order. -/
+def endReasonCode : EndReason → Nat
+  | .none => 0 | .normal => 1 | .saved => 2 | .orderedPsDone => 3
+
+/-- The bytes of a string, at most 252 (63 words), packed little-endian into words. -/
+def packBytes (bs : List UInt8) : List (BitVec 32) :=
+  (List.range ((bs.length + 3) / 4)).map fun j =>
+    (List.range 4).foldl (fun w k =>
+      w ||| (BitVec.ofNat 32 (bs.getD (4 * j + k) 0).toNat <<< (8 * k))) 0
+
+/-- The kind code of an event (`docs/control.md`, "Wire encoding"). -/
+def wireKind : Event → UInt16
+  | .end_ _ => 1
+  | .waitFor _ => 2
+  | .setSleepCycles _ => 3
+  | .requestFunctionalYield => 4
+  | .setState _ => 5
+  | .wakeSleepingWorkgroup => 6
+  | .sendmsg .. => 7
+  | .setTrapInterruptSent _ => 8
+  | .setSelfHalted _ => 9
+  | .setDebugHalted _ => 10
+  | .setDebugSingleStep _ => 11
+  | .setInTrapHandler _ => 12
+  | .notifyTrapComplete => 13
+  | .cache .icacheInvalidateAll => 14
+  | .cache .scalarInvalidateAll => 15
+  | .cache (.scalarWritebackAll _) => 16
+  | .cache (.scalarDiscard ..) => 17
+  | .cache .vectorInvalidateAll => 18
+  | .cache (.l2FlushAll _) => 19
+  | .cache (.l2InvalidateBufferScope _) => 20
+  | .undefinedBehavior _ => 21
+  | .shaderCycles => 22
+  | .realtimeClock => 23
+
+/-- The payload words of an event (`docs/control.md`, "Wire encoding"). -/
+def wirePayload : Event → List (BitVec 32)
+  | .end_ r => [BitVec.ofNat 32 (endReasonCode r)]
+  | .waitFor t =>
+    [t.vmcnt, t.lgkmcnt, t.expcnt, t.vscnt, t.dscnt, t.kmcnt, t.tensorcnt, t.asynccnt,
+      t.samplecnt, t.bvhcnt].map (·.setWidth 32)
+  | .setSleepCycles n => [n]
+  | .setState r => [BitVec.ofNat 32 r.code]
+  | .sendmsg m m0 => [m, m0]
+  | .setTrapInterruptSent v | .setSelfHalted v | .setDebugHalted v | .setDebugSingleStep v
+  | .setInTrapHandler v => [if v then 1 else 0]
+  | .cache (.scalarWritebackAll p) | .cache (.l2FlushAll p) => [p]
+  | .cache (.scalarDiscard a n p) => [a.setWidth 32, (a >>> 32).setWidth 32, BitVec.ofNat 32 n, p]
+  | .cache (.l2InvalidateBufferScope sc0) => [if sc0 then 1 else 0]
+  | .undefinedBehavior why =>
+    let bs := why.toUTF8.toList.take 252
+    BitVec.ofNat 32 bs.length :: packBytes bs
+  | .requestFunctionalYield | .wakeSleepingWorkgroup | .notifyTrapComplete
+  | .cache .icacheInvalidateAll | .cache .scalarInvalidateAll | .cache .vectorInvalidateAll
+  | .shaderCycles | .realtimeClock => []
+
+/-- No event has kind 0. -/
+theorem wireKind_ne_zero (e : Event) : e.wireKind ≠ 0 := by
+  cases e with
+  | cache op => cases op <;> simp only [wireKind] <;> decide
+  | _ => simp only [wireKind] <;> decide
+
+/-- Every payload fits the record (at most 64 words). -/
+theorem wirePayload_length_le (e : Event) : e.wirePayload.length ≤ 64 := by
+  cases e with
+  | cache op => cases op <;> simp [wirePayload]
+  | undefinedBehavior why =>
+    simp only [wirePayload, packBytes, List.length_cons, List.length_map, List.length_range,
+      List.length_take]
+    omega
+  | _ => simp [wirePayload]
 
 end Event
 
