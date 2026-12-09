@@ -5,18 +5,20 @@
 # Unit assignment of cdna4 classes
 
 `assigned c` is the unit that owns class `c` (`inventory/isa/cdna4/families.json`, rules in
-`tools/inventory/families.py`): PILOT, SALU, SCTRL, VINT, VFP or MFMA; memory classes (Phase 3)
-are `none`. `RjIsa.Exec.Table` checks that each family table covers only its own classes.
+`tools/inventory/families.py`): PILOT, SALU, SCTRL, VINT, VFP or MFMA, or one of the Phase 3
+memory sub-families MEM_SMEM, MEM_DS, MEM_FLAT, MEM_BUF. `RjIsa.Exec.Table` checks that each
+family table covers only its own classes.
 -/
 
 namespace RjIsa.Exec.FamilyAssign
 
-/-- One letter per class id: P pilot, S SALU, C SCTRL, I VINT, F VFP, M MFMA, - memory. -/
+/-- One letter per class id: P pilot, S SALU, C SCTRL, I VINT, F VFP, M MFMA, K MEM_SMEM,
+D MEM_DS, G MEM_FLAT, B MEM_BUF. -/
 def codes : String :=
   "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSCCCSSSSSSSSSSSSSSCSCSSSSSSSSSSSSSSSSSSSSSCCSSCCCCCC" ++
   "CCCCCCCCCCCCCCCCCCCCCCCCCCSSSSSSSSSSSSSSSSCCCCCPSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS" ++
-  "SSSSSSSSCSCSSSSSSSSS----------------------CCCCCCCCCC----------------------------" ++
-  "------------------------IPIFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFIIIIIFFFFFIIIF" ++
+  "SSSSSSSSCSCSSSSSSSSSKKKKKKKKKKKKKKKKKKKKKKCCCCCCCCCCKKKKKKKKKKKKKKKKKKKKKKKKKKKK" ++
+  "KKKKKKKKKKKKKKKKKKKKKKKKIPIFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFIIIIIFFFFFIIIF" ++
   "FFFFFFFFFFFFFFFFFFFIIIFFFFIIIFFFIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII" ++
   "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII" ++
   "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIPFFFFIIII" ++
@@ -28,10 +30,10 @@ def codes : String :=
   "FFFFFFFFFFFFIIFFFFFFFFFIIIFIIIIIIIIFIFFFIIFFIIIIFFFFFFFFFFIIIIIIIIIIIIIIIIIIIIII" ++
   "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII" ++
   "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII" ++
-  "IIIIIIIIIIIIIIIIFFIIIIIIFFII--------------------C-------------------------------" ++
-  "----III-------------------------------------------------------------------------" ++
-  "----------------------------------CC--------------------------------------------" ++
-  "----------------------------------------------------------------------"
+  "IIIIIIIIIIIIIIIIFFIIIIIIFFIIDDDDDDDDDDDDDDDDDDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" ++
+  "DDDDIIIDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBB" ++
+  "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBCCBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" ++
+  "BBBBGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
 
 /-- The owning unit of a cdna4 class id. -/
 def assigned (c : Nat) : Option String :=
@@ -42,6 +44,10 @@ def assigned (c : Nat) : Option String :=
   | some 'I' => some "VINT"
   | some 'F' => some "VFP"
   | some 'M' => some "MFMA"
+  | some 'K' => some "MEM_SMEM"
+  | some 'D' => some "MEM_DS"
+  | some 'G' => some "MEM_FLAT"
+  | some 'B' => some "MEM_BUF"
   | _ => none
 
 end RjIsa.Exec.FamilyAssign

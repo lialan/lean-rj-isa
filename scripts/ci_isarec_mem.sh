@@ -4,7 +4,7 @@
 # generation (scripts/isarec_mem_full.sh is the on-demand full check):
 #   1. the committed memory corpus manifest (inventory/isa/cdna4/o1_mem_manifest.json) matches the
 #      tree: inputs, generator, recorder sources, plan, seed, rocjitsu build id, compiler, target,
-#      comparator options, and the planned classes are families.json's MEM classes;
+#      comparator options, and the planned classes are families.json's MEM_* classes;
 #   2. the committed fixtures (oracle/isarec/fixtures/mem) match their manifest, shard by shard;
 #   3. the identity self-test detects a changed input field, a replaced record, a removed shard
 #      and results reused after a comparator change;
