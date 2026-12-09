@@ -24,6 +24,10 @@ twice and that exactly the listed classes have a form.
 `coveredClasses` are the ALU classes; `memClasses` are the memory classes with a form, which the
 O1 memory replay compares at the callback boundary (`RjIsaTest.O1.Mem.verdictMem`). The FFI
 backend serves both (`RjIsaFfi.Cdna4.servedClasses`).
+
+The DPP/SDWA modifier paths (`Families.DppSdwa`) are not classes: they are joined to the forms of
+their classes (`Families.DppSdwa.compose`), the pilot forms and the VINT table
+(`Families.DppSdwa.withModifiers`).
 -/
 
 namespace RjIsa.Exec.Table
@@ -34,13 +38,12 @@ open RjIsa.Exec
 def families : List ((Nat → Option Cdna4.Form) × List Nat) :=
   [(Families.Salu.table, Families.Salu.classes),
    (Families.Sctrl.table, Families.Sctrl.classes),
-   (Families.Vint.table, Families.Vint.classes),
+   (Families.DppSdwa.withModifiers Families.Vint.table, Families.Vint.classes),
    (Families.Vfp.table, Families.Vfp.classes),
-   (Families.DppSdwa.table, Families.DppSdwa.classes),
    (Families.Mfma.table, Families.Mfma.classes)]
 
 /-- The owning unit of each family table, in `families` order (`RjIsa.Exec.FamilyAssign`). -/
-def familyNames : List String := ["SALU", "SCTRL", "VINT", "VFP", "DPPSDWA", "MFMA"]
+def familyNames : List String := ["SALU", "SCTRL", "VINT", "VFP", "MFMA"]
 
 /-- The Phase 3 memory family tables with their class lists, in lookup order after the ALU
 families. -/
@@ -58,7 +61,7 @@ and the FFI test hook pass `some`. The memory families are a separate fallback s
 families' lookup keeps its shape. -/
 def formsWith (wrongMask : Option (BitVec 64 → BitVec 64)) (cls : Nat) : Option Cdna4.Form :=
   match Cdna4.formsWith wrongMask cls with
-  | some f => some f
+  | some f => some (Families.DppSdwa.compose cls f)
   | none =>
     match families.findSome? fun (t, _) => t cls with
     | some f => some f
@@ -87,10 +90,15 @@ def classCount : Nat := 1510
 -- Exactly the listed classes have a form.
 #guard (List.range classCount).all fun c =>
   (forms c).isSome == (coveredClasses.contains c || memClasses.contains c)
+-- Every modifier path joins a covered class: a VINT class (whose table is composed) or a pilot
+-- class.
+#guard Families.DppSdwa.classes.all fun c =>
+  coveredClasses.contains c &&
+    ((Families.Vint.table c).isSome || (Cdna4.formsWith none c).isSome)
 
-/-- The table agrees with the pilot table on the pilot's classes. -/
+/-- The table holds the pilot form on the pilot's classes, with its modifier path joined. -/
 theorem forms_of_pilot {c : Nat} {f : Cdna4.Form} (h : Cdna4.forms c = some f) :
-    forms c = some f := by
+    forms c = some (Families.DppSdwa.compose c f) := by
   simp only [Cdna4.forms] at h
   simp only [forms, formsWith, h]
 
