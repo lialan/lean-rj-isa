@@ -155,9 +155,9 @@ def vMadMixF32Vop3p (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List 
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p_exec.cpp:399-418 @ e74d2436 -/
 def vMadMixloF16Vop3p (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
-  let src2 := Cdna4.opnd srcs 2
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
+  let src2 := Cdna4.opnd srcs 3
   let vdst := Cdna4.opnd dsts 0
   let modifiers : BitVec 64 := (if ((fld i "clamp") != 0) then aluClamp else 0) ||| (if (((fld i "op_sel_hi") &&& (1 : BitVec 64)) != 0) then mixF16A else 0) ||| (if (((fld i "op_sel") &&& (1 : BitVec 64)) != 0) then aluHighA else 0) ||| (if (((fld i "neg") &&& (1 : BitVec 64)) != 0) then aluNegA else 0) ||| (if (((fld i "neg_hi") &&& (1 : BitVec 64)) != 0) then aluAbsA else 0) ||| (if (((fld i "op_sel_hi") &&& (2 : BitVec 64)) != 0) then mixF16B else 0) ||| (if (((fld i "op_sel") &&& (2 : BitVec 64)) != 0) then aluHighB else 0) ||| (if (((fld i "neg") &&& (2 : BitVec 64)) != 0) then aluNegB else 0) ||| (if (((fld i "neg_hi") &&& (2 : BitVec 64)) != 0) then aluAbsB else 0) ||| (if ((fld i "op_sel_hi_2") != 0) then mixF16C else 0) ||| (if (((fld i "op_sel") &&& (4 : BitVec 64)) != 0) then aluHighC else 0) ||| (if (((fld i "neg") &&& (4 : BitVec 64)) != 0) then aluNegC else 0) ||| (if (((fld i "neg_hi") &&& (4 : BitVec 64)) != 0) then aluAbsC else 0)
   let narrow_sources : BitVec 64 := u32 ((((if ((((fld i "op_sel_hi") &&& (1 : BitVec 64)) != 0) && (inlineFloatSrc (Cdna4.fieldOf i "src0"))) then (1 : BitVec 64) else (0 : BitVec 64)) ||| (if ((((fld i "op_sel_hi") &&& (2 : BitVec 64)) != 0) && (inlineFloatSrc (Cdna4.fieldOf i "src1"))) then (2 : BitVec 64) else (0 : BitVec 64))) ||| (if (((fld i "op_sel_hi_2") != 0) && (inlineFloatSrc (Cdna4.fieldOf i "src2"))) then (4 : BitVec 64) else (0 : BitVec 64))))
@@ -167,9 +167,9 @@ def vMadMixloF16Vop3p (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : Lis
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3p_exec.cpp:420-439 @ e74d2436 -/
 def vMadMixhiF16Vop3p (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
-  let src2 := Cdna4.opnd srcs 2
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
+  let src2 := Cdna4.opnd srcs 3
   let vdst := Cdna4.opnd dsts 0
   let modifiers : BitVec 64 := (if ((fld i "clamp") != 0) then aluClamp else 0) ||| (if (((fld i "op_sel_hi") &&& (1 : BitVec 64)) != 0) then mixF16A else 0) ||| (if (((fld i "op_sel") &&& (1 : BitVec 64)) != 0) then aluHighA else 0) ||| (if (((fld i "neg") &&& (1 : BitVec 64)) != 0) then aluNegA else 0) ||| (if (((fld i "neg_hi") &&& (1 : BitVec 64)) != 0) then aluAbsA else 0) ||| (if (((fld i "op_sel_hi") &&& (2 : BitVec 64)) != 0) then mixF16B else 0) ||| (if (((fld i "op_sel") &&& (2 : BitVec 64)) != 0) then aluHighB else 0) ||| (if (((fld i "neg") &&& (2 : BitVec 64)) != 0) then aluNegB else 0) ||| (if (((fld i "neg_hi") &&& (2 : BitVec 64)) != 0) then aluAbsB else 0) ||| (if ((fld i "op_sel_hi_2") != 0) then mixF16C else 0) ||| (if (((fld i "op_sel") &&& (4 : BitVec 64)) != 0) then aluHighC else 0) ||| (if (((fld i "neg") &&& (4 : BitVec 64)) != 0) then aluNegC else 0) ||| (if (((fld i "neg_hi") &&& (4 : BitVec 64)) != 0) then aluAbsC else 0)
   let narrow_sources : BitVec 64 := u32 ((((if ((((fld i "op_sel_hi") &&& (1 : BitVec 64)) != 0) && (inlineFloatSrc (Cdna4.fieldOf i "src0"))) then (1 : BitVec 64) else (0 : BitVec 64)) ||| (if ((((fld i "op_sel_hi") &&& (2 : BitVec 64)) != 0) && (inlineFloatSrc (Cdna4.fieldOf i "src1"))) then (2 : BitVec 64) else (0 : BitVec 64))) ||| (if (((fld i "op_sel_hi_2") != 0) && (inlineFloatSrc (Cdna4.fieldOf i "src2"))) then (4 : BitVec 64) else (0 : BitVec 64))))

@@ -311,8 +311,8 @@ def vFmacF32Vop2 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opn
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3459-3492 @ e74d2436 -/
 def vPkFmacF16Vop2 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let vsrc1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let vsrc1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   modifierGap true true (Cdna4.fieldOf i "src0") >>= fun _ =>
   liftRd (execMaskP c) >>= fun exec =>

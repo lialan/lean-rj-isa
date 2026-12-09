@@ -302,17 +302,6 @@ def outLaneReg (m : MirrorOut) (name : String) (r l : Nat) : BitVec 32 :=
   | some v => if h : r < v.layout.regs then (v.rep[r]'h).lane l else 0
   | none => 0
 
-/-- Whether `w` in lane `l` of VGPR `r` of output `name` is allowed (`OutOperand.laneAllowed`
-with that word replaced). -/
-def laneOkReg (m : MirrorOut) (name : String) (r l : Nat) (w : BitVec 32) : Bool :=
-  match outVgpr? m name with
-  | some v =>
-    if h : r < v.layout.regs ∧ l < m.lanes then
-      let rr := v.rep[r]'h.1
-      v.laneAllowed (v.rep.set r (rr.set l w h.2) h.1) ⟨l, h.2⟩
-    else false
-  | none => false
-
 /-- The value of scalar output `name` as a 64-bit word (0 if absent). -/
 def outWordN (m : MirrorOut) (name : String) : BitVec 64 :=
   match m.outs.findSome? fun o => match o with
@@ -397,11 +386,20 @@ def regWords (base : Nat) (lanes : BitVec 64) (val : Nat → Nat → BitVec 32) 
     if lanes.getLsbD l then (List.range regs).map fun r => .word (.vgpr (base + r) l) (val r l)
     else []
 
-/-- The allowances of whole-word VGPR writes of output `name` from VGPR `base`. -/
-def allowWords (m : MirrorOut) (name : String) (base : Nat) (ws : List Write) : List Allow :=
-  ws.filterMap fun w => match w with
-    | .bits (.vgpr r l) _ _ => some { cell := .vgpr r l, ok := laneOkReg m name (r - base) l }
-    | _ => none
+/-- The data form of a staged allowance (`allowStaged`) of lane `l` of the one-register output
+`name`: the word with the bytes `bits` does not select taken from `old`; an element is free only
+when the output frees it and `bits` selects all of it. -/
+def stagedNanSet (m : MirrorOut) (name : String) (old bits : BitVec 32) (l : Nat) :
+    Option NanSet :=
+  match nanSetOf m name 0 l with
+  | some s =>
+    if s.reps.size == 1 then
+      let w := s.fmt.width
+      some { s with
+        reps := #[(old &&& ~~~bits) ||| (s.reps.getD 0 0 &&& bits)],
+        free := fun e => s.free e && (bits.toNat >>> (e * w)) % 2 ^ w == 2 ^ w - 1 }
+    else none
+  | none => none
 
 /-- The allowances of staged single-VGPR writes of output `name`: a byte-masked write admits a
 recorded word whose unselected bytes are the old ones (`old l`) and whose selected bytes, merged
@@ -410,9 +408,10 @@ def allowStaged (m : MirrorOut) (name : String) (old : Nat → BitVec 32) (ws : 
     List Allow :=
   ws.filterMap fun w => match w with
     | .bits (.vgpr r l) bits _ =>
-      some { cell := .vgpr r l, ok := fun x =>
-        (x &&& ~~~bits) == (old l &&& ~~~bits) &&
-          laneOkReg m name 0 l ((outLaneReg m name 0 l &&& ~~~bits) ||| (x &&& bits)) }
+      some { cell := .vgpr r l,
+             ok := fun x => (x &&& ~~~bits) == (old l &&& ~~~bits) &&
+               laneOk m name 0 l ((outLaneReg m name 0 l &&& ~~~bits) ||| (x &&& bits)),
+             wire := stagedNanSet m name (old l) bits l }
     | _ => none
 
 /-- An entry call: entry, flags, instruction flags, the named inputs, the destination and the
@@ -488,7 +487,7 @@ def publish (c : WaveConfig) (k : Call) : BodyM Pub := do
       | none => return err
       | some out =>
         let ws := regWords b m (outLaneReg out "d") 1
-        return { out := some out, writes := ws, allow := allowWords out "d" b ws }
+        return { out := some out, writes := ws, allow := allowOf out "d" ws b }
     | none =>
       let (d0, wr) ← if preserve then liftRd (vin32 c o k.mask bm) else pure (fun _ => 0, [])
       let out? ← invoke k (k.initD k.mask [d0]) k.mask
@@ -513,7 +512,7 @@ def publish (c : WaveConfig) (k : Call) : BodyM Pub := do
       | none => return err
       | some out =>
         let ws := regWords b m (outLaneReg out "d") 2
-        return { out := some out, writes := ws, allow := allowWords out "d" b ws }
+        return { out := some out, writes := ws, allow := allowOf out "d" ws b }
     | none =>
       let out? ← invoke k (k.initD k.mask [fun _ => 0, fun _ => 0]) k.mask
       match out? with
@@ -522,14 +521,14 @@ def publish (c : WaveConfig) (k : Call) : BodyM Pub := do
         let ws ← liftRd (lanesW k.mask (fun l => stageLane64P c o l
           (outLaneReg out "d" 1 l ++ outLaneReg out "d" 0 l)) (List.range 64))
         let base ← liftRd (simdVgprBaseP c o true)
-        return { out := some out, writes := ws, allow := allowWords out "d" (base.getD 0) ws }
+        return { out := some out, writes := ws, allow := allowOf out "d" ws (base.getD 0) }
   | .wide base regs =>
     let out? ← invoke k ((List.range regs).map fun _ => fun _ => 0) k.mask
     match out? with
     | none => return err
     | some out =>
       let ws := regWords base k.mask (outLaneReg out "d") regs
-      return { out := some out, writes := ws, allow := allowWords out "d" base ws }
+      return { out := some out, writes := ws, allow := allowOf out "d" ws base }
 
 /-- Run one entry call after the source reads `reads`: nothing more after a failed read;
 otherwise publish; on success (the call succeeded and no write failed) TRAPSTS gains the

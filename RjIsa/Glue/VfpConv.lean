@@ -206,7 +206,7 @@ def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods
       else
         let ws ← liftRd (publishWords c dst regs writeMask (outLaneReg out "d"))
         let base ← liftRd (simdVgprBaseP c dst true)
-        finish out ws (allowWords out "d" (base.getD 0) ws)
+        finish out ws (allowOf out "d" ws (base.getD 0))
   else
     if failed reads then return { writes := reads }
     let direct ← liftRd (directBaseP c dst regs)
@@ -226,6 +226,6 @@ def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods
               (List.range 64)
           else lanesW m (fun l => stageLane32P c dst 0xF l (outLaneReg out "d" 0 l)) (List.range 64))
       let base ← liftRd (simdVgprBaseP c dst true)
-      finish out ws (allowWords out "d" (base.getD 0) ws)
+      finish out ws (allowOf out "d" ws (base.getD 0))
 
 end RjIsa.Glue.Vfp

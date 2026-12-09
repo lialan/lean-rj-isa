@@ -334,8 +334,8 @@ def vSubrevF32Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List O
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1191-1197 @ e74d2436 -/
 def vFmacF64Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   let modifiers : BitVec 64 := (if (((fld i "abs") &&& (1 : BitVec 64)) != 0) then aluAbsA else 0) ||| (if (((fld i "abs") &&& (2 : BitVec 64)) != 0) then aluAbsB else 0) ||| (if (((fld i "neg") &&& (1 : BitVec 64)) != 0) then aluNegA else 0) ||| (if (((fld i "neg") &&& (2 : BitVec 64)) != 0) then aluNegB else 0) ||| ((fld i "omod") * aluOmod2) ||| (if ((fld i "clamp") != 0) then aluClamp else 0)
   fmac64 c (mods := modifiers) (dst := vdst) (a := src0) (b := src1) (oldCdna := true)
@@ -378,8 +378,8 @@ def vMaxF32Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1322-1330 @ e74d2436 -/
 def vDot2cF32Bf16Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   let modifiers : BitVec 64 := 0
   let narrow_sources : BitVec 64 := (0 : BitVec 64)
@@ -450,8 +450,8 @@ def vMulF16Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1420-1440 @ e74d2436 -/
 def vMacF16Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   liftRd (execMaskP c) >>= fun exec =>
   if exec == 0 then noOp else

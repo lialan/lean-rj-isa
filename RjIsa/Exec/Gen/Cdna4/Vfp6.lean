@@ -51,8 +51,8 @@ def vLdexpF16Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Op
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1617-1625 @ e74d2436 -/
 def vDot2cF32F16Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   let modifiers : BitVec 64 := 0
   let narrow_sources : BitVec 64 := (0 : BitVec 64)
@@ -63,8 +63,8 @@ def vDot2cF32F16Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : Lis
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1627-1630 @ e74d2436 -/
 def vDot2cI32I16Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   ternary32 c ⟨"rj_arith_v_dot2_i32_i16_w64", RjArith.Api.rj_arith_v_dot2_i32_i16_w64⟩ (flags := c.arithmeticFlags) (mods := (0 : BitVec 64)) (dst := vdst) (a := src0) (b := src1) (cc := vdst) (aBytes := (0xF : BitVec 4)) (bBytes := (0xF : BitVec 4)) (srcExec := (BitVec.allOnes 64)) (negations := (0 : BitVec 32)) (countByte := 0)
 
@@ -72,8 +72,8 @@ def vDot2cI32I16Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : Lis
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1632-1635 @ e74d2436 -/
 def vDot4cI32I8Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   ternary32 c ⟨"rj_arith_v_dot4_i32_i8_w64", RjArith.Api.rj_arith_v_dot4_i32_i8_w64⟩ (flags := c.arithmeticFlags) (mods := (0 : BitVec 64)) (dst := vdst) (a := src0) (b := src1) (cc := vdst) (aBytes := (0xF : BitVec 4)) (bBytes := (0xF : BitVec 4)) (srcExec := (BitVec.allOnes 64)) (negations := (0 : BitVec 32)) (countByte := 0)
 
@@ -81,8 +81,8 @@ def vDot4cI32I8Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1637-1640 @ e74d2436 -/
 def vDot8cI32I4Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   ternary32 c ⟨"rj_arith_v_dot8_i32_i4_w64", RjArith.Api.rj_arith_v_dot8_i32_i4_w64⟩ (flags := c.arithmeticFlags) (mods := (0 : BitVec 64)) (dst := vdst) (a := src0) (b := src1) (cc := vdst) (aBytes := (0xF : BitVec 4)) (bBytes := (0xF : BitVec 4)) (srcExec := (BitVec.allOnes 64)) (negations := (0 : BitVec 32)) (countByte := 0)
 
@@ -90,8 +90,8 @@ def vDot8cI32I4Vop3 (c : WaveConfig) (_i : Decode.DecodedInst) (srcs dsts : List
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1642-1659 @ e74d2436 -/
 def vFmacF32Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   liftRd (execMaskP c) >>= fun exec =>
   if exec == 0 then noOp else
@@ -104,8 +104,8 @@ def vFmacF32Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opn
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:1661-1685 @ e74d2436 -/
 def vPkFmacF16Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   liftRd (execMaskP c) >>= fun exec =>
   if exec == 0 then noOp else
@@ -354,8 +354,8 @@ def vDivFixupLegacyF16Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts 
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop3_exec.cpp:2119-2131 @ e74d2436 -/
 def vCvtPkaccumU8F32Vop3 (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body :=
-  let src0 := Cdna4.opnd srcs 0
-  let src1 := Cdna4.opnd srcs 1
+  let src0 := Cdna4.opnd srcs 1
+  let src1 := Cdna4.opnd srcs 2
   let vdst := Cdna4.opnd dsts 0
   liftRd (getCell .mode) >>= fun gmode =>
   let flags : BitVec 64 := c.arithmeticFlags

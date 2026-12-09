@@ -3,7 +3,11 @@
 """Emit the generated U-VFP forms from the cdna4 ExecSpec.
 
 Inputs: `inventory/isa/cdna4/execspec.jsonl` (the `impl` body of every class), `forms.jsonl`
-(operand order, display name, encoding) and `families.json` (the classes assigned to VFP).
+(display name, encoding, constructor site), `families.json` (the classes assigned to VFP) and the
+class constructors in the pinned rocjitsu checkout (`$RJ`, `--rj`): their `src_operands_[k]` and
+`dst_operands_[k]` assignments are the decoder's source and destination lists
+(`DecodedInst.srcs`/`dsts`), which put a tied destination first in some VOP3 forms
+(`v_fmac_f64`: `vdst, src0, src1`).
 
 Outputs:
 
@@ -15,8 +19,8 @@ Outputs:
 Classes whose body this translator cannot express are listed in `HAND` and written by hand in
 `RjIsa/Exec/Hand/Cdna4/Vfp/`.
 
-Usage: `python3 -I tools/exec_gen/vfp.py [--check]` from the repository root. `--check` compares
-the outputs with the files on disk and exits non-zero on a difference.
+Usage: `python3 -I tools/exec_gen/vfp.py [--check] [--rj RJ]` from the repository root. `--check`
+compares the outputs with the files on disk and exits non-zero on a difference.
 """
 
 import argparse
@@ -975,8 +979,6 @@ def load(root):
     forms, spec = {}, {}
     for line in open(os.path.join(root, 'inventory/isa', ARCH, 'forms.jsonl')):
         r = json.loads(line)
-        if r['id'] in fam and False:
-            pass
         forms[r['id']] = r
     for line in open(os.path.join(root, 'inventory/isa', ARCH, 'execspec.jsonl')):
         r = json.loads(line)
@@ -1004,24 +1006,79 @@ def load(root):
     return ids, forms, spec, mirrors
 
 
-def operand_env(form):
-    dsts = [o['name'] for o in form['operands'] if o['dir'] == 'out']
-    srcs = [o['name'] for o in form['operands'] if o['dir'] == 'in']
+SLOT = re.compile(r'^\s*(src|dst)_operands_\[(\d+)\] = &(\w+);$')
+COUNT = re.compile(r'^\s*num_(src|dst)_ = (\d+);$')
+
+
+def ctor_slots(rj, form, cache={}):
+    """The constructor's operand lists: `src_operands_[k] = &name` and `dst_operands_[k] = &name`
+    at the top level of the body, `k` = 0 .. `num_src_`/`num_dst_` - 1. Any other slot action is
+    refused."""
+    path, line = form['constructor'].rsplit(':', 1)
+    full = os.path.join(os.path.dirname(os.path.dirname(rj)), path)
+    if full not in cache:
+        cache[full] = open(full).read().split('\n')
+    text = cache[full]
+    k = int(line) - 1
+    while not text[k].rstrip().endswith('{'):
+        k += 1
+    depth, body = 0, []
+    while True:
+        ln = text[k]
+        depth += ln.count('{') - ln.count('}')
+        body.append((depth, ln))
+        k += 1
+        if depth == 0:
+            break
+    slots = {'src': {}, 'dst': {}}
+    counts = {}
+    for d, ln in body:
+        m = SLOT.match(ln)
+        if m:
+            if d != 1:
+                raise Unsupported('guarded operand slot: %s' % ln.strip())
+            slots[m.group(1)][int(m.group(2))] = m.group(3)
+            continue
+        m = COUNT.match(ln)
+        if m and d == 1:
+            counts[m.group(1)] = int(m.group(2))
+            continue
+        if '_operands_' in ln or 'num_src_' in ln or 'num_dst_' in ln:
+            raise Unsupported('operand slot action: %s' % ln.strip())
+    out = {}
+    for kind in ('src', 'dst'):
+        n = counts.get(kind, 0)
+        if sorted(slots[kind]) != list(range(n)):
+            raise Unsupported('%s slots %s, count %d' % (kind, slots[kind], n))
+        out[kind] = [slots[kind][j] for j in range(n)]
+    return out['src'], out['dst']
+
+
+def operand_env(form, rj):
+    srcs, dsts = ctor_slots(rj, form)
+    declared = {o['name'] for o in form['operands']}
+    for n in srcs + dsts:
+        if n not in declared:
+            raise Unsupported('constructor slot %s is not a declared operand' % n)
+    # A tied destination is also a source: it is named as the destination.
+    srcs = [None if n in dsts else n for n in srcs]
     ops = {}
     lines = []
     for j, n in enumerate(srcs):
+        if n is None:
+            continue
         ops[n] = n
         lines.append((n, 'let %s := Cdna4.opnd srcs %d' % (n, j)))
     for j, n in enumerate(dsts):
         ops[n] = n
         lines.append((n, 'let %s := Cdna4.opnd dsts %d' % (n, j)))
-    return ops, lines
+    return ops, lines, dsts
 
 
-def gen_form(cls, form, rec, mirrors):
+def gen_form(cls, form, rec, mirrors, rj):
     if form['encoding'] not in VALU_ENCODINGS:
         raise Unsupported('encoding %s' % form['encoding'])
-    ops, oplines = operand_env(form)
+    ops, oplines, dsts = operand_env(form, rj)
     env = Env(ops)
     body = Body()
     imports = set()
@@ -1064,7 +1121,6 @@ def gen_form(cls, form, rec, mirrors):
     text.append('  ' + body.final)
     sd = 'none'
     if env.commit:
-        dsts = [o['name'] for o in form['operands'] if o['dir'] == 'out']
         sd = '(some (Cdna4.opnd dsts %d))' % dsts.index(env.commit)
     return defname, '\n'.join(text), imports, sd
 
@@ -1143,7 +1199,7 @@ def registry_text(entries, chunks):
     return '\n'.join(out) + '\n'
 
 
-def generate(root):
+def generate(root, rj):
     ids, forms, spec, mirrors = load(root)
     outputs = {}
     entries = []
@@ -1157,7 +1213,7 @@ def generate(root):
             entries.append((cls, name, 'Hand.Cdna4.Vfp.%s' % d))
             continue
         try:
-            d, text, imports, sd = gen_form(cls, form, spec[cls], mirrors)
+            d, text, imports, sd = gen_form(cls, form, spec[cls], mirrors, rj)
         except Unsupported as ex:
             failed.append((cls, form['class'], str(ex)))
             continue
@@ -1182,8 +1238,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--root', default=ROOT)
+    ap.add_argument('--rj', default=os.environ.get('RJ'))
     a = ap.parse_args()
-    outputs, ngen, nhand = generate(a.root)
+    if not a.rj:
+        raise SystemExit('need the rocjitsu checkout: --rj or $RJ')
+    outputs, ngen, nhand = generate(a.root, a.rj)
     bad = []
     for rel, text in sorted(outputs.items()):
         p = os.path.join(a.root, rel)
