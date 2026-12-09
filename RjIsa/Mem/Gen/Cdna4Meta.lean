@@ -7,7 +7,7 @@ import RjIsa.Mem.Meta
 
 `Cdna4Meta.classMeta k` is class `k`'s `ClassMeta`: its `set_memory_issue_info`,
 `set_amdgpu_operation` and `set_amdgpu_memory` arguments, per value of the field they select by
-(`seg` for FLAT, `gds` for DS). One `Upstream:` line per constructor.
+(`seg` for FLAT, `gds` for DS). One provenance line per constructor.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem.cpp:34-55 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem.cpp:68-90 @ e74d2436

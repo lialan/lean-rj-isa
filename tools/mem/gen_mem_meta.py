@@ -273,7 +273,7 @@ def render(rows):
     o.append("")
     o.append("`Cdna4Meta.classMeta k` is class `k`'s `ClassMeta`: its `set_memory_issue_info`,")
     o.append("`set_amdgpu_operation` and `set_amdgpu_memory` arguments, per value of the field they select by")
-    o.append("(`seg` for FLAT, `gds` for DS). One `Upstream:` line per constructor.")
+    o.append("(`seg` for FLAT, `gds` for DS). One provenance line per constructor.")
     o.append("")
     for r in rows:
         o.append(f"Upstream: emulation/rocjitsu/{r[5][len(PREFIX):]}:{r[6]}-{r[7]} @ e74d2436")

@@ -19,7 +19,7 @@ How the vector memory pipeline cuts a wave's lane accesses into backing requests
 Lane masks are `Nat` bit masks here (bit `l` for lane `l`) and lane addresses an `Array Nat`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/coalesced_lane_runs.h:22-357 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/coalesced_lane_runs.cpp:7-56 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/coalesced_lane_runs.cpp:10-43 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/mem_state.h:533-558 @ e74d2436
 -/
 

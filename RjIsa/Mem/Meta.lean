@@ -42,7 +42,7 @@ structure Obligation where
 
 /-- `MemoryIssueInfo`: the counter obligations and the EXEC policy.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/memory_issue.h:103-200 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/memory_issue.h:109-191 @ e74d2436 -/
 structure IssueInfo where
   obligations : List Obligation := []
   execMasked : Bool := true
@@ -62,7 +62,7 @@ def dsCounter : WaitCounterType → Bool
 /-- `MemoryIssueInfo::for_flat_memory_domains`: keep the VMEM obligations when `vmem`, the DS ones
 when `lds`, and every other one.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/memory_issue.h:170-196 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/memory_issue.h:158-183 @ e74d2436 -/
 def IssueInfo.forFlatMemoryDomains (i : IssueInfo) (vmem lds : Bool) : IssueInfo :=
   { i with obligations := i.obligations.filter fun o =>
       if vmemCounter o.counter then vmem else if dsCounter o.counter then lds else true }

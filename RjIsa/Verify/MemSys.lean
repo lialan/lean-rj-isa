@@ -19,7 +19,9 @@ import RjIsa.Verify.State
 * Accesses stay inside the request: a translated transfer of `total` bytes at `addr` logs only
   backing accesses inside `[addr, addr + total)` (`transfer_log`), an atomic load or
   compare-exchange of `w` bytes at `a` only inside `[a, a + w)` (`atomicLoadAt_log`,
-  `compareExchangeAt_log`).
+  `compareExchangeAt_log`); a scalar request, through every path of the scalar pipeline, only
+  inside its `elem_size` bytes (atomics, sub-dword loads) or its `num_dwords` dwords at its
+  address (`initiateScalar_log`).
 -/
 
 namespace RjIsa.Verify.MemSys
@@ -390,5 +392,82 @@ theorem compareExchangeAt_log (v : Vm) (a w e d : Nat) :
     · split
       · exact LogWithin.of_log_eq (Vm.report_log _ _ _ _) _ _
       · exact Vm.compareExchange_within _ _ _ _ _
+
+/-! ## The scalar pipeline touches only the request's bytes -/
+
+theorem LogWithin.mono {v v' : Vm} {lo hi lo' hi' : Nat} (h : LogWithin v v' lo hi)
+    (h1 : lo' ≤ lo) (h2 : hi ≤ hi') : LogWithin v v' lo' hi' := by
+  obtain ⟨n, e, b⟩ := h
+  exact ⟨n, e, fun x hx => ⟨Nat.le_trans h1 (b x hx).1, Nat.le_trans (b x hx).2 h2⟩⟩
+
+theorem SState.transfer_log (st : SState) (m : MemSys) (k : AccessKind) (addr total off : Nat)
+    (src : Array (BitVec 8)) :
+    LogWithin m.vm (st.transfer m k addr total off src).2.2.vm addr (addr + total) := by
+  unfold SState.transfer
+  dsimp only
+  first
+    | exact RjIsa.Verify.MemSys.transfer_log _ _ _ _ _ _ _
+    | split <;> exact RjIsa.Verify.MemSys.transfer_log _ _ _ _ _ _ _
+
+/-- A scalar atomic logs only accesses inside its `elem_size` bytes. -/
+theorem scalarAtomic_log (st : SState) (m : MemSys) :
+    LogWithin m.vm (scalarAtomic st m).2.2.2.vm st.req.addr.toNat
+      (st.req.addr.toNat + st.req.elemSize) := by
+  unfold scalarAtomic
+  dsimp only
+  cases st.atomicLoaded <;> dsimp only <;> repeat' split
+  all_goals first
+    | exact compareExchangeAt_log _ _ _ _ _
+    | exact (atomicLoadAt_log _ _ _).trans (compareExchangeAt_log _ _ _ _ _)
+    | exact atomicLoadAt_log _ _ _
+    | exact LogWithin.refl _ _ _
+
+theorem initiateScalar_go_log (d : ScalarReq) (a : Nat) (k : AccessKind)
+    (src : Array (BitVec 8)) (fuel : Nat) (st : SState) (m : MemSys) :
+    LogWithin m.vm (initiateScalar.go d a k src fuel st m).2.2.2.vm a (a + 4 * d.numDwords) := by
+  induction fuel generalizing st m with
+  | zero => exact LogWithin.refl _ _ _
+  | succ fuel ih =>
+    unfold initiateScalar.go
+    dsimp only
+    split
+    · exact LogWithin.refl _ _ _
+    · rename_i hlt
+      have h := (SState.transfer_log st m k (a + 4 * st.index) 4 (4 * st.index) src).mono
+        (lo' := a) (hi' := a + 4 * d.numDwords) (by omega) (by omega)
+      split
+      · split
+        · exact h
+        · exact h.trans (ih _ _)
+      · exact ih _ _
+
+/-- The scalar pipeline logs only backing accesses inside the request's bytes: `elem_size`
+bytes for an atomic or a sub-dword load, `num_dwords` dwords otherwise, at its address. -/
+theorem initiateScalar_log (st : SState) (m : MemSys) :
+    LogWithin m.vm (initiateScalar st m).2.2.2.vm st.req.addr.toNat
+      (st.req.addr.toNat + max st.req.elemSize (4 * st.req.numDwords)) := by
+  have hl : st.req.addr.toNat + st.req.elemSize ≤
+      st.req.addr.toNat + max st.req.elemSize (4 * st.req.numDwords) :=
+    Nat.add_le_add_left (Nat.le_max_left _ _) _
+  have hr : st.req.addr.toNat + 4 * st.req.numDwords ≤
+      st.req.addr.toNat + max st.req.elemSize (4 * st.req.numDwords) :=
+    Nat.add_le_add_left (Nat.le_max_right _ _) _
+  unfold initiateScalar
+  dsimp only
+  split
+  · exact LogWithin.refl _ _ _
+  split
+  · exact LogWithin.refl _ _ _
+  split
+  · exact LogWithin.refl _ _ _
+  split
+  · exact (scalarAtomic_log st m).mono (Nat.le_refl _) hl
+  split
+  · split
+    · exact (SState.transfer_log _ _ _ _ _ _ _).mono (Nat.le_refl _) hl
+    · exact (SState.transfer_log _ _ _ _ _ _ _).mono (Nat.le_refl _) hl
+  split
+  · exact (initiateScalar_go_log _ _ _ _ _ st m).mono (Nat.le_refl _) hr
+  · exact (SState.transfer_log _ _ _ _ _ _ _).mono (Nat.le_refl _) hr
 
 end RjIsa.Verify.MemSys

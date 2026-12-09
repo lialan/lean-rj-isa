@@ -352,7 +352,10 @@ failing the check:
   pre-image (`Backing.get_setN`).
 - Accesses stay in the request: a translated transfer of `total` bytes at `addr` logs accesses
   only inside `[addr, addr + total)` (`transfer_log`); an atomic load or compare-exchange of `w`
-  bytes at `a`, only inside `[a, a + w)` (`atomicLoadAt_log`, `compareExchangeAt_log`).
+  bytes at `a`, only inside `[a, a + w)` (`atomicLoadAt_log`, `compareExchangeAt_log`). The
+  scalar pipeline as a whole: a scalar request logs accesses only inside its `elem_size` bytes
+  (atomics, sub-dword loads) or its `num_dwords` dwords (`initiateScalar_log`). The vector
+  pipelines are covered per transfer only.
 
 `scripts/ci_memsys.sh` checks that `Gen/Cdna4Meta.lean` matches the pinned constructors and
 builds the model and the lemmas.
