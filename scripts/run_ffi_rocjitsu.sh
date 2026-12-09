@@ -2,24 +2,28 @@
 # SPDX-License-Identifier: MIT
 # Full FFI check (docs/ffi.md, "Running"), on nod. Not part of scripts/ci.sh: it builds rocjitsu.
 #
-#   1. scripts/ci_ffi.sh (libRjIsaFfi.so and the contract tests);
+#   1. scripts/ci_ffi.sh (libRjIsaFfi.so, libRjIsaFfiTest.so and the contract tests);
 #   2. Level A: the baseline harness linked against the pinned build with every referenced
 #      rj_arith entry wrapped; the gfx950 baseline launch at the CPU baseline tier must equal the
 #      native baseline manifest bit for bit with the library loaded (and without it), with
 #      substituted calls;
 #   3. the pinned rocjitsu patched with ffi/patches (ffi/build_rocjitsu.sh) and the harness linked
-#      against it; the launch must equal the manifest with RJ_EXECUTION_BACKEND unset, native,
-#      lean and shadow (the pilot handlers serve v_mov_b32, the only pilot class matmul_tiled
-#      reaches: no model gap, no mismatch), with the config key, and with
-#      the stub's copy injection (Lean serves v_mov_b32: no mismatch, identical result); shadow
-#      mode must detect and log the value and mask injections (replayed with
-#      ffi_contract_test --replay); lean mode must fail on the malformed injection;
-#   4. the native pilot fixture (oracle/pilot, docs/pilot.md) through the patched build: equal to
-#      oracle/pilot/manifest.json natively, in lean mode (Lean applies every pilot instruction)
-#      and in shadow mode, with each pilot class served and compared exactly as often as the
-#      manifest's dynamic count, no model gap and no mismatch; with the pilot's seeded wrong
-#      write mask (RJISA_STUB_INJECT=551:wmask) shadow mode must detect and log v_add_f32 (VOP2)
-#      mismatches, replayed with ffi_contract_test --replay.
+#      against it; with the production library the baseline launch must equal the manifest with
+#      RJ_EXECUTION_BACKEND unset, native, lean and shadow (no model gap, no fallback for an
+#      effect, no allowance, no mismatch), and with the config key;
+#   4. the pilot fixture (oracle/pilot, docs/pilot.md) natively, in lean mode and in shadow mode:
+#      equal to oracle/pilot/manifest.json, each pilot class served and compared exactly as often
+#      as the manifest's dynamic count, no fallback, no mismatch; and in loose arithmetic
+#      semantics (no manifest): lean and shadow against a native loose run, bit identical unless
+#      lean mode applied a NaN allowance (then only NaN output words may differ);
+#   5. with the test library (libRjIsaFfiTest.so, RJISA_STUB_INJECT): Lean serves v_mov_b32 by
+#      copy; a model gap falls back; shadow mode detects and logs wrong values, wrong lane masks,
+#      unexpected pending ALU causes and the pilot's seeded wrong write mask (each log replayed by
+#      ffi_contract_test --test-lib --replay); PC writes of the instruction's own PC change
+#      nothing; NaN payload changes inside their allowances are counted as allowed differences,
+#      not mismatches; a malformed reply is fatal in lean mode;
+#   6. lean and shadow without a library are fatal; timings.
+# Every Level B report prints served, fallbacks by reason, compared, allowed and mismatched.
 #
 #   RJ, RJB             pinned rocjitsu source and Release build (read-only)
 #   RJISA_ROCM_FFI      rocm-systems checkout for the patched build (default ~/rjisa-rocm-ffi;
@@ -44,12 +48,15 @@ check() { python3 -I tools/ffi/check_ffi_launch.py --out "$OUT/runs/$1" --label 
 report() { python3 -I tools/ffi/check_ffi_report.py "$@"; }
 mkdir -p "$OUT/runs"
 
-step "libRjIsaFfi.so and contract tests"
+step "libRjIsaFfi.so, libRjIsaFfiTest.so and contract tests"
 scripts/ci_ffi.sh
 LIB=$(realpath .lake/build/lib/liblean_x2drj_x2disa_RjIsaFfi.so)
+TLIB=$(realpath .lake/build/lib/liblean_x2drj_x2disa_RjIsaFfiTest.so)
 LEANSHARED="$(lean --print-libdir)/libleanshared.so"
 TEST=.lake/build/ffi/ffi_contract_test
 lean_env=(--env "RJ_LEAN_BACKEND_LIB=$LIB" --env "RJ_LEAN_SHARED_LIB=$LEANSHARED")
+test_env=(--env "RJ_LEAN_BACKEND_LIB=$TLIB" --env "RJ_LEAN_SHARED_LIB=$LEANSHARED")
+replay() { RJ_LEAN_SHARED_LIB=$LEANSHARED RJISA_STUB_INJECT=$1 "$TEST" --test-lib "$TLIB" --replay "$2" | tail -1; }
 
 step "Level A: harness with every referenced rj_arith entry wrapped (pinned build)"
 python3 -I tools/ffi/build_ffi_harness.py --rjb "$RJB" --rj "$RJ" --source "$HARNESS_SRC" \
@@ -82,15 +89,25 @@ step "Level B: native selections"
 check levelb-unset --exe "$EXE" --env RJ_EXECUTION_BACKEND= --repeat "$REPEAT"
 check levelb-native --exe "$EXE" --env RJ_EXECUTION_BACKEND=native
 
-step "Level B: lean and shadow with the pilot handlers (matmul_tiled reaches v_mov_b32)"
+# Counters every production run must hold: no fallback for an effect, no allowance (the
+# compatibility semantics frees no NaN), no mismatch.
+clean=('effect_unsupported==0' 'served_allowance==0' 'shadow_mismatched==0' 'shadow_allowed==0')
+
+step "Level B: baseline (matmul_tiled) in lean and shadow mode, production library"
 check lean-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
   --env "RJISA_FFI_REPORT=$OUT/runs/lean-pilot.report.json"
-report "$OUT/runs/lean-pilot.report.json" --modes lean 'calls>0' 'effect_unsupported==0' \
+report "$OUT/runs/lean-pilot.report.json" --modes lean 'calls>0' "${clean[@]}" \
   --class 'VMovB32Vop1:served>0' --class 'VMovB32Vop1:model_gap==0'
 check shadow-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
   --env "RJISA_FFI_REPORT=$OUT/runs/shadow-pilot.report.json"
-report "$OUT/runs/shadow-pilot.report.json" --modes shadow 'shadow_mismatched==0' 'not_covered>0' \
+report "$OUT/runs/shadow-pilot.report.json" --modes shadow 'not_covered>0' "${clean[@]}" \
   --class 'VMovB32Vop1:shadow_compared>0' --class 'VMovB32Vop1:model_gap==0'
+
+step "Level B: shadow selected by the compute unit config key"
+python3 -I tools/ffi/config_with_backend.py "$RJ/configs/gfx950_mi350x.json" "$OUT/gfx950_shadow.json" shadow
+check config-shadow --exe "$EXE" --config "$OUT/gfx950_shadow.json" "${lean_env[@]}" \
+  --env RJ_EXECUTION_BACKEND= --env "RJISA_FFI_REPORT=$OUT/runs/config-shadow.report.json"
+report "$OUT/runs/config-shadow.report.json" --modes shadow 'calls>0' "${clean[@]}"
 
 step "Level B: the pilot fixture (oracle/pilot) natively, in lean and in shadow mode"
 pcheck() { python3 -I oracle/pilot/pilot_native.py compare --exe "$EXE" --out "$OUT/runs/$1" \
@@ -105,68 +122,108 @@ pcheck pilot-native --env RJ_EXECUTION_BACKEND=native
 pcheck pilot-lean "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
   --env "RJISA_FFI_REPORT=$OUT/runs/pilot-lean.report.json"
 # shellcheck disable=SC2046
-report "$OUT/runs/pilot-lean.report.json" --modes lean 'effect_unsupported==0' $(pilot_classes served)
+report "$OUT/runs/pilot-lean.report.json" --modes lean "${clean[@]}" $(pilot_classes served)
 pcheck pilot-shadow "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
   --env "RJISA_FFI_REPORT=$OUT/runs/pilot-shadow.report.json"
 # shellcheck disable=SC2046
-report "$OUT/runs/pilot-shadow.report.json" --modes shadow 'shadow_mismatched==0' \
+report "$OUT/runs/pilot-shadow.report.json" --modes shadow "${clean[@]}" \
   $(pilot_classes shadow_compared)
 
-step "Level B: shadow detects the pilot's seeded wrong write mask (RJISA_STUB_INJECT=551:wmask)"
+step "Level B: the pilot fixture in loose arithmetic semantics (NaN payloads free)"
+python3 -I tools/ffi/config_with_backend.py "$RJ/configs/gfx950_mi350x.json" "$OUT/gfx950_loose.json" - \
+  --set arithmetic_semantics=loose
+pvar() { python3 -I tools/ffi/pilot_variant.py --exe "$EXE" --out "$OUT/runs/$1" --label "$1" \
+  --save "$OUT/runs/$1.variant.json" "${@:2}"; }
+loose=(--config "$OUT/gfx950_loose.json")
+pvar loose-native "${loose[@]}" --env RJ_EXECUTION_BACKEND=native
+pvar loose-lean "${loose[@]}" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env "RJISA_FFI_REPORT=$OUT/runs/loose-lean.report.json" \
+  --against "$OUT/runs/loose-native.variant.json" --lean-report "$OUT/runs/loose-lean.report.json"
+# shellcheck disable=SC2046
+report "$OUT/runs/loose-lean.report.json" --modes lean 'effect_unsupported==0' \
+  $(pilot_classes served)
+pvar loose-shadow "${loose[@]}" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env "RJISA_FFI_REPORT=$OUT/runs/loose-shadow.report.json" \
+  --against "$OUT/runs/loose-native.variant.json"
+# shellcheck disable=SC2046
+report "$OUT/runs/loose-shadow.report.json" --modes shadow 'shadow_mismatched==0' \
+  $(pilot_classes shadow_compared)
+
+step "Level B (test library): Lean serves v_mov_b32 by copy (RJISA_STUB_INJECT=265:copy)"
+check lean-copy --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_STUB_INJECT=265:copy --env "RJISA_FFI_REPORT=$OUT/runs/lean-copy.report.json"
+report "$OUT/runs/lean-copy.report.json" 'served>0' "${clean[@]}"
+check shadow-copy --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_STUB_INJECT=265:copy --env "RJISA_FFI_REPORT=$OUT/runs/shadow-copy.report.json"
+report "$OUT/runs/shadow-copy.report.json" 'shadow_compared>0' "${clean[@]}"
+
+step "Level B (test library): model gaps fall back (RJISA_STUB_INJECT=265:gap)"
+check lean-gap --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_STUB_INJECT=265:gap --env "RJISA_FFI_REPORT=$OUT/runs/lean-gap.report.json"
+report "$OUT/runs/lean-gap.report.json" 'model_gap>0' --class 'VMovB32Vop1:served==0' \
+  --class 'VMovB32Vop1:model_gap>0'
+
+step "Level B (test library): PC writes of the instruction's own PC (RJISA_STUB_INJECT=265:pc)"
+check lean-pc --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_STUB_INJECT=265:pc --env "RJISA_FFI_REPORT=$OUT/runs/lean-pc.report.json"
+report "$OUT/runs/lean-pc.report.json" --class 'VMovB32Vop1:served>0' "${clean[@]}"
+check shadow-pc --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_STUB_INJECT=265:pc --env "RJISA_FFI_REPORT=$OUT/runs/shadow-pc.report.json"
+report "$OUT/runs/shadow-pc.report.json" --class 'VMovB32Vop1:shadow_compared>0' "${clean[@]}"
+
+step "Level B (test library): pending ALU causes without a trap enable (RJISA_STUB_INJECT=265:causes)"
+check lean-causes --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_STUB_INJECT=265:causes --env "RJISA_FFI_REPORT=$OUT/runs/lean-causes.report.json"
+report "$OUT/runs/lean-causes.report.json" --class 'VMovB32Vop1:served>0' 'effect_unsupported==0'
+
+for mode in value mask causes; do
+  step "Level B (test library): shadow detects a wrong reply (RJISA_STUB_INJECT=265:$mode)"
+  rm -f "$OUT/runs/shadow-$mode.log"
+  check "shadow-$mode" --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+    --env RJISA_STUB_INJECT=265:$mode --env "RJISA_SHADOW_LOG=$OUT/runs/shadow-$mode.log" \
+    --env "RJISA_FFI_REPORT=$OUT/runs/shadow-$mode.report.json"
+  report "$OUT/runs/shadow-$mode.report.json" 'shadow_mismatched>0' 'shadow_logged>0'
+  head -c 600 "$OUT/runs/shadow-$mode.log"; echo
+  replay 265:$mode "$OUT/runs/shadow-$mode.log"
+done
+
+step "Level B (test library): NaN payload changes inside their allowances (RJISA_STUB_INJECT=265:nanflip)"
+pvar pilot-native-ref --env RJ_EXECUTION_BACKEND=native
+pvar pilot-lean-nanflip "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_STUB_INJECT=265:nanflip --env "RJISA_FFI_REPORT=$OUT/runs/pilot-lean-nanflip.report.json" \
+  --against "$OUT/runs/pilot-native-ref.variant.json" \
+  --lean-report "$OUT/runs/pilot-lean-nanflip.report.json"
+report "$OUT/runs/pilot-lean-nanflip.report.json" 'effect_unsupported==0' \
+  --class 'VMovB32Vop1:served>0'
+pcheck pilot-shadow-nanflip "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_STUB_INJECT=265:nanflip --env "RJISA_FFI_REPORT=$OUT/runs/pilot-shadow-nanflip.report.json"
+report "$OUT/runs/pilot-shadow-nanflip.report.json" 'shadow_mismatched==0' \
+  --class 'VMovB32Vop1:shadow_compared>0'
+
+step "Level B (test library): shadow detects the pilot's seeded wrong write mask (RJISA_STUB_INJECT=551:wmask)"
 rm -f "$OUT/runs/pilot-shadow-wmask.log"
-pcheck pilot-shadow-wmask "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+pcheck pilot-shadow-wmask "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
   --env RJISA_STUB_INJECT=551:wmask --env "RJISA_SHADOW_LOG=$OUT/runs/pilot-shadow-wmask.log" \
   --env "RJISA_FFI_REPORT=$OUT/runs/pilot-shadow-wmask.report.json"
 report "$OUT/runs/pilot-shadow-wmask.report.json" 'shadow_logged>0' \
   --class 'VAddF32Vop2:shadow_mismatched>0' --class 'VAddF32Vop3:shadow_mismatched==0' \
   --class 'VMovB32Vop1:shadow_mismatched==0' --class 'SAddU32Sop2:shadow_mismatched==0'
 head -c 400 "$OUT/runs/pilot-shadow-wmask.log"; echo
-RJISA_STUB_INJECT=551:wmask RJ_LEAN_SHARED_LIB=$LEANSHARED "$TEST" "$LIB" \
-  --replay "$OUT/runs/pilot-shadow-wmask.log" | tail -1
+replay 551:wmask "$OUT/runs/pilot-shadow-wmask.log"
 
-step "Level B: shadow selected by the compute unit config key"
-python3 -I tools/ffi/config_with_backend.py "$RJ/configs/gfx950_mi350x.json" "$OUT/gfx950_shadow.json" shadow
-check config-shadow --exe "$EXE" --config "$OUT/gfx950_shadow.json" "${lean_env[@]}" \
-  --env RJ_EXECUTION_BACKEND= --env "RJISA_FFI_REPORT=$OUT/runs/config-shadow.report.json"
-report "$OUT/runs/config-shadow.report.json" --modes shadow 'calls>0' 'shadow_mismatched==0'
+launch() { "$EXE" --kernel-object "$RJB/kernels/matmul_tiled.o" --kernel matmul_tiled \
+  --config "$RJ/configs/gfx950_mi350x.json" --n 12 --grid 256 --block 64 --cpu-limit baseline \
+  --observers on --out "$OUT/runs/$1" > "$OUT/runs/$1.log" 2>&1; }
 
-step "Level B: Lean serves v_mov_b32 (RJISA_STUB_INJECT=265:copy)"
-check lean-copy --exe "$EXE" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
-  --env RJISA_STUB_INJECT=265:copy --env "RJISA_FFI_REPORT=$OUT/runs/lean-copy.report.json"
-report "$OUT/runs/lean-copy.report.json" 'served>0'
-check shadow-copy --exe "$EXE" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
-  --env RJISA_STUB_INJECT=265:copy --env "RJISA_FFI_REPORT=$OUT/runs/shadow-copy.report.json"
-report "$OUT/runs/shadow-copy.report.json" 'shadow_compared>0' 'shadow_mismatched==0'
-
-step "Level B: model gaps fall back (RJISA_STUB_INJECT=265:gap)"
-check lean-gap --exe "$EXE" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
-  --env RJISA_STUB_INJECT=265:gap --env "RJISA_FFI_REPORT=$OUT/runs/lean-gap.report.json"
-report "$OUT/runs/lean-gap.report.json" 'model_gap>0' --class 'VMovB32Vop1:served==0'
-
-for mode in value mask; do
-  step "Level B: shadow detects a wrong reply (RJISA_STUB_INJECT=265:$mode)"
-  rm -f "$OUT/runs/shadow-$mode.log"
-  check "shadow-$mode" --exe "$EXE" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
-    --env RJISA_STUB_INJECT=265:$mode --env "RJISA_SHADOW_LOG=$OUT/runs/shadow-$mode.log" \
-    --env "RJISA_FFI_REPORT=$OUT/runs/shadow-$mode.report.json"
-  report "$OUT/runs/shadow-$mode.report.json" 'shadow_mismatched>0' 'shadow_logged>0'
-  head -c 600 "$OUT/runs/shadow-$mode.log"; echo
-  RJISA_STUB_INJECT=265:$mode RJ_LEAN_SHARED_LIB=$LEANSHARED "$TEST" "$LIB" --replay "$OUT/runs/shadow-$mode.log" | tail -1
-done
-
-step "Level B: a malformed reply is fatal (RJISA_STUB_INJECT=265:malformed)"
-if RJ_EXECUTION_BACKEND=lean RJ_LEAN_BACKEND_LIB=$LIB RJ_LEAN_SHARED_LIB=$LEANSHARED \
-   RJISA_STUB_INJECT=265:malformed "$EXE" --kernel-object "$RJB/kernels/matmul_tiled.o" \
-   --kernel matmul_tiled --config "$RJ/configs/gfx950_mi350x.json" --n 12 --grid 256 --block 64 \
-   --cpu-limit baseline --observers on --out "$OUT/runs/lean-malformed" > "$OUT/runs/lean-malformed.log" 2>&1; then
+step "Level B (test library): a malformed reply is fatal (RJISA_STUB_INJECT=265:malformed)"
+if RJ_EXECUTION_BACKEND=lean RJ_LEAN_BACKEND_LIB=$TLIB RJ_LEAN_SHARED_LIB=$LEANSHARED \
+   RJISA_STUB_INJECT=265:malformed launch lean-malformed; then
   echo "the launch succeeded with a malformed reply"; exit 1
 fi
 grep -m1 'FATAL' "$OUT/runs/lean-malformed.log"
 
 step "Level B: lean and shadow need the library"
-if RJ_EXECUTION_BACKEND=shadow RJ_LEAN_BACKEND_LIB= "$EXE" --kernel-object "$RJB/kernels/matmul_tiled.o" \
-   --kernel matmul_tiled --config "$RJ/configs/gfx950_mi350x.json" --n 12 --grid 256 --block 64 \
-   --cpu-limit baseline --observers on --out "$OUT/runs/shadow-nolib" > "$OUT/runs/shadow-nolib.log" 2>&1; then
+if RJ_EXECUTION_BACKEND=shadow RJ_LEAN_BACKEND_LIB= launch shadow-nolib; then
   echo "the launch succeeded without RJ_LEAN_BACKEND_LIB"; exit 1
 fi
 grep -m1 'FATAL' "$OUT/runs/shadow-nolib.log"

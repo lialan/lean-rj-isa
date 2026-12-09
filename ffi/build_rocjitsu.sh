@@ -7,8 +7,10 @@
 # ROCM_SYSTEMS is a rocm-systems checkout at the pinned commit (inventory/upstream.lock.json),
 # for example `git -C ~/rj-arith-upstream/rocm-systems worktree add --detach DIR <commit>`.
 # A clean checkout gets ffi/patches/*.patch applied; an already patched one must hold exactly
-# those patches. The build is configured as the pinned Release build (gcc-13, Ninja,
-# compile_commands.json, -I$HOME/drmshim) plus RJ_LEAN_BACKEND_DIR=<this repo>/ffi, then the
+# those patches. The backend sources (ffi/include, ffi/runtime, ffi/rocjitsu) are copied to
+# BUILD_DIR/rjisa-ffi, so the build does not refer to this checkout, which may be a worktree that
+# goes away. The build is configured as the pinned Release build (gcc-13, Ninja,
+# compile_commands.json, -I$HOME/drmshim) plus RJ_LEAN_BACKEND_DIR=BUILD_DIR/rjisa-ffi, then the
 # targets are built (default rocjitsu_tests, whose link the FFI harness reuses).
 set -euo pipefail
 FFI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -36,8 +38,14 @@ else
   echo "build_rocjitsu: $SRC already holds the patches"
 fi
 
+SNAP=$B/rjisa-ffi
+mkdir -p "$SNAP"
+for d in include runtime rocjitsu; do
+  rsync -a --delete "$FFI/$d/" "$SNAP/$d/"
+done
+echo "build_rocjitsu: backend sources $(git -C "$ROOT" rev-parse --short HEAD) copied to $SNAP"
 CC=gcc-13 CXX=g++-13 cmake -S "$SRC/emulation/rocjitsu" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="-I$HOME/drmshim" -DRJ_LEAN_BACKEND_DIR="$FFI"
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="-I$HOME/drmshim" -DRJ_LEAN_BACKEND_DIR="$SNAP"
 start=$(date +%s)
 ninja -C "$B" -j "${RJISA_JOBS:-28}" "${targets[@]}"
 echo "build_rocjitsu: built ${targets[*]} in $(( $(date +%s) - start )) s"
