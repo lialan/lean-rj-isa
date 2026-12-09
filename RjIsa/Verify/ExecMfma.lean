@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.Scalar
 import RjIsa.Exec.Table
 
 /-!
@@ -38,36 +39,6 @@ open RjIsa.Operand RjIsa.Exec RjIsa.Glue.Mfma
 variable {c : WaveConfig}
 
 /-! ## Reads write nothing -/
-
-theorem resolveSrcScalar64P_locs (c : WaveConfig) (ev m0 : Nat) (g : Loc → BitVec 64) :
-    writeSet ((resolveSrcScalar64P c ev m0).run g).2 = [] := by
-  unfold resolveSrcScalar64P
-  dsimp only
-  simp only [run_ite, snd_ite, writeSet_ite, noW_run, invalidEncoding, Rd.run_pure', Rd.run_map,
-    resolveSrcScalarP_locs, writeSet_nil, writeSet_error, ite_self]
-
-theorem readScalar64ExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
-    writeSet ((readScalar64ExecP c o).run g).2 = [] := by
-  unfold readScalar64ExecP
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · exact resolveSrcScalar64P_locs c o.ev _ g
-
-theorem readScalar64P_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
-    writeSet ((readScalar64P c o).run g).2 = [] := by
-  unfold readScalar64P
-  simp only [Rd.run_bind]
-  split
-  · split
-    · simp
-    · split
-      · simp
-      · exact readScalar64ExecP_locs c o g
-  · exact readScalar64ExecP_locs c o g
 
 theorem resolveAccP_locs (c : WaveConfig) (dst : Nat) (src2 : Opnd) (g : Loc → BitVec 64) :
     writeSet ((resolveAccP c dst src2).run g).2.2 = [] := by
@@ -293,10 +264,8 @@ theorem form_frame {f : Cdna4.Form} (hf : MfmaForm f) (c : WaveConfig) (i : Deco
   · exact ⟨_, _, scaleBody_frame c _ _ _ i _ _ _ _ _ _ g r hr⟩
 
 /-- Every listed class has a form. -/
-theorem table_covers : ∀ k ∈ Families.Mfma.classes, (Families.Mfma.table k).isSome = true := by
-  intro k hk
-  have : Families.Mfma.classes.all (fun k => (Families.Mfma.table k).isSome) = true := by decide
-  exact List.all_eq_true.1 this k hk
+theorem table_covers : ∀ k ∈ Families.Mfma.classes, (Families.Mfma.table k).isSome = true :=
+  fun _ hk => Table.family_covers (t := Families.Mfma.table) (by simp [Table.families]) hk
 
 /-- The V1 frame instantiated for every class of the family: its form exists, and its callback
 writes only words of one destination region in lanes of the VGPR write mask. -/
@@ -311,11 +280,8 @@ theorem classes_frame : ∀ k ∈ Families.Mfma.classes, ∃ f, Families.Mfma.ta
 /-! ## The callback boundary -/
 
 /-- The production table resolves every MFMA class to its family form. -/
-theorem forms_eq_table : ∀ k ∈ Families.Mfma.classes, Table.forms k = Families.Mfma.table k := by
-  intro k hk
-  simp only [Families.Mfma.classes, Gen.Cdna4.Mfma.classes, List.cons_append, List.nil_append,
-    List.mem_cons, List.not_mem_nil, or_false] at hk
-  repeat (rcases hk with rfl | hk; · rfl)
+theorem forms_eq_table : ∀ k ∈ Families.Mfma.classes, Table.forms k = Families.Mfma.table k :=
+  fun _ hk => Table.forms_of_family (t := Families.Mfma.table) (by simp [Table.families]) hk
 
 /-- The callback boundary through the slice, for any execution table: the post-state of
 `executeInstruction` is the slice execution of the locked body, with the reported ALU causes
