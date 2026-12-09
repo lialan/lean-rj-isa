@@ -417,9 +417,10 @@ def cmd_report(a):
                              "median timer pair overhead",
             "lean_timing": "adapter RJISA_FFI_PROFILE in lean mode: whole callback of served "
                            "calls (gather, C ABI call, reply parse/check/apply)",
-            "replay": "tools/perf captures (first N requests per class per fixture) replayed by "
-                      "rjisa_bench (Lean stages) and ffi_replay (C ABI), median over records of "
-                      "the mean of `reps` calls",
+            "replay": "requests captured in situ (the first N per class per fixture) replayed by "
+                      "rjisa_bench (Lean stages) and ffi_replay (C ABI) on the pinned CPU: per "
+                      "record the median of `reps` timed calls, per class the median over its "
+                      "records",
             "e2e": "wall time process start to exit, no profiling or capture",
             "host": host_info(),
         },

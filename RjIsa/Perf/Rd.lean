@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Operand.Slice
+import RjIsa.Perf.BitVec
 
 /-!
 # Fast lane loops over read programs (plan Phase 6)
@@ -12,12 +13,12 @@ The glue builds its per-lane loops by structural recursion,
 argument, so the reads of lane `j` pass through one bind wrapper per enclosing lane, and a lane
 function built as `fun k => if k = l then v else rest k` costs one closure call per lane to look
 up. `collect` reads the lanes with right-nested binds (each read wrapped a constant number of
-times) and combines the results once at the end; `listLoop_eq_fast` proves both are the same read
+times) and combines the results once at the end; `listLoop_eq_with` proves both are the same read
 program, and `laneTable` is an array-backed lane function equal to the closure chain
 (`laneTable_eq`).
 
 Each loop of the glue keeps its definition and gets a `@[csimp]` theorem in its own module, right
-after it, that switches the compiled code to the fast form (`RjIsa.Glue.readLanesP_csimp`, ...).
+after it, that switches the compiled code to the fast form (`RjIsa.Perf.readLanesP_csimp`, ...).
 Proofs about the loops still unfold the reference definitions.
 -/
 
@@ -40,7 +41,8 @@ theorem Rd.bind_pure (p : Rd α) : p.bind Rd.pure = p := by
 
 /-- The reference shape of a lane loop: `step l` for each `l` of the list in order, the results
 combined from the right. -/
-def listLoop (step : Nat → Rd γ) (comb : Nat → γ → δ → δ) (nil : δ) : List Nat → Rd δ
+def listLoop (step : Nat → Rd γ) (comb : Nat → γ → δ → δ) (nil : δ) :
+    List Nat → Rd δ
   | [] => .pure nil
   | l :: ls => (step l).bind fun r => (listLoop step comb nil ls).bind fun rs => .pure (comb l r rs)
 
@@ -65,7 +67,8 @@ def combineAcc (comb : Nat → γ → δ → δ) (nil : δ) (acc : List (Nat × 
   acc.foldl (fun d lr => comb lr.1 lr.2 d) nil
 
 /-- `listLoop` with the reads collected first and `finish` combining them. -/
-def listLoopWith (step : Nat → Rd γ) (finish : List (Nat × γ) → δ) (ls : List Nat) : Rd δ :=
+def listLoopWith (step : Nat → Rd γ) (finish : List (Nat × γ) → δ) (ls : List Nat) :
+    Rd δ :=
   (collect step ls []).bind fun acc => .pure (finish acc)
 
 theorem collect_bind (step : Nat → Rd γ) (comb : Nat → γ → δ → δ) (nil : δ) :
@@ -113,6 +116,13 @@ def laneTable (zero : β) (acc : List (Nat × β)) : Nat → β :=
   let a := laneArray zero acc
   fun k => a.getD k zero
 
+/-- `laneTable zero acc` with its table built once. `laneTable` compiles at its full arity (three
+arguments), so a partial application of it rebuilds the table on every lookup; a function
+returned in a pair is applied to the table built before it. -/
+def laneTableP (zero : β) (acc : List (Nat × β)) : (Nat → β) × Unit :=
+  let a := laneArray zero acc
+  (fun k => a.getD k zero, ())
+
 theorem foldl_max_ge (acc : List (Nat × β)) (m : Nat) :
     m ≤ acc.foldl (fun m lr => max m (lr.1 + 1)) m := by
   induction acc generalizing m with
@@ -155,7 +165,8 @@ theorem foldl_set_getD (zero : β) :
       · simp [hj, Ne.symm hj]
     rw [e]
 
-theorem laneTable_eq (zero : β) (acc : List (Nat × β)) : laneTable zero acc = laneChain zero acc := by
+theorem laneTable_eq (zero : β) (acc : List (Nat × β)) :
+    laneTable zero acc = laneChain zero acc := by
   funext k
   unfold laneTable laneChain laneArray
   rw [foldl_set_getD zero acc _ (by
@@ -176,9 +187,11 @@ def writesOf {W : Type} (acc : List (Nat × (β × List W))) : List W :=
   acc.foldl (fun ws lr => lr.2.2 ++ ws) []
 
 /-- The result of a reader loop with writes from its collected reads: an array-backed lane
-function (`laneTable`) and the writes in order. -/
-def readFinish {W : Type} (zero : β) (acc : List (Nat × (β × List W))) : (Nat → β) × List W :=
-  (laneTable zero (acc.map fun lr => (lr.1, lr.2.1)), writesOf acc)
+function (`laneTable`, its table built once) and the writes in order. -/
+def readFinish {W : Type} (zero : β) (acc : List (Nat × (β × List W))) :
+    (Nat → β) × List W :=
+  let a := laneArray zero (acc.map fun lr => (lr.1, lr.2.1))
+  (fun k => a.getD k zero, writesOf acc)
 
 /-- How the reference reader loops combine a lane: its value in front of the lane function, its
 writes in front of the writes. -/
@@ -198,7 +211,8 @@ theorem foldl_readComb {W : Type} (acc : List (Nat × (β × List W))) (f0 : Nat
 
 theorem readFinish_eq {W : Type} (zero : β) (acc : List (Nat × (β × List W))) :
     readFinish zero acc = combineAcc readComb (fun _ => zero, []) acc := by
-  unfold readFinish combineAcc writesOf
+  show (laneTable zero (acc.map fun lr => (lr.1, lr.2.1)), writesOf acc) = _
+  unfold combineAcc writesOf
   rw [foldl_readComb, laneTable_eq]
   rfl
 
@@ -207,6 +221,17 @@ theorem laneTable_eq_combine (zero : β) (acc : List (Nat × β)) :
     laneTable zero acc =
       combineAcc (fun l v r => fun k => if k = l then v else r k) (fun _ => zero) acc := by
   rw [laneTable_eq]
+  rfl
+
+/-- A reader loop without writes whose lanes combine into a lane function, with the function
+built once from the collected reads (`laneTableP`). -/
+def listLoopTable (step : Nat → Rd β) (zero : β) (ls : List Nat) : Rd (Nat → β) :=
+  (collect step ls []).bind fun acc => .pure (laneTableP zero acc).1
+
+theorem listLoop_eq_table (step : Nat → Rd β) (zero : β) (ls : List Nat) :
+    listLoop step (fun l v r => fun k => if k = l then v else r k) (fun _ => zero) ls =
+      listLoopTable step zero ls := by
+  rw [listLoop_eq_with _ _ _ (fun acc => laneTable zero acc) (laneTable_eq_combine zero)]
   rfl
 
 end RjIsa.Perf

@@ -401,20 +401,29 @@ def sdwaWriteLanesAux (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : Bit
     let xs ← sdwaWriteLanesAux c w o lanes vals ls
     pure (x ++ xs)
 
-/-- `sdwaWriteLanesAux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
-(`sdwaWriteLanesAux_csimp`). -/
-def _root_.RjIsa.Perf.sdwaWriteLanesAuxFast (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) (ls : List Nat) :
+/-- `sdwaWriteLanesAux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs
+it (`sdwaWriteLanesAux_csimp`). -/
+def _root_.RjIsa.Perf.sdwaWriteLanesAuxFast (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd)
+    (lanes : BitVec 64) (vals : Nat → BitVec 32) (ls : List Nat) :
     Rd (List Write) :=
-  Perf.listLoopWith (fun l => if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure []) (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure [])
+    (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
 
-theorem _root_.RjIsa.Perf.sdwaWriteLanesAux_eq (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) :
-    ∀ ls, sdwaWriteLanesAux c w o lanes vals ls = Perf.listLoop (fun l => if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure []) (fun _ w ws => w ++ ws) [] ls
+theorem _root_.RjIsa.Perf.sdwaWriteLanesAux_eq (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd)
+    (lanes : BitVec 64) (vals : Nat → BitVec 32) :
+    ∀ ls, sdwaWriteLanesAux c w o lanes vals ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then sdwaWriteLaneP c w o l (vals l) else pure [])
+        (fun _ w ws => w ++ ws) [] ls
   | [] => rfl
   | l :: ls => by
-    rw [sdwaWriteLanesAux, Perf.sdwaWriteLanesAux_eq c w o lanes vals ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rw [sdwaWriteLanesAux, Perf.sdwaWriteLanesAux_eq c w o lanes vals ls, Perf.listLoop_cons,
+      Perf.Rd.bind_ite]
     rfl
 
-@[csimp] theorem _root_.RjIsa.Perf.sdwaWriteLanesAux_csimp : @sdwaWriteLanesAux = @Perf.sdwaWriteLanesAuxFast := by
+@[csimp] theorem _root_.RjIsa.Perf.sdwaWriteLanesAux_csimp :
+    @sdwaWriteLanesAux = @Perf.sdwaWriteLanesAuxFast := by
   funext c w o lanes vals ls
   rw [Perf.sdwaWriteLanesAux_eq]
   exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls

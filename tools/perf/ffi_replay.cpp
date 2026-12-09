@@ -5,7 +5,7 @@
 //
 // Loads libRjIsaFfi.so through ffi/runtime, then calls rjisa_ffi_exec_cdna4 REPS times on each of
 // the first MAX_RECORDS captured requests of every class and writes, per class, the median over
-// records of the mean call time (the request and reply copies, the Lean function and the reply
+// records of the median call time (the request and reply copies, the Lean function and the reply
 // buffer release; the adapter's gather and apply are not part of it) and an empty-request call
 // (a class answered "rejected" before any Lean decoding) as the bare crossing cost.
 #include "rjisa_runtime.h"
@@ -115,11 +115,14 @@ int main(int argc, char **argv) {
   for (auto &[c, v] : by) {
     std::vector<uint64_t> per;
     for (auto &r : v) {
-      const uint64_t t0 = now_ns();
-      for (int k = 0; k < reps; ++k) {
+      std::vector<uint64_t> ts;
+      for (int k = 0; k < std::max(reps, 1); ++k) {
+        const uint64_t t0 = now_ns();
         sink += call(r);
+        ts.push_back(now_ns() - t0);
       }
-      per.push_back((now_ns() - t0) / static_cast<uint64_t>(std::max(reps, 1)));
+      std::nth_element(ts.begin(), ts.begin() + ts.size() / 2, ts.end());
+      per.push_back(ts[ts.size() / 2]);
     }
     std::sort(per.begin(), per.end());
     std::fprintf(f, "%s\n {\"class_id\":%u,\"records\":%zu,\"call_ns\":%llu,\"call_ns_min\":%llu,"

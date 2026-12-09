@@ -58,14 +58,17 @@ def readLanesP (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
 /-- `readLanesP` with right-nested reads and an array-backed lane function (plan Phase 6,
 `RjIsa.Perf`); the compiled code runs it (`readLanesP_csimp`). -/
 def _root_.RjIsa.Perf.readLanesPFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
-    (ls : List Nat) : Rd ((Nat → BitVec 32) × List Write) :=
-  Perf.listLoopWith (fun l => if lanes.getLsbD l then readLane32P c o l else pure (0, []))
+    (ls : List Nat) :
+    Rd ((Nat → BitVec 32) × List Write) :=
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then readLane32P c o l else pure (0, []))
     (Perf.readFinish 0) ls
 
 theorem _root_.RjIsa.Perf.readLanesP_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
-    ∀ ls, readLanesP c o lanes ls = Perf.listLoop
-      (fun l => if lanes.getLsbD l then readLane32P c o l else pure (0, [])) Perf.readComb
-      (fun _ => 0, []) ls
+    ∀ ls, readLanesP c o lanes ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then readLane32P c o l else pure (0, []))
+        Perf.readComb (fun _ => 0, []) ls
   | [] => rfl
   | l :: ls => by
     rw [readLanesP, Perf.readLanesP_eq c o lanes ls, Perf.listLoop_cons, Perf.Rd.bind_ite]

@@ -74,23 +74,27 @@ def readVgprLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
     let rest ← readVgprLanesP reg ls
     pure fun k => if k = l then v else rest k
 
-/-- `readVgprLanesP` with right-nested reads and an array-backed lane function (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
-(`readVgprLanesP_csimp`). -/
+/-- `readVgprLanesP` with right-nested reads and an array-backed lane function (plan Phase 6,
+`RjIsa.Perf`); the compiled code runs it (`readVgprLanesP_csimp`). -/
 def _root_.RjIsa.Perf.readVgprLanesPFast (reg : Nat) (ls : List Nat) :
     Rd (Nat → BitVec 32) :=
-  Perf.listLoopWith (fun l => getCell (.vgpr reg l)) (Perf.laneTable 0) ls
+  Perf.listLoopTable (fun l => getCell (.vgpr reg l)) 0 ls
 
 theorem _root_.RjIsa.Perf.readVgprLanesP_eq (reg : Nat) :
-    ∀ ls, readVgprLanesP reg ls = Perf.listLoop (fun l => getCell (.vgpr reg l)) (fun l v r => fun k => if k = l then v else r k) (fun _ => 0) ls
+    ∀ ls, readVgprLanesP reg ls =
+      Perf.listLoop
+        (fun l => getCell (.vgpr reg l))
+        (fun l v r => fun k => if k = l then v else r k) (fun _ => 0) ls
   | [] => rfl
   | l :: ls => by
     rw [readVgprLanesP, Perf.readVgprLanesP_eq reg ls, Perf.listLoop_cons]
     rfl
 
-@[csimp] theorem _root_.RjIsa.Perf.readVgprLanesP_csimp : @readVgprLanesP = @Perf.readVgprLanesPFast := by
+@[csimp] theorem _root_.RjIsa.Perf.readVgprLanesP_csimp :
+    @readVgprLanesP = @Perf.readVgprLanesPFast := by
   funext reg ls
   rw [Perf.readVgprLanesP_eq]
-  exact Perf.listLoop_eq_with _ _ _ _ (Perf.laneTable_eq_combine 0) ls
+  exact Perf.listLoop_eq_table _ 0 ls
 
 /-- Register `rel` of the region `[reg, reg + count)` under `mask`: its lanes
 (`VgprReadRegion::lane`, `lanes`), all 0 for an invalid or unobserved region.

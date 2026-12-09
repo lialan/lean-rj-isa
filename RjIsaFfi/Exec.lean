@@ -2,6 +2,7 @@
 import RjIsa.Operand.FromDecoded
 import RjIsa.Exec.Types
 import RjIsaFfi.Slice
+import Std.Data.HashMap
 
 /-!
 # Level B execution over the operand slice model
@@ -168,19 +169,36 @@ def loc? (r : Request) (c : WaveConfig) : Loc → Option (BitVec 64)
 
 /-! ## Running a body -/
 
+/-- A hash of a cell for `Out.slots` (equal cells, equal hashes; the map compares cells). -/
+def cellHash : Cell → UInt64
+  | .sgpr i => mixHash 1 (hash i)
+  | .vgpr r l => mixHash (mixHash 2 (hash r)) (hash l)
+  | .ttmp i => mixHash 3 (hash i)
+  | .execLo => 4 | .execHi => 5 | .vccLo => 6 | .vccHi => 7 | .flatScratchLo => 8
+  | .flatScratchHi => 9 | .m0 => 10 | .status => 11 | .mode => 12 | .trapsts => 13
+  | .pcLo => 14 | .pcHi => 15
+
+instance : Hashable Cell := ⟨cellHash⟩
+
 /-- The effect of a body so far: the cells it wrote with their current values (in first-write
-order) and the execution error it reported (`none` when cleared or never reported). -/
+order) and the execution error it reported (`none` when cleared or never reported). `slots`
+holds the position in `cells` of every written cell. -/
 structure Out where
   cells : Array (Cell × BitVec 32) := #[]
   error : Option ExecError := none
-  deriving Inhabited
+  slots : Std.HashMap Cell Nat := {}
 
-def Out.get? (o : Out) (x : Cell) : Option (BitVec 32) := (o.cells.find? (·.1 == x)).map (·.2)
+instance : Inhabited Out := ⟨{}⟩
+
+def Out.get? (o : Out) (x : Cell) : Option (BitVec 32) :=
+  match o.slots[x]? with
+  | some i => o.cells[i]?.map (·.2)
+  | none => none
 
 def Out.set (o : Out) (x : Cell) (v : BitVec 32) : Out :=
-  match o.cells.findIdx? (·.1 == x) with
+  match o.slots[x]? with
   | some i => { o with cells := o.cells.set! i (x, v) }
-  | none => { o with cells := o.cells.push (x, v) }
+  | none => { o with cells := o.cells.push (x, v), slots := o.slots.insert x o.cells.size }
 
 /-- Run a body against a request in native order. `.error why` is a model gap. -/
 def runBody (r : Request) (c : WaveConfig) : Body → Out → Except String (Out × Fx)

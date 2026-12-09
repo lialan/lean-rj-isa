@@ -98,14 +98,20 @@ def readLanes64P (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
     let rs ← readLanes64P c o lanes ls
     pure (fun k => if k = l then r.1 else rs.1 k, r.2 ++ rs.2)
 
-/-- `readLanes64P` with right-nested reads and an array-backed lane function (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
-(`readLanes64P_csimp`). -/
-def _root_.RjIsa.Perf.readLanes64PFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (ls : List Nat) :
+/-- `readLanes64P` with right-nested reads and an array-backed lane function (plan Phase 6,
+`RjIsa.Perf`); the compiled code runs it (`readLanes64P_csimp`). -/
+def _root_.RjIsa.Perf.readLanes64PFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
+    (ls : List Nat) :
     Rd ((Nat → BitVec 64) × List Write) :=
-  Perf.listLoopWith (fun l => if lanes.getLsbD l then readLane64P c o l else pure (0, [])) (Perf.readFinish 0) ls
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then readLane64P c o l else pure (0, []))
+    (Perf.readFinish 0) ls
 
 theorem _root_.RjIsa.Perf.readLanes64P_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) :
-    ∀ ls, readLanes64P c o lanes ls = Perf.listLoop (fun l => if lanes.getLsbD l then readLane64P c o l else pure (0, [])) Perf.readComb (fun _ => 0, []) ls
+    ∀ ls, readLanes64P c o lanes ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then readLane64P c o l else pure (0, []))
+        Perf.readComb (fun _ => 0, []) ls
   | [] => rfl
   | l :: ls => by
     rw [readLanes64P, Perf.readLanes64P_eq c o lanes ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
@@ -151,20 +157,29 @@ def writeLanesMaskedAux (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : 
     let ws ← writeLanesMaskedAux c o lanes vals bm ls
     pure (w ++ ws)
 
-/-- `writeLanesMaskedAux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
-(`writeLanesMaskedAux_csimp`). -/
-def _root_.RjIsa.Perf.writeLanesMaskedAuxFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) (bm : BitVec 4) (ls : List Nat) :
+/-- `writeLanesMaskedAux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code
+runs it (`writeLanesMaskedAux_csimp`). -/
+def _root_.RjIsa.Perf.writeLanesMaskedAuxFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
+    (vals : Nat → BitVec 32) (bm : BitVec 4) (ls : List Nat) :
     Rd (List Write) :=
-  Perf.listLoopWith (fun l => if lanes.getLsbD l then writeLaneMaskedP c o l (vals l) bm else pure []) (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then writeLaneMaskedP c o l (vals l) bm else pure [])
+    (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
 
-theorem _root_.RjIsa.Perf.writeLanesMaskedAux_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 32) (bm : BitVec 4) :
-    ∀ ls, writeLanesMaskedAux c o lanes vals bm ls = Perf.listLoop (fun l => if lanes.getLsbD l then writeLaneMaskedP c o l (vals l) bm else pure []) (fun _ w ws => w ++ ws) [] ls
+theorem _root_.RjIsa.Perf.writeLanesMaskedAux_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
+    (vals : Nat → BitVec 32) (bm : BitVec 4) :
+    ∀ ls, writeLanesMaskedAux c o lanes vals bm ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then writeLaneMaskedP c o l (vals l) bm else pure [])
+        (fun _ w ws => w ++ ws) [] ls
   | [] => rfl
   | l :: ls => by
-    rw [writeLanesMaskedAux, Perf.writeLanesMaskedAux_eq c o lanes vals bm ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rw [writeLanesMaskedAux, Perf.writeLanesMaskedAux_eq c o lanes vals bm ls, Perf.listLoop_cons,
+      Perf.Rd.bind_ite]
     rfl
 
-@[csimp] theorem _root_.RjIsa.Perf.writeLanesMaskedAux_csimp : @writeLanesMaskedAux = @Perf.writeLanesMaskedAuxFast := by
+@[csimp] theorem _root_.RjIsa.Perf.writeLanesMaskedAux_csimp :
+    @writeLanesMaskedAux = @Perf.writeLanesMaskedAuxFast := by
   funext c o lanes vals bm ls
   rw [Perf.writeLanesMaskedAux_eq]
   exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls
@@ -190,20 +205,29 @@ def writeLanes64Aux (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat 
     let ws ← writeLanes64Aux c o lanes vals ls
     pure (w ++ ws)
 
-/-- `writeLanes64Aux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs it
-(`writeLanes64Aux_csimp`). -/
-def _root_.RjIsa.Perf.writeLanes64AuxFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 64) (ls : List Nat) :
+/-- `writeLanes64Aux` with right-nested reads (plan Phase 6, `RjIsa.Perf`); the compiled code runs
+it (`writeLanes64Aux_csimp`). -/
+def _root_.RjIsa.Perf.writeLanes64AuxFast (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
+    (vals : Nat → BitVec 64) (ls : List Nat) :
     Rd (List Write) :=
-  Perf.listLoopWith (fun l => if lanes.getLsbD l then writeLane64P c o l (vals l) else pure []) (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
+  Perf.listLoopWith
+    (fun l => if lanes.getLsbD l then writeLane64P c o l (vals l) else pure [])
+    (Perf.combineAcc (fun _ w ws => w ++ ws) []) ls
 
-theorem _root_.RjIsa.Perf.writeLanes64Aux_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64) (vals : Nat → BitVec 64) :
-    ∀ ls, writeLanes64Aux c o lanes vals ls = Perf.listLoop (fun l => if lanes.getLsbD l then writeLane64P c o l (vals l) else pure []) (fun _ w ws => w ++ ws) [] ls
+theorem _root_.RjIsa.Perf.writeLanes64Aux_eq (c : WaveConfig) (o : Opnd) (lanes : BitVec 64)
+    (vals : Nat → BitVec 64) :
+    ∀ ls, writeLanes64Aux c o lanes vals ls =
+      Perf.listLoop
+        (fun l => if lanes.getLsbD l then writeLane64P c o l (vals l) else pure [])
+        (fun _ w ws => w ++ ws) [] ls
   | [] => rfl
   | l :: ls => by
-    rw [writeLanes64Aux, Perf.writeLanes64Aux_eq c o lanes vals ls, Perf.listLoop_cons, Perf.Rd.bind_ite]
+    rw [writeLanes64Aux, Perf.writeLanes64Aux_eq c o lanes vals ls, Perf.listLoop_cons,
+      Perf.Rd.bind_ite]
     rfl
 
-@[csimp] theorem _root_.RjIsa.Perf.writeLanes64Aux_csimp : @writeLanes64Aux = @Perf.writeLanes64AuxFast := by
+@[csimp] theorem _root_.RjIsa.Perf.writeLanes64Aux_csimp :
+    @writeLanes64Aux = @Perf.writeLanes64AuxFast := by
   funext c o lanes vals ls
   rw [Perf.writeLanes64Aux_eq]
   exact Perf.listLoop_eq_with _ _ _ _ (fun _ => rfl) ls
