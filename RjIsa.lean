@@ -33,6 +33,7 @@ import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.ExecSalu
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
 import RjIsa.Logic.Equiv
