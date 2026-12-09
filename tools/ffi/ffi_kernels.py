@@ -11,7 +11,8 @@ in shadow mode with LIB, and checks:
   * native: the completion signal is 0, every wave halts without an execution error; ffi_events:
     the HWREG reads of the trap addresses, MODE after the writes and after the restore, M0, and
     one message per wave; ffi_modifiers: the before and after windows of each docs/v5.md case
-    study agree on their live-out rows, with a full and with a partial EXEC;
+    study agree on their live-out rows, and loop_count on its unrolled result, with a full and
+    with a partial EXEC;
   * lean and shadow equal native: the output bytes, the halted waves, the messages and the
     plugin event counts (in lean mode the register callbacks are the adapter's, which publishes
     a read of each source operand on EXEC and one write per destination register: their counts
@@ -19,8 +20,9 @@ in shadow mode with LIB, and checks:
   * the reports: no model gap, no fallback for an effect, no mismatch; each event class served
     with its events (lean) and compared (shadow); the HWREG classes served and compared; every
     DPP and SDWA class of ffi_modifiers served and compared on its modifier path; every class of
-    the docs/v5.md windows compared (the V6 classes 61, 63, 138, 570, 571, 864 and the DPP path
-    of 265 among them).
+    the docs/v5.md windows compared (the V6 classes 61, 63, 138, 570, 571, 864, the DPP path of
+    265, and 496, 804, 128, 79 and 647 of the divergent variants, loop_count and #237629 among
+    them).
 Prints, per class, served / compared / mismatched, the event and modifier counts and the
 diagnostic counts (Lean undefinedBehavior events, native report_undefined_behavior calls, calls
 where they differ; reported, not checked). Exit status 1 on any failure.
@@ -49,17 +51,23 @@ DPP_CLASSES = ["VMovB32Vop1", "VAddU32Vop2", "VAddF32Vop2", "VSubF32Vop2", "VMax
 SDWA_CLASSES = ["VMovB32Vop1", "VAddU32Vop2", "VMulF32Vop2", "VAddF16Vop2", "VSubU32Vop2",
                 "VCmpGtU32Vopc", "VCvtF32Ubyte0Vop1"]
 # The classes of the docs/v5.md windows.
-V5_CLASSES = {60: "SCmpEqU32Sopc", 61: "SCmpLgU32Sopc", 63: "SCmpGeU32Sopc", 129: "SAddI32Sop2",
-              131: "SAddcU32Sop2", 137: "SCselectB32Sop2", 138: "SCselectB64Sop2",
-              265: "VMovB32Vop1", 550: "VCndmaskB32Vop2", 566: "VLshrrevB32Vop2",
-              569: "VAndB32Vop2", 570: "VOrB32Vop2", 571: "VXorB32Vop2", 864: "VBfiB32Vop3",
+V5_CLASSES = {0: "SMovB32Sop1", 60: "SCmpEqU32Sopc", 61: "SCmpLgU32Sopc", 63: "SCmpGeU32Sopc",
+              74: "SNopSopp", 79: "SCbranchScc1Sopp", 127: "SAddU32Sop2", 128: "SSubU32Sop2",
+              129: "SAddI32Sop2", 131: "SAddcU32Sop2", 137: "SCselectB32Sop2",
+              138: "SCselectB64Sop2", 265: "VMovB32Vop1", 496: "VCmpEqU32Vopc",
+              499: "VCmpNeU32Vopc", 550: "VCndmaskB32Vop2", 566: "VLshrrevB32Vop2",
+              569: "VAndB32Vop2", 570: "VOrB32Vop2", 571: "VXorB32Vop2", 602: "VAddU32Vop2",
+              647: "VPkMovB32Vop3p", 804: "VCndmaskB32Vop3", 864: "VBfiB32Vop3",
               924: "VBitop3B32Vop3"}
 # Rows of one v5 block of ffi_modifiers.s and the before/after pairs that must agree.
 V5_ROWS = ["243196-before", "243196-after", "230701-before", "230701-after", "243098_126-before",
            "243098_126-after", "243098_12-before", "243098_12-after", "241946-before-v0",
            "241946-before-s0", "241946-after-v0", "241946-after-s0", "248230-before",
-           "248230-after"]
-V5_PAIRS = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 10), (9, 11), (12, 13)]
+           "248230-after", "243196div-before", "243196div-after", "230701div-before",
+           "230701div-after", "237629-before-v0", "237629-before-v1", "237629-after-v0",
+           "237629-after-v1", "loop_count-v1", "loop_count-s3", "unrolled-v1", "unrolled-s3"]
+V5_PAIRS = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 10), (9, 11), (12, 13), (14, 15), (16, 17),
+            (18, 20), (19, 21), (22, 24), (23, 25)]
 DPP_SDWA_ROWS = 20
 EXEC_PARTIAL = 0x3C3C0FF0F0F0A5A5
 COND, S2 = 7, 0xFFFFFFFF
@@ -67,7 +75,7 @@ COND, S2 = 7, 0xFFFFFFFF
 KERNELS = {
     # name: (source, grid, block, waves, out pages)
     "ffi_events": ("ffi/test/ffi_events.s", 256, 128, 4, 1),
-    "ffi_modifiers": ("ffi/test/ffi_modifiers.s", 64, 64, 1, 8),
+    "ffi_modifiers": ("ffi/test/ffi_modifiers.s", 64, 64, 1, 10),
 }
 
 

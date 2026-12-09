@@ -545,8 +545,11 @@ compatibility staged multiply) and `v_xor_b32`; SDWA byte and word selects, `sex
 `dst_sel` byte/word/dword and `dst_unused` pad/sext/preserve on `v_mov_b32`, `v_add_u32`,
 `v_mul_f32`, `v_add_f16`, `v_sub_u32`, `v_cmp_gt_u32` and `v_cvt_f32_ubyte0`. It also runs the
 before and after windows of each docs/v5.md case study with their exact encodings (PRs #243196,
-#230701, #243098 test_126 and test_12, #241946, #248230), on two condition values, and requires
-natively that each pair agrees on its live-out rows. The check requires lean and shadow equal to
+#230701, #243098 test_126 and test_12, #241946, #248230; the divergent variants of #243196 and
+#230701, `v_cmp` into VCC, `s_nop`, VOP3 `v_cndmask`; #237629, `v_pk_mov_b32`), on two condition
+values, and the O2 loop `loop_count` (`s_sub_u32`, `s_cmp_lg_u32`, `s_cbranch_scc1`, three
+trips), and requires natively that each pair agrees on its live-out rows and the loop on its
+unrolled result. The check requires lean and shadow equal to
 native, each DPP and SDWA class served on its path, every docs/v5.md class compared, no model
 gap and no mismatch. In lean mode the register callbacks are the adapter's (a read of each
 source operand on EXEC, one write per destination register): where they differ from native
