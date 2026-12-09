@@ -26,11 +26,12 @@ abbrev cfg : WaveConfig := WaveConfig.gfx950Full
 
 /-- A VGPR source (any VALU source type naming a VGPR) reads its cell in every lane. -/
 theorem readLane_vgpr {s : WaveState cfg} (hg : s.gprIdxEn = false) (o : Opnd) {r : Nat}
-    (l : Nat) (hrv : o.readsValue = true) (hv : resolvedVgprOffset o.type o.ev = some r)
+    (l : Nat) (hdel : o.delegate = none) (hrv : o.readsValue = true)
+    (hv : resolvedVgprOffset o.type o.ev = some r)
     (hrm : remappedValuSource cfg o r 1 = none) (hvr : validOperandVgprRange cfg r 1 = true)
     (ho : ownsVgpr cfg r 1 = true) :
     (readLane32P cfg o l).run (readLoc s) = (s.readCell (.vgpr r l), []) := by
-  simp only [readLane32P, simdVgprBaseP, hrv, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hv,
+  simp only [readLane32P, simdVgprBaseP, hdel, Option.isSome_none, Bool.and_false, hrv, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hv,
     Rd.run_bind, Rd.run_map, Examples.Pilot.gprIdx_off hg, hrm, hvr, readLaneExecP, noW,
     readVgprP, ho, getCell_run]
 
@@ -96,7 +97,8 @@ theorem writeLane_vgpr {s : WaveState cfg} (hg : s.gprIdxEn = false) (o : Opnd) 
       if s.vgprWriteMaskView.getLsbD l then [.word (.vgpr r l) v] else [] := by
   by_cases hl : s.vgprWriteMaskView.getLsbD l = true <;>
     simp only [writeLane32P, hb, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, Rd.run_bind,
-      simdVgprBaseP, hrv, Bool.not_true, hv, Rd.run_map, Examples.Pilot.gprIdx_off hg, hvr,
+      simdVgprBaseP, Bool.false_and, hrv, Bool.not_true, hv, Rd.run_map,
+      Examples.Pilot.gprIdx_off hg, hvr,
       vgprWriteMaskP_run_state, hl, Bool.not_false, writeLaneExecP, hw, writeVgprP, ho,
       Bool.and_true, Rd.run_pure']
 

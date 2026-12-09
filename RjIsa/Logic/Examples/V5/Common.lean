@@ -193,6 +193,7 @@ structure VDst (o : Opnd) (r : Nat) : Prop where
 
 /-- A VGPR source `r` read lane by lane. -/
 structure VSrc (o : Opnd) (r : Nat) : Prop where
+  del : o.delegate = none
   rv : o.readsValue = true
   off : resolvedVgprOffset o.type o.ev = some r
   remap : remappedValuSource cfg o r 1 = none
@@ -202,7 +203,7 @@ structure VSrc (o : Opnd) (r : Nat) : Prop where
 theorem VSrc.read {o : Opnd} {r : Nat} (h : VSrc o r) {s : WaveState cfg}
     (hg : s.gprIdxEn = false) (l : Nat) :
     (readLane32P cfg o l).run (readLoc s) = (s.readCell (.vgpr r l), []) :=
-  readLane_vgpr hg o l h.rv h.off h.remap h.range h.own
+  readLane_vgpr hg o l h.del h.rv h.off h.remap h.range h.own
 
 theorem discard_vdst {s : WaveState cfg} (hg : s.gprIdxEn = false) {o : Opnd} {r : Nat}
     (h : VDst o r) : (discardsValuResultP cfg true [o]).run (readLoc s) = false := by
