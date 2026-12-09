@@ -136,11 +136,13 @@ theorem memForm_of_memSmem {cls : Nat} {f : Cdna4.Form} (h : Families.MemSmem.ta
 set_option maxRecDepth 8192 in
 theorem memForm_of_memDs {cls : Nat} {f : Cdna4.Form} (h : Families.MemDs.table cls = some f) :
     MemForm f := by
+  have hb : ∀ (c : WaveConfig) dsts i req, NoRegWrites (dsBody c dsts i req) := by
+    intro c dsts i req; unfold dsBody; no_reg_writes
   unfold Families.MemDs.table at h
   split at h <;> cases h
-  refine ⟨rfl, rfl, fun c i _ _ => ?_⟩
-  show NoRegWrites (dsWriteB32 c (dsFields i))
-  exact dsWriteB32_noRegWrites _
+  all_goals first
+    | exact ⟨rfl, rfl, fun _ i _ _ => hb _ _ _ _⟩
+    | exact ⟨rfl, rfl, fun _ i _ _ => dsStore_noRegWrites _ (dsFields i)⟩
 
 theorem memForm_of_memFlat {cls : Nat} {f : Cdna4.Form} (h : Families.MemFlat.table cls = some f) :
     MemForm f := by
