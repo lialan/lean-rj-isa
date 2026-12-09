@@ -1,0 +1,254 @@
+{
+ "build": {
+  "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
+  "recorder_sources_sha256": "067309bf92e0e8c9913d872a278fe7993fd08cf06f918f0cfc80b8e25e3f0f82",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02"
+ },
+ "comparator": {
+  "path": "oracle/kernel/comparator.json",
+  "sha256": "8c966a67d84c21907eb69b200c4ad4cc1aa70e72da51fc71f86dfeb2684be009"
+ },
+ "corpus_identity": "81757427ea49e48d3770dca03d4d0fa2",
+ "identity": {
+  "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
+  "fixtures_sha256": "4c4248761347bada5d91f41391cf4ecf008bab22a781435b8f93c29ae5c458a1",
+  "memory_keeper_sha256": "c3a221a4b7ea9d6903a70ecf2cb97f4b802053c46258dbeb549df1dad43ae2d9",
+  "recorder_sources_sha256": "067309bf92e0e8c9913d872a278fe7993fd08cf06f918f0cfc80b8e25e3f0f82",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": "lean-rj-isa/o3-manifest/v1",
+  "target": {
+   "arch": "gfx950",
+   "rocjitsu_arch": "cdna4",
+   "wave": 64
+  },
+  "tool_sha256": "ca22056accd374d11f5cdc07e3d57f2940e150439466b9056bd5476427565667",
+  "toolchain": {
+   "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
+  }
+ },
+ "recordings": [
+  {
+   "bytes": 2144591,
+   "fixture": "vector_add@VectorAddStressTest.AllCUsGoldenReference",
+   "json_sha256": "44e3514f342912c0b26f09c6bd417a9206e3185c93ce52c82759da55983a7d2c",
+   "path": "vector_add@VectorAddStressTest.AllCUsGoldenReference.json.gz",
+   "sha256": "081cc1e42deea24e97ff284e011dccafd9e847312ccedcf5ff1f7f1a4246a66b",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2144611,
+   "fixture": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1",
+   "json_sha256": "b5523b72b29d639ea08c4462f65bef217aad1174ab49a7788315bb3c042d54c8",
+   "path": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1.json.gz",
+   "sha256": "4d4664cc22094d583ef78bc5b3788055831bb1009ca76ecb45265d1be056b1ed",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2143979,
+   "fixture": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8",
+   "json_sha256": "9f3a7e896b57f97b12fae635993e60b0c1f92adedab642aeb61fdda4767dfad1",
+   "path": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8.json.gz",
+   "sha256": "f6a8760347c039812eb9ab824513e10891f4fa3861eb872083471c1d201f5d4c",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2147485,
+   "fixture": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "json_sha256": "f41dfe0711deb3ef4d50b111a61b5f999515d6caeda6201a2008f95b829669ce",
+   "path": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded.json.gz",
+   "sha256": "714201ef09068b66b58b69279f334f0b9af6f1c1207115900960bc637a5b151d",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2148125,
+   "fixture": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial",
+   "json_sha256": "ff8aaa737b9651dd1f0570507d03a34bdf046da064fa84f8cd9d8c32664ae305",
+   "path": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial.json.gz",
+   "sha256": "e789835116449d79b779f6ee370697a5c19722aa67111c9e8d8c79590f4410fb",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2147102,
+   "fixture": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+   "json_sha256": "3b75ff65d64259c260dce076c1a241e0813f067e147ba2e8f2b7916a1ca23104",
+   "path": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches.json.gz",
+   "sha256": "3fc65662fc2ad513a67a766806fbeab8e544278482afba9afc124623c6600f82",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2147102,
+   "fixture": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
+   "json_sha256": "40525344d03570974ad95bd858173b96985c91c9d026dcd6e7a52be8a94eb1e4",
+   "path": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches.json.gz",
+   "sha256": "f66335abd8f8735e40ed8814d9b5353f32001086112fc93f12fe873df22205c6",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2147031,
+   "fixture": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+   "json_sha256": "d6e17702b399d73f62e709ebeb2f9fd3bcb8438dc2f0cf96000ff6b166b65aa0",
+   "path": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires.json.gz",
+   "sha256": "778dce70f77e49c8d7d27813ca9ec3abe487dc660f04ab9246f449faa90d360b",
+   "summary": {
+    "engine": "completed",
+    "signal_after": 4,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2146412,
+   "fixture": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+   "json_sha256": "2f3f985e76ccef903edc9f9b471374e379d1d1c246671df7c3ef79526e4e78a7",
+   "path": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded.json.gz",
+   "sha256": "7d24c021612f18d75253dec23a28ac7052535c038da03ec9d64a57c0381a3c6b",
+   "summary": {
+    "engine": "completed",
+    "signal_after": 4,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2146973,
+   "fixture": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
+   "json_sha256": "5c498a74d0fccb3d5793b13771550c54b3176fa27bd394f5bca968bda6364947",
+   "path": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference.json.gz",
+   "sha256": "c75e7cdd5f265b4ee8f169f3dc9482e7846e7cb8e39af7e638c2042bcc88beeb",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2146354,
+   "fixture": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+   "json_sha256": "0071a9bdfd3b427e93f5a6eebc26646c63f527726d0b5f9bd0df03e7f2699f73",
+   "path": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded.json.gz",
+   "sha256": "fe59b3b1a9247251249871f6f670f5c2fa32a6e09a9a872327d664e4c8f18cd3",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 3271096,
+   "fixture": "matmul_tiled@MatmulStressTest.TiledAllCUs",
+   "json_sha256": "0ae021377ada05e1c042d30cf5793fa9df9924f483edd99659bf35a1b94a37f5",
+   "path": "matmul_tiled@MatmulStressTest.TiledAllCUs.json.gz",
+   "sha256": "d44de4943f7ac08b597e60b37df500044922b972af10686a9e817e62aac57846",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 3269638,
+   "fixture": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded",
+   "json_sha256": "a7969e070860dff0b91165628f97f07e6a57bba8560cf3396f772cbd6098173e",
+   "path": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded.json.gz",
+   "sha256": "7eb06d3875dd33fda0ab72646969f5395df5ebd97c5c5a6477803b433d8bfc76",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2878425,
+   "fixture": "matmul_mfma@MatmulStressTest.MfmaAllCUs",
+   "json_sha256": "c43c52e658c832dcd21dd0fa350954f1ac3abec7baed457f4ba1e495e77635c7",
+   "path": "matmul_mfma@MatmulStressTest.MfmaAllCUs.json.gz",
+   "sha256": "23fafb571e0fc4821ef4eba62a18944f4ea193da48c4ac6880e535c64b1f8724",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 2877170,
+   "fixture": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded",
+   "json_sha256": "0e029112be2a8adab05ff8bfceee473c77d759aa7c03492ef003a7daba5c736c",
+   "path": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded.json.gz",
+   "sha256": "8579bfba7b22b2df5cf2db09f300c0817d7e2b0d4d9331b4448547df37dd4283",
+   "summary": {
+    "engine": "completed",
+    "signal_after": -1,
+    "waves": 288,
+    "waves_halted": 288
+   }
+  },
+  {
+   "bytes": 308509,
+   "fixture": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "json_sha256": "2f3c501ec322dee0daf97beff21e340caf1e81342b6934d5d025cb7e912feddc",
+   "path": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd.json.gz",
+   "sha256": "8b0f4fb3f6f9421aed7f884b4d24414b919cb3190d909b118efd73c8d85be148",
+   "summary": {
+    "engine": "completed",
+    "signal_after": 0,
+    "waves": 8,
+    "waves_halted": 8
+   }
+  },
+  {
+   "bytes": 62859,
+   "fixture": "matmul_tiled@lean-rj-isa/native_baseline",
+   "json_sha256": "d37709a10f743a70b3850f3c6f49db8649a4e3b5cfe1bf5ded8a55c61e833b2c",
+   "path": "matmul_tiled@lean-rj-isa_native_baseline.json.gz",
+   "sha256": "d7a877d732d993b1f583072d8f2c3f71a406ca59b11ab44b000b215cb25e1fcc",
+   "summary": {
+    "engine": "completed",
+    "signal_after": 0,
+    "waves": 4,
+    "waves_halted": 4
+   }
+  }
+ ],
+ "results_identity": "b451e71d27d10ddc4a6a0bbb40fd9e63",
+ "schema": "lean-rj-isa/o3-manifest/v1"
+}

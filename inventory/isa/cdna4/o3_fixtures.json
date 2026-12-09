@@ -1,0 +1,2678 @@
+{
+ "denominator": {
+  "eligible_launches": 19,
+  "eligible_launches_deferred": 4,
+  "eligible_launches_recorded": 15,
+  "fixtures_by_status": {
+   "host-gpu-only": [
+    "matmul_mfma_16x16",
+    "hipkittens_bf16fp32_256_256_64_32_with16x32",
+    "hipkittens_bf16fp32_256_256_64_32_with32x16"
+   ],
+   "native": [
+    "matmul_mfma",
+    "matmul_tiled",
+    "vector_add",
+    "scratch_spill_probe",
+    "vector_add_probe_gfx950",
+    "rj_nop_probe_gfx950"
+   ],
+   "never-executed": [
+    "matmul_naive",
+    "multikernel_indirect_branch",
+    "multikernel_indirect_branch_part0",
+    "multikernel_indirect_branch_part1",
+    "fault_injection_pc_global",
+    "callable_sgpr_probe_gfx950"
+   ],
+   "translated-only": [
+    "dynamic_copy_loop",
+    "virtual_lds_smoke",
+    "cvt_pk_bf16_f32",
+    "triton_cdna4_matmul_dynamic_32x32x64",
+    "triton_cdna4_matmul_buffer_async_1024",
+    "triton_cdna4_flash_attention_no_async_1024",
+    "triton_cdna4_flash_attention_buffer_async_1024"
+   ]
+  },
+  "gfx950_fixtures": 22,
+  "gfx950_fixtures_built": 22,
+  "kernels_dir_entries": 31,
+  "launch_sites": 49,
+  "launches_by_class": {
+   "host-gpu": 17,
+   "native": 15,
+   "native-patched": 4,
+   "translated": 13
+  },
+  "not_eligible_launches": 30,
+  "o3_fixtures": 21,
+  "o3_fixtures_by_determinism": {
+   "deterministic": 11,
+   "relational": 6
+  },
+  "o3_fixtures_recorded": 17,
+  "o3_fixtures_requiring_a_model_feature": [
+   "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches"
+  ]
+ },
+ "directory": [
+  {
+   "disposition": "build input: fixture rules",
+   "entry": "CMakeLists.txt"
+  },
+  {
+   "disposition": "gfx950 probe-object source",
+   "entry": "callable_sgpr_probe.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "cvt_pk_bf16_f32.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "dynamic_copy_loop.hip"
+  },
+  {
+   "disposition": "gfx950 probe-object source",
+   "entry": "fault_injection_pc_global.hip"
+  },
+  {
+   "disposition": "gfx950 assembly fixture source",
+   "entry": "hipkittens_bf16fp32_256_256_64_32_with16x32.s"
+  },
+  {
+   "disposition": "gfx950 assembly fixture source",
+   "entry": "hipkittens_bf16fp32_256_256_64_32_with32x16.s"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "matmul_mfma.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "matmul_mfma_16x16.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source (also built for gfx1251)",
+   "entry": "matmul_naive.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "matmul_tiled.hip"
+  },
+  {
+   "disposition": "unreferenced: no CMake rule builds it; a standalone hipcc hardware-capture program cited only in lib/arith/tests/mfma/broadcast_test.h:15",
+   "entry": "mfma_broadcast.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "multikernel_indirect_branch.hip"
+  },
+  {
+   "disposition": "build input: header of the three multikernel_indirect_branch*.hip",
+   "entry": "multikernel_indirect_branch_common.h"
+  },
+  {
+   "disposition": "gfx950 fixture source (linked multi-file fixture, part 0)",
+   "entry": "multikernel_indirect_branch_part0.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source (linked multi-file fixture, part 1)",
+   "entry": "multikernel_indirect_branch_part1.hip"
+  },
+  {
+   "disposition": "other target: gfx1250",
+   "entry": "relocation_function_table_dispatch.hip"
+  },
+  {
+   "disposition": "other target: gfx90a probe object",
+   "entry": "rj_arg_probe.hip"
+  },
+  {
+   "disposition": "gfx950 probe-object source (also gfx90a, gfx1201)",
+   "entry": "rj_nop_probe.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "scratch_spill_probe.hip"
+  },
+  {
+   "disposition": "other target: gfx942",
+   "entry": "triton_cdna3_flash_attention_buffer_async_1024.s"
+  },
+  {
+   "disposition": "other target: gfx942",
+   "entry": "triton_cdna3_flash_attention_no_async_1024.s"
+  },
+  {
+   "disposition": "other target: gfx942",
+   "entry": "triton_cdna3_matmul_buffer_async_1024.s"
+  },
+  {
+   "disposition": "other target: gfx942",
+   "entry": "triton_cdna3_matmul_dynamic_32x32x64.s"
+  },
+  {
+   "disposition": "gfx950 assembly fixture source",
+   "entry": "triton_cdna4_flash_attention_buffer_async_1024.s"
+  },
+  {
+   "disposition": "gfx950 assembly fixture source",
+   "entry": "triton_cdna4_flash_attention_no_async_1024.s"
+  },
+  {
+   "disposition": "gfx950 assembly fixture source",
+   "entry": "triton_cdna4_matmul_buffer_async_1024.s"
+  },
+  {
+   "disposition": "gfx950 assembly fixture source",
+   "entry": "triton_cdna4_matmul_dynamic_32x32x64.s"
+  },
+  {
+   "disposition": "gfx950 fixture source (also gfx90a, gfx1201, gfx1251)",
+   "entry": "vector_add.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source (also gfx90a, gfx1201)",
+   "entry": "vector_add_probe.hip"
+  },
+  {
+   "disposition": "gfx950 fixture source",
+   "entry": "virtual_lds_smoke.hip"
+  }
+ ],
+ "fixtures": [
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:197",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:79-155",
+    "$RJ/tests/vector_add_test.cpp:197-201"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.AllCUsGoldenReference",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.AllCUsGoldenReference.json.gz",
+   "id": "vector_add@VectorAddStressTest.AllCUsGoldenReference",
+   "launch": "vector_add@VectorAddStressTest.AllCUsGoldenReference",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "8 AQL queues (one per XCD CP, workgroup id offset 36*xcd), grid 2304 / workgroup 64 each, no fences, no signal; code: .rodata and .text at 0x10000 + vaddr (not load_to_memory)",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "dispatch_threads": 1,
+    "driver": "per-xcd",
+    "engine_threads": 1,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "sections",
+    "n": 18432,
+    "total_wgs": 288,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "C[i] == A[i] + B[i] within 1e-6 for all 18432 elements"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:203",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:203-212",
+    "$RJ/tests/vector_add_test.cpp:79-155"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1.json.gz",
+   "id": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1",
+   "launch": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "the AllCUsGoldenReference launch twice: CPU dispatch threads 1, then 8",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "dispatch_threads": 1,
+    "driver": "per-xcd",
+    "engine_threads": 1,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "sections",
+    "n": 18432,
+    "total_wgs": 288,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "both runs golden and their output words bit-identical"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:203",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:203-212",
+    "$RJ/tests/vector_add_test.cpp:79-155"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes",
+   "determinism": {
+    "kind": "relational",
+    "oracle": "outcome, every wave's live-outs and placement (keyed by dispatch, workgroup, wave) and the declared memory equal the reference fixture's; the end order is not compared",
+    "reference": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1",
+    "why": "SoC::set_dispatch_threads(8): an 8-worker CPU dispatch pool"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8.json.gz",
+   "id": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8",
+   "launch": "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "the AllCUsGoldenReference launch twice: CPU dispatch threads 1, then 8",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "dispatch_threads": 8,
+    "driver": "per-xcd",
+    "engine_threads": 1,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "sections",
+    "n": 18432,
+    "total_wgs": 288,
+    "trace": false
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "both runs golden and their output words bit-identical"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:217",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:217-280"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "determinism": {
+    "kind": "relational",
+    "oracle": "outcome, every wave's live-outs and placement (keyed by dispatch, workgroup, wave) and the declared memory equal the reference fixture's; the end order is not compared",
+    "reference": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial",
+    "why": "8 engine threads, one simdojo partition per XCD: cross-XCD interleaving is host-scheduled"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded.json.gz",
+   "id": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "launch": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as AllCUsGoldenReference, with load_to_memory and 8 engine threads partitioned by XCD (partition_topology_by_xcds)",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "per-xcd",
+    "engine_threads": 8,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "partition_by_xcd": true,
+    "total_wgs": 288,
+    "trace": false
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "golden C"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:217",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:217-280"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial.json.gz",
+   "id": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial",
+   "launch": "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as AllCUsGoldenReference, with load_to_memory and 8 engine threads partitioned by XCD (partition_topology_by_xcds)",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "note": "not an upstream launch: the same launch with one engine thread, the deterministic schedule the multithreaded launch is compared to",
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "per-xcd",
+    "engine_threads": 1,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "total_wgs": 288,
+    "trace": true
+   },
+   "requires": [],
+   "role": "serialization",
+   "status": "recorded",
+   "upstream_expected": "golden C"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:495",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:385-490",
+    "$RJ/tests/vector_add_test.cpp:495-504"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches.json.gz",
+   "id": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+   "launch": "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "stale -1.0f A and B pulled through every XCD L2, real inputs written behind the caches; one fan-out queue (assign_queue_owner_cp(0)), grid 18432 / workgroup 64, acquire AGENT, no release fence, no signal",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "model_note": "the agent-scope acquire invalidates every XCD's stale lines, so a machine with coherent memory (no cache model) must reproduce the golden C",
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "acquire": "agent",
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "fanout-primed",
+    "engine_threads": 1,
+    "grid": 18432,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "0 mismatches"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:506",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:385-490",
+    "$RJ/tests/vector_add_test.cpp:506-512"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add_stale",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches.json.gz",
+   "id": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
+   "launch": "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as FanoutAgentAcquire with acquire NONE",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "model_note": "negative control: C is computed from stale cached inputs, so only a machine that models per-XCD L2 contents can reproduce it",
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "acquire": "none",
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "fanout-primed",
+    "engine_threads": 1,
+    "grid": 18432,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "trace": true
+   },
+   "requires": [
+    "l2-stale-lines"
+   ],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "mismatches > 0 (negative control: stale cached inputs survive)"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:690",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:580-688",
+    "$RJ/tests/vector_add_test.cpp:690-692"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "signal_after": 4,
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires.json.gz",
+   "id": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+   "launch": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "one fan-out queue, grid 18432 / workgroup 64, acquire AGENT, completion signal at 0x500000 (value 5, kind left 0); upstream installs SignalOrderPlugin, the recorder installs its own observer instead",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "acquire": "agent",
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "fanout",
+    "engine_threads": 1,
+    "grid": 18432,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "signal": 5,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "36 workgroups per XCD, 288 workgroup completions, signal 5 -> 4 only after the last workgroup with all results visible, golden C"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:694",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:580-688",
+    "$RJ/tests/vector_add_test.cpp:694-696"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+   "determinism": {
+    "kind": "relational",
+    "oracle": "outcome, every wave's live-outs and placement (keyed by dispatch, workgroup, wave) and the declared memory equal the reference fixture's; the end order is not compared",
+    "reference": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+    "why": "8 engine threads, one simdojo partition per XCD: cross-XCD interleaving is host-scheduled"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "signal_after": 4,
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded.json.gz",
+   "id": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+   "launch": "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as FanoutHoldsTheSignal with 8 engine threads partitioned by XCD",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "acquire": "agent",
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "fanout",
+    "engine_threads": 8,
+    "grid": 18432,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "partition_by_xcd": true,
+    "signal": 5,
+    "trace": false
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "as above"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:698",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:305-372",
+    "$RJ/tests/vector_add_test.cpp:698-700"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.FanoutSingleQueueGoldenReference",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference.json.gz",
+   "id": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
+   "launch": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "one fan-out queue (assign_queue_owner_cp(0)), grid 18432 / workgroup 64, no fences, no signal",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "fanout",
+    "engine_threads": 1,
+    "grid": 18432,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "36 workgroups per XCD, golden C"
+  },
+  {
+   "anchor": "$RJ/tests/vector_add_test.cpp:706",
+   "anchors": [
+    "$RJ/tests/vector_add_test.cpp:305-372",
+    "$RJ/tests/vector_add_test.cpp:706-708"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+   "determinism": {
+    "kind": "relational",
+    "oracle": "outcome, every wave's live-outs and placement (keyed by dispatch, workgroup, wave) and the declared memory equal the reference fixture's; the end order is not compared",
+    "reference": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
+    "why": "8 engine threads, one simdojo partition per XCD: cross-XCD interleaving is host-scheduled"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "vector_add",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded.json.gz",
+   "id": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+   "launch": "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as FanoutSingleQueueGoldenReference with 8 engine threads partitioned by XCD",
+    "inputs": {
+     "A": "(i % 97) * 0.1f",
+     "B": "(i % 61) * 0.2f",
+     "C": "0.0f",
+     "N": 18432,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/vector_add.o",
+    "block": 64,
+    "driver": "fanout",
+    "engine_threads": 8,
+    "grid": 18432,
+    "inputs": "vector_add",
+    "kernel": "vector_add",
+    "load": "segments",
+    "n": 18432,
+    "partition_by_xcd": true,
+    "trace": false
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "as above"
+  },
+  {
+   "anchor": "$RJ/tests/matmul_test.cpp:356",
+   "anchors": [
+    "$RJ/tests/matmul_test.cpp:110-190",
+    "$RJ/tests/matmul_test.cpp:300-356"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/matmul_tiled.o",
+    "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+    "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+    "fixture": "matmul_tiled",
+    "kernel": "matmul_tiled",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "MatmulStressTest.TiledAllCUs",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "matmul",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "matmul_tiled@MatmulStressTest.TiledAllCUs.json.gz",
+   "id": "matmul_tiled@MatmulStressTest.TiledAllCUs",
+   "launch": "matmul_tiled@MatmulStressTest.TiledAllCUs",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "8 per-XCD AQL queues, grid 2304 / workgroup 64 each (288 workgroups; the last 32 leave through the bounds check), no fences, no signal",
+    "inputs": {
+     "A": "(i % 17) * 0.1f",
+     "B": "(i % 13) * 0.1f",
+     "C": "0.0f",
+     "N": 128,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/matmul_tiled.o",
+    "block": 64,
+    "driver": "per-xcd",
+    "engine_threads": 1,
+    "inputs": "matmul",
+    "kernel": "matmul_tiled",
+    "load": "segments",
+    "n": 128,
+    "total_wgs": 288,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "C within 1e-3*|ref| + 1e-6 of cpu_matmul (matmul_test.cpp:339-351)"
+  },
+  {
+   "anchor": "$RJ/tests/matmul_test.cpp:365",
+   "anchors": [
+    "$RJ/tests/matmul_test.cpp:110-190",
+    "$RJ/tests/matmul_test.cpp:365-367"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/matmul_tiled.o",
+    "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+    "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+    "fixture": "matmul_tiled",
+    "kernel": "matmul_tiled",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "MatmulStressTest.TiledAllCUs_MultiThreaded",
+   "determinism": {
+    "kind": "relational",
+    "oracle": "outcome, every wave's live-outs and placement (keyed by dispatch, workgroup, wave) and the declared memory equal the reference fixture's; the end order is not compared",
+    "reference": "matmul_tiled@MatmulStressTest.TiledAllCUs",
+    "why": "8 engine threads, one simdojo partition per XCD: cross-XCD interleaving is host-scheduled"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "matmul",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded.json.gz",
+   "id": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded",
+   "launch": "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as TiledAllCUs with 8 engine threads partitioned by XCD",
+    "inputs": {
+     "A": "(i % 17) * 0.1f",
+     "B": "(i % 13) * 0.1f",
+     "C": "0.0f",
+     "N": 128,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/matmul_tiled.o",
+    "block": 64,
+    "driver": "per-xcd",
+    "engine_threads": 8,
+    "inputs": "matmul",
+    "kernel": "matmul_tiled",
+    "load": "segments",
+    "n": 128,
+    "partition_by_xcd": true,
+    "total_wgs": 288,
+    "trace": false
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "as TiledAllCUs"
+  },
+  {
+   "anchor": "$RJ/tests/matmul_test.cpp:360",
+   "anchors": [
+    "$RJ/tests/matmul_test.cpp:110-190",
+    "$RJ/tests/matmul_test.cpp:358-360"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/matmul_mfma.o",
+    "artifact_sha256": "67abecc9bbc80a82300fb064ebadb65343cce38e77cd453f97dcacfb3e20d294",
+    "device_elf_sha256": "07dd1d882479941c64b371efcb3ac2e6ee98e84c8c22a84d8848c29a14c4d834",
+    "fixture": "matmul_mfma",
+    "kernel": "matmul_mfma",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "MatmulStressTest.MfmaAllCUs",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "matmul",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "matmul_mfma@MatmulStressTest.MfmaAllCUs.json.gz",
+   "id": "matmul_mfma@MatmulStressTest.MfmaAllCUs",
+   "launch": "matmul_mfma@MatmulStressTest.MfmaAllCUs",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "8 per-XCD AQL queues, grid 2304 / workgroup 64 each (256 useful 4x4 tiles, 32 bounded exits), no fences, no signal",
+    "inputs": {
+     "A": "(i % 17) * 0.1f",
+     "B": "(i % 13) * 0.1f",
+     "C": "0.0f",
+     "N": 64,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/matmul_mfma.o",
+    "block": 64,
+    "driver": "per-xcd",
+    "engine_threads": 1,
+    "inputs": "matmul",
+    "kernel": "matmul_mfma",
+    "load": "segments",
+    "n": 64,
+    "total_wgs": 288,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "C within 1e-3*|ref| + 1e-6 of cpu_matmul"
+  },
+  {
+   "anchor": "$RJ/tests/matmul_test.cpp:369",
+   "anchors": [
+    "$RJ/tests/matmul_test.cpp:110-190",
+    "$RJ/tests/matmul_test.cpp:369-371"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/matmul_mfma.o",
+    "artifact_sha256": "67abecc9bbc80a82300fb064ebadb65343cce38e77cd453f97dcacfb3e20d294",
+    "device_elf_sha256": "07dd1d882479941c64b371efcb3ac2e6ee98e84c8c22a84d8848c29a14c4d834",
+    "fixture": "matmul_mfma",
+    "kernel": "matmul_mfma",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "MatmulStressTest.MfmaAllCUs_MultiThreaded",
+   "determinism": {
+    "kind": "relational",
+    "oracle": "outcome, every wave's live-outs and placement (keyed by dispatch, workgroup, wave) and the declared memory equal the reference fixture's; the end order is not compared",
+    "reference": "matmul_mfma@MatmulStressTest.MfmaAllCUs",
+    "why": "8 engine threads, one simdojo partition per XCD: cross-XCD interleaving is host-scheduled"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "matmul",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 288,
+    "waves_halted": 288,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ]
+   },
+   "file": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded.json.gz",
+   "id": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded",
+   "launch": "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "as MfmaAllCUs with 8 engine threads partitioned by XCD",
+    "inputs": {
+     "A": "(i % 17) * 0.1f",
+     "B": "(i % 13) * 0.1f",
+     "C": "0.0f",
+     "N": 64,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": false,
+    "waves": {
+     "count": 288,
+     "dispatch_ordinal": "xcd",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/matmul_mfma.o",
+    "block": 64,
+    "driver": "per-xcd",
+    "engine_threads": 8,
+    "inputs": "matmul",
+    "kernel": "matmul_mfma",
+    "load": "segments",
+    "n": 64,
+    "partition_by_xcd": true,
+    "total_wgs": 288,
+    "trace": false
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "as MfmaAllCUs"
+  },
+  {
+   "anchor": "$RJ/tests/xcd_fanout_kfd_test.cpp:222",
+   "anchors": [
+    "$RJ/tests/xcd_fanout_kfd_test.cpp:59-200",
+    "$RJ/tests/xcd_fanout_kfd_test.cpp:222-396"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/scratch_spill_probe.o",
+    "artifact_sha256": "e8a4e677fe8997e43b7f0264ea57740a869b0d333742fab6e548daca3d329ed3",
+    "device_elf_sha256": "6c4106d70968097136ebcf08b042f55d1ed07398765946ec95f9f5ad03bf6eb1",
+    "fixture": "scratch_spill_probe",
+    "kernel": "scratch_spill_probe",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": "XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread on its own host thread, started before the doorbell; the dispatch starts when the doorbell poll sees it, which does not change the order of work inside the dispatch: the recorded placement and sequence numbers are the schedule"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "scratch_probe",
+    "signal_after": 0,
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 8,
+    "waves_halted": 8,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "file": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd.json.gz",
+   "id": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "launch": "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "SimulatedKfd process with USERPTR arenas, SET_SCRATCH_BACKING_VA and an AQL queue created by CREATE_QUEUE (fanned out to 8 XCDs); grid 512 / workgroup 64 (one workgroup per XCD), private_segment_size from the descriptor, acquire and release AGENT, signal 1; the engine runs on its own thread",
+    "inputs": {
+     "addresses": "host arenas at fixed addresses 0x5a0000000000 (image, out, kernarg, ring, queue descriptor, signal) and 0x5a0100000000 (scratch); upstream uses static arrays at ASLR-chosen addresses",
+     "kernarg": "{u64 out, u32 n = 512, u32 workgroup_size = 64}",
+     "out": "512 u32, zero",
+     "scratch": "8 MiB queue-owned pool, compute_tmpring_size = 4 | (wave_stride / 1024) << 12"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "out"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": true,
+    "waves": {
+     "count": 8,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "acquire": "agent",
+    "artifact": "kernels/scratch_spill_probe.o",
+    "block": 64,
+    "driver": "kfd-scratch",
+    "grid": 512,
+    "kernel": "scratch_spill_probe",
+    "load": "segments",
+    "release": "agent",
+    "signal": 1,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "signal decremented to 0 within 60 s; one workgroup per XCD; out[gid] == 4096*gid + 2016 (the sum of its 64 private slots) for all 512 (xcd_fanout_kfd_test.cpp:357-396)"
+  },
+  {
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_asm_test.cpp:474",
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "ctest": "HsaDbiNopAsmCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "id": "vector_add@HsaDbiNopAsmCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "launch": "vector_add@HsaDbiNopAsmCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "launch_class": "native-patched",
+   "reason": "launched by the rocjitsu CLI through the interposer and ROCr on gfx950_mi350x_kmd.json (rj_run_filtered_gtest.cmake): the code that runs is the DBI-patched image the Instrumentor produces in SetUp, ROCr chooses the buffer, queue and code addresses, and the engine and dispatch thread counts come from the host core count; the in-process recorder does not drive ROCr or the Instrumentor, so these launches are not recorded",
+   "status": "deferred",
+   "upstream": {
+    "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+    "expected": "original kernel golden for 1024/1024 within 1e-5; DBI-patched kernel output equals the original",
+    "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch"
+   }
+  },
+  {
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_asm_test.cpp:478",
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add.o",
+    "artifact_sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f",
+    "device_elf_sha256": "3953cc6f7bbdfc1ebd043041335f5ceddde165948f59d6dc91c0c00f7d9ff175",
+    "fixture": "vector_add",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "ctest": "HsaDbiNopAsmCdna4Sim.TrampolineIsActuallyExecutedByGpu",
+   "id": "vector_add@HsaDbiNopAsmCdna4Sim.TrampolineIsActuallyExecutedByGpu",
+   "launch": "vector_add@HsaDbiNopAsmCdna4Sim.TrampolineIsActuallyExecutedByGpu",
+   "launch_class": "native-patched",
+   "reason": "launched by the rocjitsu CLI through the interposer and ROCr on gfx950_mi350x_kmd.json (rj_run_filtered_gtest.cmake): the code that runs is the DBI-patched image the Instrumentor produces in SetUp, ROCr chooses the buffer, queue and code addresses, and the engine and dispatch thread counts come from the host core count; the in-process recorder does not drive ROCr or the Instrumentor, so these launches are not recorded",
+   "status": "deferred",
+   "upstream": {
+    "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+    "expected": "3 patched dispatches: cave 0 s_endpgm -> C all zero; restored -> golden; cave 1 s_endpgm -> C all zero (hsa_dbi_nop_asm_test.cpp:196-249)",
+    "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch"
+   }
+  },
+  {
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_probe_test.cpp:398",
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+    "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+    "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+    "fixture": "vector_add_probe_gfx950",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "ctest": "HsaDbiNopProbeCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "id": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "launch": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Sim.PatchedKernelDispatchMatchesOriginal",
+   "launch_class": "native-patched",
+   "reason": "launched by the rocjitsu CLI through the interposer and ROCr on gfx950_mi350x_kmd.json (rj_run_filtered_gtest.cmake): the code that runs is the DBI-patched image the Instrumentor produces in SetUp, ROCr chooses the buffer, queue and code addresses, and the engine and dispatch thread counts come from the host core count; the in-process recorder does not drive ROCr or the Instrumentor, so these launches are not recorded",
+   "status": "deferred",
+   "upstream": {
+    "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+    "expected": "original golden; kernel with an s_swappc_b64 call into rj_nop_probe equals the original",
+    "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch"
+   }
+  },
+  {
+   "anchor": "$RJ/tests/dbi/hsa_dbi_nop_probe_test.cpp:402",
+   "code_object": {
+    "artifact": "$RJB/kernels/vector_add_probe_gfx950.o",
+    "artifact_sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b",
+    "device_elf_sha256": "2c7f56b0aa2f5da5a7e0a46082fe2067787fc6afee69bc8ae3ab8dbd375bfc92",
+    "fixture": "vector_add_probe_gfx950",
+    "kernel": "vector_add",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x_kmd.json",
+   "ctest": "HsaDbiNopProbeCdna4Sim.ProbeBodyIsActuallyCalledByGpu",
+   "id": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Sim.ProbeBodyIsActuallyCalledByGpu",
+   "launch": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Sim.ProbeBodyIsActuallyCalledByGpu",
+   "launch_class": "native-patched",
+   "reason": "launched by the rocjitsu CLI through the interposer and ROCr on gfx950_mi350x_kmd.json (rj_run_filtered_gtest.cmake): the code that runs is the DBI-patched image the Instrumentor produces in SetUp, ROCr chooses the buffer, queue and code addresses, and the engine and dispatch thread counts come from the host core count; the in-process recorder does not drive ROCr or the Instrumentor, so these launches are not recorded",
+   "status": "deferred",
+   "upstream": {
+    "dispatch": "hsa_queue_create + one AQL packet: grid 1024, workgroup 64, barrier bit, system-scope acquire/release, completion signal 1 (dbi/hsa_dispatch_util.h:300-333)",
+    "expected": "probe body's first word replaced by s_endpgm -> C all zero; reverted -> golden",
+    "inputs": "1024 floats each, mt19937(42) uniform [-100, 100] (dbi/dbi_test_fixtures.h:93-97); dispatch_vector_add zeroes C before every dispatch"
+   }
+  },
+  {
+   "anchor": "oracle/baseline/manifest.json",
+   "anchors": [
+    "oracle/baseline/harness/native_launch.cpp",
+    "oracle/baseline/manifest.json"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/matmul_tiled.o",
+    "artifact_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",
+    "device_elf_sha256": "a9f7abb109d23d8ec8a472fa38b3191989023d84d2da6c8623fd321bb33052fa",
+    "fixture": "matmul_tiled",
+    "kernel": "matmul_tiled",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": null,
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "matmul_guard",
+    "signal_after": 0,
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 4,
+    "waves_halted": 4,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     4,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "file": "matmul_tiled@lean-rj-isa_native_baseline.json.gz",
+   "id": "matmul_tiled@lean-rj-isa/native_baseline",
+   "launch": "matmul_tiled@lean-rj-isa/native_baseline",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "one AQL packet on XCD 0: grid 256 / workgroup 64 (workgroup 2 partial, 3 out of bounds), system-scope acquire and release, completion signal 1 (kind 1); load_config with 1 host thread; CPU level 0 on every CU",
+    "inputs": {
+     "A": "(i % 17) * 0.1f",
+     "B": "(i % 13) * 0.1f",
+     "C": "0xa5a5a5a5 for C and 64 guard words",
+     "N": 12,
+     "addresses": {
+      "A": "0x100000",
+      "B": "0x200000",
+      "C": "0x300000",
+      "code": "0x10000",
+      "kernarg": "0x400000"
+     },
+     "kernarg": "{u64 A, u64 B, u64 C, u32 N}: 28 bytes + 4 padding bytes (32 copied; the recorder writes the padding as 0, upstream leaves it unspecified)"
+    }
+   },
+   "observation_points": {
+    "memory": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outcome": true,
+    "signal": true,
+    "trace": true,
+    "waves": {
+     "count": 4,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "acquire": "system",
+    "artifact": "kernels/matmul_tiled.o",
+    "block": 64,
+    "cpu_limit": "baseline",
+    "dispatch_threads": 1,
+    "driver": "single",
+    "engine_threads": 1,
+    "grid": 256,
+    "host_threads": "1",
+    "inputs": "matmul-guard",
+    "kernel": "matmul_tiled",
+    "load": "segments",
+    "n": 12,
+    "release": "system",
+    "signal": 1,
+    "signal_kind": 1,
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "see oracle/baseline/manifest.json expected_outcome"
+  }
+ ],
+ "generator": "tools/kernel/o3.py",
+ "gfx950_fixtures": [
+  {
+   "eligible_launches": 0,
+   "fixture": "matmul_naive",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 3,
+   "status": "never-executed"
+  },
+  {
+   "eligible_launches": 2,
+   "fixture": "matmul_mfma",
+   "o3_fixtures": [
+    "matmul_mfma@MatmulStressTest.MfmaAllCUs",
+    "matmul_mfma@MatmulStressTest.MfmaAllCUs_MultiThreaded"
+   ],
+   "other_launches": 0,
+   "other_uses": 2,
+   "status": "native"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "matmul_mfma_16x16",
+   "o3_fixtures": [],
+   "other_launches": 2,
+   "other_uses": 0,
+   "status": "host-gpu-only"
+  },
+  {
+   "eligible_launches": 3,
+   "fixture": "matmul_tiled",
+   "o3_fixtures": [
+    "matmul_tiled@MatmulStressTest.TiledAllCUs",
+    "matmul_tiled@MatmulStressTest.TiledAllCUs_MultiThreaded",
+    "matmul_tiled@lean-rj-isa/native_baseline"
+   ],
+   "other_launches": 0,
+   "other_uses": 2,
+   "status": "native"
+  },
+  {
+   "eligible_launches": 11,
+   "fixture": "vector_add",
+   "o3_fixtures": [
+    "vector_add@VectorAddStressTest.AllCUsGoldenReference",
+    "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded",
+    "vector_add@VectorAddStressTest.AllCUsGoldenReference_MultiThreaded+serial",
+    "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt1",
+    "vector_add@VectorAddStressTest.CpuDispatchThreadsPreserveOutputBytes+dt8",
+    "vector_add@VectorAddStressTest.FanoutAgentAcquireReachesEveryXcdsCaches",
+    "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires",
+    "vector_add@VectorAddStressTest.FanoutHoldsTheSignalUntilTheWholeGridRetires_MultiThreaded",
+    "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference",
+    "vector_add@VectorAddStressTest.FanoutSingleQueueGoldenReference_MultiThreaded",
+    "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches"
+   ],
+   "other_launches": 3,
+   "other_uses": 24,
+   "status": "native"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "dynamic_copy_loop",
+   "o3_fixtures": [],
+   "other_launches": 3,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 1,
+   "fixture": "scratch_spill_probe",
+   "o3_fixtures": [
+    "scratch_spill_probe@XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd"
+   ],
+   "other_launches": 0,
+   "other_uses": 0,
+   "status": "native"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "virtual_lds_smoke",
+   "o3_fixtures": [],
+   "other_launches": 2,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "cvt_pk_bf16_f32",
+   "o3_fixtures": [],
+   "other_launches": 2,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "multikernel_indirect_branch",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 4,
+   "status": "never-executed"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "multikernel_indirect_branch_part0",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 1,
+   "status": "never-executed"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "multikernel_indirect_branch_part1",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 1,
+   "status": "never-executed"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "triton_cdna4_matmul_dynamic_32x32x64",
+   "o3_fixtures": [],
+   "other_launches": 3,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "triton_cdna4_matmul_buffer_async_1024",
+   "o3_fixtures": [],
+   "other_launches": 5,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "triton_cdna4_flash_attention_no_async_1024",
+   "o3_fixtures": [],
+   "other_launches": 3,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "triton_cdna4_flash_attention_buffer_async_1024",
+   "o3_fixtures": [],
+   "other_launches": 3,
+   "other_uses": 1,
+   "status": "translated-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with16x32",
+   "o3_fixtures": [],
+   "other_launches": 1,
+   "other_uses": 1,
+   "status": "host-gpu-only"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "hipkittens_bf16fp32_256_256_64_32_with32x16",
+   "o3_fixtures": [],
+   "other_launches": 1,
+   "other_uses": 1,
+   "status": "host-gpu-only"
+  },
+  {
+   "eligible_launches": 2,
+   "fixture": "vector_add_probe_gfx950",
+   "o3_fixtures": [],
+   "other_launches": 2,
+   "other_uses": 2,
+   "status": "native"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "fault_injection_pc_global",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 1,
+   "status": "never-executed"
+  },
+  {
+   "eligible_launches": 2,
+   "fixture": "rj_nop_probe_gfx950",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 2,
+   "status": "native"
+  },
+  {
+   "eligible_launches": 0,
+   "fixture": "callable_sgpr_probe_gfx950",
+   "o3_fixtures": [],
+   "other_launches": 0,
+   "other_uses": 1,
+   "status": "never-executed"
+  }
+ ],
+ "not_eligible": [
+  {
+   "class": "translated",
+   "launch": "dynamic_copy_loop@Cdna4ToCdna3SimulatedDispatchTest.DynamicCopyLoopDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "dynamic_copy_loop@Cdna4ToCdna3DbtGuestTest.DynamicCopyLoopDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "cvt_pk_bf16_f32@Cdna4ToCdna3SimulatedDispatchTest.VCvtPkBf16F32DispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "virtual_lds_smoke@Cdna4ToCdna3SimulatedDispatchTest.VirtualLdsSmokeDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3SimulatedDispatchTest.TritonDynamicMatmulDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3DbtGuestTest.TritonDynamicMatmulDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DbtGuestTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3SimulatedDispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "translated",
+   "launch": "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3DbtGuestTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "reason": "the gfx950 code is translated by DBT to gfx942 and the translation runs on a simulated cdna3 agent; no gfx950 instruction executes"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "vector_add@HsaTranslateTest.TranslateAndDispatchVectorAdd",
+   "reason": "needs a physical GPU (HAS_RDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "vector_add@HsaDbiNopAsmCdna4Hardware.PatchedKernelDispatchMatchesOriginal",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "vector_add@HsaDbiNopAsmCdna4Hardware.TrampolineIsActuallyExecutedByGpu",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Hardware.PatchedKernelDispatchMatchesOriginal",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "vector_add_probe_gfx950@HsaDbiNopProbeCdna4Hardware.ProbeBodyIsActuallyCalledByGpu",
+   "reason": "needs a physical GPU (HAS_CDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "matmul_mfma_16x16@HsaTranslateTest.TranslateAndDispatchMfma16x16",
+   "reason": "needs a physical GPU (HAS_RDNA4_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "matmul_mfma_16x16@HsaHooksTest.TranslateGfx950Mfma16x16ThroughToolsLib",
+   "reason": "needs a physical GPU (HAS_GFX1201_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "hipkittens_bf16fp32_256_256_64_32_with16x32@HipKittensBf16MatmulDbtTest.With16x32DispatchesAndMatchesReference",
+   "reason": "needs a physical GPU (HAS_CDNA3_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "hipkittens_bf16fp32_256_256_64_32_with32x16@HipKittensBf16MatmulDbtTest.With32x16DispatchesAndMatchesReference",
+   "reason": "needs a physical GPU (HAS_CDNA3_GPU is FALSE: nod has no /dev/kfd), so the ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "dynamic_copy_loop@Cdna4ToCdna3DispatchTest.DynamicCopyLoopDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "cvt_pk_bf16_f32@Cdna4ToCdna3DispatchTest.VCvtPkBf16F32DispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "virtual_lds_smoke@Cdna4ToCdna3DispatchTest.VirtualLdsSmokeDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "triton_cdna4_matmul_dynamic_32x32x64@Cdna4ToCdna3DispatchTest.TritonDynamicMatmulDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "triton_cdna4_matmul_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulConservativeLivenessDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "triton_cdna4_flash_attention_no_async_1024@Cdna4ToCdna3DispatchTest.TritonFlashAttentionNoAsyncDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  },
+  {
+   "class": "host-gpu",
+   "launch": "triton_cdna4_flash_attention_buffer_async_1024@Cdna4ToCdna3DispatchTest.TritonFlashAttentionBufferAsyncDispatchAndRun",
+   "reason": "needs a physical gfx942 (HAS_CDNA3_GPU is FALSE), so the bare-hardware ctest is not registered"
+  }
+ ],
+ "observations": {
+  "memory": "the declared regions after engine->run() and soc->flush_all() (KFD: after the signal dropped and the engine exited): outputs in full, inputs as unchanged or in full",
+  "outcome": "engine exit reason and code, waves dispatched/halted/cancelled/still resident, trap entries, waves with an instruction execution error, workgroups per XCD, any CU still active after the run, the completion signal's value after the run",
+  "waves": "every wave in onAmdgpuWavefrontHalted (or onAmdgpuWavefrontCancelled), fired before the wave's registers are freed (wavefront.cpp:379-394), keyed by (dispatch ordinal, workgroup id, wave in group): PC, EXEC, VCC, FLAT_SCRATCH, M0, STATUS, MODE, TRAPSTS, TTMP0-15, SGPRs below num_sgprs, num_vgprs VGPRs (v0.., then the AccVGPRs a0.. when ACCUM_OFFSET splits the allocation), execution error, trap entries; placement and sequence numbers as the schedule"
+ },
+ "other_uses": {
+  "callable_sgpr_probe_gfx950": {
+   "inspect": [
+    {
+     "ctest": "ProbeFixture.CallableSgprUseExceedsKernelDescriptor",
+     "ctest_number": 18636
+    }
+   ]
+  },
+  "cvt_pk_bf16_f32": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.VCvtPkBf16F32Translates",
+     "ctest_number": 19585
+    }
+   ]
+  },
+  "dynamic_copy_loop": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.DynamicCopyLoopTranslates",
+     "ctest_number": 19584
+    }
+   ]
+  },
+  "fault_injection_pc_global": {
+   "not-built": [
+    {
+     "ctest": null,
+     "gtest": "FaultDropBarrier.CompiledGlobalLoadRejectsDropBeforePublishingMutation"
+    }
+   ],
+   "not-built-note": "gtest in tests/rocjitsu_fault_injection_tests (tests/patch/fault_injection/drop_barrier_test.cpp:2318, object path from tests/CMakeLists.txt:2635); the binary failed to compile in $RJB (atomic_ds_test.cpp, -Werror=stringop-overflow), ctest has the placeholder rocjitsu_fault_injection_tests_NOT_BUILT; the test only mutates the image, it never executes it"
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with16x32": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.HipKittensBf16Matmul16x32TranslatesWithVirtualLdsMetadata",
+     "ctest_number": 19591
+    }
+   ]
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with32x16": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.HipKittensBf16Matmul32x16TranslatesWithVirtualLdsMetadata",
+     "ctest_number": 19592
+    }
+   ]
+  },
+  "matmul_mfma": {
+   "inspect": [
+    {
+     "ctest": "MatmulCodeObjectTest.MfmaLoadsAndDecodes",
+     "ctest_number": 5491
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.MfmaHasMultipleMfmaInstructions",
+     "ctest_number": 5493
+    }
+   ]
+  },
+  "matmul_naive": {
+   "inspect": [
+    {
+     "ctest": "MatmulCodeObjectTest.NaiveLoadsAndDecodes",
+     "ctest_number": 5490
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.NaiveUsesVALU",
+     "ctest_number": 5492
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.KernelDescriptorParsesCorrectly",
+     "ctest_number": 5494
+    }
+   ]
+  },
+  "matmul_tiled": {
+   "inspect": [
+    {
+     "ctest": "MatmulCodeObjectTest.TiledLoadsAndDecodes",
+     "ctest_number": 5495
+    },
+    {
+     "ctest": "MatmulCodeObjectTest.TiledKernelDescriptor",
+     "ctest_number": 5496
+    }
+   ]
+  },
+  "multikernel_indirect_branch": {
+   "inspect": [
+    {
+     "ctest": "BinaryTranslatorE2E.BuildsCfgForRealMultiKernelIndirectBranches",
+     "ctest_number": 9235
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.CountsRealMultiKernelIndirectBranchCfgBlocksPerKernel",
+     "ctest_number": 9236
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.SplitFixturesMatchFullFixtureCfgBlockCounts",
+     "ctest_number": 9237
+    }
+   ],
+   "translate-only": [
+    {
+     "ctest": "BinaryTranslatorE2E.TranslatesRealMultiKernelSharedSwappcCodeObject",
+     "ctest_number": 9234
+    }
+   ]
+  },
+  "multikernel_indirect_branch_part0": {
+   "inspect": [
+    {
+     "ctest": "BinaryTranslatorE2E.SplitFixturesMatchFullFixtureCfgBlockCounts",
+     "ctest_number": 9237
+    }
+   ]
+  },
+  "multikernel_indirect_branch_part1": {
+   "inspect": [
+    {
+     "ctest": "BinaryTranslatorE2E.SplitFixturesMatchFullFixtureCfgBlockCounts",
+     "ctest_number": 9237
+    }
+   ]
+  },
+  "rj_nop_probe_gfx950": {
+   "inspect": [
+    {
+     "ctest": "HsaDbiNopProbeCdna4Static.PatchedElfContainsProbeCallInstrumentation",
+     "ctest_number": 19625
+    },
+    {
+     "ctest": "HsaDbiNopProbeCdna4Sim.PatchedElfLoadsAndValidatesInHsaExecutable",
+     "ctest_number": 19626
+    }
+   ]
+  },
+  "triton_cdna4_flash_attention_buffer_async_1024": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonFlashAttentionBufferAsyncTranslates",
+     "ctest_number": 19590
+    }
+   ]
+  },
+  "triton_cdna4_flash_attention_no_async_1024": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonFlashAttentionNoAsyncTranslates",
+     "ctest_number": 19589
+    }
+   ]
+  },
+  "triton_cdna4_matmul_buffer_async_1024": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonBufferAsyncMatmulTranslates",
+     "ctest_number": 19588
+    }
+   ]
+  },
+  "triton_cdna4_matmul_dynamic_32x32x64": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.TritonDynamicMatmulTranslates",
+     "ctest_number": 19587
+    }
+   ]
+  },
+  "vector_add": {
+   "disabled": [
+    {
+     "ctest": "BinaryTranslatorE2E.DescriptorPrologueRedirectsEntryWithoutOverwritingOriginalEntry",
+     "ctest_number": 9228
+    }
+   ],
+   "disabled-note": "gtest BinaryTranslatorE2E.DISABLED_DescriptorPrologueRedirectsEntryWithoutOverwritingOriginalEntry (tests/dbt/device_kernels_translate_tests.cpp:664); ctest lists it as (Disabled) and never runs it; translation only",
+   "inspect": [
+    {
+     "ctest": "VectorAddCodeObjectTest.LoadsAndDecodes",
+     "ctest_number": 5512
+    },
+    {
+     "ctest": "HsaDbiNopAsmCdna4Static.PatchedElfActuallyContainsInstrumentation",
+     "ctest_number": 19612
+    },
+    {
+     "ctest": "HsaDbiNopAsmCdna4Sim.PatchedElfLoadsAndValidatesInHsaExecutable",
+     "ctest_number": 19613
+    }
+   ],
+   "translate-only": [
+    {
+     "ctest": "BinaryTranslatorE2E.TranslateVectorAddCdna4ToRdna4",
+     "ctest_number": 9226
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.TranslateVectorAddCdna4ToCdna3",
+     "ctest_number": 9227
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4MaterializesWorkgroupIdsFromTtmpGridPayload",
+     "ctest_number": 9255
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4MaterializesXOnlyWorkgroupId",
+     "ctest_number": 9256
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4RejectsGuestWorkgroupInfo",
+     "ctest_number": 9257
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.RejectsMissingGuestPrivateSegmentWaveOffsetSgpr",
+     "ctest_number": 9258
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna4ToRdna4SkipsPrologueWhenNoWorkgroupIdsAreEnabled",
+     "ctest_number": 9259
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaAccVgprExpansionGrowsUnifiedVgprAllocationForRdna4",
+     "ctest_number": 9260
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaToCdnaMovesAccVgprBaseAboveSemanticScratch",
+     "ctest_number": 9261
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaToCdnaMovesAccVgprBaseWithoutReportedAccVgprs",
+     "ctest_number": 9262
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaToCdnaAllowsFullVgprAndAccVgprDescriptorAllocation",
+     "ctest_number": 9263
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.Cdna1KeepsVgprAndAccumulatorAllocationsSeparate",
+     "ctest_number": 9264
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.CdnaDescriptorAllowsReservedSgprAllocationRounding",
+     "ctest_number": 9265
+    },
+    {
+     "ctest": "KernelDescriptorTranslator.RdnaWave64UsesAmdhsaDescriptorVgprEncoding",
+     "ctest_number": 9266
+    },
+    {
+     "ctest": "CodeObjectPatcher.RejectsOutOfRangeKernelDescriptorUpdates",
+     "ctest_number": 9294
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.OutputDecodesAsValidRdna4",
+     "ctest_number": 9229
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.NoGfx9WaitcntInOutput",
+     "ctest_number": 9230
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.RelocatedTextIsAtLeastOriginalSize",
+     "ctest_number": 9231
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.WriteTranslatedElfToFile",
+     "ctest_number": 9232
+    },
+    {
+     "ctest": "BinaryTranslatorE2E.DumpTranslation",
+     "ctest_number": 9233
+    }
+   ]
+  },
+  "vector_add_probe_gfx950": {
+   "inspect": [
+    {
+     "ctest": "HsaDbiNopProbeCdna4Static.PatchedElfContainsProbeCallInstrumentation",
+     "ctest_number": 19625
+    },
+    {
+     "ctest": "HsaDbiNopProbeCdna4Sim.PatchedElfLoadsAndValidatesInHsaExecutable",
+     "ctest_number": 19626
+    }
+   ]
+  },
+  "virtual_lds_smoke": {
+   "translate-only": [
+    {
+     "ctest": "Cdna4ToCdna3DispatchTest.VirtualLdsSmokeTranslatesWithSidecarMetadata",
+     "ctest_number": 19586
+    }
+   ]
+  }
+ },
+ "pins": {
+  "rj": "/home/nod/rj-arith-upstream/rocm-systems/emulation/rocjitsu",
+  "rjb": "/home/nod/rj-arith-upstream/build-rocjitsu-e74d2436",
+  "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3"
+ },
+ "schema": "lean-rj-isa/o3-fixtures/v1",
+ "sources": {
+  "build_gates": [
+   {
+    "cache_value": "/opt/rocm/lib/llvm/bin/amdclang++",
+    "gate": "AMDCXX found (amdclang++)",
+    "state": "open: every fixture behind it is built",
+    "where": "$RJ/tests/kernels/CMakeLists.txt:14"
+   },
+   {
+    "cache_value": null,
+    "gate": "SKIP_DEVICE_KERNELS unset",
+    "state": "open: every fixture behind it is built",
+    "where": "$RJ/tests/kernels/CMakeLists.txt:22"
+   },
+   {
+    "cache_value": null,
+    "gate": "RJ_HAS_HIP_KERNEL_TOOLCHAIN",
+    "state": "open: every fixture behind it is built",
+    "where": "$RJ/tests/kernels/CMakeLists.txt:30"
+   },
+   {
+    "cache_value": "/opt/rocm/lib/llvm/bin/clang-offload-bundler",
+    "gate": "clang-offload-bundler found (probe objects)",
+    "state": "open: every fixture behind it is built",
+    "where": "$RJ/tests/kernels/CMakeLists.txt:228"
+   }
+  ],
+  "config": {
+   "path": "$RJ/configs/gfx950_mi350x.json",
+   "sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b"
+  },
+  "kernels_cmake_sha256": "15ca22b29bbaa6e538e93dc6128b2a097dee8ccbba551e94c44cf55ae3caa600",
+  "launch_manifest": {
+   "path": "oracle/baseline/gfx950_launches.json",
+   "sha256": "679e4c3f065917f997bbb0541fcda7918ac120ac347e15d50b0afc3603bf812d"
+  }
+ },
+ "target": {
+  "arch": "gfx950",
+  "rocjitsu_arch": "cdna4",
+  "wave": 64
+ }
+}
