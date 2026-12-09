@@ -274,7 +274,9 @@ def addF32Body (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd)
 
 /-- An instruction with its `src0` field replaced by a VGPR selector (256). A U-VFP form reads
 the decoded `src0` only in its modifier dispatch (`modifierGap`) and, for `V_PK_FMAC_F16`, in the
-inline-constant tests, which agree on 250 and 256 (`RjIsa.Exec.Families.DppSdwa`). -/
+inline-constant tests, which agree on 250 and 256 (`RjIsa.Exec.Families.DppSdwa`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3095-3100 @ e74d2436 -/
 def neutral (i : Decode.DecodedInst) : Decode.DecodedInst :=
   { i with words := i.words.modify 0 fun w => (w &&& ~~~0x1FF) ||| 0x100 }
 
@@ -352,12 +354,16 @@ def modBody (m : ModSpec) (b : Bases) (c : WaveConfig) (i : Decode.DecodedInst)
   else if m.dpp && i.get "src0" == 250 then dppBody m b.vint c i srcs dsts
   else sdwaBody m b.vint c i srcs dsts
 
-/-- The family-table entry of a descriptor and what its tail reuses. -/
+/-- The family-table entry of a descriptor and what its tail reuses.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3095-3100 @ e74d2436 -/
 def modForm (m : ModSpec) (b : Bases) : ModifierForm :=
   { name := m.name, sel := m.sel, body := modBody m b }
 
 /-- Whether a descriptor's tail matches the class's descriptor (the guard of
-`RjIsa.Exec.Families.DppSdwa`): the reused helper call has the shape the tail expects. -/
+`RjIsa.Exec.Families.DppSdwa`): the reused helper call has the shape the tail expects.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3095-3100 @ e74d2436 -/
 def fits (m : ModSpec) (b : Bases) : Bool :=
   if m.tail == .vfp then b.vint.isNone && b.vfp.isSome && m.sdwaGen == b.sdwa.isSome
   else b.vfp.isNone && b.sdwa.isNone && !m.pre && m.signs.isEmpty && !m.sdwaGen &&

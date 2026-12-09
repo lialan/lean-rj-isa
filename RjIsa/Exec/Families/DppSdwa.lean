@@ -23,7 +23,8 @@ Every modifier path is covered: the VINT and VFP classes and the pilot classes 2
 and 551 (`V_ADD_F32`).
 
 A tail reuses the class's U-VINT descriptor or U-VFP form (`basesOf`), whose own body gaps on
-these encodings; that gap is unreachable once composed (`RjIsa.Verify.ExecDppSdwa`).
+these encodings; once composed, an encoding whose `src0` selects the path runs the modifier body
+instead (`RjIsa.Exec.DppSdwa.compose_callback_modifier`), so that gap is not reached there.
 -/
 
 namespace RjIsa.Exec.Families.DppSdwa

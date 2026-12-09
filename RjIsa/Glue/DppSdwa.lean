@@ -27,13 +27,50 @@ then return the staged lanes (`RjIsa.Operand.readLaneExecP`).
 `dpp_permute`; this module ports rocjitsu's.
 -/
 
+namespace RjIsa.Exec.DppSdwa
+
+/-- `DppPlan`: the routing of one DPP issue. `src` holds each lane's in-range source lane
+(`INVALID_LANE` = `0xFF` otherwise).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:322-339 @ e74d2436 -/
+structure DppPlan where
+  src : Array Nat := Array.replicate 64 0xFF
+  physRead : BitVec 64 := 0
+  physSource : BitVec 64 := 0
+  zero : BitVec 64 := 0
+  sw : BitVec 64 := 0
+  rowBank : BitVec 64 := 0
+  fullRowShiftRight : Nat := 0
+
+/-- The source lane of lane `l` in a plan (`source_lanes`; `0xFF` when out of range).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:327-330 @ e74d2436 -/
+def DppPlan.srcOf (p : DppPlan) (l : Nat) : Nat := p.src.getD l 0xFF
+
+/-- `amdgpu::sdwa::SourceModifierFormat`. -/
+inductive Fmt where
+  | none | f16 | bf16 | f32
+  deriving DecidableEq, Repr
+
+/-- The sign bit a format's ABS/NEG act on.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:789-811 @ e74d2436 -/
+def Fmt.sign : Fmt → BitVec 32
+  | .none => 0
+  | .f16 | .bf16 => 0x8000
+  | .f32 => 0x80000000
+
+end RjIsa.Exec.DppSdwa
+
 namespace RjIsa.Glue.DppSdwa
 
-open RjIsa.Operand RjIsa.Exec RjIsa.Glue RjArith
+open RjIsa.Operand RjIsa.Exec RjIsa.Exec.DppSdwa RjIsa.Glue RjArith
 
 /-! ## Lane masks -/
 
-/-- Lane bit `l`. -/
+/-- Lane bit `l` (`uint64_t{1} << lane`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:371 @ e74d2436 -/
 def bit (l : Nat) : BitVec 64 := BitVec.twoPow 64 l
 
 /-- `util::mask<uint64_t>(wf)`: the low `wf` lanes.
@@ -79,22 +116,6 @@ def dppPermute (ctrl lane wf : Nat) : Nat × Bool :=
     let newOff := rowOff ^^^ (ctrl - 0x160)
     if 16 ≤ newOff then (lane, true) else (rowNum * 16 + newOff, false)
   else (lane, false)
-
-/-- `DppPlan`: the routing of one DPP issue. `src` holds each lane's in-range source lane
-(`INVALID_LANE` = `0xFF` otherwise).
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:322-339 @ e74d2436 -/
-structure DppPlan where
-  src : Array Nat := Array.replicate 64 0xFF
-  physRead : BitVec 64 := 0
-  physSource : BitVec 64 := 0
-  zero : BitVec 64 := 0
-  sw : BitVec 64 := 0
-  rowBank : BitVec 64 := 0
-  fullRowShiftRight : Nat := 0
-
-/-- The source lane of lane `l` in a plan (`0xFF` when out of range). -/
-def DppPlan.srcOf (p : DppPlan) (l : Nat) : Nat := p.src.getD l 0xFF
 
 /-- `dpp_row_bank_mask`: the lanes of the enabled banks of the enabled rows.
 
@@ -167,7 +188,9 @@ def dppSuppressed (new old oldExec sw : BitVec 64) : BitVec 64 :=
 
 /-! ## Staging -/
 
-/-- The staged lanes of `ls`, in order, with the writes of their reads. -/
+/-- The staged lanes of `ls`, in order, with the writes of their reads (the staging loop).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:602-667 @ e74d2436 -/
 def stageLanes (f : Nat → Rd (BitVec 64 × List Write)) :
     List Nat → Rd (List (BitVec 64) × List Write)
   | [] => pure ([], [])
@@ -251,19 +274,6 @@ def dppSourceModsP (c : WaveConfig) (o : Opnd) (staged : Option (Array (BitVec 6
         pure (vs.toArray, ws)
   return (some (signMods sign abs neg d), ws)
 
-/-- `amdgpu::sdwa::SourceModifierFormat`. -/
-inductive Fmt where
-  | none | f16 | bf16 | f32
-  deriving DecidableEq, Repr
-
-/-- The sign bit a format's ABS/NEG act on.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:789-811 @ e74d2436 -/
-def Fmt.sign : Fmt → BitVec 32
-  | .none => 0
-  | .f16 | .bf16 => 0x8000
-  | .f32 => 0x80000000
-
 /-- SDWA `apply_source_modifiers`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:789-811 @ e74d2436 -/
@@ -318,7 +328,9 @@ def stageSdwaP (c : WaveConfig) (o : Opnd) (sel : Nat) (sext neg abs : Bool) (fm
       (List.range c.lanes)
     pure (some vs.toArray, wfb ++ ws)
 
-/-- Bind staged lanes as the read delegate of source `k` (`ScopedOperandDelegate`). -/
+/-- Bind staged lanes as the read delegate of source `k` (`ScopedOperandDelegate`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:822-832 @ e74d2436 -/
 def delegateAt (srcs : List Opnd) (k : Nat) : Option (Array (BitVec 64)) → List Opnd
   | none => srcs
   | some d => srcs.set k { srcs.getD k (Opnd.inert .vgpr 32) with delegate := some d }
@@ -359,7 +371,9 @@ def sdwaWriteLaneP (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lane : Nat) (v
     writeLaneMaskedP c o lane (dstMerge v 0 w.dstSel w.dstUnused) (dstByteMask w.dstSel w.dstUnused)
   else writeLane32P c o lane v
 
-/-- The per-lane SDWA store loop: `sdwa::write_lane` on each lane of `ls` in `lanes`. -/
+/-- The per-lane SDWA store loop: `sdwa::write_lane` on each lane of `ls` in `lanes`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:249-253 @ e74d2436 -/
 def sdwaWriteLanesAux (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : BitVec 64)
     (vals : Nat → BitVec 32) : List Nat → Rd (List Write)
   | [] => pure []
@@ -368,7 +382,9 @@ def sdwaWriteLanesAux (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : Bit
     let xs ← sdwaWriteLanesAux c w o lanes vals ls
     pure (x ++ xs)
 
-/-- `sdwa::write_lane` on every lane of `lanes`, in lane order. -/
+/-- `sdwa::write_lane` on every lane of `lanes`, in lane order.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:249-253 @ e74d2436 -/
 def sdwaWriteLanesP (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : BitVec 64)
     (vals : Nat → BitVec 32) : Rd (List Write) :=
   sdwaWriteLanesAux c w o lanes vals (List.range 64)
@@ -390,7 +406,9 @@ def sdwaPublishP (c : WaveConfig) (w : Decode.Sdwa) (o : Opnd) (lanes : BitVec 6
 
 /-! ## Scopes -/
 
-/-- A read program with location `x` narrowed to `v &&& m`. -/
+/-- A read program with location `x` narrowed to `v &&& m` (the scoped write mask).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:540-576 @ e74d2436 -/
 def narrowLoc {α : Type} (x : Loc) (m : BitVec 64) : Rd α → Rd α
   | .pure a => .pure a
   | .get y k => .get y fun v => narrowLoc x m (k (if y = x then v &&& m else v))
@@ -415,7 +433,10 @@ def withPre (pre : List Write) (b : Body) : Body := do
   let r ← b
   return { r with writes := pre ++ r.writes }
 
-/-- The value of cell `x` after the bit writes of `ws`, from `v`. -/
+/-- The value of cell `x` after the bit writes of `ws`, from `v` (the committed VCC the VOPC
+SDWA path copies to SDST).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vopc_exec.cpp:1917-1922 @ e74d2436 -/
 def cellAfter (x : Cell) (v : BitVec 32) : List Write → BitVec 32
   | [] => v
   | .bits y m u :: ws => cellAfter x (if y = x then (v &&& ~~~m) ||| (u &&& m) else v) ws
@@ -423,7 +444,9 @@ def cellAfter (x : Cell) (v : BitVec 32) : List Write → BitVec 32
 
 /-! ## SDWA helpers -/
 
-/-- Read each source on `lanes` (`VectorInput32`, all bytes), in order. -/
+/-- Read each source on `lanes` (`VectorInput32`, all bytes), in order.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:944 @ e74d2436 -/
 def readInputsP (c : WaveConfig) (lanes : BitVec 64) :
     List Opnd → Rd (List (Nat → BitVec 32) × List Write)
   | [] => pure ([], [])
@@ -432,11 +455,15 @@ def readInputsP (c : WaveConfig) (lanes : BitVec 64) :
     let (vs, ws) ← readInputsP c lanes os
     pure (v :: vs, w ++ ws)
 
-/-- An entry frame operand of lane values. -/
+/-- An entry frame operand of lane values (`inputs[k].data`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:950-957 @ e74d2436 -/
 abbrev lanesOp (f : Nat → BitVec 32) : Operand := .ofVgpr (vgprOf f)
 
 /-- The source operands of an entry frame: the names `ns` with the read values, zeros for the
-names past them. -/
+names past them (`&inputs[k].data`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:950-957 @ e74d2436 -/
 def frameOps : List String → List (Nat → BitVec 32) → List (String × Operand)
   | [], _ => []
   | n :: ns, [] => (n, lanesOp fun _ => 0) :: frameOps ns []
@@ -585,9 +612,10 @@ def sdwaFloatMods (w : Decode.Sdwa) : BitVec 64 :=
 is the placement of a float result the mirror allows: the placed field of `v` (`dst_sel`) put in
 place of the low bits of the replay's result `u` must give an allowed result (`laneOk`), whose
 placement (`sdwa_dst_merge`, the masked write over `old`) is `v`. A byte or word selection shows
-low bits of a NaN payload, which the comparator cannot judge on the placed word alone. -/
-def sdwaPlacedOk (out : MirrorOut) (w : Decode.Sdwa) (u old m : BitVec 32) (l : Nat)
-    (v : BitVec 32) : Bool :=
+low bits of a NaN payload, which the comparator cannot judge on the placed word alone. A model
+allowance (`RjIsa.Exec.Allow`), outside the glue's provenance scope. -/
+def _root_.RjIsa.Exec.DppSdwa.sdwaPlacedOk (out : MirrorOut) (w : Decode.Sdwa)
+    (u old m : BitVec 32) (l : Nat) (v : BitVec 32) : Bool :=
   let (shift, width) := if w.dstSel ≤ 3 then (w.dstSel * 8, 8) else ((w.dstSel % 2) * 16, 16)
   let field : BitVec 32 := BitVec.ofNat 32 (2 ^ width - 1)
   let u' := (u &&& ~~~field) ||| ((v >>> shift) &&& field)
@@ -595,9 +623,10 @@ def sdwaPlacedOk (out : MirrorOut) (w : Decode.Sdwa) (u old m : BitVec 32) (l : 
 
 /-- The NaN allowances of the SDWA lane writes `ws` of the float result lanes `u` of output `d`:
 a whole-word result (`dst_sel` DWORD) the entry's (`allowOf`), a byte or word selection one per
-written VGPR word (`sdwaPlacedOk`, over the word before the write). -/
-def sdwaAllowP (out : MirrorOut) (w : Decode.Sdwa) (u : Nat → BitVec 32) (ws : List Write) :
-    Rd (List Allow) :=
+written VGPR word (`sdwaPlacedOk`, over the word before the write). A model allowance, outside
+the glue's provenance scope. -/
+def _root_.RjIsa.Exec.DppSdwa.sdwaAllowP (out : MirrorOut) (w : Decode.Sdwa)
+    (u : Nat → BitVec 32) (ws : List Write) : Rd (List Allow) :=
   if w.dstSel == 6 then pure (allowOf out "d" ws) else go ws
 where
   go : List Write → Rd (List Allow)
@@ -605,7 +634,7 @@ where
     | .bits (.vgpr r l) m _ :: ws => do
       let old ← getCell (.vgpr r l)
       let rest ← go ws
-      pure ({ cell := .vgpr r l, ok := sdwaPlacedOk out w (u l) old m l } :: rest)
+      pure ({ cell := .vgpr r l, ok := Exec.DppSdwa.sdwaPlacedOk out w (u l) old m l } :: rest)
     | _ :: ws => go ws
 
 /-- The SDWA branch of `execute_sdwa_binary32` (`execute_float_binary32_with_writer`, no
@@ -641,7 +670,7 @@ def sdwaFloatBinary32 (c : WaveConfig) (w : Decode.Sdwa) (name : String) (m : Mi
     let ww ← liftRd (sdwaWriteLanesP c w dst mask (outLane out "d"))
     if failed ww then return { writes := rs ++ ww }
     let causes := outStatus out "trapsts"
-    let allow ← liftRd (sdwaAllowP out w (outLane out "d") ww)
+    let allow ← liftRd (Exec.DppSdwa.sdwaAllowP out w (outLane out "d") ww)
     return { writes := rs ++ ww ++ (if causes == 0 then [] else [.bits .trapsts causes causes]),
              causes, allow }
 

@@ -11,9 +11,7 @@ rj-arith entry with a zero destination, and places every result lane with `sdwa:
 (`sdwaWriteLanesP`). Which helpers commit the reported FP status, and when, follows each one.
 -/
 
-namespace RjIsa.Glue.DppSdwa
-
-open RjIsa.Operand RjIsa.Exec RjIsa.Exec.Vfp RjIsa.Glue.Vfp RjArith
+namespace RjIsa.Exec.DppSdwa
 
 /-- When an SDWA helper commits the reported FP status: never, always, or unless a lane write
 failed. -/
@@ -23,6 +21,12 @@ inductive Commit where
   | unlessFailed
   deriving DecidableEq, Repr
 
+end RjIsa.Exec.DppSdwa
+
+namespace RjIsa.Glue.DppSdwa
+
+open RjIsa.Operand RjIsa.Exec RjIsa.Exec.Vfp RjIsa.Glue.Vfp RjArith
+
 /-- The staged SDWA publication after the source reads `reads` (nothing more after a failed
 read): the entry `k` on `k.mask` with destination words `d` (zero unless given); an error code
 reports `UnsupportedOperandValue`; otherwise `sdwa::write_lane` on the mask, then the FP status
@@ -31,7 +35,7 @@ per `cm` (TRAPSTS and the pending ALU causes); the NaN allowances of the placed 
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:223-260 @ e74d2436 -/
 def sdwaRun (c : WaveConfig) (w : Decode.Sdwa) (dst : Opnd) (reads : List Write) (k : Call)
-    (cm : Commit) (d : Nat → BitVec 32 := fun _ => 0) : Body := do
+    (cm : Exec.DppSdwa.Commit) (d : Nat → BitVec 32 := fun _ => 0) : Body := do
   if failed reads then return { writes := reads }
   let out? ← invoke k [d] k.mask
   match out? with
@@ -42,15 +46,19 @@ def sdwaRun (c : WaveConfig) (w : Decode.Sdwa) (dst : Opnd) (reads : List Write)
       | .never => 0
       | .always => outCauses out
       | .unlessFailed => if failed ww then 0 else outCauses out
-    let allow ← liftRd (sdwaAllowP out w (outLaneReg out "d" 0) ww)
+    let allow ← liftRd (Exec.DppSdwa.sdwaAllowP out w (outLaneReg out "d" 0) ww)
     return { writes := reads ++ ww ++ (if cz == 0 then [] else [.bits .trapsts cz cz]),
              causes := cz, allow }
 
-/-- A one-input entry call. -/
+/-- A one-input entry call: `wave64(flags, exec_mask, mode, &d, &a.data, &causes)`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:241-245 @ e74d2436 -/
 def call1 (e : Entry) (flags mods : BitVec 64) (a : Nat → BitVec 32) (mask : BitVec 64) : Call :=
   { entry := e, flags, mods, inputs := [("a", v1 a)], dst := .none, mask }
 
-/-- A two-input entry call. -/
+/-- A two-input entry call (`&a.data, &b.data`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_float_exec.h:241-245 @ e74d2436 -/
 def call2 (e : Entry) (flags mods : BitVec 64) (a b : Nat → BitVec 32) (mask : BitVec 64) :
     Call :=
   { entry := e, flags, mods, inputs := [("a", v1 a), ("b", v1 b)], dst := .none, mask }
@@ -140,7 +148,7 @@ def sdwaCdnaFloatUnary (w : Decode.Sdwa) (c : WaveConfig) (e : Entry) (flags mod
   | some out =>
     let ww ← liftRd (sdwaWriteLanesP c w dst (mask &&& wm) (outLaneReg out "d" 0))
     let cz := if failed ww then 0 else outCauses out
-    let allow ← liftRd (sdwaAllowP out w (outLaneReg out "d" 0) ww)
+    let allow ← liftRd (Exec.DppSdwa.sdwaAllowP out w (outLaneReg out "d" 0) ww)
     return { writes := ra ++ ww ++ (if cz == 0 then [] else [.bits .trapsts cz cz]),
              causes := cz, allow }
 
