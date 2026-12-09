@@ -25,7 +25,8 @@ For every record of every shard:
    record's memory setup and compares the full register post-state, the effects and the handed-over
    request, tag and every `exact` field (`MemCompare.verdictMemCallback`); other classes are
    `not-started`. The issue boundary is `not-started` for every class. Verdicts are counted per
-   boundary, per class and per control variant (`--results`: `verdicts`, `classes`, `controls`).
+   boundary, per class and per control variant (`--results`: `verdicts`, `classes`, `controls`,
+   and `mem_classes`, the classes with a form; `tools/isarec/mem_verdicts.py` checks them).
 
 Exit status 1 on any failure, including a callback `fail` or `error` (a mismatch); gaps are
 counted, not failures (`scripts/ci_mem_req.sh` requires none for the pilot).
@@ -240,6 +241,7 @@ def main (args : List String) : IO UInt32 := do
       ("records", toJson t.records), ("decode_ok", toJson t.decodeOk),
       ("round_trip_ok", toJson t.roundTripOk), ("memory_round_trip_ok", toJson t.memRoundTripOk),
       ("failures", toJson t.failed),
+      ("mem_classes", toJson RjIsa.Exec.Table.memClasses),
       ("verdicts", Json.mkObj (verdicts.toList.map fun (k, v) => (k, toJson v))),
       ("classes", Json.mkObj (classes.toList.map fun (k, v) => (toString k, countsJson v))),
       ("controls", Json.mkObj ((t.controls.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map

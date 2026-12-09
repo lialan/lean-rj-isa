@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Operand.Access
 import RjIsa.Exec.Types
+import RjIsa.Mem.Fields
 
 /-!
 # Memory glue: shared request pieces
@@ -61,7 +62,9 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access
 def regionLive (c : WaveConfig) (reg count : Nat) (mask : BitVec 64) : Bool :=
   ownsVgpr c reg count && mask != 0
 
-/-- Every lane of one VGPR, lane `l` at `l`, read lane by lane. -/
+/-- Every lane of one VGPR, lane `l` at `l`, read lane by lane (`VgprReadRegion::lane`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:756-776 @ e74d2436 -/
 def readVgprLanesP (reg : Nat) : List Nat → Rd (Nat → BitVec 32)
   | [] => pure fun _ => 0
   | l :: ls => do
@@ -78,7 +81,9 @@ def regionLanesP (c : WaveConfig) (reg count : Nat) (mask : BitVec 64) (rel : Na
   if regionLive c reg count mask then readVgprLanesP (reg + rel) (List.range c.lanes)
   else pure fun _ => 0
 
-/-- Little-endian bytes of a dword. -/
+/-- Little-endian bytes of a dword (the `std::memcpy` of `copy_dwords_lane_major`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:791-828 @ e74d2436 -/
 def le32 (w : BitVec 32) : List (BitVec 8) :=
   [w.extractLsb' 0 8, w.extractLsb' 8 8, w.extractLsb' 16 8, w.extractLsb' 24 8]
 
@@ -93,7 +98,9 @@ def laneMajorBytes (lanes count : Nat) (mask : BitVec 64) (v : Nat → Nat → B
     if mask.getLsbD l then le32 (v r l) else [0, 0, 0, 0]).toArray
 
 /-- The store payload of `count` data VGPRs from `reg` on the lanes of `mask`: a region read and
-`copy_dwords_lane_major` into `wf_size * count * 4` zero bytes (the bodies' `store_data.resize`). -/
+`copy_dwords_lane_major` into `wf_size * count * 4` zero bytes (the bodies' `store_data.resize`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:791-828 @ e74d2436 -/
 def storeDataP (c : WaveConfig) (reg count : Nat) (mask : BitVec 64) : Rd (Array (BitVec 8)) := do
   let mut regs : List (Nat → BitVec 32) := []
   for r in List.range count do
@@ -113,7 +120,9 @@ def invalidLdsAddress : BitVec 32 := 0xFFFFFFFF
 
 /-- Whether lane `lane`'s LDS destination `base + offset + lane * stride` of `payload` bytes lies
 in the allocation `[base, base + size)` and below 4 GiB (`LdsAllocationRange::retained_bytes`
-with one element of `payload` bytes). -/
+with one element of `payload` bytes).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/lds_allocation.h:12-39 @ e74d2436 -/
 def ldsLaneFits (base size : BitVec 32) (offset : Int) (payload stride lane : Nat) : Bool :=
   let relative := offset + lane * stride
   0 ≤ relative &&
@@ -173,11 +182,15 @@ def qualifyCdna4MemoryDestination (c : WaveConfig) (d : VectorReq) : VectorReq :
     else { d with execMask := 0, laneMask := 0, elementLaneMasks := #[] }
 
 /-- A vector body's result: no register writes, the request on its pipeline after the cdna4
-destination qualification of `execute_instruction_locked`. -/
+destination qualification of `execute_instruction_locked`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1716-1718 @ e74d2436 -/
 def vectorResult (c : WaveConfig) (p : Pipeline) (d : VectorReq) : Result :=
   { writes := [], mem := some (.vector p (qualifyCdna4MemoryDestination c d)) }
 
-/-- Whether a location is one of the EXEC words. -/
+/-- Whether a location is one of the EXEC words (`exec_raw`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1714-1728 @ e74d2436 -/
 def isExecLoc (x : Loc) : Bool := x == .cell .execLo || x == .cell .execHi
 
 /-- `p` with EXEC cleared for its duration: every read of `execLo` or `execHi` answers 0, other

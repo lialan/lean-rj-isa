@@ -4,7 +4,9 @@
 #   1. build the memory recorder against the pinned rocjitsu build (oracle/isarec/build_mem.sh);
 #   2. regenerate the full corpus into $ISAREC_MEM_RECORDS and require the committed manifest
 #      (inventory/isa/cdna4/o1_mem_manifest.json) to match it: identity, shard digests and counts;
-#   3. replay every record with isatest_o1_mem, one process per shard in parallel.
+#   3. replay every record with isatest_o1_mem, one process per shard in parallel, check the
+#      verdict counts and rewrite inventory/isa/cdna4/o1_mem_verdicts.json
+#      (tools/isarec/mem_verdicts.py; tools/isa_status.py reports it).
 # With --update, step 2 rewrites the committed manifest instead of comparing against it.
 #
 #   RJB                 the pinned rocjitsu Release build (read-only)
@@ -63,4 +65,6 @@ for p in glob.glob(sys.argv[1] + "/*.json"):
         t["verdict " + k] = t.get("verdict " + k, 0) + v
 print("isarec_mem full replay:", json.dumps(t, sort_keys=True))
 EOF
+python3 -I tools/isarec/mem_verdicts.py "$tmp/out"/*.json --all-forms \
+  --write inventory/isa/cdna4/o1_mem_verdicts.json
 echo "PASSED: isarec_mem full"

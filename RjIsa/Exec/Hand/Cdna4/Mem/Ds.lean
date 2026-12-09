@@ -30,7 +30,9 @@ def dsStore (c : WaveConfig) (n : Nat) (i : DsFields) : Body := do
   let bytes ← liftRd (storeDataP c (unifiedVgpr i.acc i.data0) n exec)
   pure (vectorResult c .local { d with storeData := bytes })
 
-/-- `DsWriteB32Ds::execute_impl`. -/
+/-- `DsWriteB32Ds::execute_impl`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds_exec.cpp:399-434 @ e74d2436 -/
 def dsWriteB32 (c : WaveConfig) (i : DsFields) : Body := dsStore c 1 i
 
 end RjIsa.Exec.Hand.Cdna4.Mem

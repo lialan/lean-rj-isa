@@ -15,7 +15,9 @@ open RjIsa.Operand RjIsa.Exec RjIsa.Mem RjIsa.Glue.Mem
 
 /-- The SMEM load body: resolve the `n`-dword destination range (none: no request), fill the
 request (`n` dwords of 4 bytes, no sign extension, LGKMCNT, the GFX9 `glc` Mtype), compute the
-address (none: no request), hand the request over. -/
+address (none: no request), hand the request over.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/smem_exec.cpp:30-49 @ e74d2436 -/
 def smemLoad (c : WaveConfig) (n : Nat) (i : SmemFields) : Body := do
   match ← liftRd (resolveScalarDestinationRangeP c i.sdata n) with
   | none => done []

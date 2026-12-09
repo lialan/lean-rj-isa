@@ -16,6 +16,11 @@ gap` (plan §3 "Status tooling"), derived from its paths:
            "paths": [...] or null for the whole class}} and unreachable paths
            {"<class id>": {"unreachable": {"<path>": "justification"}}}.
 
+  memory   inventory/isa/ARCH/o1_mem_verdicts.json when it exists (tools/isarec/mem_verdicts.py,
+           from the full O1 memory replay): each memory class gets `memory.callback` and
+           `memory.issue`, `pass | gap | fail | not-started` at that O1 boundary
+           (docs/memory.md), and `memory.records`; classes without records are not-started.
+
 A path is passing when it has evidence and every row is passing, and gap when decided; a class is
 passing when every required (reachable, undecided) path is passing, gap when all of them are
 decided, partial when some path has evidence, not-started otherwise. A family rolls up to passing
@@ -35,6 +40,7 @@ import tempfile
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 ARCHES = ('cdna4', 'cdna5')
 STATUSES = ('not-started', 'partial', 'passing', 'gap')
+MEM_STATUSES = ('pass', 'gap', 'fail', 'not-started')
 MODES = (0, 1, 2, 3, 7)
 ORACLES = ('O0', 'O1', 'O2', 'O3', 'O4', 'O5')
 EVIDENCE_KEY = ('pin', 'arch', 'class_id', 'path', 'mode', 'control_case', 'oracle_boundary')
@@ -131,6 +137,7 @@ def build(arch, lock, src):
         forms = [json.loads(line) for line in f]
     evidence = load_optional(os.path.join(inv, 'evidence.jsonl'), [])
     gaps = load_optional(os.path.join(inv, 'decided_gaps.json'), {})
+    memv = load_optional(os.path.join(inv, 'o1_mem_verdicts.json'), {})
     pin = lock['rocm_systems']['commit']
     by_path = collections.defaultdict(list)
     for e in evidence:
@@ -190,6 +197,14 @@ def build(arch, lock, src):
             'decided_gap': g.get('reason'),
             'paths': prow,
         })
+        if r['kind'] == 'memory':
+            mv = memv.get('classes', {}).get(str(r['id']), {})
+            classes[-1]['memory'] = {
+                'callback': mv.get('callback', 'not-started'),
+                'issue': mv.get('issue', 'not-started'),
+                'records': sum(mv.get('counts', {}).get(f'callback:{s}', 0)
+                               for s in MEM_STATUSES + ('error',)),
+            }
     fam = collections.OrderedDict((k, {'text': v, 'classes': 0, 'paths': 0,
                                        'by_status': {s: 0 for s in STATUSES}})
                                   for k, v in FAMILY_TEXT.items())
@@ -223,7 +238,8 @@ def build(arch, lock, src):
         'pin': {'rocm_systems': pin, 'lean_rj_arith': lock['lean_rj_arith']['commit']},
         'inputs': {'forms.jsonl': sha256(forms_path),
                    'evidence.jsonl': len(evidence),
-                   'decided_gaps.json': len(gaps)},
+                   'decided_gaps.json': len(gaps),
+                   'o1_mem_verdicts.json': memv.get('records', 0)},
         'statuses': list(STATUSES),
         'modes': list(MODES),
         'oracles': list(ORACLES),
@@ -269,6 +285,23 @@ def render(docs):
         L += ['', '| encoding | ' + ' | '.join(STATUSES) + ' |', '|---|' + '---|' * len(STATUSES)]
         for e, cnt in enc.items():
             L.append(f'| {e} | ' + ' | '.join(str(cnt[st]) for st in STATUSES) + ' |')
+        mem = collections.OrderedDict()
+        for c in d['classes']:
+            if 'memory' in c:
+                m = mem.setdefault(c['encoding'], collections.Counter())
+                m['classes'] += 1
+                m['records'] += c['memory']['records']
+                m['callback ' + c['memory']['callback']] += 1
+                m['issue ' + c['memory']['issue']] += 1
+        if mem and d['inputs']['o1_mem_verdicts.json']:
+            cols = [f'callback {s}' for s in MEM_STATUSES] + [f'issue {s}' for s in MEM_STATUSES]
+            L += ['', f'Memory classes by O1 boundary (`o1_mem_verdicts.json`, '
+                  f'{d["inputs"]["o1_mem_verdicts.json"]} records):', '',
+                  '| encoding | classes | records | ' + ' | '.join(cols) + ' |',
+                  '|---|---|---|' + '---|' * len(cols)]
+            for e, m in mem.items():
+                L.append(f'| {e} | {m["classes"]} | {m["records"]} | '
+                         + ' | '.join(str(m[k]) for k in cols) + ' |')
         L.append('')
     return '\n'.join(L) + '\n'
 

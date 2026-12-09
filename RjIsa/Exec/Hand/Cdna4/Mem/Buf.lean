@@ -13,7 +13,9 @@ namespace RjIsa.Exec.Hand.Cdna4.Mem
 
 open RjIsa.Operand RjIsa.Exec RjIsa.Mem RjIsa.Glue.Mem
 
-/-- The GFX940 Mtype and the non-temporal bit of a MUBUF request. -/
+/-- The GFX940 Mtype and the non-temporal bit of a MUBUF request.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:559-560,574-575 @ e74d2436 -/
 def mubufCache (i : MubufFields) (d : VectorReq) : VectorReq :=
   { d with mtype := mtypeFromFlagsGfx940 (i.sc0 != 0) (i.sc1 != 0) (i.nt != 0),
            nonTemporal := i.nt != 0 }
@@ -45,7 +47,9 @@ def mubufLoad (c : WaveConfig) (n payload stride : Nat) (i : MubufFields) : Body
     let d ← liftRd (mubufCalculateAddressesP c i d)
     pure (vectorResult c .global d)
 
-/-- `BufferLoadDwordMubuf::execute_impl`. -/
+/-- `BufferLoadDwordMubuf::execute_impl`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:548-578 @ e74d2436 -/
 def bufferLoadDword (c : WaveConfig) (i : MubufFields) : Body := mubufLoad c 1 4 4 i
 
 end RjIsa.Exec.Hand.Cdna4.Mem

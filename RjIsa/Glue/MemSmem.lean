@@ -11,31 +11,22 @@ when the base, the register offset or the buffer's record count does not resolve
 hands over no request). The negative-offset check only logs an undefined-behavior diagnostic
 (`report_undefined_behavior`), which the Lean model does not record.
 
-`SmemFields` holds the encoding fields the bodies read (`SmemMachineInst`).
+The encoding fields are `RjIsa.Mem.SmemFields` (`RjIsa/Mem/Fields.lean`).
 -/
 
 namespace RjIsa.Glue.Mem
 
 open RjIsa.Operand RjIsa.Mem
 
-/-- The SMEM encoding fields (`SmemMachineInst`, cdna4). -/
-structure SmemFields where
-  sbase : Nat
-  sdata : Nat
-  soffsetEn : Nat
-  glc : Nat
-  imm : Nat
-  op : Nat
-  offset : Nat
-  soffset : Nat
-  deriving Repr, Inhabited
+/-- `smem_is_buffer_load_op`, `gfx9_smem_is_buffer_op`.
 
-/-- `smem_is_buffer_load_op`, `gfx9_smem_is_buffer_op`, `smem_is_scratch_op`.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:83-88,98-100 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:83-88 @ e74d2436 -/
 def gfx9SmemIsBufferOp (op : Nat) : Bool :=
   (8 ≤ op && op ≤ 12) || (24 ≤ op && op ≤ 26) || (64 ≤ op && op ≤ 76) || (96 ≤ op && op ≤ 108)
 
+/-- `smem_is_scratch_op`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:97-99 @ e74d2436 -/
 def smemIsScratchOp (op : Nat) : Bool := (5 ≤ op && op ≤ 7) || (21 ≤ op && op ≤ 23)
 
 /-- `scalar_buffer_load_mask`: bit `i` for each of the `num_dwords` dwords whose first byte
@@ -70,17 +61,23 @@ def scalarBufferAddressP (c : WaveConfig) (selector : Nat) (base : BitVec 64) (o
       else mask
     pure (some (address, { d with loadDwordMask := mask }))
 
-/-- `smem_calculate_address`: `SGPR[sbase*2] & ~3` (SBASE pairs past the rounded allocation read
-from s0), plus the signed 21-bit immediate when IMM, plus the register offset (SOFFSET when SOE,
-else `OFFSET[6:0]` when not IMM; times 64 for `s_scratch_*`), both with the low two bits cleared;
-buffer ops go through `scalar_buffer_address`. `none` when a read does not resolve.
+/-- The SBASE selector: `sbase * 2`, or s0 for an SGPR pair past the rounded allocation.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:116-120 @ e74d2436 -/
+def smemBaseSelector (c : WaveConfig) (i : SmemFields) : Nat :=
+  let sel0 := i.sbase * 2
+  if sel0 ≤ Sel.sgprLast && exceedsRoundedSgprAllocation c sel0 2 then 0 else sel0
+
+/-- `smem_calculate_address`: `SGPR[sbase*2] & ~3` (`smemBaseSelector`), plus the signed 21-bit
+immediate when IMM, plus the register offset (SOFFSET when SOE, else `OFFSET[6:0]` when not IMM;
+times 64 for `s_scratch_*`), both with the low two bits cleared; buffer ops go through
+`scalar_buffer_address`. `none` when a read does not resolve.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:110-168 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:19-22 @ e74d2436 -/
 def smemCalculateAddressP (c : WaveConfig) (i : SmemFields) (d : ScalarReq) :
     Rd (Option (BitVec 64) × ScalarReq) := do
-  let sel0 := i.sbase * 2
-  let baseSel := if sel0 ≤ Sel.sgprLast && exceedsRoundedSgprAllocation c sel0 2 then 0 else sel0
+  let baseSel := smemBaseSelector c i
   match ← tryReadScalarSelector64P c baseSel with
   | none => pure (none, d)
   | some base =>

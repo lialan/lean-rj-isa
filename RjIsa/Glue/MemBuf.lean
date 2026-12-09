@@ -19,47 +19,22 @@ and wave ids, the buffer resource, SOFFSET, the index/offset VGPRs) and pure add
   multi-dword raw accesses clamp per element (`element_lane_masks`).
 * The address is the canonical form of `base + offset` (`buffer_virtual_address`).
 
-`MubufFields` holds the encoding fields (`MubufMachineInst`).
+The encoding fields and the read-phase values are `RjIsa.Mem.MubufFields` and
+`RjIsa.Mem.MubufInputs` (`RjIsa/Mem/Fields.lean`).
 -/
 
 namespace RjIsa.Glue.Mem
 
 open RjIsa.Operand RjIsa.Mem
 
-/-- The MUBUF encoding fields (`MubufMachineInst`, cdna4). -/
-structure MubufFields where
-  offset : Nat
-  offen : Nat
-  idxen : Nat
-  sc0 : Nat
-  sc1 : Nat
-  lds : Nat
-  nt : Nat
-  op : Nat
-  vaddr : Nat
-  vdata : Nat
-  srsrc : Nat
-  acc : Nat
-  soffset : Nat
-  deriving Repr, Inhabited
-
 /-- `gfx9_mubuf_is_format_op`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:131 @ e74d2436 -/
 def gfx9MubufIsFormatOp (op : Nat) : Bool := op ≤ 15 || op == 38 || op == 39
 
-/-- `Gfx9BufferResource`: the V# fields that shape the address.
+/-- `gfx9_buffer_resource`: the V# fields of words 1 and 3 (`RjIsa.Mem.Gfx9BufferResource`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:134-156 @ e74d2436 -/
-structure Gfx9BufferResource where
-  stride : Nat
-  swizzleEnable : Bool
-  addTidWhenIndexed : Bool
-  dataFormat : Nat
-  indexStride : Nat
-  addTidEnable : Bool
-  deriving Repr, Inhabited
-
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:143-155 @ e74d2436 -/
 def gfx9BufferResource (f : IsaFamily) (srd1 srd3 : BitVec 32) : Gfx9BufferResource :=
   let addTid := srd3.getLsbD 23
   let swizzle := srd1.getLsbD 31
@@ -100,18 +75,6 @@ def gfx9BufferElemsInRange (addTidEnable idxen : Bool) (stride numRecords index 
   else if idxen && stride != 0 then (if index < numRecords then numElems else 0)
   else if numRecords ≤ byteOffset then 0
   else min numElems ((numRecords - byteOffset) / elemSize)
-
-/-- What `mubuf_calculate_addresses` reads; `words` or `soffset` is `none` when it does not
-resolve. -/
-structure MubufInputs where
-  exec : BitVec 64
-  lanes : Nat
-  wgId : Nat
-  wfId : Nat
-  words : Option (Vector (BitVec 32) 4) := none
-  soffset : Option (BitVec 32) := none
-  index : Nat → BitVec 32 := fun _ => 0
-  voffset : Nat → BitVec 32 := fun _ => 0
 
 /-- `buffer_scalar_offset` (outside RDNA1): an inline constant's raw low dword, or a scalar
 register.
@@ -161,10 +124,12 @@ def mubufInputsP (c : WaveConfig) (i : MubufFields) : Rd MubufInputs := do
         else pure fun _ => 0
       pure { base with words := some words, soffset := some so, index, voffset }
 
-/-- Lane `l`'s range check and address: `none` out of range, else the canonical address; and how
-many elements are in range. -/
+/-- Lane `l`'s range check and address for `numElems` elements of `elemSize` bytes: how many
+elements are in range, and the canonical address.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:526-566 @ e74d2436 -/
 def mubufLane (f : IsaFamily) (i : MubufFields) (words : Vector (BitVec 32) 4) (so : BitVec 32)
-    (inp : MubufInputs) (d : VectorReq) (l : Nat) : Nat × BitVec 64 :=
+    (inp : MubufInputs) (elemSize numElems : Nat) (l : Nat) : Nat × BitVec 64 :=
   let srd1 := words[1]
   let srd := gfx9BufferResource f srd1 words[3]
   let idxen := i.idxen != 0
@@ -175,7 +140,7 @@ def mubufLane (f : IsaFamily) (i : MubufFields) (words : Vector (BitVec 32) 4) (
   -- MI100's raw-offset exception (`cdna1_raw`) is CDNA1 only.
   let cdna1Raw := f == .cdna1 && !idxen && !srd.swizzleEnable && !srd.addTidEnable
   let inRange := gfx9BufferElemsInRange srd.addTidEnable idxen srd.stride words[2].toNat
-    index.toNat (offsetPart.toNat + (if cdna1Raw then 0 else so.toNat)) d.elemSize d.numElems
+    index.toNat (offsetPart.toNat + (if cdna1Raw then 0 else so.toNat)) elemSize numElems
   let base := pack (srd1 &&& 0xFFFF) words[0]
   (inRange, bufferVirtualAddress (base + total))
 
@@ -195,7 +160,7 @@ def mubufAddresses (f : IsaFamily) (i : MubufFields) (inp : MubufInputs) (d : Ve
     else
       let perElement := d.numElems > 1 && d.atomicOp == .none && !formatOp
       let active (l : Nat) := l < inp.lanes && inp.exec.getLsbD l
-      let lane (l : Nat) := mubufLane f i words so inp d l
+      let lane (l : Nat) := mubufLane f i words so inp d.elemSize d.numElems l
       let inRange (l : Nat) := if perElement then (lane l).1 != 0 else (lane l).1 == d.numElems
       let oob := (List.range 64).foldl (fun m l =>
         if active l && !inRange l then m ||| BitVec.twoPow 64 l else m) 0

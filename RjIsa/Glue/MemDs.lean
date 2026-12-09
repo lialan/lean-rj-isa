@@ -8,7 +8,8 @@ import RjIsa.Glue.MemVector
 (`dsInputsP`: EXEC, LDS base, workgroup and wave ids, the ADDR VGPR) and pure address phase
 (`dsAddresses`). The address of an active lane is `lds_base + u32(addr + offset)`
 (`ds_address`). The ADDR VGPR outside the wave's VGPR allocation reads the allocation's first
-register (`ds_source_vgpr`).
+register (`ds_source_vgpr`). The encoding fields and the read-phase values are
+`RjIsa.Mem.DsFields` and `RjIsa.Mem.DsInputs` (`RjIsa/Mem/Fields.lean`).
 
 Not modeled (no cdna4 class body reaches them): GDS requests (`gds`, `gds_m0`: every cdna4 GDS
 form reports `UnimplementedInstruction` before preparing a request), and the cdna4 LDS
@@ -19,19 +20,6 @@ namespace RjIsa.Glue.Mem
 
 open RjIsa.Operand RjIsa.Mem
 
-/-- The DS encoding fields (`DsMachineInst`, cdna4). -/
-structure DsFields where
-  offset0 : Nat
-  offset1 : Nat
-  gds : Nat
-  op : Nat
-  acc : Nat
-  addr : Nat
-  data0 : Nat
-  data1 : Nat
-  vdst : Nat
-  deriving Repr, Inhabited
-
 /-- `Wavefront::ds_source_vgpr`: a register outside the VGPR allocation reads its first one.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:559-561 @ e74d2436 -/
@@ -41,16 +29,6 @@ def dsSourceVgpr (c : WaveConfig) (reg : Nat) : Nat := if reg < c.numVgprs then 
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/lds_allocation.h:12-14 @ e74d2436 -/
 def dsAddress (base vgpr offset : BitVec 32) : BitVec 64 := base.setWidth 64 + (vgpr + offset).setWidth 64
-
-/-- What `ds_calculate_addresses` reads. -/
-structure DsInputs where
-  exec : BitVec 64
-  lanes : Nat
-  ldsBase : BitVec 32
-  wgId : Nat
-  wfId : Nat
-  /-- The ADDR VGPR's lanes (0 for an invalid or unobserved region). -/
-  addr : Nat → BitVec 32
 
 /-- The read phase.
 
