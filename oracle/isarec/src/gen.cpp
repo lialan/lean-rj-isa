@@ -702,6 +702,8 @@ std::optional<Case> Builder::build() {
         }
       } else if (t == "OPR_SREG" && ctl.sreg_sel >= 0) {
         forced_sreg(o, d, false);
+      } else if (t == "OPR_SDST" && ctl.sreg_sel >= 0 && !is_salu(pc)) {
+        forced_sreg(o, d, false); // U-VINT: the VOP3 V_CMPX destination
       } else {
         ok = scalar_dst(o, d, t == "OPR_SDST" && is_salu(pc));
       }
@@ -858,6 +860,92 @@ static void add_pilot_budget(const PlanClass &pc, unsigned S7, std::vector<Contr
   for (unsigned i = 0; i < 2; ++i)
     out.push_back({.label = lab("pilot_wmask", 7, i), .mode = 7, .exec = i == 0 ? 4 : 0,
                    .random = true, .wmask = true});
+}
+
+// The U-VINT budget: per semantics mode 0, 1, 2, 3 the EXEC patterns (EXEC = 0, alternating,
+// one lane, random), a narrowed VGPR write mask under random and full EXEC, VOP3 modifiers and
+// the issue boundary; in mode 7 the write mask under every EXEC pattern, under M0 GPR indexing
+// and with the destination outside a small allocation; a nonzero TRAPSTS (float-compare causes
+// accumulate into it, V_CLREXCP clears it); for FP classes the MODE variants (denormals, IEEE,
+// DX10_CLAMP) on the sweep tables in every mode.
+static void add_vint_budget(const PlanClass &pc, std::vector<Control> &out) {
+  auto lab = [](std::string a, int m, unsigned i) {
+    return "vint_" + a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  for (int m : {0, 1, 2, 3}) {
+    for (int e = 1; e <= 4; ++e)
+      out.push_back({.label = lab("exec", m, e), .mode = m, .exec = e, .phase = unsigned(e),
+                     .random = e == 4});
+    for (unsigned i = 0; i < 2; ++i)
+      out.push_back({.label = lab("wmask", m, i), .mode = m, .exec = i == 0 ? 4 : 0,
+                     .random = true, .wmask = true});
+    if (is_vop3(pc))
+      for (unsigned i = 0; i < 4; ++i)
+        out.push_back({.label = lab("mods", m, i), .mode = m, .exec = i % 2 ? 4 : 0, .phase = i,
+                       .random = i >= 2, .mods = true});
+    for (unsigned i = 0; i < 2; ++i)
+      out.push_back({.label = lab("issue", m, i), .boundary = "issue", .mode = m,
+                     .exec = i == 0 ? 0 : 4, .random = true});
+  }
+  for (int e = 0; e <= 4; ++e)
+    out.push_back({.label = lab("wmask", 7, 2 + e), .mode = 7, .exec = e, .random = true,
+                   .wmask = true});
+  for (unsigned i = 0; i < 2; ++i) {
+    out.push_back({.label = lab("wmask_gpr_idx", 7, i), .mode = 7, .exec = 4, .phase = i,
+                   .random = true, .gpr_idx = true, .wmask = true});
+    out.push_back({.label = lab("wmask_discard", 7, i), .mode = 7, .exec = 4, .random = true,
+                   .discard = true, .wmask = true});
+  }
+  for (int m : {3, 7})
+    for (uint32_t t : {0x7fu, 0x55u})
+      out.push_back({.label = lab("trapsts", m, t), .mode = m, .exec = 4, .random = true,
+                     .trapsts = t});
+  if (pc.fp)
+    for (int m : {0, 1, 2, 3, 7}) {
+      unsigned p = 0;
+      for (const ModeVariant &v : kModeVariants)
+        out.push_back({.label = lab(std::string("mode_") + v.name, m, 0), .mode = m,
+                       .mode_reg = v.mode, .phase = p++});
+    }
+}
+
+// The U-VINT scalar-destination budget (kind vint_sdst): the class's OPR_SREG operands (the VOP3
+// compare and carry-out SGPR pair, the VOP3 carry-in and condition) or its VALU OPR_SDST
+// destination (the VOP3 V_CMPX SGPR pair) at fixed selectors: SGPRs (0, the last pair 100, the
+// pair 101 crossing into FLAT_SCRATCH), FLAT_SCRATCH, XNACK_MASK, VCC, the odd pair 107, TTMP
+// pairs (also the last pair 122 and the crossing 123) without and with STATUS.PRIV; OPR_SDST also
+// takes M0 and EXEC (OPR_SREG decodes 0-123 only, cdna4 operand.cpp). Random sources under random
+// EXEC in mode 7, VCC, TTMP (and EXEC) in mode 3, and FLAT_SCRATCH, TTMP (and EXEC) at the issue
+// boundary.
+static void add_vint_sdst_budget(const PlanClass &pc, std::vector<Control> &out) {
+  auto has = [&](const char *t) {
+    return std::any_of(pc.operands.begin(), pc.operands.end(),
+                       [&](const PlanOperand &o) { return o.type == t; });
+  };
+  const bool sreg = has("OPR_SREG"), sdst = !is_salu(pc) && has("OPR_SDST");
+  if (!sreg && !sdst)
+    return;
+  auto lab = [](std::string a, int m, unsigned i) {
+    return "vint_" + a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  std::vector<int> sels = {0, 100, 101, 102, 104, 106, 107, 108, 110, 122, 123};
+  std::vector<int> m3 = {106, 108}, issue = {102, 108};
+  if (sdst) {
+    sels.insert(sels.end(), {124, 126});
+    m3.push_back(126);
+    issue.push_back(126);
+  }
+  for (unsigned i = 0; i < sels.size(); ++i)
+    for (unsigned v = 0; v < 2; ++v)
+      out.push_back({.label = lab("sdst", 7, 2 * i + v), .mode = 7, .exec = 4, .random = true,
+                     .priv = v == 1, .sreg_sel = sels[i]});
+  for (int sel : m3)
+    out.push_back({.label = lab("sdst", 3, static_cast<unsigned>(sel)), .mode = 3, .exec = 4,
+                   .random = true, .sreg_sel = sel});
+  for (int sel : issue)
+    out.push_back({.label = lab("sdst_issue", 7, static_cast<unsigned>(sel)),
+                   .boundary = "issue", .mode = 7, .exec = 4, .random = true, .priv = true,
+                   .sreg_sel = sel});
 }
 
 // The mfma budget (unit p2-mfma): the MFMA paths the Lean bodies distinguish
@@ -1174,6 +1262,10 @@ std::vector<Control> schedule(const PlanClass &pc) {
   // 11. Extra budgets (tools/isarec/gen.py BUDGETS), after the rejected-mode thinning.
   if (std::find(pc.budget.begin(), pc.budget.end(), "pilot") != pc.budget.end())
     add_pilot_budget(pc, S7, out);
+  if (std::find(pc.budget.begin(), pc.budget.end(), "vint") != pc.budget.end())
+    add_vint_budget(pc, out);
+  if (std::find(pc.budget.begin(), pc.budget.end(), "vint_sdst") != pc.budget.end())
+    add_vint_sdst_budget(pc, out);
   if (std::find(pc.budget.begin(), pc.budget.end(), "mfma") != pc.budget.end())
     add_mfma_budget(pc, out);
   add_salu_budget(pc, out);
