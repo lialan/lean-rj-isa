@@ -23,7 +23,8 @@ record carries it ("corpus"). results_identity adds the comparator options
 (oracle/isarec/comparator_mem.json) and the ordered shard list; replay results carry it. `check`
 recomputes the identity from the working tree and refuses a manifest, record directory or shard
 that does not match, including extra (stale) shard files, and requires the planned classes to be
-the MEM classes of inventory/isa/cdna4/families.json. `check-results` refuses results from
+the memory classes (MEM_SMEM, MEM_DS, MEM_FLAT, MEM_BUF) of inventory/isa/cdna4/families.json.
+`check-results` refuses results from
 another identity.
 
 Environment: RJB (pinned rocjitsu build), ISAREC_MEM_BUILD (recorder build dir, default
@@ -58,7 +59,7 @@ MANIFEST = "inventory/isa/cdna4/o1_mem_manifest.json"
 RECORDS = "oracle/isarec/records_mem"
 FIXTURES = "oracle/isarec/fixtures/mem"
 FIXTURE_MANIFEST = "oracle/isarec/fixtures/mem/manifest.json"
-FAMILIES = "inventory/isa/cdna4/families.json"  # checked: MEM = the planned classes
+FAMILIES = "inventory/isa/cdna4/families.json"  # checked: MEM_* = the planned classes
 SEED = 0x6D656D2026
 SCHEMA = 1
 CLASSES_PER_SHARD = 40
@@ -402,12 +403,13 @@ def write_json(path, obj):
 # ---- check ----
 
 def families_mem(root):
-    """The class ids inventory/isa/cdna4/families.json assigns to MEM (None without the file)."""
+    """The class ids inventory/isa/cdna4/families.json assigns to a memory sub-family (MEM_*;
+    None without the file)."""
     p = os.path.join(root, FAMILIES)
     if not os.path.exists(p):
         return None
     with open(p) as f:
-        return sorted(int(k) for k, v in json.load(f)["classes"].items() if v == "MEM")
+        return sorted(int(k) for k, v in json.load(f)["classes"].items() if v.startswith("MEM_"))
 
 
 def check(root, manifest_path, records_dir, regen=False, manifest_only=False, jobs=None):
@@ -421,7 +423,7 @@ def check(root, manifest_path, records_dir, regen=False, manifest_only=False, jo
     ident, corpus_id, classes = corpus_identity(root, rjb_dir(), fast)
     mem = families_mem(root)
     if mem is not None and mem != sorted(c["id"] for c in classes):
-        bad.append(f"the planned classes differ from {FAMILIES} MEM: "
+        bad.append(f"the planned classes differ from {FAMILIES} MEM_*: "
                    f"{sorted(set(mem) ^ {c['id'] for c in classes})[:10]}")
     old = m.get("identity", {})
     for key in sorted(set(ident) | set(old)):
@@ -496,7 +498,9 @@ def check_results(root, manifest_path, results_path):
 
 # DS_ADD_U32, FLAT_ATOMIC_CMPSWAP, GLOBAL_LOAD_LDS_DWORD, BUFFER_LOAD_FORMAT_XYZ,
 # TBUFFER_STORE_FORMAT_XY, S_ATOMIC_CMPSWAP.
-FIXTURE_ALL = {1228, 1467, 1502, 1356, 1433, 239}
+# One class per recorder family, and the memory pilot (docs/memory.md): 180 S_LOAD_DWORD,
+# 1448 FLAT_LOAD_DWORD, 1456 FLAT_STORE_DWORD, 1241 DS_WRITE_B32, 1374 BUFFER_LOAD_DWORD.
+FIXTURE_ALL = {1228, 1467, 1502, 1356, 1433, 239, 180, 1448, 1456, 1241, 1374}
 FIXTURE_FIRST = ("basic/0", "flat_global/0", "imm/0")
 FIXTURE_EDGES = ("fault_hole", "retry", "oob/0", "gds", "flat_lds/0", "flat_private",
                  "global_saddr", "scratch_saddr", "swizzle/0", "page_cross", "same_addr",

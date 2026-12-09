@@ -7,14 +7,23 @@ import RjIsa.Exec.Families.Vint
 import RjIsa.Exec.Families.Vfp
 import RjIsa.Exec.Families.DppSdwa
 import RjIsa.Exec.Families.Mfma
+import RjIsa.Exec.Families.MemSmem
+import RjIsa.Exec.Families.MemDs
+import RjIsa.Exec.Families.MemFlat
+import RjIsa.Exec.Families.MemBuf
 
 /-!
 # The cdna4 execution table
 
 `forms` is the table the O1 executor and the FFI backend run: the pilot forms
 (`RjIsa.Exec.Cdna4.formsWith`, unchanged so its lemmas keep applying) first, then one table per
-Phase 2 family (`RjIsa/Exec/Families/*.lean`). A family unit edits only its own file. The guards
-check that no class is listed twice and that exactly the listed classes have a form.
+Phase 2 family (`RjIsa/Exec/Families/*.lean`), then one table per Phase 3 memory sub-family
+(`memFamilies`). A family unit edits only its own file. The guards check that no class is listed
+twice and that exactly the listed classes have a form.
+
+`coveredClasses` are the ALU classes the FFI backend serves (`RjIsaFfi.Cdna4.handlers`);
+`memClasses` are the memory classes with a form, which the O1 memory replay compares at the
+callback boundary (`RjIsaTest.O1.Mem.verdictMem`) and the FFI backend does not serve yet.
 -/
 
 namespace RjIsa.Exec.Table
@@ -33,18 +42,36 @@ def families : List ((Nat → Option Cdna4.Form) × List Nat) :=
 /-- The owning unit of each family table, in `families` order (`RjIsa.Exec.FamilyAssign`). -/
 def familyNames : List String := ["SALU", "SCTRL", "VINT", "VFP", "DPPSDWA", "MFMA"]
 
+/-- The Phase 3 memory family tables with their class lists, in lookup order after the ALU
+families. -/
+def memFamilies : List ((Nat → Option Cdna4.Form) × List Nat) :=
+  [(Families.MemSmem.table, Families.MemSmem.classes),
+   (Families.MemDs.table, Families.MemDs.classes),
+   (Families.MemFlat.table, Families.MemFlat.classes),
+   (Families.MemBuf.table, Families.MemBuf.classes)]
+
+/-- The owning unit of each memory family table, in `memFamilies` order. -/
+def memFamilyNames : List String := ["MEM_SMEM", "MEM_DS", "MEM_FLAT", "MEM_BUF"]
+
 /-- The table, with the pilot's seeded write mask (`Cdna4.formsWith`); only the O1 test executor
-and the FFI test hook pass `some`. -/
+and the FFI test hook pass `some`. The memory families are a separate fallback so the ALU
+families' lookup keeps its shape. -/
 def formsWith (wrongMask : Option (BitVec 64 → BitVec 64)) (cls : Nat) : Option Cdna4.Form :=
   match Cdna4.formsWith wrongMask cls with
   | some f => some f
-  | none => families.findSome? fun (t, _) => t cls
+  | none =>
+    match families.findSome? fun (t, _) => t cls with
+    | some f => some f
+    | none => memFamilies.findSome? fun (t, _) => t cls
 
 /-- The production table. -/
 def forms : Nat → Option Cdna4.Form := formsWith none
 
-/-- Every covered class id. -/
+/-- Every covered ALU class id (the classes the FFI backend serves). -/
 def coveredClasses : List Nat := Cdna4.coveredClasses ++ families.flatMap (·.2)
+
+/-- Every memory class id with a form. -/
+def memClasses : List Nat := memFamilies.flatMap (·.2)
 
 /-- cdna4 class ids are 0-1509 (rocjitsu's dispatch table). -/
 def classCount : Nat := 1510
@@ -53,10 +80,13 @@ def classCount : Nat := 1510
 #guard (families.zip familyNames).all fun ((_, cs), n) =>
   cs.all fun c => FamilyAssign.assigned c == some n
 #guard Cdna4.coveredClasses.all fun c => FamilyAssign.assigned c == some "PILOT"
+#guard (memFamilies.zip memFamilyNames).all fun ((_, cs), n) =>
+  cs.all fun c => FamilyAssign.assigned c == some n
 -- No class is listed twice.
-#guard coveredClasses.eraseDups.length == coveredClasses.length
+#guard (coveredClasses ++ memClasses).eraseDups.length == (coveredClasses ++ memClasses).length
 -- Exactly the listed classes have a form.
-#guard (List.range classCount).all fun c => (forms c).isSome == coveredClasses.contains c
+#guard (List.range classCount).all fun c =>
+  (forms c).isSome == (coveredClasses.contains c || memClasses.contains c)
 
 /-- The table agrees with the pilot table on the pilot's classes. -/
 theorem forms_of_pilot {c : Nat} {f : Cdna4.Form} (h : Cdna4.forms c = some f) :
