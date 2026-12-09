@@ -8,6 +8,8 @@
 
 #include "rjisa_ffi.h"
 
+#include <algorithm>
+#include <iterator>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -117,7 +119,7 @@ inline uint64_t fnv1a64(const char *const *names, size_t n) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Level B
+// Level B (wire version 2)
 
 // Operand and write kinds (RjIsaFfi.Slice.k*).
 enum Kind : uint8_t {
@@ -142,13 +144,222 @@ inline bool is_vector(uint8_t k) { return k == kVgpr || k == kAccVgpr; }
 
 enum Status : uint8_t { kServed = 0, kNotCovered = 1, kModelGap = 2, kRejected = 3 };
 
-constexpr uint16_t kRequestHeaderBytes = 96;
-constexpr uint16_t kReplyHeaderBytes = 32;
+constexpr uint16_t kRequestHeaderBytes = 160;
+constexpr uint16_t kReplyHeaderBytes = 40;
 constexpr uint32_t kMaxWrites = 64;
 constexpr uint32_t kMaxWidth = 32;
+constexpr uint32_t kMaxAllowances = 8192;
+constexpr uint32_t kMaxEvents = 64;
+constexpr uint32_t kMaxEventWords = 64;
+constexpr uint32_t kMaxMemRecords = 4;
 // Highest amdgpu::InstructionExecutionError value a reply may carry (GwsFailure,
 // vm/amdgpu/wavefront.h:80-91 at e74d2436).
 constexpr uint8_t kMaxExecError = 9;
+
+// Allowance descriptor kinds and element formats (RjIsaFfi.Exec.formatCode, the constructor
+// order of RjArith.ElemFormat).
+constexpr uint8_t kAllowNanElems = 1;
+enum Format : uint8_t {
+  kF16 = 0,
+  kBf16 = 1,
+  kF32 = 2,
+  kF64 = 3,
+  kFp8E4M3 = 4,
+  kBf8E5M2 = 5,
+  kFp8E4M3Fnuz = 6,
+  kBf8E5M2Fnuz = 7,
+  kFp6 = 8,
+  kFp4 = 9,
+  kInt = 10,
+};
+constexpr uint32_t kMaxAllowWords = 8;
+constexpr uint32_t kMaxAllowElems = 64;
+
+// Memory request records (docs/ffi.md, "Memory requests"; reserved in wire version 2, filled in
+// Phase 3). Kinds are the O1 memory oracle's request tags; the payload is the request's `exact`
+// fields (RjIsaTest/O1/MemCompare.lean, docs/memory_oracle.md) as (field, encoding, bytes)
+// entries in schema order. Schema 1 is the field lists below (tools/ffi/check_mem_schema.py checks
+// them against MemCompare.lean).
+enum MemKind : uint16_t { kMemGlobal = 1, kMemLocal = 2, kMemScalar = 3 };
+constexpr uint16_t kMemSchema = 1;
+enum MemEnc : uint8_t {
+  kEncU64 = 1,     // hex64, nat: 8 bytes
+  kEncI64 = 2,     // int: 8 bytes, two's complement
+  kEncU32 = 3,     // hex32: 4 bytes
+  kEncBool = 4,    // 1 byte, 0 or 1
+  kEncAtomicOp = 5, // 1 byte, the AtomicOp index (atomic_op.h order, < kAtomicOps)
+  kEncOptU64 = 6,  // 0 bytes (null) or 8
+  kEncOptU32 = 7,  // 0 bytes (null) or 4
+  kEncLanes64 = 8, // 64 lanes x 8 bytes, lane 0 first
+  kEncLanes32 = 9, // 64 lanes x 4 bytes
+  kEncLanes8 = 10, // 64 lanes x 1 byte
+  kEncWords16 = 11, // 16 x 4 bytes
+  kEncBytes = 12,  // any number of bytes
+  kEncU64List = 13, // n x 8 bytes
+  kEncStrList = 14, // NUL-terminated UTF-8 strings, concatenated
+  kEncObject = 15, // members in order (hex64/nat 8, hex32 4, bool 1, lists u32 count + items);
+                   // 0 bytes is null for a nullable object
+};
+constexpr uint32_t kAtomicOps = 30;
+constexpr uint32_t kMaxMemFieldBytes = 1u << 16;
+
+struct MemFieldInfo {
+  const char *key;
+  uint8_t enc;
+  bool exact;         // rule `exact`; `pipeline` fields may not appear in a record
+  bool nullable;      // objects: 0 bytes is null
+  uint16_t obj_bytes; // objects: fixed size, 0 when variable
+};
+
+// RjIsaTest.O1.Mem.vectorFields (VectorMemState, kinds kMemGlobal and kMemLocal).
+inline constexpr MemFieldInfo kVectorMemFields[89] = {
+    {"lane_mask", kEncU64, true, false, 0},
+    {"block_dword_mask", kEncU32, true, false, 0},
+    {"is_block_transfer", kEncBool, true, false, 0},
+    {"exec_mask", kEncU64, true, false, 0},
+    {"wf_size", kEncU64, true, false, 0},
+    {"dst_reg_base", kEncU64, true, false, 0},
+    {"elem_size", kEncU64, true, false, 0},
+    {"num_elems", kEncU64, true, false, 0},
+    {"is_load", kEncBool, true, false, 0},
+    {"mtype", kEncU64, true, false, 0},
+    {"wait_counter_type", kEncU64, true, false, 0},
+    {"routed_issue_info", kEncObject, false, true, 0},
+    {"flat_local_lane_mask", kEncU64, true, false, 0},
+    {"flat_dds_lane_mask", kEncU64, true, false, 0},
+    {"flat_local_oob_lane_mask", kEncU64, true, false, 0},
+    {"ds_oob_lane_mask", kEncU64, true, false, 0},
+    {"ds2_oob_lane_mask", kEncU64, true, false, 0},
+    {"flat_memory_violation", kEncBool, true, false, 0},
+    {"flat_aperture_offset", kEncI64, true, false, 0},
+    {"flat_local_allocation_end", kEncOptU64, true, false, 0},
+    {"lds_allocation", kEncObject, true, true, 12},
+    {"gds", kEncBool, true, false, 0},
+    {"gds_addresses_normalized", kEncBool, true, false, 0},
+    {"ds_memviol", kEncBool, true, false, 0},
+    {"gds_register", kEncObject, true, true, 38},
+    {"buffer_missing_lanes", kEncU64, false, false, 0},
+    {"buffer_residency_checked", kEncBool, false, false, 0},
+    {"buffer_tfe", kEncBool, true, false, 0},
+    {"non_temporal", kEncBool, true, false, 0},
+    {"request_force_l1_bypass", kEncBool, true, false, 0},
+    {"sign_extend", kEncBool, true, false, 0},
+    {"buffer_format", kEncU32, true, false, 0},
+    {"decoded_buffer_format", kEncObject, true, false, 0},
+    {"buffer_format_encoding", kEncU64, true, false, 0},
+    {"buffer_selectors", kEncU32, true, false, 0},
+    {"buffer_components", kEncU64, true, false, 0},
+    {"buffer_d16", kEncBool, true, false, 0},
+    {"check_texel_residency", kEncBool, true, false, 0},
+    {"image_store_component_mask", kEncU32, true, false, 0},
+    {"image_srgb", kEncBool, true, false, 0},
+    {"image_bc_format", kEncBool, true, false, 0},
+    {"image_sampling", kEncBool, true, false, 0},
+    {"scratch_swizzle", kEncBool, true, false, 0},
+    {"requires_scratch_backing", kEncBool, true, false, 0},
+    {"scratch_lane_mask", kEncU64, true, false, 0},
+    {"scratch_addr_stride", kEncU64, true, false, 0},
+    {"scratch_swizzle_unit", kEncU64, true, false, 0},
+    {"scratch_addr_base_offset", kEncU64, true, false, 0},
+    {"d16_hi", kEncBool, true, false, 0},
+    {"d16_lo", kEncBool, true, false, 0},
+    {"atomic_op", kEncAtomicOp, true, false, 0},
+    {"packed_denorm_mode", kEncU64, true, false, 0},
+    {"atomic_denorm_mode", kEncU64, true, false, 0},
+    {"atomic_lds_denorm_mode", kEncU64, true, false, 0},
+    {"atomic_legacy_minmax", kEncBool, true, false, 0},
+    {"atomic_minmax_snan_wins", kEncBool, true, false, 0},
+    {"atomic_source_nan_first", kEncBool, true, false, 0},
+    {"lds_dword_extend", kEncBool, true, false, 0},
+    {"lds_dst", kEncBool, true, false, 0},
+    {"lds_base", kEncU32, true, false, 0},
+    {"lds_src", kEncBool, true, false, 0},
+    {"lds_per_lane_addr", kEncBool, true, false, 0},
+    {"cluster_multicast", kEncBool, true, false, 0},
+    {"cluster_mcast_mask", kEncU32, true, false, 0},
+    {"issue_pc", kEncU64, false, false, 0},
+    {"wg_id", kEncU64, true, false, 0},
+    {"wf_id", kEncU64, true, false, 0},
+    {"transpose", kEncU64, true, false, 0},
+    {"lds_stack_inputs", kEncU64, true, false, 0},
+    {"lds_stack_size", kEncU64, true, false, 0},
+    {"lds_stack_flags", kEncU64, true, false, 0},
+    {"gds_m0", kEncOptU32, true, false, 0},
+    {"ordered_count", kEncObject, true, true, 18},
+    {"ds_src2", kEncBool, true, false, 0},
+    {"ds2_active", kEncBool, true, false, 0},
+    {"ds2_dst_reg_base", kEncU64, true, false, 0},
+    {"address_range_violation_lanes", kEncU64, true, false, 0},
+    {"per_lane_addr", kEncLanes64, true, false, 0},
+    {"image_bc_texels", kEncLanes8, true, false, 0},
+    {"per_lane_lds_addr", kEncLanes32, true, false, 0},
+    {"per_lane_lds_src_bytes", kEncLanes8, true, false, 0},
+    {"ds2_per_lane_addr", kEncLanes64, true, false, 0},
+    {"element_lane_masks", kEncU64List, true, false, 0},
+    {"aux_state", kEncStrList, true, false, 0},
+    {"response_data", kEncBytes, false, false, 0},
+    {"store_data", kEncBytes, true, false, 0},
+    {"ds2_store_data", kEncBytes, true, false, 0},
+    {"ds2_response_data", kEncBytes, false, false, 0},
+    {"translated", kEncObject, false, false, 10},
+};
+
+// RjIsaTest.O1.Mem.scalarFields (ScalarMemState, kind kMemScalar).
+inline constexpr MemFieldInfo kScalarMemFields[16] = {
+    {"addr", kEncU64, true, false, 0},
+    {"request_force_l1_bypass", kEncBool, true, false, 0},
+    {"translation_probe", kEncBool, true, false, 0},
+    {"memviol", kEncBool, true, false, 0},
+    {"dst_register", kEncObject, true, false, 24},
+    {"num_dwords", kEncU64, true, false, 0},
+    {"elem_size", kEncU64, true, false, 0},
+    {"sign_extend", kEncBool, true, false, 0},
+    {"is_load", kEncBool, true, false, 0},
+    {"atomic_op", kEncAtomicOp, true, false, 0},
+    {"mtype", kEncU64, true, false, 0},
+    {"wait_counter_type", kEncU64, true, false, 0},
+    {"load_dword_mask", kEncU32, true, false, 0},
+    {"response_data", kEncWords16, false, false, 0},
+    {"store_data", kEncWords16, true, false, 0},
+    {"translated", kEncObject, false, false, 10},
+};
+
+inline const MemFieldInfo *mem_schema(uint16_t kind, uint32_t &count) {
+  switch (kind) {
+  case kMemGlobal:
+  case kMemLocal:
+    count = std::size(kVectorMemFields);
+    return kVectorMemFields;
+  case kMemScalar:
+    count = std::size(kScalarMemFields);
+    return kScalarMemFields;
+  default:
+    count = 0;
+    return nullptr;
+  }
+}
+
+// Whether `n` bytes `v` are a value of field `f` (fixed sizes, bool/atomic ranges, list framing).
+inline bool mem_value_ok(const MemFieldInfo &f, const uint8_t *v, uint32_t n) {
+  switch (f.enc) {
+  case kEncU64:
+  case kEncI64: return n == 8;
+  case kEncU32: return n == 4;
+  case kEncBool: return n == 1 && v[0] <= 1;
+  case kEncAtomicOp: return n == 1 && v[0] < kAtomicOps;
+  case kEncOptU64: return n == 0 || n == 8;
+  case kEncOptU32: return n == 0 || n == 4;
+  case kEncLanes64: return n == 64 * 8;
+  case kEncLanes32: return n == 64 * 4;
+  case kEncLanes8: return n == 64;
+  case kEncWords16: return n == 16 * 4;
+  case kEncBytes: return true;
+  case kEncU64List: return n % 8 == 0;
+  case kEncStrList: return n == 0 || v[n - 1] == 0;
+  case kEncObject: return (f.nullable && n == 0) || f.obj_bytes == 0 || n == f.obj_bytes;
+  default: return false;
+  }
+}
 
 struct RequestHeader {
   uint32_t target = RJISA_TARGET_GFX950;
@@ -160,6 +371,10 @@ struct RequestHeader {
   uint64_t exec = 0, vcc = 0, vgpr_write_mask = 0, arithmetic_flags = 0, pc = 0, flat_scratch = 0;
   uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0;
   uint16_t num_sgprs = 0, num_vgprs = 0, accum_offset = 0;
+  uint64_t shared_aperture_base = 0, shared_aperture_limit = 0;
+  uint64_t private_aperture_base = 0, private_aperture_limit = 0;
+  uint64_t code_load_bias = 0;
+  uint32_t lds_base = 0, lds_size = 0, process_id = 0, wg_id = 0, wave_slot = 0;
 };
 
 struct OperandRecord {
@@ -199,6 +414,17 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   w.u16(h.num_vgprs);
   w.u16(h.accum_offset);
   w.u16(0);
+  w.u64(h.shared_aperture_base);
+  w.u64(h.shared_aperture_limit);
+  w.u64(h.private_aperture_base);
+  w.u64(h.private_aperture_limit);
+  w.u64(h.code_load_bias);
+  w.u32(h.lds_base);
+  w.u32(h.lds_size);
+  w.u32(h.process_id);
+  w.u32(h.wg_id);
+  w.u32(h.wave_slot);
+  w.u32(0);
   for (const auto &o : ops) {
     w.u8(o.dir);
     w.u8(o.position);
@@ -215,6 +441,21 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   return std::move(w.bytes);
 }
 
+// The literal argument of rjisa_ffi_exec_cdna4 for an encoding of a class with `base_words`
+// encoding words before any literal or extension word (cdna4_adapter_table.inc): base-1
+// encodings with two words carry a literal unless the second word is an SDWA or DPP word (VOP1,
+// VOP2, VOPC with src0 249 or 250, `vop_e32`), which a class with an implied literal never has.
+inline uint64_t cdna4_literal(uint8_t base_words, bool implied_literal, bool vop_e32,
+                              const uint32_t *w, uint32_t nwords) {
+  if (base_words != 1 || nwords != 2) {
+    return 0;
+  }
+  if (!implied_literal && vop_e32 && ((w[0] & 0x1ff) == 249 || (w[0] & 0x1ff) == 250)) {
+    return 0;
+  }
+  return RJISA_LITERAL_PRESENT | w[1];
+}
+
 struct Write {
   uint8_t kind = kNone;
   uint16_t index = 0, width = 0;
@@ -222,12 +463,43 @@ struct Write {
   std::vector<uint32_t> values;
 };
 
+// The NaN allowance of one written word (descriptor kind 1): word `pos` of a group of
+// `reps.size()` words (word 0 lowest) holding whole elements of `format`; bit e of `free` lets
+// element e be any NaN of the format when the representative's element is a NaN.
+struct Allowance {
+  uint8_t kind = kNone;
+  uint16_t index = 0;
+  uint8_t lane = 0;
+  uint8_t format = kInt;
+  uint8_t pos = 0;
+  uint64_t free = 0;
+  std::vector<uint32_t> reps;
+};
+
+struct Event {
+  uint16_t kind = 0;
+  std::vector<uint32_t> payload;
+};
+
+struct MemField {
+  uint16_t field = 0;
+  uint8_t enc = 0;
+  std::vector<uint8_t> value;
+};
+
+struct MemRecord {
+  uint16_t kind = 0, schema = 0;
+  std::vector<MemField> fields; // increasing field indices, `exact` fields only
+};
+
 struct Reply {
   uint8_t status = kRejected;
   uint8_t exec_error = 0;
+  uint32_t causes = 0;
   std::vector<Write> writes;
-  std::vector<std::pair<uint32_t, uint32_t>> events;
-  std::vector<uint8_t> mem;
+  std::vector<Allowance> allowances;
+  std::vector<Event> events;
+  std::vector<MemRecord> mem;
   std::string detail;
 };
 
@@ -239,6 +511,87 @@ inline bool writable_kind(uint8_t k) {
   default:
     return false;
   }
+}
+
+// Element width in bits (RjArith.ElemFormat.width); 0 for an unknown code.
+inline uint32_t format_width(uint8_t f) {
+  switch (f) {
+  case kF16: case kBf16: return 16;
+  case kF32: case kInt: return 32;
+  case kF64: return 64;
+  case kFp8E4M3: case kBf8E5M2: case kFp8E4M3Fnuz: case kBf8E5M2Fnuz: return 8;
+  case kFp6: return 6;
+  case kFp4: return 4;
+  default: return 0;
+  }
+}
+
+// RjArith.ElemFormat.isNaN of an element (its low `format_width` bits).
+inline bool format_is_nan(uint8_t f, uint64_t x) {
+  switch (f) {
+  case kF16: return (x & 0x7c00) == 0x7c00 && (x & 0x03ff) != 0;
+  case kBf16: return (x & 0x7f80) == 0x7f80 && (x & 0x007f) != 0;
+  case kF32: return (x & 0x7f800000u) == 0x7f800000u && (x & 0x007fffffu) != 0;
+  case kF64:
+    return (x & 0x7ff0000000000000ull) == 0x7ff0000000000000ull &&
+           (x & 0x000fffffffffffffull) != 0;
+  case kFp8E4M3: return (x & 0x7f) == 0x7f;
+  case kBf8E5M2: return (x & 0x7c) == 0x7c && (x & 0x03) != 0;
+  case kFp8E4M3Fnuz: case kBf8E5M2Fnuz: return (x & 0xff) == 0x80;
+  default: return false;
+  }
+}
+
+// Bits [at, at + n) (n <= 64) of a group of words, word 0 lowest.
+inline uint64_t group_bits(const std::vector<uint32_t> &g, uint32_t at, uint32_t n) {
+  uint64_t v = 0;
+  for (uint32_t i = 0; i < n; ++i) {
+    const uint32_t b = at + i;
+    if (b / 32 < g.size() && (g[b / 32] >> (b % 32) & 1)) {
+      v |= uint64_t{1} << i;
+    }
+  }
+  return v;
+}
+
+// Whole elements of an allowance group.
+inline uint32_t allowance_elems(const Allowance &a) {
+  const uint32_t w = format_width(a.format);
+  return w ? static_cast<uint32_t>(32 * a.reps.size() / w) : 0;
+}
+
+// Whether an observed word is in an allowance's set (RjIsa.Exec.NanSet.ok): the group with the
+// observed word at `pos` passes RjArith.elemAllowed in every whole element, and the bits above
+// the last whole element equal the representative's.
+inline bool allowed(const Allowance &a, uint32_t observed) {
+  const uint32_t w = format_width(a.format), count = allowance_elems(a);
+  std::vector<uint32_t> out = a.reps;
+  out[a.pos] = observed;
+  for (uint32_t e = 0; e < count; ++e) {
+    const uint64_t r = group_bits(a.reps, e * w, w), o = group_bits(out, e * w, w);
+    if (o != r && !((a.free >> e & 1) && format_is_nan(a.format, r) && format_is_nan(a.format, o))) {
+      return false;
+    }
+  }
+  const uint32_t total = 32 * static_cast<uint32_t>(a.reps.size());
+  for (uint32_t b = count * w; b < total; b += 32) {
+    const uint32_t n = std::min<uint32_t>(32, total - b);
+    if (group_bits(a.reps, b, n) != group_bits(out, b, n)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Whether a reply write covers word (kind, index, lane).
+inline bool writes_word(const Reply &r, uint8_t kind, uint32_t index, uint32_t lane) {
+  for (const auto &w : r.writes) {
+    if (w.kind == kind && index >= w.index && index < uint32_t{w.index} + w.width &&
+        (!is_vector(kind) || (w.lane_mask >> lane & 1))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Parse and validate a complete Level B reply. Fails (with a reason) on any malformed byte: the
@@ -266,10 +619,15 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
   }
   out.status = r.u8();
   out.exec_error = r.u8();
-  r.u16();
-  uint32_t nwrites = r.u32(), nevents = r.u32(), nmem = r.u32(), ndetail = r.u32();
+  const uint16_t reserved = r.u16();
+  out.causes = r.u32();
+  uint32_t nwrites = r.u32(), nallow = r.u32(), nevents = r.u32(), nmem = r.u32(),
+           ndetail = r.u32();
   if (!r.ok()) {
     return fail("truncated reply header");
+  }
+  if (reserved != 0) {
+    return fail("reserved reply header field is not 0");
   }
   if (out.status > kRejected) {
     return fail("reply status " + std::to_string(out.status));
@@ -277,10 +635,12 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
   if (out.exec_error > kMaxExecError) {
     return fail("reply execution error " + std::to_string(out.exec_error));
   }
-  if (out.status != kServed && (nwrites || nevents || nmem || out.exec_error)) {
+  if (out.status != kServed &&
+      (nwrites || nallow || nevents || nmem || out.exec_error || out.causes)) {
     return fail("a reply that is not served carries effects");
   }
-  if (nwrites > kMaxWrites || nevents > kMaxWrites || ndetail > r.left() || nmem > r.left()) {
+  if (nwrites > kMaxWrites || nallow > kMaxAllowances || nevents > kMaxEvents ||
+      nmem > kMaxMemRecords || ndetail > r.left()) {
     return fail("reply counts exceed the reply");
   }
   out.detail.resize(ndetail);
@@ -318,14 +678,130 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     }
     out.writes.push_back(std::move(w));
   }
+  out.allowances.clear();
+  for (uint32_t i = 0; i < nallow; ++i) {
+    Allowance a;
+    a.kind = r.u8();
+    const uint8_t desc = r.u8();
+    a.index = r.u16();
+    a.lane = r.u8();
+    a.format = r.u8();
+    const uint8_t nreps = r.u8();
+    a.pos = r.u8();
+    a.free = r.u64();
+    if (!r.ok()) {
+      return fail("truncated allowance");
+    }
+    if (desc != kAllowNanElems) {
+      return fail("allowance descriptor kind " + std::to_string(desc));
+    }
+    if (a.kind != kSgpr && a.kind != kVgpr && a.kind != kAccVgpr && a.kind != kTtmp) {
+      return fail("allowance of kind " + std::to_string(a.kind));
+    }
+    if (format_width(a.format) == 0) {
+      return fail("allowance format " + std::to_string(a.format));
+    }
+    if (nreps == 0 || nreps > kMaxAllowWords || a.pos >= nreps) {
+      return fail("allowance group of " + std::to_string(nreps) + " words at " +
+                  std::to_string(a.pos));
+    }
+    if (!r.words(a.reps, nreps)) {
+      return fail("truncated allowance words");
+    }
+    const uint32_t count = allowance_elems(a);
+    if (count > kMaxAllowElems || (count < 64 && (a.free >> count) != 0)) {
+      return fail("allowance frees elements past its " + std::to_string(count));
+    }
+    if (is_vector(a.kind) ? a.lane >= wave_size : a.lane != 0) {
+      return fail("allowance lane " + std::to_string(a.lane));
+    }
+    if (!writes_word(out, a.kind, a.index, a.lane)) {
+      return fail("allowance of a word the reply does not write");
+    }
+    out.allowances.push_back(std::move(a));
+  }
   out.events.clear();
   for (uint32_t i = 0; i < nevents; ++i) {
-    uint32_t k = r.u32(), a = r.u32();
-    out.events.emplace_back(k, a);
+    Event e;
+    e.kind = r.u16();
+    const uint16_t pad = r.u16();
+    const uint32_t nwords = r.u32();
+    if (!r.ok()) {
+      return fail("truncated event");
+    }
+    if (e.kind == 0 || pad != 0 || nwords > kMaxEventWords) {
+      return fail("event kind " + std::to_string(e.kind) + " with " + std::to_string(nwords) +
+                  " words");
+    }
+    if (!r.words(e.payload, nwords)) {
+      return fail("truncated event payload");
+    }
+    out.events.push_back(std::move(e));
   }
-  out.mem.resize(nmem);
-  if (nmem) {
-    r.raw(out.mem.data(), nmem);
+  out.mem.clear();
+  for (uint32_t i = 0; i < nmem; ++i) {
+    MemRecord m;
+    m.kind = r.u16();
+    m.schema = r.u16();
+    const uint32_t nbytes = r.u32();
+    if (!r.ok()) {
+      return fail("truncated memory request record");
+    }
+    uint32_t nschema = 0;
+    const MemFieldInfo *schema = mem_schema(m.kind, nschema);
+    if (!schema || m.schema != kMemSchema) {
+      return fail("memory request record kind " + std::to_string(m.kind) + " schema " +
+                  std::to_string(m.schema));
+    }
+    if (nbytes > r.left() || nbytes < 4 || nbytes % 4 != 0) {
+      return fail("memory request record of " + std::to_string(nbytes) + " bytes");
+    }
+    const size_t end = r.pos() + nbytes;
+    const uint32_t nfields = r.u32();
+    if (nfields > nschema) {
+      return fail("memory request record with " + std::to_string(nfields) + " fields");
+    }
+    int last = -1;
+    for (uint32_t k = 0; k < nfields; ++k) {
+      MemField f;
+      f.field = r.u16();
+      f.enc = r.u8();
+      const uint8_t pad = r.u8();
+      const uint32_t nvalue = r.u32();
+      if (!r.ok() || r.pos() > end) {
+        return fail("truncated memory request field");
+      }
+      if (f.field >= nschema || int{f.field} <= last || pad != 0) {
+        return fail("memory request field " + std::to_string(f.field) + " out of order");
+      }
+      last = f.field;
+      const MemFieldInfo &info = schema[f.field];
+      if (!info.exact) {
+        return fail(std::string("memory request field ") + info.key + " is a pipeline field");
+      }
+      if (f.enc != info.enc || nvalue > kMaxMemFieldBytes || nvalue > end - r.pos()) {
+        return fail(std::string("memory request field ") + info.key + " encoding " +
+                    std::to_string(f.enc) + " of " + std::to_string(nvalue) + " bytes");
+      }
+      f.value.resize(nvalue);
+      if (nvalue) {
+        r.raw(f.value.data(), nvalue);
+      }
+      if (!mem_value_ok(info, f.value.data(), nvalue)) {
+        return fail(std::string("memory request field ") + info.key + " value of " +
+                    std::to_string(nvalue) + " bytes");
+      }
+      for (uint32_t z = (4 - nvalue % 4) % 4; z > 0; --z) {
+        if (r.pos() >= end || r.u8() != 0) {
+          return fail(std::string("memory request field ") + info.key + " padding");
+        }
+      }
+      m.fields.push_back(std::move(f));
+    }
+    if (!r.ok() || r.pos() != end) {
+      return fail("memory request record size");
+    }
+    out.mem.push_back(std::move(m));
   }
   if (!r.ok()) {
     return fail("truncated reply");
@@ -354,7 +830,7 @@ inline bool check_writes(const Reply &reply, const WaveLimits &l, std::string &w
     case kVgpr: ok = end <= l.num_vgprs; break;
     case kAccVgpr: ok = end <= l.num_agprs; break;
     case kTtmp: ok = end <= 16; break;
-    case kExec: case kVcc: case kFlatScratch: case kPc: ok = w.index == 0 && w.width <= 2; break;
+    case kExec: case kVcc: case kFlatScratch: case kPc: ok = end <= 2; break;
     case kScc: case kM0: case kMode: case kTrapsts: case kStatus:
       ok = w.index == 0 && w.width == 1;
       break;

@@ -15,7 +15,8 @@ frame) with a complete frame, the shape the mirror's `_eq` theorem states:
 * `notTranslated` or `badFrame`: the Lean library has no result, a model gap.
 
 `laneOk` is the NaN freedom of one written lane: an observed word is allowed when the output with
-that lane replaced is in the mirror's allowed set (`OutOperand.laneAllowed`).
+that lane replaced is in the mirror's allowed set (`OutOperand.laneAllowed`); `nanSetOf` is the
+same set as data (`NanSet`), which the FFI reply carries.
 -/
 
 namespace RjIsa.Exec
@@ -71,10 +72,23 @@ def laneOk (m : MirrorOut) (name : String) (l : Nat) (w : BitVec 32) : Bool :=
     else false
   | none => false
 
-/-- The allowances of lane writes of VGPR output `name`: one per VGPR word written. -/
+/-- `laneOk m name l` as data (`NanSet`): lane `l` of every register of VGPR output `name`
+(register 0 lowest, the written word at position 0) and the output's freedom in lane `l`. -/
+def nanSetOf (m : MirrorOut) (name : String) (l : Nat) : Option NanSet :=
+  match outVgpr? m name with
+  | some v =>
+    if h : 0 < v.layout.regs ∧ l < m.lanes then
+      some { fmt := v.layout.fmt, reps := v.rep.toArray.map (·.lane l), pos := 0,
+             free := v.free ⟨l, h.2⟩ }
+    else none
+  | none => none
+
+/-- The allowances of lane writes of VGPR output `name`: one per VGPR word written, with its
+data form. -/
 def allowOf (m : MirrorOut) (name : String) (ws : List Write) : List Allow :=
   ws.filterMap fun w => match w with
-    | .bits (.vgpr r l) _ _ => some { cell := .vgpr r l, ok := laneOk m name l }
+    | .bits (.vgpr r l) _ _ =>
+      some { cell := .vgpr r l, ok := laneOk m name l, wire := nanSetOf m name l }
     | _ => none
 
 end RjIsa.Exec

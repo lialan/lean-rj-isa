@@ -78,10 +78,9 @@ record needs the allowance.
 ## Through rocjitsu
 
 `RjIsaFfi.Cdna4.handlers` registers the four classes; each handler is `Form.callback` converted
-by `ofExec` (the adapter runs the locked wrapper). Two results that wire version 1 cannot carry
-are model gaps (`wireGap?`): a free NaN (one value per lane on the wire) and ALU causes under the
-MODE trap enables (pending causes are not on the wire; without an enabled cause they change
-nothing after the callback). `scripts/run_ffi_rocjitsu.sh` checks:
+by `ofExec` (the adapter runs the locked wrapper). Wire version 2 carries the pending ALU causes
+and the NaN allowances of the written words (docs/ffi.md, "Allowances"), so neither is a model gap
+any more. `scripts/run_ffi_rocjitsu.sh` checks:
 
 | launch | mode | result |
 |---|---|---|
@@ -97,10 +96,10 @@ A test-only variant of the VOP2 `v_add_f32` body publishes every lane
 - O1: `isatest_o1 --seed-wrong-mask` (`seededExecutor`) fails 20 class-551 fixture records at a
   VGPR word and nothing else. Four of them are preserved in `oracle/pilot/o1/VOP2-00.jsonl`
   (replay with `--subset`).
-- Shadow (O4): `RJISA_STUB_INJECT=551:wmask` (the FFI test hook) serves the same variant; on the
-  pilot fixture shadow mode logs 3 VOP2 mismatches (wave 1, partial EXEC).
-  `oracle/pilot/ffi/shadow_wmask.jsonl` holds the log; `ffi_contract_test LIB --replay` reproduces
-  every reply.
+- Shadow (O4): `RJISA_STUB_INJECT=551:wmask` (the FFI test library's hook) serves the same
+  variant; on the pilot fixture shadow mode logs 3 VOP2 mismatches (wave 1, partial EXEC).
+  `oracle/pilot/ffi/shadow_wmask.jsonl` holds the log (wire version 2);
+  `ffi_contract_test --test-lib LIB --replay` reproduces every reply.
 
 ## Verification (`RjIsa/Verify/ExecPilot.lean`)
 
