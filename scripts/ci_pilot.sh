@@ -12,7 +12,7 @@
 #      and on the preserved records oracle/pilot/o1/VOP2-00.jsonl;
 #   3. the preserved shadow mismatch record of the same seed through rocjitsu
 #      (oracle/pilot/ffi/shadow_wmask.jsonl, RJISA_STUB_INJECT=551:wmask) replays bit for bit
-#      through libRjIsaFfi.so (ffi_contract_test --replay).
+#      through the FFI test library libRjIsaFfiTest.so (ffi_contract_test --test-lib --replay).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
@@ -42,12 +42,12 @@ o1 --subset --seed-wrong-mask oracle/pilot/o1/VOP2-00.jsonl > "$tmp/seed1.log" |
 tail -1 "$tmp/seed1.log"
 o1 --subset oracle/pilot/o1/VOP2-00.jsonl > "$tmp/seed0.log" || { cat "$tmp/seed0.log"; exit 1; }
 
-step "the preserved shadow mismatch record replays through libRjIsaFfi.so"
-lake build RjIsaFfi:shared
-lib=$(realpath .lake/build/lib/liblean_x2drj_x2disa_RjIsaFfi.so)
+step "the preserved shadow mismatch record replays through libRjIsaFfiTest.so"
+lake build RjIsaFfiTest:shared
+tlib=$(realpath .lake/build/lib/liblean_x2drj_x2disa_RjIsaFfiTest.so)
 "$CXX" -std=c++20 -O1 -Wall -Wextra -Werror -Iffi/include -Iffi/runtime \
   ffi/test/ffi_contract_test.cpp ffi/runtime/rjisa_runtime.cpp -ldl -pthread -o "$tmp/ffi_contract_test"
 RJ_LEAN_SHARED_LIB="$(lean --print-libdir)/libleanshared.so" RJISA_STUB_INJECT=551:wmask \
-  "$tmp/ffi_contract_test" "$lib" --replay oracle/pilot/ffi/shadow_wmask.jsonl | tail -1
+  "$tmp/ffi_contract_test" --test-lib "$tlib" --replay oracle/pilot/ffi/shadow_wmask.jsonl | tail -1
 
 echo "PASSED: pilot"

@@ -34,12 +34,57 @@ structure Gap where
   reason : String
   deriving Repr, Inhabited
 
+/-- The data form of a NaN allowance, as the FFI reply carries it (`docs/ffi.md`, "Allowances"):
+the written word is word `pos` of a group of `reps.size` words (word 0 lowest) whose bits hold
+whole elements of `fmt`; element `e` may be any NaN of `fmt` when `free e` holds and the
+representative's element is a NaN; every other element and the bits above the last whole
+element are exact. With the group's other words at their representatives this is
+`RjArith.OutOperand.laneAllowed` for one lane (`NanSet.ok`). -/
+structure NanSet where
+  fmt : RjArith.ElemFormat
+  /-- The representative words of the group, word 0 lowest. -/
+  reps : Array (BitVec 32)
+  /-- The written word's position in the group. -/
+  pos : Nat
+  free : Nat → Bool
+
+namespace NanSet
+
+/-- The group's words as one number, word 0 lowest. -/
+def bits (ws : Array (BitVec 32)) : Nat :=
+  ws.foldr (fun w acc => (acc <<< 32) ||| w.toNat) 0
+
+/-- Whole elements of the group. -/
+def count (s : NanSet) : Nat := 32 * s.reps.size / s.fmt.width
+
+/-- Element `e` of a group's bits. -/
+def elem (s : NanSet) (b : Nat) (e : Nat) : BitVec s.fmt.width :=
+  BitVec.ofNat s.fmt.width (b >>> (e * s.fmt.width))
+
+/-- An observed value of the written word is allowed: the group with that word replaced passes
+`RjArith.elemAllowed` in every whole element, and the bits above them are equal. -/
+def ok (s : NanSet) (w : BitVec 32) : Bool :=
+  let rep := bits s.reps
+  let out := bits (s.reps.set! s.pos w)
+  (List.range s.count).all (fun e => RjArith.elemAllowed s.fmt (s.free e) (s.elem rep e)
+      (s.elem out e)) &&
+    rep >>> (s.count * s.fmt.width) == out >>> (s.count * s.fmt.width)
+
+/-- The set has a value other than the representative: a free element whose representative is a
+NaN. -/
+def nontrivial (s : NanSet) : Bool :=
+  (List.range s.count).any fun e => s.free e && s.fmt.isNaN (s.elem (bits s.reps) e)
+
+end NanSet
+
 /-- A written word whose value is one representative of an allowed set (NaN freedom of an
 arithmetic output, `RjArith.MirrorOut.allowed`): `ok v` says whether an observed value `v` is
-in the set. Exact words have no entry. -/
+in the set. Exact words have no entry. `wire` is the same set as data (`NanSet`), when the body
+knows it; the FFI reply carries only allowances with a data form (`docs/ffi.md`). -/
 structure Allow where
   cell : Cell
   ok : BitVec 32 → Bool
+  wire : Option NanSet := none
 
 /-- What a body produces when it runs. -/
 structure Result where
