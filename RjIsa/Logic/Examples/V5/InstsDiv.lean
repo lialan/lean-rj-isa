@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Examples.V5.Run
 import RjIsa.Verify.V5Cmp
 import RjIsa.Verify.ExecSctrl
