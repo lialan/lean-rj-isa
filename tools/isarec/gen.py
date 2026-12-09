@@ -65,8 +65,8 @@ FIXTURE_MANIFEST = "oracle/isarec/fixtures/manifest.json"
 #          modifiers, MODE variants, a narrowed VGPR write mask, the issue boundary per mode.
 #   vfp    (after pilot) MODE trap enables at both boundaries, MODE variants in mode 1, VOP3P
 #          modifiers per mode, more VOP3 modifiers, write masks and TRAPSTS on entry.
-# Every record of a class with a budget here is also a fixture; a family budget's classes
-# contribute a bounded sample (fixture_select).
+# Every record of a class with a budget is also a fixture, except that the classes of a budget kind
+# in SAMPLED_BUDGETS contribute a bounded sample (fixture_select).
 BUDGETS = {
     127: ["pilot"],  # SAddU32Sop2
     265: ["pilot"],  # VMovB32Vop1
@@ -76,7 +76,8 @@ BUDGETS = {
 # Per-family budgets (Phase 2 units): tools/isarec/budgets/<family>.json maps a class id to its
 # extra budget kinds, merged here in file-name order; a class has a budget in one place only.
 BUDGET_DIR = "tools/isarec/budgets"
-FAMILY_BUDGETS = set()
+# Budget kinds whose classes contribute a bounded fixture sample (too many classes for all records).
+SAMPLED_BUDGETS = {"vfp"}
 
 
 def _load_family_budgets():
@@ -95,7 +96,6 @@ def _load_family_budgets():
                          f"{owner.get(cid, GENERATOR)}")
             owner[cid] = f"{BUDGET_DIR}/{name}"
             BUDGETS[cid] = list(kinds)
-            FAMILY_BUDGETS.add(cid)
 
 
 _load_family_budgets()
@@ -558,14 +558,15 @@ FIXTURE_CONTROLS = ("sweep/0", "issue", "mods/0", "dpp/0", "sdwa/0", "src_litera
 def fixture_select(cid, line):
     """A few thousand records: one sweep record for every 8th class, for every 24th class the
     issue, modifier, DPP/SDWA, literal and EXEC=0 records, every record of the classes with a
-    budget in BUDGETS above, and for the classes with a family budget (BUDGET_DIR) the pilot
-    sweep witnesses of modes 0 and 3 plus, for every 16th class, the first record of each
-    budget control other than the MODE variants."""
-    if cid in BUDGETS and cid not in FAMILY_BUDGETS:
+    budget (BUDGETS), except that for the classes of a sampled budget kind (SAMPLED_BUDGETS) only
+    the pilot sweep witnesses of modes 0 and 3 plus, for every 16th class, the first record of
+    each budget control other than the MODE variants."""
+    sampled = any(k in SAMPLED_BUDGETS for k in BUDGETS.get(cid, ()))
+    if cid in BUDGETS and not sampled:
         return True
     m = re.search(r'"control":"([^"]*)","boundary":"([^"]*)","mode":(\d+)', line)
     control, mode = m.group(1), int(m.group(3))
-    if cid in FAMILY_BUDGETS:
+    if sampled:
         if re.fullmatch(r"pilot_sweep/m[03]/0", control):
             return True
         if (cid % 16 == 0 and control.endswith("/0") and "_mode_" not in control and
