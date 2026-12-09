@@ -70,6 +70,30 @@ BUDGETS = {
     551: ["pilot"],  # VAddF32Vop2
     805: ["pilot"],  # VAddF32Vop3
 }
+# Per-family budgets (Phase 2 units): tools/isarec/budgets/<family>.json maps a class id to its
+# extra budget kinds, merged here in file-name order; a class has a budget in one place only.
+BUDGET_DIR = "tools/isarec/budgets"
+
+
+def _load_family_budgets():
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    d = os.path.join(root, BUDGET_DIR)
+    owner = {}
+    for name in (sorted(os.listdir(d)) if os.path.isdir(d) else []):
+        if not name.endswith(".json"):
+            continue
+        with open(os.path.join(d, name)) as f:
+            table = json.load(f)
+        for k, kinds in sorted(table.items(), key=lambda kv: int(kv[0])):
+            cid = int(k)
+            if cid in BUDGETS:
+                sys.exit(f"{BUDGET_DIR}/{name}: class {cid} already has a budget in "
+                         f"{owner.get(cid, GENERATOR)}")
+            owner[cid] = f"{BUDGET_DIR}/{name}"
+            BUDGETS[cid] = list(kinds)
+
+
+_load_family_budgets()
 SEED = 0x01A5EC0D2026
 SCHEMA = 1
 CLASSES_PER_SHARD = 40

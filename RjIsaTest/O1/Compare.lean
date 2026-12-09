@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsaTest.O1.State
 import RjIsa.Step
+import RjIsa.Exec.Table
 
 /-!
 # O1 comparison driver
@@ -10,7 +11,7 @@ the encoded words and the full pre-state in; `none` when the record's class is n
 otherwise the outcome (`RjIsa.Exec.Outcome`): the post-state with the boundary's effects and the
 NaN allowances of the words it wrote, or a model gap.
 
-`leanExecutor` runs the cdna4 table (`RjIsa.Exec.Cdna4.forms`): the callback boundary is
+`leanExecutor` runs the cdna4 table (`RjIsa.Exec.Table.forms`): the callback boundary is
 `RjIsa.Step.executeInstruction`, the issue boundary `RjIsa.Step.issue` on the record's words.
 
 Comparison: the full post-state (frame, wave fields, execution error, every SGPR, TTMP and VGPR
@@ -31,7 +32,7 @@ abbrev ExecFn := (c : WaveConfig) → (boundary : String) → Array (BitVec 32) 
   Option (Exec.Outcome c)
 
 /-- The Lean executor over a class table. -/
-def leanExecutor (table : Nat → Option Exec.Cdna4.Form := Exec.Cdna4.forms) : ExecFn :=
+def leanExecutor (table : Nat → Option Exec.Cdna4.Form := Exec.Table.forms) : ExecFn :=
   fun c b words s =>
     let padded := words ++ Array.replicate (4 - min 4 words.size) 0
     match Decode.decodeWindow padded with
@@ -47,7 +48,7 @@ def executor : Option ExecFn := some (leanExecutor)
 /-- The seeded wrong-write-mask variant: VOP2 `v_add_f32` publishes every lane of the wave
 instead of `EXEC & vgpr_write_mask`. Test-only; the production table never sets it. -/
 def seededExecutor : ExecFn :=
-  leanExecutor (Exec.Cdna4.formsWith (some fun _ => BitVec.allOnes 64))
+  leanExecutor (Exec.Table.formsWith (some fun _ => BitVec.allOnes 64))
 
 /-- `(class, mode, replay allowances, cell, recorded word, replayed word)`: may this differing
 VGPR word compare equal? -/
