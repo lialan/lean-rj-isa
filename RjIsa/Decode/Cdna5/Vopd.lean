@@ -144,7 +144,7 @@ def vopdSrc0 (bits : Int) (vopd3 : Bool) (lit : Option Nat) (enc : Nat) : Opnd :
 /-- The sources one slot adds (`add_slot_sources`): `fmac` reads its destination;
 `fma` three sources; `mov` one; `cndmask` its SGPR mask only in VOPD3 (VOPD reads VCC).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd.cpp:466-495 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd.cpp:464-497 @ e74d2436 -/
 def vopdSlotSrcs (vopd3 : Bool) (op dst s0 s1 s2 : Nat) : List Nat :=
   if op == vopdFmac then [dst, s0, s1]
   else if op == vopdFmaF32 || op == vopdFmaF64 then [s0, s1, s2]

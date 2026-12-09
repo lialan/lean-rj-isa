@@ -29,7 +29,7 @@ def matElemBits (fmt : Nat) : Nat :=
 /-- Evaluate an expression on a window. `isDpp8` is `SRC_DPP8_FI_0` (233) or `SRC_DPP8_FI_1`
 (234); `matBits` is `(dim * k * element_bits(fmt)) / 32`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:512 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:511 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p.cpp:60-62 @ e74d2436 -/
 def E.eval (win : Nat) : E → Int
   | .c v => v
@@ -117,7 +117,7 @@ records (index masked to 7 bits in packed mode, width `max(1, size_bits / 32)`);
 64-bit literal constructor and fieldless operands.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:316-340,375-380,535-539 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/operand.cpp:614-820 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/operand.cpp:614-819 @ e74d2436 -/
 def Opnd.decodedVgpr (o : Opnd) : Option (Nat × Nat) :=
   if o.fieldless || o.lit64.isSome then none
   else match o.vrefOf with
@@ -169,7 +169,7 @@ def Opnd.regVgpr (o : Opnd) : Bool :=
 /-- The operand built by a constructor call. The packed constructor sets the byte mask of a
 packed 16-bit VGPR half (0x3 low, 0xC high).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/operand.cpp:614-820 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/operand.cpp:614-819 @ e74d2436 -/
 def OC.build (win : Nat) : OC → Opnd
   | .mk size ty v s16 d16 =>
     let o : Opnd := { ty := ty.eval win, size := size.eval win, val := v.eval win, src16 := s16,
@@ -235,7 +235,7 @@ def Opnd.name (o : Opnd) : String :=
 /-- Default values of the encoding-class members (`encodings.h` member initialisers): SDWA
 selections `DWORD` (6), DPP row/bank masks 0xF, `dpp_fi_` 1, `sdwa_sdst_` 106, every other 0.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.h:578-602,664-684 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.h:584-601,667-683 @ e74d2436 -/
 def Meta.default : Meta → Int
   | .sdwaSrc0Sel | .sdwaSrc1Sel | .sdwaDstSel => 6
   | .dppRowMask | .dppBankMask => 0xF
@@ -289,7 +289,7 @@ structure St where
 /-- `amdgpu::true16_source_byte_mask(opsel, k)`: the high half (0xC) when bit `k` of `opsel` is
 set, else the low half (0x3).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:742-744 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:437-439 @ e74d2436 -/
 def true16Mask (opsel k : Nat) : Nat := if (opsel >>> k) % 2 == 1 then 0xC else 0x3
 
 /-- One constructor action (as `RjIsa.Decode.St.step`, plus the wave-mask, feature, true16
@@ -349,7 +349,7 @@ def FamInfo.get (fi : FamInfo) (fwin : Nat) (name : String) : Nat :=
 the literal-support rejections over the first `nsrc` source fields, then the DPP/literal
 combination over every source field. Classes without one accept every encoding.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.h:370-379,386-399,803-822,915-945 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.h:370-379,386-401,804-827,916-947 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/instruction.h:807 @ e74d2436 -/
 def validateEncoding (fam : Fam) (mn : String) (fwin : Nat) (lit nsrc : Nat) :
     Except String Unit :=

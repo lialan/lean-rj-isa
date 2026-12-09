@@ -81,21 +81,21 @@ def dpp16Text (ctrl rowMask bankMask boundCtrl fi : Nat) : String :=
 
 /-- `amdgpu::dpp::append_dpp8_disassembly`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:580-593 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:579-592 @ e74d2436 -/
 def dpp8Text (laneSel fi : Nat) : String :=
   " dpp8:[" ++ ",".intercalate ((List.range 8).map fun l => toString ((laneSel >>> (3 * l)) % 8)) ++
     "]" ++ (if fi != 0 then " fi:1" else "")
 
 /-- `amdgpu::vop::append_vop3_operand`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:599-613 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:598-613 @ e74d2436 -/
 def vop3Operand (name : String) (abs neg half high : Bool) : String :=
   (if neg then "-" else "") ++ (if abs then "|" else "") ++ name ++
     (if half then (if high then ".h" else ".l") else "") ++ (if abs then "|" else "")
 
 /-- `amdgpu::vop::append_vop3p_disassembly` with `display_op_sel_hi`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:630-654 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:629-651 @ e74d2436 -/
 def vop3pText (opSel opSelHi negLo negHi clamp count : Nat) (packed showHi : Bool) : String :=
   let mask := 2 ^ count - 1
   let dflt := if packed then mask else 0
@@ -187,7 +187,7 @@ def vop3pClassMods (kind : Nat) (g : String → Nat) : String :=
 
 /-- The encoding's modifiers (`build_modifiers`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.h:504-515,564-573,649-658,730-739,828-840,948-972,1002-1047,1079-1094,1102-1135,1170-1193,1201-1240,1325-1337 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.h:504-515,564-573,649-658,730-739,828-841,948-969,1002-1070,1079-1094,1102-1161,1170-1193,1201-1266,1325-1338 @ e74d2436 -/
 def modifiers (c : Cls) (fi : FamInfo) (fwin : Nat) (st : St) : String :=
   let g := fi.get fwin
   let flag (n s : String) := if g n != 0 then s else ""

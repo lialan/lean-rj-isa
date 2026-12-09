@@ -45,7 +45,7 @@ def maxWords : Nat := 4
 for a family with a sub table, the sub-table entry by its opcode field (in word 0; the emitter
 checks).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/decoder.cpp:132-140 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/decoder.cpp:133-140,156-163 @ e74d2436 -/
 def tableEntry (w0 : Nat) : DEnt :=
   match primary.getD (field w0 23 9) .inv with
   | .sub t =>
@@ -56,7 +56,7 @@ def tableEntry (w0 : Nat) : DEnt :=
 /-- `DecoderImpl::decode`: the class of a table entry; VOPD is class 0 (`decodeVopd`), the
 WMMA-scale prefix checks its pair.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/decoder.cpp:132-155,226-235 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/decoder.cpp:133-154,226-235 @ e74d2436 -/
 def classify (w0 w1 w2 w3 : Nat) : Except String Nat :=
   match tableEntry w0 with
   | .cls k => .ok k
@@ -78,7 +78,7 @@ def baseWords (k : Nat) : Nat :=
 /-- Instruction size in words: VOPD's (`Vopd::Vopd`), the pair's 16 bytes, or the encoding
 struct plus the words the encoding constructor adds (literal, DPP).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.cpp:180-200,865-883,2268-2283 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.cpp:180-194,865-883,2268-2283 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p.cpp:6228 @ e74d2436 -/
 def clsWords (k win : Nat) : Nat :=
   match (clsOf k).special with
@@ -123,7 +123,7 @@ def construct (k win : Nat) : St :=
 /-- The class's decode factory, constructor, feature check and operand validation on a window.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/decoder.h:142-158 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/decoder.cpp:157-164 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/decoder.cpp:147-154 @ e74d2436 -/
 def build (feats k win : Nat) : Except String St :=
   let c := clsOf k
   let chk : Except String Unit :=
@@ -195,7 +195,7 @@ def DecodedInst.get (i : DecodedInst) (name : String) : Nat :=
 
 /-- `encoding_id()`: bits 31:23 of word 0 (VOPD: 0x32, VOPD3: 0xCF).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd.cpp:261,295 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd.cpp:264,300 @ e74d2436 -/
 def DecodedInst.encodingId (i : DecodedInst) : Nat :=
   if (clsOf i.cls).special == 1 then (if isVopd3 (field i.win 0 32) then 0xCF else 0x32)
   else field i.win 23 9
@@ -203,7 +203,7 @@ def DecodedInst.encodingId (i : DecodedInst) : Nat :=
 /-- `opcode()`: the encoding struct's opcode (VOPD: `opx << 8 | opy`; the WMMA-scale pair: the
 scale word's opcode).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd.cpp:341 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd.cpp:339 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p.cpp:6227 @ e74d2436 -/
 def DecodedInst.opcode (i : DecodedInst) : Nat :=
   match (clsOf i.cls).special with
@@ -256,7 +256,7 @@ def DecodedInst.isDpp8 (i : DecodedInst) : Bool :=
 /-- `dpp_modifiers_` (absolute, negate): set by the encoding constructor when the encoding is
 DPP16, zero otherwise.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.cpp:878-881 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/encodings.cpp:879-882 @ e74d2436 -/
 def DecodedInst.dppMods (i : DecodedInst) : Nat × Nat :=
   match (famInfo (clsOf i.cls).fam).dppMods with
   | some (a, n) => if i.isDpp16 then ((a.eval i.fwin).toNat, (n.eval i.fwin).toNat) else (0, 0)
