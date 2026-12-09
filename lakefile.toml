@@ -30,6 +30,10 @@ globs = ["RjIsaTest.O1.+"]
 name = "isatest_o1"
 root = "RjIsaTest.O1.Main"
 
+[[lean_exe]]
+name = "isatest_o1_mem"
+root = "RjIsaTest.O1.MemMain"
+
 [[lean_lib]]
 name = "RjIsaFfi"
 # libRjIsaFfi.so (`lake build RjIsaFfi:shared`): this library, the RjIsa and RjArith objects it
