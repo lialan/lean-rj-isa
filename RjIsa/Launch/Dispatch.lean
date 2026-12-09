@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.State.Access
+import RjIsa.Mem.Pipeline
 import RjIsa.Launch.Inputs
 import RjIsa.Launch.Image
 
@@ -625,10 +626,11 @@ def dispatchWaves (dev : DeviceConfig) (e : DispatchEntry) (img : LaunchImage) :
       waves := waves ++ group
     return (placements, waves, none)
 
-/-- A launch up to its first instruction: the loaded launch, the admitted dispatch, the wave
-configuration and its validity, each workgroup's placement, every wave's slot and initial state
-in dispatch order, and the initial memory image (with the scratch pool). -/
+/-- A launch up to its first instruction: the device, the loaded launch, the admitted dispatch,
+the wave configuration and its validity, each workgroup's placement, every wave's slot and
+initial state in dispatch order, and the initial memory image (with the scratch pool). -/
 structure Launch where
+  device : DeviceConfig
   loaded : Loaded
   entry : DispatchEntry
   config : WaveConfig
@@ -640,6 +642,12 @@ structure Launch where
 /-- The wave configuration with its proof, for `WaveState.dispatch`-style consumers. -/
 def Launch.validConfig (l : Launch) : ValidConfig := ⟨l.config, l.valid⟩
 
+/-- The memory system the launch's waves start with: the image as the backing store, over the
+legacy address space of the exporter's queue (no GPU VM bound: every address mapped) or, with
+`legacy := false`, only the image's segments; and the CU's LDS, all zero. -/
+def Launch.memSys (l : Launch) (legacy : Bool := true) : RjIsa.Mem.MemSys :=
+  { vm := l.image.vm legacy, lds := Array.replicate (l.device.ldsSizeKb * 1024) 0 }
+
 /-- Run a launch to the state before its first instruction (`docs/launch.md`). -/
 def launch (i : LaunchInputs) : Except LaunchError Launch := do
   let l ← loadLaunch i
@@ -647,8 +655,8 @@ def launch (i : LaunchInputs) : Except LaunchError Launch := do
   if hv : (e.waveConfig i.device).Valid then
     let (placements, waves, err) := dispatchWaves i.device e img
     if let some err := err then throw err
-    return { loaded := l, entry := e, config := e.waveConfig i.device, valid := hv, placements,
-             waves, image := img }
+    return { device := i.device, loaded := l, entry := e, config := e.waveConfig i.device,
+             valid := hv, placements, waves, image := img }
   else
     throw (.config (match (e.waveConfig i.device).validate with
       | .error m => m | .ok _ => "invalid"))
