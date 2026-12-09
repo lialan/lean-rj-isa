@@ -30,6 +30,8 @@ import RjIsa.Exec.Cdna4
 import RjIsa.Exec.FamilyAssign
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
+import RjIsa.Mem.BufFmt
+import RjIsa.Verify.BufFmt
 import RjIsa.Mem.Request
 import RjIsa.Mem.Fields
 import RjIsa.Mem.Atomic

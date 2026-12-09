@@ -35,6 +35,14 @@ name = "isatest_o1_mem"
 root = "RjIsaTest.O1.MemMain"
 
 [[lean_lib]]
+name = "RjIsaTestBufFmt"
+globs = ["RjIsaTest.BufFmt.+"]
+
+[[lean_exe]]
+name = "isatest_buffmt"
+root = "RjIsaTest.BufFmt.Main"
+
+[[lean_lib]]
 name = "RjIsaFfi"
 # libRjIsaFfi.so (`lake build RjIsaFfi:shared`): this library, the RjIsa and RjArith objects it
 # imports and the C glue, against libleanshared.so (docs/ffi.md). RjIsa never imports it.
