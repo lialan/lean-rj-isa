@@ -233,7 +233,7 @@
  },
  "observation_boundary": {
   "memory": "every resident page of GpuMemory (SparseMemory::for_each_page) after engine->run() returns and soc->flush_all() has written back the caches, with the completion signal's start_ts/end_ts (signal + 0x20, 16 bytes) zeroed: the CP writes them from the host steady clock (hsa_clock.h:20-47, completion_tracker.cpp:511-555)",
-  "wave_live_outs": "BaselineObserver::onAmdgpuWavefrontHalted, called from Wavefront::halt() (wavefront.cpp:390) after s_endpgm executes and before free_wavefront_resources; keyed by (dispatch_id, wg_id, wave_in_group); EXEC, VCC, M0, STATUS, MODE, TRAPSTS, TTMP0-15, SGPRs [0, num_sgprs), VGPRs [0, num_vgprs) x 64 lanes (includes the AccVGPR range from accum_vgpr_base), PC offset from the code object base",
+  "wave_live_outs": "BaselineObserver::onAmdgpuWavefrontHalted, called from Wavefront::halt() (wavefront.cpp:390) after s_endpgm executes and before free_wavefront_resources; keyed by (dispatch_id, wg_id, wave_in_group); EXEC, VCC, M0, STATUS, MODE, TRAPSTS, TTMP0-15, SGPRs [0, num_sgprs), num_vgprs VGPRs x 64 lanes in unified allocation order (v0.. below accum_vgpr_base, then AccVGPRs a0.. read at rocjitsu VGPR 256 + n, wavefront.h:181-187), PC offset from the code object base",
   "launch_state": "onAmdgpuWavefrontDispatched (command_processor.cpp:2941-2943), after init_wavefront_regs and before the wave's first instruction, same fields",
   "instructions": "onAmdgpuBeforeExecuteInstruction(pc, inst, wf, fetch_window) for every synchronously executed instruction: per PC words, mnemonic, disassembly and count",
   "not_observed": "caches, LDS (none allocated), scratch (none), CP internal state, timing; placement and halt order are recorded and checked but are scheduler artifacts, not semantic state"
@@ -293,8 +293,8 @@
  "checks": {
   "rocm_systems_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
   "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
-  "harness_source_sha256": "dfd20c2474283d1223dfe4190dc35d22477430b98567d263a39d3af22f6db4a0",
-  "harness_binary_sha256": "844ddb082c1d8a5c48bd6545ae9b8661b9a7a5463091b2f398634b47b4e15592",
+  "harness_source_sha256": "f4c1b6f2cd424802fc599bca7aed6a000d6dec722e9f6aa4cca85ff538de0b3f",
+  "harness_binary_sha256": "f253a14522de73210320bccdd6caefef6fcadeea195d158fa98d1ae8d008fb7d",
   "config_sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b",
   "kernel_source_sha256": "352f188d6959292b48fa4863b8071c2ef8e064fdeb84d2254df95e478d1bf10b",
   "kernel_object_sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106",

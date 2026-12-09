@@ -133,8 +133,9 @@ All of these are recorded in `manifest.json`; `checks` lists the compared values
   `s_endpgm` and before the wave's resources are freed.
   - Keyed by (dispatch, workgroup, wave).
   - Fields: PC offset, EXEC, VCC, M0, STATUS, MODE, TRAPSTS, TTMP0-15, SGPRs below `num_sgprs`,
-    and VGPRs below `num_vgprs` for all 64 lanes. The VGPRs include the AccVGPRs from
-    `accum_vgpr_base`.
+    and `num_vgprs` VGPRs for all 64 lanes in unified allocation order: entries below
+    `accum_vgpr_base` are v0.., the entries from `accum_vgpr_base` are the AccVGPRs a0.. (rocjitsu
+    VGPR 256 + n, `wavefront.h:181-187`).
 - **Launch state:** the same fields, captured in `onAmdgpuWavefrontDispatched` after the dispatcher
   initializes the registers and before the first instruction.
 - **Instructions:** `onAmdgpuBeforeExecuteInstruction` for every executed instruction.
