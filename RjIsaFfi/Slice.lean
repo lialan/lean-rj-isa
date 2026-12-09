@@ -7,9 +7,10 @@ import RjIsaFfi.Version
 
 `docs/ffi.md` ("Level B request" and "Level B reply") specifies the bytes. These types are the
 FFI's own and deliberately minimal: they carry what the C++ adapter gathered (the wave
-configuration, the implicit wave registers, and the decoded operands in decode order with their
-register references and values) and what it applies (register writes with lane masks, an
-instruction execution error, events and a prepared memory request). `RjIsaFfi.Exec` reads a
+configuration, the implicit wave registers, the apertures, LDS window and wave identity, and the
+decoded operands in decode order with their register references and values) and what it applies
+(register writes with lane masks, an instruction execution error, pending ALU causes, NaN
+allowances of written words, events and prepared memory requests). `RjIsaFfi.Exec` reads a
 request as the operand layer's locations (`RjIsa.Operand.Loc`) and turns the operand layer's writes
 (`RjIsa.Operand.Write`) into a reply; the byte format does not depend on Lean types.
 -/
@@ -37,9 +38,9 @@ def kStatus : UInt8 := 14
 def isVector (k : UInt8) : Bool := k == kVgpr || k == kAccVgpr
 
 /-- Bytes of the fixed request header. -/
-def requestHeaderBytes : Nat := 96
+def requestHeaderBytes : Nat := 160
 /-- Bytes of the fixed reply header. -/
-def replyHeaderBytes : Nat := 32
+def replyHeaderBytes : Nat := 40
 /-- Bytes of an operand record or write header, before its values. -/
 def recordHeaderBytes : Nat := 24
 
@@ -94,6 +95,21 @@ structure Request where
   numSgprs : Nat
   numVgprs : Nat
   accumOffset : Nat
+  /-- `shared_aperture_base()`, `shared_aperture_limit()`, `private_aperture_base()`,
+  `private_aperture_limit()`. -/
+  sharedApertureBase : UInt64
+  sharedApertureLimit : UInt64
+  privateApertureBase : UInt64
+  privateApertureLimit : UInt64
+  /-- `code_load_bias()`. -/
+  codeLoadBias : UInt64
+  /-- `lds_base()`, `lds_size()`. -/
+  ldsBase : UInt32
+  ldsSize : UInt32
+  /-- `process_id()`, `wg_id()`, `wf_id()` (the wave slot). -/
+  processId : UInt32
+  wgId : UInt32
+  waveSlot : UInt32
   /-- Encoding words, including any literal word. -/
   words : Array UInt32
   /-- The literal, if the encoding has one. -/
@@ -161,7 +177,19 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let numSgprs ← u16
   let numVgprs ← u16
   let accumOffset ← u16
-  let _reserved ← u16
+  let reserved0 ← u16
+  let sharedApertureBase ← u64
+  let sharedApertureLimit ← u64
+  let privateApertureBase ← u64
+  let privateApertureLimit ← u64
+  let codeLoadBias ← u64
+  let ldsBase ← u32
+  let ldsSize ← u32
+  let processId ← u32
+  let wgId ← u32
+  let waveSlot ← u32
+  let reserved1 ← u32
+  unless reserved0 == 0 && reserved1 == 0 do fail "reserved request header fields are not 0"
   let mut ops := #[]
   for _ in [0:nops.toNat] do
     ops := ops.push (← decodeOperand waveSize.toNat)
@@ -171,7 +199,9 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   return { target, classId, flags, waveSize := waveSize.toNat, inTrapHandler := waveFlags == 1,
            exec, vcc, vgprWriteMask, arithmeticFlags, pc, flatScratch, m0, status, mode, trapsts,
            numSgprs := numSgprs.toNat, numVgprs := numVgprs.toNat,
-           accumOffset := accumOffset.toNat, words := encWords, literal := lit, operands := ops }
+           accumOffset := accumOffset.toNat, sharedApertureBase, sharedApertureLimit,
+           privateApertureBase, privateApertureLimit, codeLoadBias, ldsBase, ldsSize, processId,
+           wgId, waveSlot, words := encWords, literal := lit, operands := ops }
 
 /-- Little-endian words of a byte string (its length must be a multiple of 4). -/
 def wordsOf (b : ByteArray) : Except String (Array UInt32) :=
@@ -209,16 +239,54 @@ structure Write where
   values : Array UInt32
   deriving Inhabited
 
+/-- Allowance descriptor kind 1: the word is one of a group of words holding elements of a
+format, some of them free to be any NaN (`RjIsa.Exec.NanSet`). -/
+def allowNanElems : UInt8 := 1
+
+/-- Most words in an allowance group, and most elements a group may hold. -/
+def maxAllowWords : Nat := 8
+def maxAllowElems : Nat := 64
+
+/-- The NaN allowance of one written word (`docs/ffi.md`, "Allowances"): the word `kind`
+`index` (lane `lane` of vector kinds) of the reply's writes is word `pos` of a group of
+`reps.size` words holding elements of format `format`; bit `e` of `free` frees element `e`. -/
+structure Allowance where
+  kind : UInt8
+  index : UInt16
+  lane : UInt8
+  format : UInt8
+  pos : UInt8
+  free : UInt64
+  reps : Array UInt32
+  deriving Inhabited
+
+/-- An event record (`docs/ffi.md`, "Events"): a kind code and its payload words. Wire version 2
+reserves the format; no kind is defined yet. -/
+structure Event where
+  kind : UInt16
+  payload : Array UInt32
+  deriving Inhabited
+
+/-- A prepared memory request record (`docs/ffi.md`, "Memory requests"): kind 1 a vector request
+(`VectorMemState`), 2 a scalar request (`ScalarMemState`); the payload encoding is reserved for
+Phase 3. -/
+structure MemRecord where
+  kind : UInt16
+  schema : UInt16
+  payload : ByteArray
+  deriving Inhabited
+
 /-- A Level B reply. -/
 structure Reply where
   status : Status
   /-- `amdgpu::InstructionExecutionError` value, 0 for none. -/
   execError : UInt8 := 0
+  /-- Causes for `raise_alu_causes` (ORed into the wave's pending ALU causes). -/
+  causes : UInt32 := 0
   writes : Array Write := #[]
-  /-- (kind, argument) pairs; no kind is defined in wire version 1. -/
-  events : Array (UInt32 × UInt32) := #[]
-  /-- Prepared memory request bytes; empty for none (format reserved for Phase 3). -/
-  mem : ByteArray := .empty
+  allowances : Array Allowance := #[]
+  events : Array Event := #[]
+  mem : Array MemRecord := #[]
   detail : String := ""
 
 def encodeWrite (b : ByteArray) (w : Write) : ByteArray :=
@@ -228,6 +296,17 @@ def encodeWrite (b : ByteArray) (w : Write) : ByteArray :=
   let b := putU32 (putU32 b w.values.size.toUInt32) 0
   putWords b w.values
 
+def encodeAllowance (b : ByteArray) (a : Allowance) : ByteArray :=
+  let b := putU16 (putU8 (putU8 b a.kind) allowNanElems) a.index
+  let b := putU8 (putU8 (putU8 (putU8 b a.lane) a.format) a.reps.size.toUInt8) a.pos
+  putWords (putU64 b a.free) a.reps
+
+def encodeEvent (b : ByteArray) (e : Event) : ByteArray :=
+  putWords (putU32 (putU16 (putU16 b e.kind) 0) e.payload.size.toUInt32) e.payload
+
+def encodeMemRecord (b : ByteArray) (m : MemRecord) : ByteArray :=
+  putBytes (putU32 (putU16 (putU16 b m.kind) m.schema) m.payload.size.toUInt32) m.payload
+
 def encodeReply (classId : UInt32) (r : Reply) : ByteArray :=
   let detail := r.detail.toUTF8
   let b := putU32 ByteArray.empty replyMagic
@@ -236,13 +315,16 @@ def encodeReply (classId : UInt32) (r : Reply) : ByteArray :=
   let b := putU32 b classId
   let b := putU8 (putU8 b r.status.code) r.execError
   let b := putU16 b 0
+  let b := putU32 b r.causes
   let b := putU32 b r.writes.size.toUInt32
+  let b := putU32 b r.allowances.size.toUInt32
   let b := putU32 b r.events.size.toUInt32
   let b := putU32 b r.mem.size.toUInt32
   let b := putU32 b detail.size.toUInt32
   let b := putBytes b detail
   let b := r.writes.foldl encodeWrite b
-  let b := r.events.foldl (fun b (k, a) => putU32 (putU32 b k) a) b
-  putBytes b r.mem
+  let b := r.allowances.foldl encodeAllowance b
+  let b := r.events.foldl encodeEvent b
+  r.mem.foldl encodeMemRecord b
 
 end RjIsaFfi.Slice
