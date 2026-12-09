@@ -38,6 +38,11 @@ struct Control {
   uint32_t trapsts = 0;
   unsigned src_k = 0; ///< selects among inline constants / special registers / DPP controls
   bool wmask = false; ///< random VGPR write mask (otherwise all lanes)
+  // MFMA budget (gen.cpp add_mfma_budget): CBSZ/ABID/BLGP/ACC/ACC_CD values replacing the drawn
+  // ones (-1 keeps the draw), and the D tuple placement: 1 across v255 into the AccVGPRs, 2 past
+  // a255 (outside the wave's registers), 3 C in place (C aliases D).
+  int cbsz = -1, abid = -1, blgp = -1, acc = -1, acc_cd = -1;
+  int place = 0;
 };
 
 /// The control cases of one class, in record order.
