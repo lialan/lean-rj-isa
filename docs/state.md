@@ -13,6 +13,7 @@ ported definition cites its source.
 | `RjIsa/State/Word.lean` | 64-bit pair helpers (`lo32`, `hi32`, `pack`, `setLo`, `setHi`, `maskedUpdate`), `vget`, `fieldMask32` |
 | `RjIsa/State/Wave.lean` | `WaveState c`, `Cell`, `readCell`/`writeCell`, gfx942 alias cells, `dispatchRaw`, `WaveState.Valid` |
 | `RjIsa/State/Access.lean` | accessors with upstream semantics, `WaveState.dispatch` (smart constructor) |
+| `RjIsa/State/Cdna5.lean` | gfx1250: `WaveConfig.gfx1250Full`, `Arch.setregVgprMsbFixup`, VGPR-MSB banks (`vgprMsbForRole`), the setreg hazard latch, `WaveIdent.setClusterInfo` |
 | `RjIsa/State/Hwreg.lean` | HWREG tables, decoding, computed registers, `readField`/`writeField`, `getreg`/`setreg` |
 | `RjIsa/Env.lean` | `VmOutcome`, `Env` (clock, VM and schedule streams), `EnvCursor` |
 | `RjIsa/Verify/State.lean` | read-after-write, frame, wave32 and validity lemmas |
@@ -177,8 +178,9 @@ Wave-relative indices; `Access.lean` cites each upstream body.
 registers they reference (STATUS live bits, HW_ID SIMD/wave/CU/SE, GPR_ALLOC, LDS_ALLOC, IB_STS,
 TBA/TMA, XCC_ID); `readField`/`writeField` the policy checks, the gfx950 TBA/TMA path, the
 field-level refusals and the read-modify-write. A failed read yields `(result, 0)`, which
-`S_GETREG_B32` writes; a failed write leaves the wave unchanged and `S_SETREG*` only logs. For
-RDNA1-4 and gfx12 every entry point returns `none` (not modelled).
+`S_GETREG_B32` writes; a failed write leaves the wave unchanged and `S_SETREG*` only logs. The
+gfx1250 table (`GFX1250_HWREGS`) is ported too (section gfx1250 below). For RDNA1-4 every entry
+point returns `none` (not modelled).
 
 ## Environment
 
@@ -207,11 +209,44 @@ PC, TTMPs or scratch; validity preserved; unknown, read-only and privileged outc
 decoding bounds and mask; MODE `S_SETREG` then `S_GETREG` returns the written field on
 gfx942/gfx950; read-only list and STATUS privilege on gfx942/gfx950.
 
+## gfx1250 (cdna5)
+
+The gfx1250 wave uses the same `WaveState` shape; `RjIsa/State/Cdna5.lean` and the gfx1250
+cases of `Hwreg.lean` add what differs. Sources are rocjitsu @ e74d2436 (paths under
+`lib/rocjitsu/src/rocjitsu/`).
+
+| Topic | Model | Upstream |
+| --- | --- | --- |
+| Configuration | `WaveConfig.gfx1250Full`: `.gfx1250`, wave32 only, 106 SGPRs in the 128-word `sgprs_per_wf` block, 1,024 VGPRs (`vgprBlock` 1,024 x 32 lanes), no AccVGPRs, `accumOffset` 0; `gfx1250Full_valid` | `isa/arch/amdgpu/cdna5/isa.h:74-79`, `config/config_loader.cpp:253-265` |
+| EXEC, VCC | 64-bit pairs as on gfx950; `laneMask` = `0xFFFFFFFF`, so `execMask`/`vccMask` see the low word, `setExec`/`setVcc` keep the high word (wave32 scalar scratch) | `vm/amdgpu/wavefront.h` `lane_mask()`, `exec()`, `set_vcc` |
+| VGPRs | 32 lanes per register (`vgprLanes` = `WF_SIZE_MAX` 32); lanes 32-63 do not exist (read 0, write dropped) | `compute_unit.h:2527` |
+| VGPR-MSB banks | MODE[19:12] holds the selectors in MODE layout; `vgprMsbMode` is the `S_SET_VGPR_MSB` byte (src0 1:0, src1 3:2, src2 5:4, dst 7:6); `vgprMsbForRole` the two-bit bank of a role (0 for `None`); physical VGPR = selector + 256 x bank | `vm/amdgpu/wavefront.h:223-238`, `:293-301` |
+| `S_SET_VGPR_MSB` | `setVgprMsbMode` writes MODE[19:12] in MODE layout | `wavefront.h:233-238`, `cdna5/sopp_exec.cpp:41-43` |
+| MODE fixup | `Arch.setregVgprMsbFixup` (gfx1250 only, not gfx1251): an `S_SETREG*` to MODE recomputes MODE[19:12] from the unshifted source (`modeVgprMsbFixup`); `hwreg(MODE,0,4)` with 0x9003 gives dst 1 / src0 2, `hwreg(MODE,12,8)` with 0x9 gives 0 | `cdna5/target_descriptor.h:16-28`, `vm/amdgpu/hwreg.cpp:1071-1141` |
+| setreg hazard | `ext.setregVgprMsbHazard`: armed by an `S_SETREG_IMM32_B32` MODE write with the fixup (`writeField` kind `setregImm32`), consumed by every instruction at `execute_instruction_locked` (`consumeSetregVgprMsbHazard`); armed, an `S_SET_VGPR_MSB` is dropped (`Step.Cdna5.executeLocked`) | `hwreg.cpp:1126-1136`, `wavefront.h:240-257`, `compute_unit.h:1683-1687` |
+| Hazard clears | dispatch/reset (`dispatchRaw`: `false`), trap entry and `s_code_end` (`compute_unit.cpp:3668-3680`), async submit (`:3562-3570`): the last two are not in the skeleton | `wavefront.h:1399` |
+| HWREG table | `gfx1250Table` (`GFX1250_HWREGS`): MODE, STATUS (GFX12 layout, read-only), STATE_PRIV, IB_STS/IB_STS2 (gfx1250 layouts), EXCP_FLAG_PRIV/USER, TRAP_CTRL, HW_ID1 (WGP_ID only), SCHED_MODE, XNACK_STATE_PRIV/MASK; others `unsupported` | `hwreg.cpp:396-424` |
+| STATUS / STATE_PRIV | `gfx12StatusRaw` (external bits, PRIV, live bits); SCC is STATE_PRIV[9]; a STATE_PRIV write updates STATUS, sleep wakeup and the workgroup barrier bit | `hwreg.cpp:486-497`, `:590-612`, `:887-912` |
+| TRAP_CTRL | `ext.gfx12TrapCtrl`, privileged; `aluExceptionTrapEnables` = TRAP_CTRL[6:0] on gfx12 layouts (MODE[18:12] on legacy) | `alu_exceptions.h:13-27`, `wavefront.cpp:193-195` |
+| EXCP_FLAG_* | PRIV maps to/from TRAPSTS (`excpFlagPrivFromTrapsts`), USER keeps `ext.gfx12ExcpFlagUserExtra` | `hwreg.cpp:914-947` |
+| IB_STS2 | KMCNT, in-cluster flag (cluster size > 1), ASYNCCNT, TENSORCNT (saturated at 3) | `hwreg.cpp:162-168` |
+| Cluster ids | `ident.clusterRank`, `ident.clusterSize`; `WaveIdent.setClusterInfo` stores a size of 0 as 1 | `wavefront.h:526-536`, `command_processor.cpp:2913` |
+| VSKIP | MODE.VSKIP exists but no cdna5 class is VSKIP-affected (only cdna1-4 `encodings.cpp` set the flag), so it skips nothing | `isa/instruction.h:79-80`, `cdna4/encodings.cpp:417` |
+| VALU discard | `discards_valu_result` is false on cdna5 | `vm/amdgpu/wavefront.cpp:197-213` |
+
+Lemmas (`Verify/StateHwreg.lean`): `writeField_hwFrame` (an HWREG write leaves the register
+files, EXEC, VCC, M0, PC, TTMPs, scratch, identity and the CU view unchanged, gfx1250 included),
+`writeField_valid`, `writeField_state_of_ne_success`; `writeField_cases` (failure leaves the
+wave unchanged) on every family but cdna5, where a MODE write may arm the latch. Checks
+(`Verify/StateSmoke.lean`): the MODE fixup and hazard arming, STATUS read-only, SCC at
+STATE_PRIV[9], TRAP_CTRL privilege and trap enables, EXCP_FLAG_USER/PRIV, IB_STS2 cluster bits,
+WGP_ID.
+
 ## Deferred
 
-* HWREG tables of RDNA1-4 and gfx12/gfx1250 (`RDNA*_HWREGS`, `GFX1250_HWREGS`), including the
-  gfx1250 MODE VGPR_MSB fixup and the SETREG_IMM32 hazard: not needed for gfx950; `none` marks
-  the gap.
+* HWREG tables of RDNA1-4 (`RDNA*_HWREGS`): not needed; `none` marks the gap.
+* gfx1250 HWREG entries backed by `unsupported` upstream (GPR_ALLOC, LDS_ALLOC, HW_ID2, scratch
+  base, perf snapshots) read as rocjitsu does (an unsupported result).
 * The CP's per-dispatch initialisation (user SGPRs, work-item VGPRs, descriptor MODE, IN_TG, LDS
   window): belongs with the dispatch/ABI unit.
 * LDS bytes, VM state and caches: machine state of later units.
