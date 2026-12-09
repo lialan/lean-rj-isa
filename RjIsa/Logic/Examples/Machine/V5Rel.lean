@@ -16,6 +16,10 @@ step from the same state with other counters is the same issue.
 code (two `v_mov_b32`) is `WaitBlind` on every `Ready` state. The after code (one two-word
 `v_pk_mov_b32`) is `WaitBlind` on the `Ready` states at its entry and exit. Its second word read as
 an instruction is not one of the region's steps.
+
+`equiv243196Rel`, `equiv230701Rel` and `equiv241946Rel` are #243196, #230701 and #241946 the
+same way. All their instructions are one word, so both codes are `WaitBlind` on every `Ready`
+state (`NextW` with `P = True`, one `next1` per instruction).
 -/
 
 namespace RjIsa.Logic.Examples.Machine.V5
@@ -131,5 +135,139 @@ theorem equiv237629Rel {inp : RjIsa.Machine.Inputs} (b₁ b₂ : BitVec 64) (hp 
     (waitBlind_ready (fun _ => True) (before_next b₁))
     (waitBlind_ready (afterPcs b₂) (after_next b₂)) trivial (.inl (by simp))
     (Pr237629.equivAt b₁ b₂)
+
+/-! ## Codes of one-word instructions -/
+
+/-- The step property of `waitBlind_ready` for `code` at `b` and the PCs `P`. -/
+def NextW (b : BitVec 64) (code : Array (BitVec 32)) (P : BitVec 64 → Prop) : Prop :=
+  ∀ s t, Ready s → P s.pc → (aluMachine cfg).step b code s = .next t →
+    ∃ ws n, DataW ws ∧ P (s.pc + BitVec.ofNat 64 (4 * n)) ∧
+      t = issuePost s (.clearError :: ws) n ∧
+      ∀ x, (aluMachine cfg).step b code { s with wait := x } =
+        .next (issuePost { s with wait := x } (.clearError :: ws) n)
+
+/-- A one-word plain issue whose step from the state with any wait counters is the same issue. -/
+theorem next1 {b : BitVec 64} {code : Array (BitVec 32)} {s t : WaveState cfg} {ws : List Write}
+    (hdw : DataW ws) (h : (aluMachine cfg).step b code s = .next t)
+    (hs : (aluMachine cfg).step b code s = .next (issuePost s (.clearError :: ws) 1))
+    (hx : ∀ x, (aluMachine cfg).step b code { s with wait := x } =
+      .next (issuePost { s with wait := x } (.clearError :: ws) 1)) :
+    ∃ ws n, DataW ws ∧ True ∧ t = issuePost s (.clearError :: ws) n ∧
+      ∀ x, (aluMachine cfg).step b code { s with wait := x } =
+        .next (issuePost { s with wait := x } (.clearError :: ws) n) := by
+  rw [hs] at h
+  cases h
+  exact ⟨ws, 1, hdw, trivial, rfl, hx⟩
+
+theorem next243196b (b : BitVec 64) : NextW b Pr243196.before fun _ => True := by
+  intro s t hr _ h
+  obtain ⟨w, hw, -⟩ := aluStep_fetch h
+  obtain ⟨k, hk, rfl⟩ := fetch_extract hw
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by have : Pr243196.before.size = 3 := rfl; omega
+  rcases hk' with rfl | rfl | rfl
+  · exact next1 (dataW_scc _) h (step_cmpEq hr hw Pr243196.dec_b0)
+      fun x => step_cmpEq (ready_wait hr x) hw Pr243196.dec_b0
+  · exact next1 (dataW_sgpr 0 _) h (step_selM1 hr hw Pr243196.dec_b1)
+      fun x => step_selM1 (ready_wait hr x) hw Pr243196.dec_b1
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_orS0 hr hw Pr243196.dec_b2)
+      fun x => step_orS0 (ready_wait hr x) hw Pr243196.dec_b2
+
+theorem next243196a (b : BitVec 64) : NextW b Pr243196.after fun _ => True := by
+  intro s t hr _ h
+  obtain ⟨w, hw, -⟩ := aluStep_fetch h
+  obtain ⟨k, hk, rfl⟩ := fetch_extract hw
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by have : Pr243196.after.size = 3 := rfl; omega
+  rcases hk' with rfl | rfl | rfl
+  · exact next1 (dataW_scc _) h (step_cmpLg hr hw Pr243196.dec_a0)
+      fun x => step_cmpLg (ready_wait hr x) hw Pr243196.dec_a0
+  · exact next1 (dataW_vcc _) h (step_selVcc hr hw Pr243196.dec_a1)
+      fun x => step_selVcc (ready_wait hr x) hw Pr243196.dec_a1
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_cndM1 hr hw Pr243196.dec_a2)
+      fun x => step_cndM1 (ready_wait hr x) hw Pr243196.dec_a2
+
+/-- **V5 machine, PR #243196, any inputs** (`Pr243196.equiv` on the wave machine; the inputs may
+complete wait counters at any step). -/
+theorem equiv243196Rel {inp : RjIsa.Machine.Inputs} (b₁ b₂ : BitVec 64) (hp : Placed b₁ 3 b₂ 3) :
+    MEquiv inp (lanes 0) b₁ Pr243196.before b₂ Pr243196.after :=
+  liftR (P₁ := fun _ => True) (P₂ := fun _ => True) hp
+    (waitBlind_ready (fun _ => True) (next243196b b₁))
+    (waitBlind_ready (fun _ => True) (next243196a b₂)) trivial trivial (Pr243196.equivAt b₁ b₂)
+
+theorem next230701b (b : BitVec 64) : NextW b Pr230701.before fun _ => True := by
+  intro s t hr _ h
+  obtain ⟨w, hw, -⟩ := aluStep_fetch h
+  obtain ⟨k, hk, rfl⟩ := fetch_extract hw
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by
+    have : Pr230701.before.size = 4 := rfl; omega
+  rcases hk' with rfl | rfl | rfl | rfl
+  · exact next1 (dataW_scc _) h (step_cmpEq hr hw Pr230701.dec_b0)
+      fun x => step_cmpEq (ready_wait hr x) hw Pr230701.dec_b0
+  · exact next1 (dataW_sgpr 0 _) h (step_sel1 hr hw Pr230701.dec_b1)
+      fun x => step_sel1 (ready_wait hr x) hw Pr230701.dec_b1
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_lshr31 hr hw Pr230701.dec_b2)
+      fun x => step_lshr31 (ready_wait hr x) hw Pr230701.dec_b2
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_andS0 hr hw Pr230701.dec_b3)
+      fun x => step_andS0 (ready_wait hr x) hw Pr230701.dec_b3
+
+theorem next230701a (b : BitVec 64) : NextW b Pr230701.after fun _ => True := by
+  intro s t hr _ h
+  obtain ⟨w, hw, -⟩ := aluStep_fetch h
+  obtain ⟨k, hk, rfl⟩ := fetch_extract hw
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by
+    have : Pr230701.after.size = 4 := rfl; omega
+  rcases hk' with rfl | rfl | rfl | rfl
+  · exact next1 (dataW_scc _) h (step_cmpEq hr hw Pr230701.dec_a0)
+      fun x => step_cmpEq (ready_wait hr x) hw Pr230701.dec_a0
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_lshr31 hr hw Pr230701.dec_a1)
+      fun x => step_lshr31 (ready_wait hr x) hw Pr230701.dec_a1
+  · exact next1 (dataW_vcc _) h (step_selVcc hr hw Pr230701.dec_a2)
+      fun x => step_selVcc (ready_wait hr x) hw Pr230701.dec_a2
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_cnd0 hr hw Pr230701.dec_a3)
+      fun x => step_cnd0 (ready_wait hr x) hw Pr230701.dec_a3
+
+/-- **V5 machine, PR #230701, any inputs** (`Pr230701.equiv` on the wave machine; the inputs may
+complete wait counters at any step). -/
+theorem equiv230701Rel {inp : RjIsa.Machine.Inputs} (b₁ b₂ : BitVec 64) (hp : Placed b₁ 4 b₂ 4) :
+    MEquiv inp (lanes 0) b₁ Pr230701.before b₂ Pr230701.after :=
+  liftR (P₁ := fun _ => True) (P₂ := fun _ => True) hp
+    (waitBlind_ready (fun _ => True) (next230701b b₁))
+    (waitBlind_ready (fun _ => True) (next230701a b₂)) trivial trivial (Pr230701.equivAt b₁ b₂)
+
+theorem next241946b (b : BitVec 64) : NextW b Pr241946.before fun _ => True := by
+  intro s t hr _ h
+  obtain ⟨w, hw, -⟩ := aluStep_fetch h
+  obtain ⟨k, hk, rfl⟩ := fetch_extract hw
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by
+    have : Pr241946.before.size = 4 := rfl; omega
+  rcases hk' with rfl | rfl | rfl | rfl
+  · exact next1 (DataW.append (dataW_sgpr 3 _) (dataW_scc _)) h
+      (step_addI hr hw Pr241946.dec_b0) fun x => step_addI (ready_wait hr x) hw Pr241946.dec_b0
+  · exact next1 (dataW_scc _) h (step_cmpGe hr hw Pr241946.dec_b1)
+      fun x => step_cmpGe (ready_wait hr x) hw Pr241946.dec_b1
+  · exact next1 (dataW_sgpr 0 _) h (step_selS3S2 hr hw Pr241946.dec_b2)
+      fun x => step_selS3S2 (ready_wait hr x) hw Pr241946.dec_b2
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_movS0 hr hw Pr241946.dec_b3)
+      fun x => step_movS0 (ready_wait hr x) hw Pr241946.dec_b3
+
+theorem next241946a (b : BitVec 64) : NextW b Pr241946.after fun _ => True := by
+  intro s t hr _ h
+  obtain ⟨w, hw, -⟩ := aluStep_fetch h
+  obtain ⟨k, hk, rfl⟩ := fetch_extract hw
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by have : Pr241946.after.size = 3 := rfl; omega
+  rcases hk' with rfl | rfl | rfl
+  · exact next1 (dataW_scc _) h (step_cmpGe hr hw Pr241946.dec_a0)
+      fun x => step_cmpGe (ready_wait hr x) hw Pr241946.dec_a0
+  · exact next1 (DataW.append (dataW_sgpr 0 _) (dataW_scc _)) h
+      (step_addc hr hw Pr241946.dec_a1) fun x => step_addc (ready_wait hr x) hw Pr241946.dec_a1
+  · exact next1 (dataW_vWrites _ _ _ _) h (step_movS0 hr hw Pr241946.dec_a2)
+      fun x => step_movS0 (ready_wait hr x) hw Pr241946.dec_a2
+
+/-- **V5 machine, PR #241946, any inputs** (`Pr241946.equiv` on the wave machine; the inputs may
+complete wait counters at any step). -/
+theorem equiv241946Rel {inp : RjIsa.Machine.Inputs} (b₁ b₂ : BitVec 64) (hp : Placed b₁ 4 b₂ 3) :
+    MEquiv inp (.sgpr 0 :: lanes 0) b₁ Pr241946.before b₂ Pr241946.after :=
+  liftR (P₁ := fun _ => True) (P₂ := fun _ => True) hp
+    (waitBlind_ready (fun _ => True) (next241946b b₁))
+    (waitBlind_ready (fun _ => True) (next241946a b₂)) trivial trivial (Pr241946.equivAt b₁ b₂)
 
 end RjIsa.Logic.Examples.Machine.V5
