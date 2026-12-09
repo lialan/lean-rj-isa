@@ -2,6 +2,7 @@
 import RjIsa.Exec.Mirror
 import RjArith.Core.Flags
 import RjIsa.Perf.Rd
+import RjIsa.Perf.Fp32Mirror
 
 /-!
 # VALU arithmetic glue
