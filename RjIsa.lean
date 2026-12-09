@@ -31,6 +31,7 @@ import RjIsa.Exec.FamilyAssign
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
 import RjIsa.Mem.BufFmt
+import RjIsa.Verify.BufFmt
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
 import RjIsa.Logic.Machine
