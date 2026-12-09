@@ -38,7 +38,9 @@ def load():
         r = json.loads(line)
         if r['body'] == 'impl':
             shapes[r['id']] = r['shape'].split(':', 1)[-1]
-    return ids, forms, shapes
+    budget = {int(k) for k in json.load(open(os.path.join(ROOT, 'tools', 'isarec', 'budgets',
+                                                          'vint.json')))}
+    return ids, forms, shapes, budget
 
 
 def main():
@@ -47,7 +49,7 @@ def main():
     ap.add_argument('--table', action='store_true')
     ap.add_argument('results', nargs='+')
     a = ap.parse_args()
-    ids, forms, shapes = load()
+    ids, forms, shapes, budget = load()
     failures = 0
     rows, gaps = {}, {}
     for p in a.results:
@@ -79,7 +81,7 @@ def main():
                 any_pass += v.get('pass', 0)
                 if v.get('fail', 0):
                     bad.append(f'class {cls} {b} mode {m}: {v["fail"]} failures')
-                if a.require_modes and v.get('pass', 0) == 0:
+                if a.require_modes and cls in budget and v.get('pass', 0) == 0:
                     bad.append(f'class {cls} {b} mode {m}: no passing record ({v})')
                 cells.append(f'{v.get("pass", 0)}/{v.get("gap", 0)}')
             if any_pass == 0:

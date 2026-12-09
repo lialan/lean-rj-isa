@@ -777,6 +777,53 @@ static void add_pilot_budget(const PlanClass &pc, unsigned S7, std::vector<Contr
                    .random = true, .wmask = true});
 }
 
+// The U-VINT budget: per semantics mode 0, 1, 2, 3 the EXEC patterns (EXEC = 0, alternating,
+// one lane, random), a narrowed VGPR write mask under random and full EXEC, VOP3 modifiers and
+// the issue boundary; in mode 7 the write mask under every EXEC pattern, under M0 GPR indexing
+// and with the destination outside a small allocation; a nonzero TRAPSTS (float-compare causes
+// accumulate into it, V_CLREXCP clears it); for FP classes the MODE variants (denormals, IEEE,
+// DX10_CLAMP) on the sweep tables in every mode.
+static void add_vint_budget(const PlanClass &pc, std::vector<Control> &out) {
+  auto lab = [](std::string a, int m, unsigned i) {
+    return "vint_" + a + "/m" + std::to_string(m) + "/" + std::to_string(i);
+  };
+  for (int m : {0, 1, 2, 3}) {
+    for (int e = 1; e <= 4; ++e)
+      out.push_back({.label = lab("exec", m, e), .mode = m, .exec = e, .phase = unsigned(e),
+                     .random = e == 4});
+    for (unsigned i = 0; i < 2; ++i)
+      out.push_back({.label = lab("wmask", m, i), .mode = m, .exec = i == 0 ? 4 : 0,
+                     .random = true, .wmask = true});
+    if (is_vop3(pc))
+      for (unsigned i = 0; i < 4; ++i)
+        out.push_back({.label = lab("mods", m, i), .mode = m, .exec = i % 2 ? 4 : 0, .phase = i,
+                       .random = i >= 2, .mods = true});
+    for (unsigned i = 0; i < 2; ++i)
+      out.push_back({.label = lab("issue", m, i), .boundary = "issue", .mode = m,
+                     .exec = i == 0 ? 0 : 4, .random = true});
+  }
+  for (int e = 0; e <= 4; ++e)
+    out.push_back({.label = lab("wmask", 7, 2 + e), .mode = 7, .exec = e, .random = true,
+                   .wmask = true});
+  for (unsigned i = 0; i < 2; ++i) {
+    out.push_back({.label = lab("wmask_gpr_idx", 7, i), .mode = 7, .exec = 4, .phase = i,
+                   .random = true, .gpr_idx = true, .wmask = true});
+    out.push_back({.label = lab("wmask_discard", 7, i), .mode = 7, .exec = 4, .random = true,
+                   .discard = true, .wmask = true});
+  }
+  for (int m : {3, 7})
+    for (uint32_t t : {0x7fu, 0x55u})
+      out.push_back({.label = lab("trapsts", m, t), .mode = m, .exec = 4, .random = true,
+                     .trapsts = t});
+  if (pc.fp)
+    for (int m : {0, 1, 2, 3, 7}) {
+      unsigned p = 0;
+      for (const ModeVariant &v : kModeVariants)
+        out.push_back({.label = lab(std::string("mode_") + v.name, m, 0), .mode = m,
+                       .mode_reg = v.mode, .phase = p++});
+    }
+}
+
 std::vector<Control> schedule(const PlanClass &pc) {
   std::vector<Control> out;
   auto add = [&](Control c) { out.push_back(std::move(c)); };
@@ -894,6 +941,8 @@ std::vector<Control> schedule(const PlanClass &pc) {
   // 11. Extra budgets (tools/isarec/gen.py BUDGETS), after the rejected-mode thinning.
   if (std::find(pc.budget.begin(), pc.budget.end(), "pilot") != pc.budget.end())
     add_pilot_budget(pc, S7, out);
+  if (std::find(pc.budget.begin(), pc.budget.end(), "vint") != pc.budget.end())
+    add_vint_budget(pc, out);
   return out;
 }
 
