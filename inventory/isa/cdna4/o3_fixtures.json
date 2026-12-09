@@ -46,15 +46,16 @@
    "translated": 13
   },
   "not_eligible_launches": 30,
-  "o3_fixtures": 21,
+  "o3_fixtures": 22,
   "o3_fixtures_by_determinism": {
-   "deterministic": 11,
+   "deterministic": 12,
    "relational": 6
   },
-  "o3_fixtures_recorded": 17,
+  "o3_fixtures_recorded": 18,
   "o3_fixtures_requiring_a_model_feature": [
    "vector_add@VectorAddStressTest.FanoutWithoutAcquireKeepsStalePeerCaches"
-  ]
+  ],
+  "project_launches": 1
  },
  "directory": [
   {
@@ -1970,6 +1971,101 @@
    "role": "launch",
    "status": "recorded",
    "upstream_expected": "see oracle/baseline/manifest.json expected_outcome"
+  },
+  {
+   "anchor": "oracle/kernel/src/harness.cpp",
+   "anchors": [
+    "$RJ/tests/kernels/virtual_lds_smoke.hip",
+    "$RJ/tests/dbt/cdna4_to_cdna3_dispatch_test.cpp:1078-1146"
+   ],
+   "code_object": {
+    "artifact": "$RJB/kernels/virtual_lds_smoke.o",
+    "artifact_sha256": "ee46157c4b205494a3c6e0863c74d9b02c4abee98be52145be8e348f8f2b48b0",
+    "device_elf_sha256": "34becc9dbb5374e2491572a7242a1354957d696f222657970d9345c7246b4f29",
+    "fixture": "virtual_lds_smoke",
+    "kernel": "virtual_lds_smoke",
+    "target": "gfx950"
+   },
+   "config": "configs/gfx950_mi350x.json",
+   "ctest": null,
+   "determinism": {
+    "kind": "deterministic",
+    "schedule": "one engine thread and one CPU dispatch thread: the recording's per-wave placement (xcd, se, cu, slot, register bases) and dispatch/end sequence numbers are the schedule a replay follows; no clock or placement-dependent instruction executes"
+   },
+   "expected": {
+    "any_cu_active_after": false,
+    "engine": "completed",
+    "exec_errors": 0,
+    "golden": "virtual_lds",
+    "traps": 0,
+    "waves_cancelled": 0,
+    "waves_dispatched": 160,
+    "waves_halted": 160,
+    "waves_resident": 0,
+    "wgs_per_xcd": [
+     40,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "file": "virtual_lds_smoke@lean-rj-isa_barrier_lds.json.gz",
+   "id": "virtual_lds_smoke@lean-rj-isa/barrier_lds",
+   "launch": "virtual_lds_smoke@lean-rj-isa/barrier_lds",
+   "launch_class": "native",
+   "launch_inputs": {
+    "dispatch": "one AQL packet on XCD 0: grid 10240 / workgroup 256 (40 workgroups of 4 waves, 108288 bytes of static LDS each, so one workgroup per CU at a time: the last 4 are placed after earlier ones retire), no fences, no signal; the kernel writes LDS, waits at s_barrier and reads entries other waves of its workgroup wrote",
+    "inputs": {
+     "addresses": {
+      "code": "0x10000",
+      "input": "0x100000",
+      "kernarg": "0x400000",
+      "output": "0x300000"
+     },
+     "input": "input[i] = 0x13572468 ^ (i * 0x045d9f3b), 10240 u32",
+     "kernarg": "{u64 input, u64 output, u32 workgroup_size = 256}: 20 bytes + 4 zero padding bytes",
+     "output": "4 u32 per work item, preset to 0xdeadbeef"
+    }
+   },
+   "model_note": "the multiwave workgroup fixture: s_barrier release, LDS shared by the waves of a workgroup, workgroups placed into slots freed by retired ones",
+   "observation_points": {
+    "memory": [
+     "input",
+     "output"
+    ],
+    "outcome": true,
+    "signal": false,
+    "trace": true,
+    "waves": {
+     "count": 160,
+     "dispatch_ordinal": "0",
+     "key": [
+      "dispatch",
+      "wg",
+      "wave"
+     ]
+    }
+   },
+   "recorder": {
+    "artifact": "kernels/virtual_lds_smoke.o",
+    "block": 256,
+    "dispatch_threads": 1,
+    "driver": "single",
+    "engine_threads": 1,
+    "grid": 10240,
+    "inputs": "virtual_lds",
+    "kernel": "virtual_lds_smoke",
+    "load": "segments",
+    "trace": true
+   },
+   "requires": [],
+   "role": "launch",
+   "status": "recorded",
+   "upstream_expected": "every output word as virtual_lds_smoke.hip computes it from the input (the upstream test's check on the translated run)"
   }
  ],
  "generator": "tools/kernel/o3.py",
@@ -2054,7 +2150,9 @@
   {
    "eligible_launches": 0,
    "fixture": "virtual_lds_smoke",
-   "o3_fixtures": [],
+   "o3_fixtures": [
+    "virtual_lds_smoke@lean-rj-isa/barrier_lds"
+   ],
    "other_launches": 2,
    "other_uses": 1,
    "status": "translated-only"

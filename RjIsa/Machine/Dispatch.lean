@@ -59,6 +59,8 @@ structure DState (c : WaveConfig) where
   cus : Array (CuState c)
   vm : Vm
   owner : Std.HashMap (Nat × Nat) Nat := {}
+  /-- Waves dispatched so far. -/
+  placed : Nat := 0
   retired : Array (Retired c) := #[]
 
 /-- `kFunctionalQuantum`: `step()` calls per CU turn.
@@ -109,7 +111,7 @@ def place (seeds : Array (Seed c)) (w : Nat) (ds : DState c) : Except String (DS
   if let some sl := cs.slot? sd.slot then
     unless sl.wave.isHalted do throw s!"seed {w}: slot {sd.slot} of CU {sd.cu} is busy"
   return { ds with cus := ds.cus.modify sd.cu (·.setSlot sd.slot { wave := sd.wave }),
-                   owner := ds.owner.insert (sd.cu, sd.slot) w }
+                   owner := ds.owner.insert (sd.cu, sd.slot) w, placed := ds.placed + 1 }
 
 /-- Record the waves of CU `k` that ended (`ev`: slot and status) as retired. -/
 def retire (k : Nat) (ev : List (Nat × Status)) (ds : DState c) : DState c :=

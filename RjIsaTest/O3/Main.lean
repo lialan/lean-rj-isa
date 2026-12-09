@@ -18,8 +18,9 @@ For the decompressed recordings given (`NAME.json` is manifest recording `NAME.j
    missing region) gives exactly one mismatch, at the injected place;
 5. relational: every relational fixture has its reference's launch inputs and compares equal to
    it under the relational rules, and an injected difference is detected there too;
-6. machine: `machine` (`RjIsaTest.O3.Run`) runs every fixture: `pass`, `fail` or
-   `not-runnable` (printed with the machine's reason).
+6. machine: `machine` (`RjIsaTest.O3.Run`) runs every fixture, one task per recording in
+   parallel: `pass`, `fail` or `not-runnable` (printed with the machine's reason), reported in the
+   order given.
 
 Exit status 1 on any failure of 1-5 or a `fail` in 6; with `--require-runnable` also when a
 fixture is `not-runnable`, except a fixture named by `--unsupported FIXTURE`, which must be
@@ -200,8 +201,8 @@ def checkRelational (t : Tally) (cmp : Comparator) (ref rec : Recording) : Tally
     return t.fail s!"{rec.fixture}: relational rules miss a moved wave: {dm.shown}"
   return { t with relationalOk := t.relationalOk + 1 }
 
-def runMachine (t : Tally) (m : Machine) (cmp : Comparator) (rec : Recording) : Tally :=
-  let (v, t) := match m.run rec.input with
+def runMachine (t : Tally) (m : Machine) (cmp : Comparator) (rec : Recording) (run : Run) : Tally :=
+  let (v, t) := match run with
     | .notRunnable why => ("not-runnable", { t with notRunnable := t.notRunnable.push (rec.fixture, why) })
     | .ran r =>
       let d := compareMachine cmp rec r
@@ -228,7 +229,7 @@ def main (args : List String) : IO UInt32 := do
     | x :: rest => parse rest m f c o (fs.push x)
     | [] => (m, f, c, o, fs)
   let (some mPath, some fPath, some cPath, out, files) := parse args none none none none #[]
-    | IO.eprintln "usage: isatest_o3 --manifest FILE --fixtures FILE --comparator FILE [--results FILE] [--require-runnable] [--replay] RECORDING.json..."
+    | IO.eprintln "usage: isatest_o3 --manifest FILE --fixtures FILE --comparator FILE [--results FILE] [--require-runnable] [--unsupported FIXTURE]... [--replay] RECORDING.json..."
       return 2
   let readJson (p : String) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
   let man ← IO.ofExcept (Manifest.parse (← readJson mPath))
@@ -270,7 +271,9 @@ def main (args : List String) : IO UInt32 := do
       | some rec, some ref => t := checkRelational t cmp ref rec
       | _, _ => t := t.fail s!"{fx.id}: relational pair with {refId} not given"
   let m := if replay then replayMachine recs else machine
-  for rec in recs do t := runMachine t m cmp rec
+  -- The fixtures run in parallel, one dedicated thread each; the verdicts are taken in order.
+  let runs := recs.map fun rec => (rec, Task.spawn (prio := .dedicated) fun _ => m.run rec.input)
+  for (rec, run) in runs do t := runMachine t m cmp rec run.get
   for u in unsupported do
     unless t.notRunnable.any (·.1 == u) do
       t := t.fail s!"{u}: listed as unsupported but not a not-runnable fixture"

@@ -270,8 +270,8 @@ def issueSlots (table : Nat → Option Form) (inp : Inputs) (n : Nat) :
             issueSlots table inp n is st ev
       else issueSlots table inp n is st ev
 
-/-- One `step()` of the CU (module docstring). A gap reports the slot and the gap; the caller keeps
-the state before the step. -/
+/-- One `step()` of the CU (module docstring). A gap reports the slot and the gap, without a state
+(the step updates the memory system in place, so the state before the step is not kept). -/
 def stepCu (table : Nat → Option Form) (inp : WgInputs) (st : CuState c) :
     Except (Nat × Gap) (CuState c × CuStep) := do
   let n := st.cu.steps

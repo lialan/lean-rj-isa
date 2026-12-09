@@ -7,7 +7,7 @@ import RjIsaTest.O3.Machine
 /-!
 # The O3 machine: a recorded launch on `RjIsa.Machine`
 
-`machine` (`docs/o3.md`, "Plugging in the machine") runs a fixture's launch block on the
+`machine` (`docs/o3.md`, "The machine") runs a fixture's launch block on the
 dispatch machine (`RjIsa.Machine.Dispatch`):
 
 1. the launch block as p4-launch's inputs (`docs/launch.md`): the device (`DeviceConfig`, the
@@ -176,7 +176,7 @@ def resultOf (l : Launch) (sched : Array ScheduleEntry) (p : Prep) (ds : DState 
     if r.final.wave.execError.isSome then errors := errors + 1
     waves := waves.push (WaveRec.ofWaveState en r.final.wave ending r.final.obs.trapEntries
       r.final.obs.executed.size)
-  let placed := ds.owner.size
+  let placed := ds.placed
   -- The completion signal: decremented once per completed dispatch whose packet names it.
   let signalAfter : Int := match l.signal with
     | none => -1
