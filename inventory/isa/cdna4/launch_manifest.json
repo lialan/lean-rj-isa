@@ -1,0 +1,557 @@
+{
+ "config": {
+  "path": "configs/gfx950_mi350x.json",
+  "sha256": "800a2963ba6b9dbc6930c16f914339e205deeb9c111cc6493b617cde012c796b"
+ },
+ "exporter": {
+  "compiler": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "source": "oracle/launch/src/launch_export.cpp",
+  "source_sha256": "efcf8b7a69d2fe362730ca92ad7792e738a486e061b530e52dc81bae48278ea9"
+ },
+ "fixtures": {
+  "count": 61,
+  "path": "oracle/launch/fixtures.json",
+  "sha256": "146602b192be527f582c59a5a9525c0d6a5fa401db3baab5a2b56fc7d8fbb1ed"
+ },
+ "objects": {
+  "callable_sgpr_probe_gfx950.hsaco": {
+   "origin": "$RJB/kernels/callable_sgpr_probe_gfx950.hsaco",
+   "sha256": "6b993479d1cd5cf6041e86ddfc29dddc94517bea7256246a24f571d2b439c4d5"
+  },
+  "cvt_pk_bf16_f32.o": {
+   "origin": "$RJB/kernels/cvt_pk_bf16_f32.o",
+   "sha256": "c150ea405c98872b3973b6904091d8cb5d718f135183ee1b5c18b34cdccd4377"
+  },
+  "dynamic_copy_loop.o": {
+   "origin": "$RJB/kernels/dynamic_copy_loop.o",
+   "sha256": "e6f6ddcd770254dc6afb5c24c0704e16abe2f6c4e77c8ff7a307963655cd22f0"
+  },
+  "empty.bin": {
+   "origin": "an empty file",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "enables.co": {
+   "origin": "oracle/launch/src/enables.s",
+   "sha256": "afa92ffc85d542509d83b7c0200ed7b880fd2c14c69034809e4210c52950ae85"
+  },
+  "fault_injection_pc_global.hsaco": {
+   "origin": "$RJB/kernels/fault_injection_pc_global.hsaco",
+   "sha256": "c7dc68a8e6c3d8b464af71e6472e268ce70d0f218e2a0bbb56493d5ec0db81c5"
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with16x32.asm.o": {
+   "origin": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.asm.o",
+   "sha256": "8bb87c63e73fbdb982b99515a746239362bbdadee91c32c1346aee61f3fd4a51"
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco": {
+   "origin": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco",
+   "sha256": "4d091f07b2a44f333b0c96092b4f64439ad44f8c4329f8f1cc94b98b5e830244"
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with32x16.asm.o": {
+   "origin": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.asm.o",
+   "sha256": "90e216d1d724e250ad01015de23c6cd968f873e562751a6675f6ed91125b4c8e"
+  },
+  "hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco": {
+   "origin": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco",
+   "sha256": "0f54833b2a23d9fdf22ddd08a88b54a8fab3127808aeb697ec92811b54a253f9"
+  },
+  "matmul_mfma.o": {
+   "origin": "$RJB/kernels/matmul_mfma.o",
+   "sha256": "67abecc9bbc80a82300fb064ebadb65343cce38e77cd453f97dcacfb3e20d294"
+  },
+  "matmul_mfma_16x16.o": {
+   "origin": "$RJB/kernels/matmul_mfma_16x16.o",
+   "sha256": "61b0cd059fdeea29de40a97fa4367d9cd7e059b31a1ef59fd5a8c6a3a0722bc9"
+  },
+  "matmul_naive.o": {
+   "origin": "$RJB/kernels/matmul_naive.o",
+   "sha256": "bdda564b77a814482816fc08645bbae0e3f8d3dbe6c2fc11d5c9e6bfffe27f97"
+  },
+  "matmul_tiled.o": {
+   "origin": "$RJB/kernels/matmul_tiled.o",
+   "sha256": "ef98341ebf320149fe133b4996433d29946f71b7d02d3392b0d740dd6d20f106"
+  },
+  "mem_pair.co": {
+   "origin": "ffi/test/mem_pair.s",
+   "sha256": "a34d677b3a568ae786a4136c1eb122460b404dbd6bd8b4da028d91dd08cc087d"
+  },
+  "multikernel_indirect_branch.o": {
+   "origin": "$RJB/kernels/multikernel_indirect_branch.o",
+   "sha256": "b2b0fe39e5d1a28c4a8826fbaab90a8e9eb511eac45a12472f156b2e409eda28"
+  },
+  "multikernel_indirect_branch_part0.o": {
+   "origin": "$RJB/kernels/multikernel_indirect_branch_part0.o",
+   "sha256": "38583678532894920be0a1cdb482a46d0f159c88e4a86bc8a1f367684f1fda83"
+  },
+  "multikernel_indirect_branch_part1.o": {
+   "origin": "$RJB/kernels/multikernel_indirect_branch_part1.o",
+   "sha256": "1b24866f0f538f4df3ea89cd2112e099407e46cfb35ca4397081a1b5e4d3069a"
+  },
+  "pilot_alu.elf": {
+   "origin": "oracle/pilot/gfx950/pilot_alu/code_object.gfx950.elf",
+   "sha256": "e3c05c5e934382cc001b4fea106683cff5520d9b2d3f1c54573a743944ae93c4"
+  },
+  "relocation_function_table_dispatch.o": {
+   "origin": "$RJB/kernels/relocation_function_table_dispatch.o",
+   "sha256": "3432aac95634787b1e30812f8814739ff596b859c1dbc92c717a08a2ac151897"
+  },
+  "relocation_function_table_dispatch_gfx1250.hsaco": {
+   "origin": "$RJB/kernels/relocation_function_table_dispatch_gfx1250.hsaco",
+   "sha256": "64bd96ca1c9b7c61553caa4000b555824bfbb737bc19ce2a3071b4d3e39a8408"
+  },
+  "rj_nop_probe_gfx950.bundle": {
+   "origin": "$RJB/kernels/rj_nop_probe_gfx950.bundle",
+   "sha256": "03e49fb677b43a1194bbdb65f0f4cdd4c442fe496747fa3386d71fa452061274"
+  },
+  "rj_nop_probe_gfx950.hsaco": {
+   "origin": "$RJB/kernels/rj_nop_probe_gfx950.hsaco",
+   "sha256": "402e9c2e1c4114686443ce112601a2dafd997704042707cc1ea0ab5cca5ce20e"
+  },
+  "scratch_spill_probe.o": {
+   "origin": "$RJB/kernels/scratch_spill_probe.o",
+   "sha256": "e8a4e677fe8997e43b7f0264ea57740a869b0d333742fab6e548daca3d329ed3"
+  },
+  "triton_cdna3_matmul_dynamic_32x32x64.hsaco": {
+   "origin": "$RJB/kernels/triton_cdna3_matmul_dynamic_32x32x64.hsaco",
+   "sha256": "5f204f8983b667acab550e714568ad235e3a5a05ad348b70b19a6d70cba87f96"
+  },
+  "triton_cdna4_flash_attention_buffer_async_1024.asm.o": {
+   "origin": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.asm.o",
+   "sha256": "3bf247299d3fa8c2991ceb9bd72a69ec3d050349d589c46fe5ae0851f746c3ea"
+  },
+  "triton_cdna4_flash_attention_buffer_async_1024.hsaco": {
+   "origin": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+   "sha256": "9f208afafba60eb13d25afab1a3dd1bcbca4ed26592cf5e4099335151f7c22e7"
+  },
+  "triton_cdna4_flash_attention_no_async_1024.asm.o": {
+   "origin": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.asm.o",
+   "sha256": "f779d461a52f9663c0b31fb907e7136706352fe93fde27c54eee6ebebc210630"
+  },
+  "triton_cdna4_flash_attention_no_async_1024.hsaco": {
+   "origin": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.hsaco",
+   "sha256": "62ad9615995018dd0a781fec76c6e6e59db529ff7f885eb465b1da5dc78d8f97"
+  },
+  "triton_cdna4_matmul_buffer_async_1024.asm.o": {
+   "origin": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.asm.o",
+   "sha256": "bfb01e7d47ad7a7fcdf0ad990a760cc453f6c83fbeecd52669b970800ed6ee10"
+  },
+  "triton_cdna4_matmul_buffer_async_1024.hsaco": {
+   "origin": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+   "sha256": "21445798bd3d2437f3245456084880950c8eeda565f6ceb151ef130abcde17c9"
+  },
+  "triton_cdna4_matmul_dynamic_32x32x64.asm.o": {
+   "origin": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.asm.o",
+   "sha256": "07aab2d523914cce8a35a0bc5cb3d0017ab01ae5e01779f4e39ae41581e49989"
+  },
+  "triton_cdna4_matmul_dynamic_32x32x64.hsaco": {
+   "origin": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+   "sha256": "e03fdbaa808632b14ce4d0fee2424ad602f78ff0ae14b20f1f5b055343f39589"
+  },
+  "truncated.co": {
+   "origin": "the first 0x200 bytes of enables.co",
+   "sha256": "6b26176c05027e74cee1e7d35ac4c336dbe3d822e86702f692057a9d9cacea6f"
+  },
+  "vector_add.o": {
+   "origin": "$RJB/kernels/vector_add.o",
+   "sha256": "f37cc28ed5494d61e2086abf0529dcb619ec93cce8023367c3b371232a62952f"
+  },
+  "vector_add_gfx1201.o": {
+   "origin": "$RJB/kernels/vector_add_gfx1201.o",
+   "sha256": "b15ce17877fd4301af337619bf9a75732dc4c6aa309fd9198cae21a9fa1f70e7"
+  },
+  "vector_add_gfx90a.o": {
+   "origin": "$RJB/kernels/vector_add_gfx90a.o",
+   "sha256": "982fb951e02e00cad2ba94d6e386963e0db1738bee421c74a175f12280646e7b"
+  },
+  "vector_add_probe_gfx950.o": {
+   "origin": "$RJB/kernels/vector_add_probe_gfx950.o",
+   "sha256": "6910ed1927199f8f713949de7ecc0862d08aab70954e0e693948cf3983dbae0b"
+  },
+  "virtual_lds_smoke.o": {
+   "origin": "$RJB/kernels/virtual_lds_smoke.o",
+   "sha256": "ee46157c4b205494a3c6e0863c74d9b02c4abee98be52145be8e348f8f2b48b0"
+  }
+ },
+ "records": {
+  "callable_sgpr_probe": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "58dac120277cd84397c4e62451e19c2c5015ab70218ad4d190b1061d3c978de9",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "cvt_pk_bf16_f32": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "461db49b06695228ff9a97ec6c81d103fb90f89f13daa1e63ef099bb2804ba01",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "dims1_grid_y3": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "d788465c695395439b696f1d509156e5f821c3b480c58f8f31b30de0e707b14a",
+   "stop": "engine stopped",
+   "waves": 6
+  },
+  "dynamic_copy_loop": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "d502ea0722228507152c3676ef1dcd054a07979a0bfe8a79bb76e77cefea88f7",
+   "stop": "first instruction",
+   "waves": 20
+  },
+  "empty": {
+   "outcome": "invalid executable",
+   "sha256": "c895d7e7a8121f45c6e7c00f1eefbbd02b646aabb55197ca4cc18d8f12081d93"
+  },
+  "enables_all_3d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "1ffa8ecfdba9821463aab15894212c33519be7489455d8f241d040edf83cbfee",
+   "stop": "first instruction",
+   "waves": 12
+  },
+  "enables_all_packet_segments": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "1ade087b7d65554639477b77784695c2daa2c19eba25668959cd764a8c1f09bd",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "fault_injection_selected": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "099604344dbb209c64a090a487d08c25b9e5e38019fa17b1495d69119ff97a61",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "fault_injection_sibling": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "778efe8f519d146a4c98dd1dac4790bccf38c13ac3270d8b0cb6f8720479bdce",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "gfx1201_fatbin": {
+   "outcome": "no gfx950 code object",
+   "sha256": "6a276c64e5a4cfb553278ad7fe44e07a246054109f3510c43ac38543b5030609"
+  },
+  "gfx1250_device": {
+   "outcome": "no gfx950 code object",
+   "sha256": "41f32420be2a7cbf434df4fe6a31f25ecddc9549d6ab01f0b6b56de261ab4e12"
+  },
+  "gfx1250_fatbin": {
+   "outcome": "no gfx950 code object",
+   "sha256": "b1a4ac6c23b05e32a4426e47070998d576de34c75e9b74dd8d4139120d43bb63"
+  },
+  "gfx90a_fatbin": {
+   "outcome": "no gfx950 code object",
+   "sha256": "b6dc2bb4c52b9607ef28b8c4f3a29b7e131ad4c22f63abd0c1b3027d8a26ec5e"
+  },
+  "gfx942_device": {
+   "outcome": "no gfx950 code object",
+   "sha256": "862df4bde2773ef41b72c240bb4dc028235da5b08d91825895f9884bfc563d93"
+  },
+  "hipkittens_16x32": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "a9f0f0f2226003b60f1ec98b0f1bee5feb2138e347ab6ae9b53add08d031a526",
+   "stop": "first instruction",
+   "waves": 16
+  },
+  "hipkittens_32x16_2d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "a8351b4aec8a5c36f3f8ab148462f6c69e61bb37e2288c8e855decaea15033ba",
+   "stop": "first instruction",
+   "waves": 16
+  },
+  "lds_full": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "ab2353aa046f22876ec023eefe2b462381b931a38050ed37b9801c5971ce3ba4",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "lds_full_37wg": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "3602141ab3a50fd093a020ebb7c2777665f5339170b866115a1f77ec6b276e40",
+   "stop": "all waves dispatched after execution began",
+   "waves": 37
+  },
+  "lds_over": {
+   "dispatches": 0,
+   "outcome": "loaded",
+   "sha256": "7444d48d5da52df99ada196a8673a87a6c91cf2e0a65af903de6c3c3fd740138",
+   "stop": "engine stopped",
+   "waves": 0
+  },
+  "matmul_mfma": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "f17466ef3bfc5823d4e543383ebe3790c4775a7a0492dfa9d72deb8732411887",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "matmul_mfma_16x16": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "b72cee86d1160a636dd07d72b4b71c5aa1575c66ae9ac7c140413e9bf4cd7107",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "matmul_naive_2d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "6cc71a4d0fb640df823e5da8d5bb5d60a6c18729c7212345dea4390b25ee63fc",
+   "stop": "first instruction",
+   "waves": 30
+  },
+  "matmul_tiled_baseline": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "47576b384acad8bfb7e803bdbec4d9a46aaccbf1d2fa67598d444800175f20a3",
+   "stop": "first instruction",
+   "waves": 4
+  },
+  "mem_pair": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "85ee46f9c83ecb7bffa81dcd84cf85aa48115a338dd4542361ea1395808a9e70",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "missing_kernel": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "976e1aaf88841f5c0f4d71071bb7817bb4eb166c5113875e45b4d1e54a24ca00"
+  },
+  "multikernel_a_3d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "828e4ecbcf4ef8c271e61949f601299a1be13131568e9f2ea85f529237a58c27",
+   "stop": "first instruction",
+   "waves": 18
+  },
+  "multikernel_b": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "f87bdefde6c2151f48248a62bec5a4be519dd21a339c5f123924789c1f6a8b93",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multikernel_c_zero_hidden": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "84684cecc7defa435383bdf2e77e67900a1369e1b1ccc001370c9d3768a4cefc",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multikernel_d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "5ea694274393d6d1d1076ad8ffd2359bdf5e384cd7806d5a07d011308ca10163",
+   "stop": "first instruction",
+   "waves": 3
+  },
+  "multikernel_e": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "23e7f8ae896ef041df73b7c41e0e1a86bc39222648c6cb3ca6a6402d88f42307",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multikernel_part0_b": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "ac69474e360d90a8dabd5714546334841ab95a7ff321d1aceeb04d4528866f17",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multikernel_part1_setpc": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "07ccb005f4d5dd8be79f701dd4688e1f974f263f5bbed46d1128dfa400f4be0e",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multikernel_scall": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "03dc82c509e2189f77fe2ded1a70a27fdf7d1f155c53ea5ed56f952b581ea585",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multikernel_setpc": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "5f28d0905be99ba0243ff446f87a9e744e39cba4b853ac42ceca1d75b8e17b5c",
+   "stop": "first instruction",
+   "waves": 2
+  },
+  "multiwave": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "17a5cedc2cf6d0a8c1fdf67d8adfaaf562189c5ea5dd340723c3c316d7210901",
+   "stop": "first instruction",
+   "waves": 12
+  },
+  "pilot_alu": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "23e9b0a1a911610617d4622e5f9ebb3869e48a0f3418d69d1ad8e94257ff91fc",
+   "stop": "first instruction",
+   "waves": 3
+  },
+  "raw_bundle": {
+   "outcome": "invalid executable",
+   "sha256": "61393aac0fc475eec1c12201dcb224346d58c786f9d96028beef3baa5249ab56"
+  },
+  "raw_legacy": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "0adab21bfb92f14a80d113da197c974c41a6a10c3b7f583a61472a64ff0c41af",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "raw_legacy_kernarg0": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "b56fc6a995734c9a27bf9909925e526c726a87981421d575a9c74578c01c74bf",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "raw_preload_bad": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "b453c3425867a0fa7ebdac0908ee1c8eb7dc01a127701208ab6e024980f673db",
+   "stop": "engine stopped",
+   "waves": 0
+  },
+  "raw_psb_2d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "9a32f667a7eed229bc82f29f3d08110da563997d0620278429d5ad79121c79c3",
+   "stop": "first instruction",
+   "waves": 4
+  },
+  "rel_hipkittens_16x32": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "fa4126a62c3739eb6467a356dcd3f1884e89e7ce69ff73b34f9476bb606f2231"
+  },
+  "rel_hipkittens_32x16": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "9f3a3340d6415322c594aa9d42e4abcfb6881688f466c3b9d94316bd4e0e2a76"
+  },
+  "rel_triton_fa_async": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "c6d45f4dad72622d112a5a92b16ba2bc43babda53ea3ff08a12eb018a8844db3"
+  },
+  "rel_triton_fa_no_async": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "a316fee05886dd467b1ef3bcb9029246893bf96c464fc6ef0c9a3380fb43b03b"
+  },
+  "rel_triton_matmul": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "e193f71b9f0eb357d4138f28b1328b6d50ebb41767201244a0e7e60a709b7305"
+  },
+  "rel_triton_matmul_async": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "6fede5ac0d1c5d89afafc7cfbff709c6a0cff1c0c2bb55a78a4c3c4b94efe158"
+  },
+  "rj_nop_probe": {
+   "outcome": "kernel descriptor not found",
+   "sha256": "c27a47031a5fe5269f23a7733caef1a885dfddfe8a336d359e1cf8177fc315f1"
+  },
+  "scratch_spill_probe": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "ae7d0c3c5dc00751ff2ec2c0881bab850b7cbf41f6e1d32f548194993c525598",
+   "stop": "first instruction",
+   "waves": 4
+  },
+  "triton_fa_async_2d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "2aa0cb2d2ed540253867a1fc3fe6a6e5543512444f491c71b4cfaab42d35f87a",
+   "stop": "first instruction",
+   "waves": 24
+  },
+  "triton_fa_no_async_3d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "6da49e320b92092650fbd6a1a77c5a2d069b3295db92a0d8f2a23b6e2e79d8a4",
+   "stop": "first instruction",
+   "waves": 16
+  },
+  "triton_matmul_async": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "58b169809aa558e0e3e0fcd5b7d65235766357f498a2b7d50385192ac18a14c2",
+   "stop": "first instruction",
+   "waves": 8
+  },
+  "triton_matmul_dynamic": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "5006768a53c1239cd8db0e215d90dbec2b68889e4ed9f10edac4bdf17a850ca9",
+   "stop": "first instruction",
+   "waves": 16
+  },
+  "truncated": {
+   "outcome": "invalid executable",
+   "sha256": "51c52aa3a5f61b52ab77ffdbae5b42e7180224a735b50a099fde7d10244ce218"
+  },
+  "vector_add_40wg": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "5348fbe72f4c347bcd5a965e75942cdda6e6d9d961908b39b587346d8b9251ec",
+   "stop": "first instruction",
+   "waves": 160
+  },
+  "vector_add_bases": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "49be9a1b215387d41e6f04d8f2070c81cd9e411cd86cceca3a707fa8c98bbf66",
+   "stop": "first instruction",
+   "waves": 1
+  },
+  "vector_add_partial": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "74425aeb0a44926d95f1be59efa703b52be35207c487ed6c3e44918c2c76cbb9",
+   "stop": "first instruction",
+   "waves": 3
+  },
+  "vector_add_probe": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "9cf46bb73a847a61cebff27f52a1835eb0bcd63aa1e2b51828d46349021a7dff",
+   "stop": "first instruction",
+   "waves": 4
+  },
+  "virtual_lds_smoke_30wg": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "94e9340934639b29fa266efac0b20329528865b4f8cc58497d7db4c567d076bf",
+   "stop": "first instruction",
+   "waves": 60
+  },
+  "wgid_x_only_2d": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "3d8e918f5a2ec5a6cec9c076a0b288c92b64c74fb2047d1cee75330e0817acdc",
+   "stop": "first instruction",
+   "waves": 6
+  },
+  "wgid_x_only_wg_y2": {
+   "dispatches": 1,
+   "outcome": "loaded",
+   "sha256": "0dd23609e309eda1317cfd52f524200dd3b8a479e6f5e528ef2addca14396c54",
+   "stop": "first instruction",
+   "waves": 8
+  }
+ },
+ "schema": "rjisa-launch-manifest/1"
+}

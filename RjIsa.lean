@@ -82,3 +82,5 @@ import RjIsa.Logic.Examples.V5.Pr241946
 import RjIsa.Logic.Examples.V5.Pr243098
 import RjIsa.Logic.Examples.V5.Pr243196
 import RjIsa.Logic.Examples.V5.Pr248230
+import RjIsa.Launch
+import RjIsa.Verify.Launch
