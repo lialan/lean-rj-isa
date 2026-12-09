@@ -81,8 +81,8 @@ theorem readLane32P_unowned (hf : c.family = .cdna5) (s : WaveState c) {o : Opnd
 /-- A whole-word lane write of a (non-packed) VGPR operand writes exactly its banked register:
 the lane if it is in the VGPR write mask and the register in the block, nothing otherwise. -/
 theorem writeLane32P_banked (hf : c.family = .cdna5) (s : WaveState c) {o : Opnd} (lane : Nat)
-    (v : BitVec 32) (hr : o.readsValue = true) (hw : o.writable = true) (hbm : o.preserveBytes = false)
-    (hp : packedSrc o = none) (hpd : packedDst o = none) {off : Nat}
+    (v : BitVec 32) (hr : o.readsValue = true) (hw : o.writable = true)
+    (hbm : o.preserveBytes = false) (hp : packedSrc o = none) (hpd : packedDst o = none) {off : Nat}
     (hoff : staticVgprOffset o.type o.ev = some off) :
     (writeLane32P c o lane v).run (readLoc s) =
       (if s.vgprWriteMaskView.getLsbD lane && ownsVgpr c (off + 256 * s.vgprMsbForRole o.role) 1

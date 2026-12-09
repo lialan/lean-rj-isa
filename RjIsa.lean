@@ -32,6 +32,8 @@ import RjIsa.Glue.Vector
 import RjIsa.Exec.Hand.Cdna4.Pilot
 import RjIsa.Exec.Cdna4
 import RjIsa.Exec.FamilyAssign
+import RjIsa.Exec.Families.Cdna5Assign
+import RjIsa.Exec.Families.Cdna5Pilot
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
 import RjIsa.Mem.BufFmt
@@ -50,7 +52,9 @@ import RjIsa.Mem.Route
 import RjIsa.Mem.Issue
 import RjIsa.Verify.MemSys
 import RjIsa.Step
+import RjIsa.Exec.Families.Cdna5Step
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.ExecCdna5Pilot
 import RjIsa.Verify.Scalar
 import RjIsa.Verify.ExecVfpForms
 import RjIsa.Verify.ExecMfma

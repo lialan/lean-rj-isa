@@ -349,8 +349,8 @@ def readRaw (cu : CuView) (s : WaveState c) : HwregState → Option (BitVec 32)
   | .status => some <|
       if gfx12Status c.family then gfx12StatusRaw cu s
       else
-        (s.status &&& ~~~statusDynamicBits) ||| flag (cu.tba != 0) 6 ||| flag (s.execMask == 0) 9 |||
-          flag (s.vccMask == 0) 10 ||| flag cu.multiwaveWorkgroup 11 |||
+        (s.status &&& ~~~statusDynamicBits) ||| flag (cu.tba != 0) 6 |||
+          flag (s.execMask == 0) 9 ||| flag (s.vccMask == 0) 10 ||| flag cu.multiwaveWorkgroup 11 |||
           flag (s.run == .barrier) 12 ||| flag (!s.isHalted) 16
   | .trapsts => some s.trapsts
   | .simdIdCdna2 => some (simdIdRaw s)
