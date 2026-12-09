@@ -21,9 +21,9 @@ Phase 2 family (`RjIsa/Exec/Families/*.lean`), then one table per Phase 3 memory
 (`memFamilies`). A family unit edits only its own file. The guards check that no class is listed
 twice and that exactly the listed classes have a form.
 
-`coveredClasses` are the ALU classes the FFI backend serves (`RjIsaFfi.Cdna4.handlers`);
-`memClasses` are the memory classes with a form, which the O1 memory replay compares at the
-callback boundary (`RjIsaTest.O1.Mem.verdictMem`) and the FFI backend does not serve yet.
+`coveredClasses` are the ALU classes; `memClasses` are the memory classes with a form, which the
+O1 memory replay compares at the callback boundary (`RjIsaTest.O1.Mem.verdictMem`). The FFI
+backend serves both (`RjIsaFfi.Cdna4.servedClasses`).
 -/
 
 namespace RjIsa.Exec.Table
@@ -67,7 +67,7 @@ def formsWith (wrongMask : Option (BitVec 64 → BitVec 64)) (cls : Nat) : Optio
 /-- The production table. -/
 def forms : Nat → Option Cdna4.Form := formsWith none
 
-/-- Every covered ALU class id (the classes the FFI backend serves). -/
+/-- Every covered ALU class id (served by the FFI backend, with `memClasses`). -/
 def coveredClasses : List Nat := Cdna4.coveredClasses ++ families.flatMap (·.2)
 
 /-- Every memory class id with a form. -/

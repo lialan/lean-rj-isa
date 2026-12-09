@@ -10,8 +10,8 @@ EXPR compares one value of the report's `totals` with a number: `name==N`, `name
 `name>N`. --all-not-covered requires every executed class to have been answered "not covered"
 or run natively by a guard (Level B). --class NAME:EXPR compares one counter of the per-class
 row of class NAME (a class the run did not execute has every counter 0). --modes requires the
-report's mode list. Prints the totals, a Level B summary (served, fallbacks by reason, compared,
-allowed differences, mismatches) and the rows of the --class classes; exit status 1 when a check
+report's mode list. Prints the totals, a Level B summary (served, with memory requests, fallbacks
+by reason, compared, allowed differences, mismatches) and the rows of the --class classes; exit status 1 when a check
 fails.
 """
 
@@ -20,10 +20,10 @@ import json
 import re
 import sys
 
-# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v2).
+# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v3).
 LEVEL_B = ["calls", "guard", "not_covered", "model_gap", "served", "effect_unsupported",
-           "effect_event", "effect_memory", "served_allowance", "shadow_compared",
-           "shadow_mismatched", "shadow_allowed", "shadow_allowed_words",
+           "effect_event", "effect_memory", "served_allowance", "served_memory",
+           "shadow_compared", "shadow_mismatched", "shadow_allowed", "shadow_allowed_words",
            "shadow_events_uncompared"]
 
 
@@ -33,7 +33,8 @@ def summary(t):
         return None
     fb = {k: t.get(k, 0) for k in ("guard", "not_covered", "model_gap", "effect_event",
                                    "effect_memory")}
-    return (f"served {t['served']} (with allowance {t.get('served_allowance', 0)}); fallback "
+    return (f"served {t['served']} (with allowance {t.get('served_allowance', 0)}, with memory "
+            f"request {t.get('served_memory', 0)}); fallback "
             + ", ".join(f"{k} {v}" for k, v in fb.items())
             + f"; compared {t.get('shadow_compared', 0)}, allowed {t.get('shadow_allowed', 0)} "
             f"({t.get('shadow_allowed_words', 0)} words), mismatched "
