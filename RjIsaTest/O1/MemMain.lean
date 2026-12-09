@@ -20,10 +20,16 @@ For every record of every shard:
    and the LDS's pre-images (from the seed and overrides) with the recorded final-byte runs render
    back to the same runs; the callback request's `pipeline` fields are at their reset values; the
    recorder's pre-state read-back check (`load_mismatch`) is empty;
-5. verdict: the Lean executor (`Compare.leanExecutor`) must not cover memory classes yet, so every
-   record is `not-started` (`MemCompare.verdictMem`); a covered memory class is an error.
+5. verdicts, per boundary: at the callback boundary a class with a form in the Lean table
+   (`RjIsa.Exec.Table.memClasses`) runs `Step.executeInstruction` on the pre-state with the
+   record's memory setup and compares the full register post-state, the effects and the handed-over
+   request, tag and every `exact` field (`MemCompare.verdictMemCallback`); other classes are
+   `not-started`. The issue boundary is `not-started` for every class. Verdicts are counted per
+   boundary, per class and per control variant (`--results`: `verdicts`, `classes`, `controls`,
+   and `mem_classes`, the classes with a form; `tools/isarec/mem_verdicts.py` checks them).
 
-Exit status 1 on any failure.
+Exit status 1 on any failure, including a callback `fail` or `error` (a mismatch); gaps are
+counted, not failures (`scripts/ci_mem_req.sh` requires none for the pilot).
 
 Usage: isatest_o1_mem --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset]
   SHARD.jsonl...   (shards decompressed; `NAME.jsonl` is manifest shard `NAME.jsonl.gz`)
@@ -36,7 +42,12 @@ structure Tally where
   decodeOk : Nat := 0
   roundTripOk : Nat := 0
   memRoundTripOk : Nat := 0
+  /-- `boundary:verdict` → records. -/
   verdicts : Std.HashMap String Nat := {}
+  /-- class → `boundary:verdict` → records. -/
+  classes : Std.HashMap Nat (Std.HashMap String Nat) := {}
+  /-- `class/variant` (the control's variant, before `/`) → `boundary:verdict` → records. -/
+  controls : Std.HashMap String (Std.HashMap String Nat) := {}
   /-- family → (records, fully round-tripped records). -/
   families : Std.HashMap String (Nat × Nat) := {}
   failures : Array String := #[]
@@ -46,8 +57,40 @@ def Tally.fail (t : Tally) (msg : String) : Tally :=
   { t with failed := t.failed + 1,
            failures := if t.failures.size < 30 then t.failures.push msg else t.failures }
 
+/-- A listed message that is not a failure (a gap). -/
+def Tally.note (t : Tally) (msg : String) : Tally :=
+  { t with failures := if t.failures.size < 30 then t.failures.push msg else t.failures }
+
 def bump (m : Std.HashMap String Nat) (k : String) : Std.HashMap String Nat :=
   m.insert k (m.getD k 0 + 1)
+
+/-- Count one record's callback and issue verdicts. -/
+def Tally.verdict (t : Tally) (r : Rec) (cb is : Verdict) : Tally :=
+  let ks := [s!"callback:{cb.name}", s!"issue:{is.name}"]
+  let variant := (r.control.splitOn "/").headD r.control
+  let ck := s!"{r.cls}/{variant}"
+  { t with
+    verdicts := ks.foldl bump t.verdicts
+    classes := t.classes.insert r.cls (ks.foldl bump (t.classes.getD r.cls {}))
+    controls := t.controls.insert ck (ks.foldl bump (t.controls.getD ck {})) }
+
+/-- The record's verdicts: callback (`verdictMemCallback` on the pre-state with the record's
+memory setup) and issue (`not-started`). -/
+def memVerdicts (cmp : Comparator) (j : Json) {c : WaveConfig} (pre : WaveState c) :
+    Except String (Verdict × Verdict) := do
+  let m ← MemRec.parse j
+  let cb ← Rec.parse (← callbackView j)
+  let preM := withMem pre m.setup
+  let post ← postState c cb preM
+  pure (verdictMemCallback cmp mirrorAllowance leanExecutor cb m.callback.requestTag
+    m.callback.request preM post, .notStarted)
+
+def verdictDetail : Verdict → String
+  | .fail d | .gap d | .error d => d
+  | _ => ""
+
+def countsJson (m : Std.HashMap String Nat) : Json :=
+  Json.mkObj ((m.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map fun (k, v) => (k, toJson v))
 
 /-- Top-level keys of a memory record: the O1 record keys, then `mem`, `callback`, `issue`. -/
 def recordKeys : List String :=
@@ -97,7 +140,8 @@ def memRoundTrip (j : Json) (r : Rec) {c : WaveConfig} (pre : WaveState c) :
   discard <| (roundTripImages r.seed m.setup m.callback ldsPre).mapError (s!"callback: {·}")
   discard <| (roundTripImages r.seed m.setup m.issue ldsPre).mapError (s!"issue: {·}")
 
-def checkRecord (m : Manifest) (t : Tally) (where_ : String) (j : Json) : Tally := Id.run do
+def checkRecord (m : Manifest) (cmp : Comparator) (t : Tally) (where_ : String) (j : Json) :
+    Tally := Id.run do
   let mut t := { t with records := t.records + 1 }
   match Rec.parse j with
   | .error e => return t.fail s!"{where_}: unparsable record: {e}"
@@ -131,12 +175,15 @@ def checkRecord (m : Manifest) (t : Tally) (where_ : String) (j : Json) : Tally 
           t := { t with memRoundTripOk := t.memRoundTripOk + 1 }
           let (n1, ok1) := t.families.getD fam (0, 0)
           t := { t with families := t.families.insert fam (n1, ok1 + 1) }
-        let v := verdictMem leanExecutor r pre
-        t := { t with verdicts := bump t.verdicts v.name }
-        match v with
-        | .error e => t := t.fail s!"{tag}: {e}"
-        | _ => pure ()
-        return t
+        match memVerdicts cmp j pre with
+        | .error e => return t.fail s!"{tag}: verdict: {e}"
+        | .ok (vc, vi) =>
+          t := t.verdict r vc vi
+          match vc with
+          | .fail d | .error d => t := t.fail s!"{tag}: callback {vc.name}: {d}"
+          | .gap d => t := t.note s!"{tag}: callback gap: {d}"
+          | _ => pure ()
+          return t
 
 def baseName (p : String) : String := (p.splitOn "/").getLast!
 
@@ -157,7 +204,7 @@ def main (args : List String) : IO UInt32 := do
         "usage: isatest_o1_mem --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset] SHARD..."
       return 2
   let man ← IO.ofExcept (Manifest.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile mPath))))
-  let _cmp ← IO.ofExcept (Comparator.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile cPath))))
+  let cmp ← IO.ofExcept (Comparator.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile cPath))))
   let mut t : Tally := {}
   let mut seen : Array String := #[]
   for f in files do
@@ -174,7 +221,7 @@ def main (args : List String) : IO UInt32 := do
       k := k + 1
       match Json.parse line with
       | .error e => t := t.fail s!"{name}:{k}: bad JSON: {e}"
-      | .ok j => t := checkRecord man t s!"{name}:{k}" j
+      | .ok j => t := checkRecord man cmp t s!"{name}:{k}" j
   unless partialRun do
     for sh in man.shards do
       unless seen.contains sh.path do t := t.fail s!"manifest shard {sh.path} not replayed"
@@ -182,6 +229,10 @@ def main (args : List String) : IO UInt32 := do
   let fams := t.families.toList.toArray.qsort (fun a b => a.1 < b.1)
   IO.println s!"isatest_o1_mem: {t.records} records; decode ok {t.decodeOk}; register round trip ok {t.roundTripOk}; memory round trip ok {t.memRoundTripOk}; verdicts {verdicts.toList}; failures {t.failed}"
   for (f, (n, ok)) in fams do IO.println s!"  family {f}: {ok}/{n} round-trip"
+  let classes := t.classes.toList.toArray.qsort (fun a b => a.1 < b.1)
+  for (cls, vs) in classes do
+    if vs.toList.any fun (k, _) => k.startsWith "callback:" && k != "callback:not-started" then
+      IO.println s!"  class {cls}: {(countsJson vs).compress}"
   for msg in t.failures do IO.println s!"  {msg}"
   if let some o := out then
     let j := Json.mkObj [
@@ -190,7 +241,11 @@ def main (args : List String) : IO UInt32 := do
       ("records", toJson t.records), ("decode_ok", toJson t.decodeOk),
       ("round_trip_ok", toJson t.roundTripOk), ("memory_round_trip_ok", toJson t.memRoundTripOk),
       ("failures", toJson t.failed),
+      ("mem_classes", toJson RjIsa.Exec.Table.memClasses),
       ("verdicts", Json.mkObj (verdicts.toList.map fun (k, v) => (k, toJson v))),
+      ("classes", Json.mkObj (classes.toList.map fun (k, v) => (toString k, countsJson v))),
+      ("controls", Json.mkObj ((t.controls.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map
+        fun (k, v) => (k, countsJson v))),
       ("families", Json.mkObj (fams.toList.map fun (k, (n, ok)) =>
         (k, Json.mkObj [("records", toJson n), ("round_trip_ok", toJson ok)])))]
     IO.FS.writeFile o (j.pretty ++ "\n")
