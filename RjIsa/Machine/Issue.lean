@@ -82,6 +82,121 @@ theorem aluIssue_of_done {w : Array (BitVec 32)} {s t : WaveState c} {table : Na
     aluIssue c w s table = .done t fx al := by
   simp [aluIssue, h]
 
+/-! ### Fast path of `aluIssue`
+
+`aluIssue` keeps the state at the instruction for `aluFallback`, and `Step.execute` keeps it for
+`Step.finish`, which reads only its PC and trap-handler flag: the body ran on a shared state, so
+its first write copied the wave (its register files). On the plain path `aluIssueF` runs the
+body once on the state alone and finishes with `finishD` from the two scalars: where `finish`
+finishes, `finishD` finishes alike (no causes offered), and where `finish` stops at the ALU
+exception gap, `aluFallback` reruns the same body and finishes with `finishD`. Every other path
+is `Step.issue`'s, as in `aluIssue`. The compiled code runs it (`aluIssue_csimp`). -/
+
+/-- `finishD` from the PC and the trap-handler flag of the state at the instruction. -/
+def finishDP (pc : BitVec 64) (inTrap : Bool) (size : BitVec 64) (t : WaveState c) (r : Result) :
+    Outcome c :=
+  let t := Step.afterBody t r
+  let fx : Effects := { sendmsg := Event.sendmsgs r.events, events := r.events }
+  if t.execError.isSome then
+    .done { t with pc := pc, run := .halted } { fx with cancelled := true } []
+  else if t.isHalted then
+    .done t { fx with halted := true } r.allow
+  else
+    let u := { t with pc := t.pc + size }
+    let offered := if t.trap.pendingAluCauses &&& t.aluExceptionTrapEnables != 0 then
+      [t.trap.pendingAluCauses.toNat] else []
+    let ret := inTrap && !u.trap.inTrapHandler && u.trap.debugHalted && u.trap.interruptSent
+    .done u { fx with step := Step.runnable u, aluExceptions := offered,
+                      events := r.events ++ (if ret then [.notifyTrapComplete] else []) } r.allow
+
+/-- The PC and the trap-handler flag of a state, with the state. A call the compiler does not
+inline, so that both are read before the body runs on the state (read after it, they keep the
+state shared during the body). -/
+@[noinline] def finishKeys (s : WaveState c) : BitVec 64 × Bool × WaveState c :=
+  (s.pc, s.trap.inTrapHandler, s)
+
+/-- `aluIssue` with the body of the plain path run on the state alone. -/
+def aluIssueF (c : WaveConfig) (w : Array (BitVec 32)) (s : WaveState c)
+    (table : Nat → Option Form) : Outcome c :=
+  match Decode.decodeWindow w with
+  | .error _ => Step.issue c w s table
+  | .ok (i, n) =>
+    match table i.cls with
+    | none => Step.issue c w s table
+    | some f =>
+      if f.softwareTrap || f.indirectPc || (s.mode.getLsbD Step.vskipBit && f.vskip) then
+        Step.issue c w s table
+      else
+        let s1 := s.clearExecError
+        let s2 := { s1 with trap := { s1.trap with pendingAluCauses := 0 } }
+        let (pc, inTrap, s2) := finishKeys s2
+        match runBody (Step.lockedBody c f i) s2 with
+        | .error g => .gap g
+        | .ok (t, r) => finishDP pc inTrap (BitVec.ofNat 64 (4 * n)) t r
+
+theorem keep_outcome (o : Outcome c) :
+    (match o with
+      | .done t fx al => Outcome.done t fx al
+      | .gap g => (none : Option (Outcome c)).getD (.gap g)) = o := by
+  cases o <;> rfl
+
+theorem finish_then_finishD (s : WaveState c) (size : BitVec 64) (t : WaveState c)
+    (r : Result) :
+    (match Step.finish s size t r with
+      | .done t fx al => Outcome.done t fx al
+      | .gap g => (some (finishD s size t r)).getD (.gap g)) =
+      finishDP s.pc s.trap.inTrapHandler size t r := by
+  unfold Step.finish finishDP finishD
+  generalize Step.afterBody t r = u
+  by_cases h1 : u.execError.isSome = true
+  · simp only [h1, ite_true]
+  · by_cases h2 : u.isHalted = true
+    · simp only [h1, h2, ite_true, ite_false, Bool.false_eq_true]
+    · by_cases h3 : (u.trap.pendingAluCauses &&& u.aluExceptionTrapEnables != 0) = true
+      · simp only [h1, h2, h3, ite_true, ite_false, Bool.false_eq_true, Option.getD_some]
+      · simp only [h1, h2, h3, ite_false, Bool.false_eq_true]
+
+theorem plain_issue (x : Except Gap (WaveState c × Result)) (s2 : WaveState c)
+    (size : BitVec 64) :
+    (match (match x with
+        | .error g => Outcome.gap g
+        | .ok (t, r) => Step.finish s2 size t r) with
+      | .done t fx al => Outcome.done t fx al
+      | .gap g => (match x with
+          | .error _ => none
+          | .ok (t, r) => some (finishD s2 size t r)).getD (.gap g)) =
+      match x with
+      | .error g => .gap g
+      | .ok (t, r) => finishDP s2.pc s2.trap.inTrapHandler size t r := by
+  cases x with
+  | error g => rfl
+  | ok p =>
+    obtain ⟨t, r⟩ := p
+    exact finish_then_finishD s2 size t r
+
+@[csimp] theorem aluIssue_csimp : @aluIssue = @aluIssueF := by
+  funext c w s table
+  rcases hd : Decode.decodeWindow w with e | ⟨i, n⟩
+  · simp only [aluIssue, aluIssueF, aluFallback, hd]
+    exact keep_outcome _
+  · rcases hf : table i.cls with _ | f
+    · simp only [aluIssue, aluIssueF, aluFallback, hd, hf]
+      exact keep_outcome _
+    · by_cases hc : (f.softwareTrap || f.indirectPc ||
+          (s.mode.getLsbD Step.vskipBit && f.vskip)) = true
+      · simp only [aluIssue, aluIssueF, aluFallback, hd, hf, hc, ite_true]
+        exact keep_outcome _
+      · have hst : f.softwareTrap = false := by
+          revert hc; cases f.softwareTrap <;> simp
+        have hip : f.indirectPc = false := by
+          revert hc; cases f.indirectPc <;> simp
+        have hvs : (s.mode.getLsbD Step.vskipBit && f.vskip) = false := by
+          revert hc; cases (s.mode.getLsbD Step.vskipBit && f.vskip) <;> simp
+        simp only [aluIssue, aluIssueF, aluFallback, Step.issue, Step.execute, finishKeys, hd, hf,
+          hst, hip, hvs, Bool.false_and, Bool.false_or, Bool.false_eq_true, ite_false,
+          WaveState.clearExecError]
+        exact plain_issue _ _ _
+
 /-- The instruction reaches execution (`onAmdgpuBeforeExecuteInstruction`, after the trap-entry
 wait and the VSKIP check).
 

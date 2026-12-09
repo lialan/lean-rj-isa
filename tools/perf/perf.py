@@ -80,25 +80,72 @@ def harness_dir(out):
     return os.path.join(out, "harness")
 
 
+def wire_versions():
+    """The wire versions of ffi/include/rjisa_ffi.h (`RJISA_*_WIRE_VERSION`)."""
+    vs = []
+    with open(os.path.join(ROOT, "ffi/include/rjisa_ffi.h")) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) >= 3 and parts[0] == "#define" and parts[1].endswith("_WIRE_VERSION"):
+                vs.append(f"{parts[1]}={parts[2]}")
+    return vs
+
+
+def harness_key(src, e):
+    """What a cached harness was built from: the wire versions, the patched build directory, and
+    the hash of the harness source, the backend headers and runtime, and the build scripts. A
+    harness whose key differs is rebuilt."""
+    h = hashlib.sha256()
+    for v in wire_versions() + [os.path.realpath(e["build"])]:
+        h.update(v.encode() + b"\0")
+    files = [src, "tools/ffi/build_ffi_harness.py", "tools/baseline/build_harness.py",
+             "tools/ffi/mem_pair.py"]
+    for d in ("ffi/include", "ffi/runtime"):
+        files += sorted(os.path.join(d, n) for n in os.listdir(os.path.join(ROOT, d)))
+    for p in files:
+        h.update(p.encode() + b"\0")
+        with open(os.path.join(ROOT, p), "rb") as f:
+            h.update(hashlib.sha256(f.read()).digest())
+    return h.hexdigest()
+
+
+def cached(path, key):
+    """`path` exists and was built under `key` (recorded in `path`.key)."""
+    try:
+        with open(path + ".key") as f:
+            return os.path.exists(path) and f.read().strip() == key
+    except OSError:
+        return False
+
+
 def build_harnesses(out, e):
-    """The launch harnesses linked against the patched build (tools/ffi/build_ffi_harness.py)."""
+    """The launch harnesses linked against the patched build (tools/ffi/build_ffi_harness.py),
+    rebuilt when their key (`harness_key`) changed."""
     hd = harness_dir(out)
     for name, src in (("levelb", "oracle/baseline/harness/native_launch.cpp"),
                       ("mempair", "ffi/test/mem_pair_launch.cpp")):
         exe = os.path.join(hd, name, "native_launch")
-        if os.path.exists(exe):
+        key = harness_key(src, e)
+        if cached(exe, key):
             continue
+        if os.path.exists(exe + ".key"):
+            os.remove(exe + ".key")
         with open(os.path.join(out, f"{name}.build.log"), "w") as log:
             subprocess.run([sys.executable, "-I", "tools/ffi/build_ffi_harness.py", "--rjb",
                             e["build"], "--rj", e["rj"], "--source", src, "--out",
                             os.path.join(hd, name)], cwd=ROOT, check=True, stdout=log,
                            stderr=subprocess.STDOUT)
+        with open(exe + ".key", "w") as f:
+            f.write(key + "\n")
     co = os.path.join(hd, "mem_pair.co")
-    if not os.path.exists(co):
+    key = harness_key("ffi/test/mem_pair.s", e)
+    if not cached(co, key):
         sys.path.insert(0, os.path.join(ROOT, "tools", "ffi"))
         import mem_pair  # noqa: E402
         os.makedirs(hd, exist_ok=True)
         mem_pair.build_kernel(hd)
+        with open(co + ".key", "w") as f:
+            f.write(key + "\n")
 
 
 def command(fx, out, e, rundir):

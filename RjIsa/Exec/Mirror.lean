@@ -103,4 +103,77 @@ def allowOf (m : MirrorOut) (name : String) (ws : List Write) (base : Nat := low
              wire := nanSetOf m name (r - base) l }
     | _ => none
 
+/-! ## Fast path
+
+`allowOf` looks the output up by name twice per written word (`laneOk`, `nanSetOf`); `allowOfF`
+looks it up once. The compiled code runs it (`allowOf_csimp`). -/
+
+/-- `laneOk` on the looked-up output. -/
+def laneOkV (m : MirrorOut) (v : OutOperand m.lanes) (r l : Nat) (w : BitVec 32) : Bool :=
+  if h : r < v.layout.regs ∧ l < m.lanes then
+    let rr := v.rep[r]'h.1
+    v.laneAllowed (v.rep.set r (rr.set l w h.2) h.1) ⟨l, h.2⟩
+  else false
+
+/-- `nanSetOf` on the looked-up output. -/
+def nanSetOfV (m : MirrorOut) (v : OutOperand m.lanes) (r l : Nat) : Option NanSet :=
+  if h : r < v.layout.regs ∧ l < m.lanes then
+    some { fmt := v.layout.fmt, reps := v.rep.toArray.map (·.lane l), pos := r,
+           free := v.free ⟨l, h.2⟩ }
+  else none
+
+/-- `allowOf` with output `name` looked up once. -/
+def allowOfF (m : MirrorOut) (name : String) (ws : List Write) (base : Nat := lowVgpr ws) :
+    List Allow :=
+  match outVgpr? m name with
+  | some v => ws.filterMap fun w => match w with
+    | .bits (.vgpr r l) _ _ =>
+      some { cell := .vgpr r l, ok := laneOkV m v (r - base) l,
+             wire := nanSetOfV m v (r - base) l }
+    | _ => none
+  | none => ws.filterMap fun w => match w with
+    | .bits (.vgpr r l) _ _ => some { cell := .vgpr r l, ok := fun _ => false, wire := none }
+    | _ => none
+
+theorem laneOk_some {m : MirrorOut} {name : String} {v : OutOperand m.lanes}
+    (h : outVgpr? m name = some v) (r l : Nat) : laneOk m name r l = laneOkV m v r l := by
+  funext w
+  unfold laneOk laneOkV
+  rw [h]
+
+theorem nanSetOf_some {m : MirrorOut} {name : String} {v : OutOperand m.lanes}
+    (h : outVgpr? m name = some v) (r l : Nat) : nanSetOf m name r l = nanSetOfV m v r l := by
+  unfold nanSetOf nanSetOfV
+  rw [h]
+
+theorem laneOk_none {m : MirrorOut} {name : String} (h : outVgpr? m name = none) (r l : Nat) :
+    laneOk m name r l = fun _ => false := by
+  funext w
+  unfold laneOk
+  rw [h]
+
+theorem nanSetOf_none {m : MirrorOut} {name : String} (h : outVgpr? m name = none) (r l : Nat) :
+    nanSetOf m name r l = none := by
+  unfold nanSetOf
+  rw [h]
+
+@[csimp] theorem allowOf_csimp : @allowOf = @allowOfF := by
+  funext m name ws base
+  unfold allowOf allowOfF
+  cases h : outVgpr? m name with
+  | none =>
+    congr 1
+    funext w
+    cases w with
+    | bits x mask v =>
+      cases x <;> simp only [laneOk_none h, nanSetOf_none h]
+    | _ => rfl
+  | some v =>
+    congr 1
+    funext w
+    cases w with
+    | bits x mask v' =>
+      cases x <;> simp only [laneOk_some h, nanSetOf_some h]
+    | _ => rfl
+
 end RjIsa.Exec
