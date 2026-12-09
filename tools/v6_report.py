@@ -142,6 +142,31 @@ ISSUE = [
 
 # Machine-level theorems for inputs that complete wait counters (`MachineLift.Equiv.liftRel`).
 REL = [
+    ("Pr243196", 243196, "`or_sext_bool_uniform_cond`: `OR` of a sign-extended SGPR boolean to "
+     "`SELECT`, any inputs (wait-counter completions)", [(60, E), (137, E), (570, E)],
+     [(61, E), (138, E), (550, E)], (), "equiv243196Rel"),
+    ("Pr230701", 230701, "`and_anyext_bool_uniform_cond`: `AND` of an any-extended SGPR boolean "
+     "to `SELECT`, any inputs (wait-counter completions)", [(60, E), (137, E), (566, E), (569, E)],
+     [(60, E), (566, E), (138, E), (550, E)], (), "equiv230701Rel"),
+    ("Pr241946", 241946, "`s_select_inc_icmp`: a conditional increment as `S_ADDC_U32`, any "
+     "inputs (wait-counter completions)", [(129, E), (63, E), (137, E), (265, E)],
+     [(63, E), (131, E), (265, E)], (), "equiv241946Rel"),
+    ("Pr243098", 243098, "`test_126`: `(a ^ b) | (a ^ c)` as one `V_BITOP3`, any inputs "
+     "(wait-counter completions)", [(571, E), (570, E)], [(924, E)], ("two-dword",),
+     "equiv243098_126Rel"),
+    ("Pr243098", 243098, "`test_12`: `~a & b` as `V_BFI` instead of `V_BITOP3`, any inputs "
+     "(wait-counter completions)", [(924, E)], [(864, E)], ("two-dword",), "equiv243098_12Rel"),
+    ("Pr248230", 248230, "`update_dpp_row_mask_zero`: `update.dpp` with a zero row mask is "
+     "`old`, any inputs (wait-counter completions)", [(265, DPP)], [], ("two-dword",),
+     "equiv248230Rel"),
+    ("Pr230701Div", 230701, "`and_anyext_bool` (divergent): VOPC compare, `s_nop`, VOP3 "
+     "`V_CNDMASK` to VOP2, any inputs (wait-counter completions)",
+     [(496, E), (566, E), (74, E), (804, E), (569, E)], [(566, E), (496, E), (74, E), (550, E)],
+     ("two-dword",), "equiv230701DivRel"),
+    ("Pr243196Div", 243196, "`or_sext_bool` (divergent): VOPC compare, `s_nop`, VOP3 "
+     "`V_CNDMASK` to VOP2, any inputs (wait-counter completions)",
+     [(496, E), (74, E), (804, E), (570, E)], [(499, E), (74, E), (550, E)], ("two-dword",),
+     "equiv243196DivRel"),
     ("Pr237629", 237629, "64-bit shuffle: two `v_mov_b32` as one `v_pk_mov_b32 op_sel:[1,0]`, "
      "any inputs (wait-counter completions)", [(265, E)], [(647, E)], ("two-dword",),
      "equiv237629Rel"),
@@ -151,6 +176,15 @@ REL = [
 # s_cbranch_scc1.
 LOOP = [(0, E), (602, E), (127, E), (128, E), (61, E), (79, E)]
 LOOP_TITLE = "`loop_count`: total correctness of a counted loop (`s3 = s2 * s4`, `v1 += s4 * v2`)"
+
+# The O2 region `kernel_saxpy` (its loop, sixteen words): v_lshlrev_b32_e32, s_mov_b32,
+# global_load_dword, s_waitcnt, v_mad_u32_u24, global_store_dword, v_add_u32_e32 (literal),
+# s_add_u32, s_cmp_lt_u32, s_cbranch_scc1.
+SAXPY = [(568, E), (0, E), (1448, E), (86, E), (857, E), (1456, E), (602, E), (127, E), (64, E),
+         (79, E)]
+SAXPY_TITLE = ("`kernel_saxpy`: total correctness on the wave machine, `y[j, l] := (x[j, l] & "
+               "0xffffff) * (a & 0xffffff) + y[j, l]` on EXEC for `max 1 s5` slots, every other "
+               "byte kept")
 
 THEOREMS = (
     [thm(V5 + m + ".lean", f"RjIsa.Logic.Examples.V5.{m}.{n}", pr, title, b, a)
@@ -166,7 +200,12 @@ THEOREMS = (
        thm("RjIsa/Logic/Examples/Machine/LoopCount.lean",
            "RjIsa.Logic.Examples.Machine.LoopCount.loop_machine", None,
            LOOP_TITLE + ", memory system kept", LOOP, [], "machine", V5 + "LoopCount.lean",
-           LIFT + ("branch-taken", "branch-not-taken"), loop="loop_count")]
+           LIFT + ("branch-taken", "branch-not-taken"), loop="loop_count"),
+       thm("RjIsa/Logic/Examples/Machine/Saxpy.lean",
+           "RjIsa.Logic.Examples.Machine.Saxpy.saxpy_machine", None, SAXPY_TITLE, SAXPY, [],
+           "machine", V5 + "SaxpyInsts.lean",
+           LIFT + ("two-dword", "branch-taken", "branch-not-taken", "global-load",
+                   "global-store", "waitcnt-satisfied"), loop="kernel_saxpy")]
 )
 
 
