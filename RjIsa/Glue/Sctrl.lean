@@ -24,25 +24,11 @@ Bodies write the PC as the target minus the instruction size (`wf.pc = target - 
 issue step adds the size (`RjIsa.Step.finish`, `docs/control.md`).
 -/
 
-namespace RjIsa.Operand
-
-/-- `ScalarRegisterStorage`: the register file a raw scalar selector names. -/
-inductive ScalarStorage where
-  | sgpr | flatScratch | vcc | ttmp | m0 | exec | discard
-  deriving DecidableEq, Repr
-
-/-- `ScalarRegisterRange`: the storage, the first index in it and the width in dwords. -/
-structure ScalarRange where
-  storage : ScalarStorage
-  index : Nat
-  width : Nat
-  deriving DecidableEq, Repr
-
-end RjIsa.Operand
-
 namespace RjIsa.Glue.Sctrl
 
 open RjIsa.Operand RjIsa.Exec
+-- `ScalarRegisterStorage` and `ScalarRegisterRange` (the memory requests' types).
+open RjIsa.Mem (ScalarStorage ScalarRange)
 
 /-! ## PC -/
 
