@@ -10,7 +10,9 @@
 #   3. the pinned rocjitsu patched with ffi/patches (ffi/build_rocjitsu.sh) and the harness linked
 #      against it; with the production library the baseline launch must equal the manifest with
 #      RJ_EXECUTION_BACKEND unset, native, lean and shadow (no model gap, no fallback for an
-#      effect, no allowance, no mismatch), and with the config key;
+#      effect, no allowance, no mismatch; memory requests served and compared), and with the
+#      config key; the resident-page store/load kernel (tools/ffi/mem_pair.py): lean and shadow
+#      equal to native, each pilot memory class served with its request and compared;
 #   4. the pilot fixture (oracle/pilot, docs/pilot.md) natively, in lean mode and in shadow mode:
 #      equal to oracle/pilot/manifest.json, each pilot class served and compared exactly as often
 #      as the manifest's dynamic count, no fallback, no mismatch; and in loose arithmetic
@@ -84,6 +86,8 @@ fi
 python3 -I tools/ffi/build_ffi_harness.py --rjb "$BUILD" --rj "$RJ" --source "$HARNESS_SRC" \
   --out "$OUT/levelb" > "$OUT/levelb.build.log"
 EXE=$OUT/levelb/native_launch
+python3 -I tools/ffi/build_ffi_harness.py --rjb "$BUILD" --rj "$RJ" \
+  --source ffi/test/mem_pair_launch.cpp --out "$OUT/mempair" > "$OUT/mempair.build.log"
 
 step "Level B: native selections"
 check levelb-unset --exe "$EXE" --env RJ_EXECUTION_BACKEND= --repeat "$REPEAT"
@@ -96,18 +100,22 @@ clean=('effect_unsupported==0' 'served_allowance==0' 'shadow_mismatched==0' 'sha
 step "Level B: baseline (matmul_tiled) in lean and shadow mode, production library"
 check lean-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
   --env "RJISA_FFI_REPORT=$OUT/runs/lean-pilot.report.json"
-report "$OUT/runs/lean-pilot.report.json" --modes lean 'calls>0' "${clean[@]}" \
+report "$OUT/runs/lean-pilot.report.json" --modes lean 'calls>0' "${clean[@]}" 'served_memory>0' \
   --class 'VMovB32Vop1:served>0' --class 'VMovB32Vop1:model_gap==0'
 check shadow-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
   --env "RJISA_FFI_REPORT=$OUT/runs/shadow-pilot.report.json"
 report "$OUT/runs/shadow-pilot.report.json" --modes shadow 'not_covered>0' "${clean[@]}" \
-  --class 'VMovB32Vop1:shadow_compared>0' --class 'VMovB32Vop1:model_gap==0'
+  'served_memory>0' --class 'VMovB32Vop1:shadow_compared>0' --class 'VMovB32Vop1:model_gap==0'
 
 step "Level B: shadow selected by the compute unit config key"
 python3 -I tools/ffi/config_with_backend.py "$RJ/configs/gfx950_mi350x.json" "$OUT/gfx950_shadow.json" shadow
 check config-shadow --exe "$EXE" --config "$OUT/gfx950_shadow.json" "${lean_env[@]}" \
   --env RJ_EXECUTION_BACKEND= --env "RJISA_FFI_REPORT=$OUT/runs/config-shadow.report.json"
 report "$OUT/runs/config-shadow.report.json" --modes shadow 'calls>0' "${clean[@]}"
+
+step "Level B: the resident-page store/load pair (ffi/test/mem_pair.s) natively, in lean and in shadow mode"
+python3 -I tools/ffi/mem_pair.py --exe "$OUT/mempair/native_launch" --out "$OUT/runs/mem_pair" \
+  --lib "$LIB" --leanshared "$LEANSHARED"
 
 step "Level B: the pilot fixture (oracle/pilot) natively, in lean and in shadow mode"
 pcheck() { python3 -I oracle/pilot/pilot_native.py compare --exe "$EXE" --out "$OUT/runs/$1" \
