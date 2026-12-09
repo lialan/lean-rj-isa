@@ -6,8 +6,9 @@ AMDGPU code. A loop guarantee holds for every trip count, never only up to a fue
 
 Sources: `RjIsa/Logic/Machine.lean` (machine, runs, regions), `RjIsa/Logic/Hoare.lean` (V3),
 `RjIsa/Logic/Equiv.lean` (V4), `RjIsa/Logic/Wave.lean` (the wave machine of a region),
-`RjIsa/Logic/Examples/` (toy instance and loop proofs). `scripts/ci_logic.sh` checks that every
-theorem named in the tables below exists.
+`RjIsa/Logic/WavePilot.lean` (the wave machine on the issue step, `RjIsa.Step.issue`),
+`RjIsa/Logic/Examples/` (toy instance and loop proofs, and a real region on the issue step).
+`scripts/ci_logic.sh` checks that every theorem named in the tables below exists.
 
 ## Definitions
 
@@ -154,10 +155,40 @@ base, `simp` executes a fixed number of steps.
 | relocation | `sumLoop_reloc` | the loop runs the same at any base (`runRegion_reloc`) |
 | expected fault | `guard_fault` | a contract that expects a fault and excludes every other outcome |
 | exhausted runs | `spin_not_equiv` | a loop exhausted at every fuel on both sides is not equivalent to itself |
+| issue as a step | `issue_alu`, `issue_vskip` | an ALU issue without error or causes is `next` into `issuePost` (writes applied, PC advanced); the VSKIP path only advances the PC |
+| issue frame | `issue_next_agree` | a `next` issue changes only the callback's footprint, STATUS and the PC |
+| real region | `addMov_total` | `s_add_u32 s0, s1, s2; v_mov_b32 v0, s0` at any `b` exits at `b + 8` with `s0 = s1 + s2`, SCC the carry-out and `s1 + s2` in every lane of `v0` in `EXEC & vgpr_write_mask` |
+| real footprint | `addMov_modifies` | each step writes only `s0`, STATUS, the PC and VGPR lanes of `EXEC & vgpr_write_mask` (from `sAddU32Sop2_frame`, `vMovB32Vop1_frame`) |
+| real frame | `addMov_frame` | every other location keeps its value (`total_frame`) |
+| step equations | `step_add`, `step_mov` | the machine step at each instruction as `issuePost` of explicit writes |
 <!-- examples:end -->
 
-The wave machine instance (`RjIsa/Logic/Wave.lean`) is built over an abstract issue step; see the
-status section for the instance on the pilot `issue`.
+**The wave machine on the issue step.** `RjIsa/Logic/Wave.lean` builds the wave machine of a
+region over an abstract issue step. `RjIsa/Logic/WavePilot.lean` instantiates it with
+`RjIsa.Step.issue` over a class table: `WavePilot.machine c` runs the production table
+`RjIsa.Exec.Table.forms`, the one the O1 executor and the FFI backend run. A cancelling issue is an
+`error` step; a model gap is a `gap` step at the state that could not be issued. The bridge lemmas
+connect the pilot's callback-boundary lemmas (`RjIsa.Verify.ExecPilot`) to steps:
+
+- `issue_alu`: a decoded, covered, not-skipped class whose locked body yields writes with no
+  error and no causes is a `next` step into `issuePost`;
+- `issue_next_agree`: a per-form frame lemma gives the `Modifies` premise of the frame rule;
+- `lockedX_run`: the locked body without a discard or an SCC restore.
+
+**Real region.** `RjIsa/Logic/Examples/Pilot.lean` proves the triple above for gfx950
+(`WaveConfig.gfx950Full`), from any state with MODE.VSKIP and GPR indexing off (`Ready`). The
+symbolic-execution set is:
+
+- the per-form step equations `step_add` and `step_mov`;
+- the exit test `exitTest_eq`;
+- the read-back lemmas `issuePost_pc`, `readCell_issuePost`, `readCell_issuePost_of`,
+  `addWrites_sgpr0`, `addWrites_scc` and `readCell_v0Writes`.
+
+The step equations rest on facts evaluated by `rfl`: the decode of the two words (`decode_add`,
+`decode_mov`), the callbacks on the decoded operands (`callback_add`, `callback_mov`) and the CU
+flags (`flags_mov`). The pilot lemmas `sAddU32Sop2_spec` and `vMovB32Vop1_copies` give the
+bodies. The move's lane loop is reduced to explicit writes for every EXEC, including an empty one
+(`writeLanesAux_v0`, `body_mov`).
 
 ## From a kernel region or loop to a goal
 
@@ -168,13 +199,15 @@ status section for the instance on the pilot `issue`.
    - it is left at `hi` or at the extra exits (branch targets outside the range);
    - `pre` is the contract's precondition (modes, EXEC, live-in register values, no pending
      memory).
-2. **Machine.** `Wave.machine c issue` with the target configuration `c`. Fetching stops at the
+2. **Machine.** `WavePilot.machine c` with the target configuration `c` (the issue step over the
+   production table; `Wave.machine c issue` for any other issue step). Fetching stops at the
    range: a PC outside it, or an instruction running past `hi`, is a model gap, so a proof can
    never rely on bytes outside the region.
-3. **Unary goal.** `(Region.ofRange …).Total (Wave.machine c issue) Q`, where `Q` states the
-   live-out values and the exit PC. Expected faults or errors use `Spec`.
+3. **Unary goal.** `(Region.ofRange …).Total (WavePilot.machine c) Q`, where `Q` states the
+   live-out values and the exit PC. Expected faults or errors use `Spec`. `addMov_total` is an
+   instance.
 4. **Equivalence goal.** For the two sides `r₁`, `r₂` of an rj_isa_diff pair, the goal is
-   `Equiv (Wave.machine c issue) pre obs r₁ r₂`, where:
+   `Equiv (WavePilot.machine c) pre obs r₁ r₂`, where:
    - `pre` is the exported contract's precondition;
    - `obs` maps an exit state to the permitted values of the contract's live-outs: defined lanes
      only, the FP status bits it names, and a set of values for loose outputs;
@@ -187,8 +220,9 @@ status section for the instance on the pilot `issue`.
    The result holds for every trip count. Fuel-bounded unrolling cannot discharge it
    (`Equiv.not_exhausted`).
 6. **Proof.** Execute straight-line parts symbolically with the per-form step equations. Glue
-   the parts with `total_seq_mid`, `total_branch` and the loop rules. Carry untouched state with
-   `total_frame`, whose footprint comes from the per-form write sets (V1).
+   the parts with `total_step`, `total_seq_mid`, `total_branch` and the loop rules. Carry
+   untouched state with `total_frame`, whose footprint comes from the per-form frame lemmas (V1)
+   through `issue_next_agree` (as in `addMov_modifies` and `addMov_frame`).
 
 ## What a proof means relative to rocjitsu
 
@@ -207,9 +241,15 @@ and zero mismatches. The logic itself uses no axioms beyond `propext`, `Classica
 
 ## Status and deferred work
 
-- The step results `stall` and `fault` exist in the interface. The pilot issue step produces only
+- The step results `stall` and `fault` exist in the interface. The issue step produces only
   `next`, `error` (an instruction execution error cancels the dispatch) and `gap`. Memory, wait
   counters, traps and `s_endpgm` arrive with the families that add them.
+- The issue step has no branches yet, so the real instance is straight-line (`addMov_total`).
+  Loops are proved on the toy instance. A real loop waits for the scalar control-flow unit
+  (p2-sctrl), which adds branch PC writes, halt and per-branch step lemmas.
+- The step equations `step_add` and `step_mov` are for fixed encodings. Step equations for every
+  operand choice of a form need the decoder's field facts for that encoding, which are not proved
+  yet.
 - Machine-level regions (several waves, an environment or schedule) are not modeled yet. The
   runner is per wave, as plan §2.9 V3 starts.
 - Relocation of wave regions needs, per form, that issue commutes with moving the PC
