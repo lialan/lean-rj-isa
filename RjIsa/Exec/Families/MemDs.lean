@@ -16,10 +16,6 @@ glue in `RjIsa.Glue.Mem*`; `docs/memory.md` is the template for adding a class.
 The `vskip` flag is the encoding's `VSKIP_AFFECTED` (DS, MUBUF, MTBUF, FLAT; not SMEM); memory
 classes are neither VALU nor SALU.
 
-`ds_write_addtid_b32` (1252) has a body (`dsWriteAddtidB32`) but no entry yet. Its corpus `alias`
-record stores from the address register v10, which the recorder fills but does not record for a
-form without an ADDR operand (`oracle/isarec/mem/gen.cpp:531,549-560`), so no replay can
-reproduce that record. Add the entry once the corpus records the register.
 -/
 
 namespace RjIsa.Exec.Families.MemDs
@@ -97,6 +93,9 @@ def table : Nat → Option Cdna4.Form
   | 1251 => some {
       name := "ds_pk_add_bf16", isValu := false, isSalu := false, vskip := true
       body := fun c i _ _ => dsPkAddBf16 c (dsFields i) }
+  | 1252 => some {
+      name := "ds_write_addtid_b32", isValu := false, isSalu := false, vskip := true
+      body := fun c i _ _ => dsWriteAddtidB32 c (dsFields i) }
   | 1253 => some {
       name := "ds_write_b8", isValu := false, isSalu := false, vskip := true
       body := fun c i _ _ => dsWriteB8 c (dsFields i) }
@@ -396,12 +395,12 @@ def table : Nat → Option Cdna4.Form
 /-- The class ids `table` covers. -/
 def classes : List Nat :=
   [1228, 1229, 1230, 1231, 1232, 1233, 1234, 1235, 1236, 1237, 1238, 1239,
-   1240, 1241, 1242, 1243, 1244, 1245, 1246, 1247, 1249, 1250, 1251, 1253, 1254, 1255, 1256, 1257,
-   1258, 1259, 1260, 1261, 1262, 1263, 1264, 1265, 1266, 1267, 1268, 1269, 1270, 1271, 1272, 1273,
-   1274, 1275, 1276, 1277, 1278, 1279, 1280, 1281, 1282, 1283, 1287, 1288, 1289, 1290, 1291, 1292,
-   1293, 1294, 1295, 1296, 1297, 1298, 1299, 1300, 1301, 1302, 1303, 1304, 1305, 1306, 1307, 1308,
-   1309, 1310, 1311, 1312, 1313, 1314, 1315, 1316, 1317, 1318, 1319, 1320, 1321, 1322, 1323, 1324,
-   1325, 1326, 1327, 1328, 1329, 1330, 1331, 1332, 1333, 1334, 1335, 1336, 1337, 1338, 1339, 1340,
-   1341, 1342, 1343, 1344, 1345, 1346, 1347, 1348, 1349, 1350, 1351, 1352, 1353]
+   1240, 1241, 1242, 1243, 1244, 1245, 1246, 1247, 1249, 1250, 1251, 1252, 1253, 1254, 1255, 1256,
+   1257, 1258, 1259, 1260, 1261, 1262, 1263, 1264, 1265, 1266, 1267, 1268, 1269, 1270, 1271, 1272,
+   1273, 1274, 1275, 1276, 1277, 1278, 1279, 1280, 1281, 1282, 1283, 1287, 1288, 1289, 1290, 1291,
+   1292, 1293, 1294, 1295, 1296, 1297, 1298, 1299, 1300, 1301, 1302, 1303, 1304, 1305, 1306, 1307,
+   1308, 1309, 1310, 1311, 1312, 1313, 1314, 1315, 1316, 1317, 1318, 1319, 1320, 1321, 1322, 1323,
+   1324, 1325, 1326, 1327, 1328, 1329, 1330, 1331, 1332, 1333, 1334, 1335, 1336, 1337, 1338, 1339,
+   1340, 1341, 1342, 1343, 1344, 1345, 1346, 1347, 1348, 1349, 1350, 1351, 1352, 1353]
 
 end RjIsa.Exec.Families.MemDs

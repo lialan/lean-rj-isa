@@ -18,9 +18,9 @@ Evidence is keyed by (pin, arch, class_id, path, mode, control_case, oracle_boun
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
 |---|---|---|---|---|---|---|---|---|
 | U-SALU | scalar ALU reaching rj-arith | 134 | 134 | 0 | 0 | 134 | 0 | passing |
-| U-SCTRL | control, program state, cache and no-op bodies | 63 | 63 | 59 | 0 | 4 | 0 | partial |
-| U-VINT | VALU integer/bit/move/lane and compares | 587 | 587 | 0 | 0 | 587 | 0 | passing |
-| U-VFP | VALU floating point | 308 | 308 | 0 | 0 | 308 | 0 | passing |
+| U-SCTRL | control, program state, cache and no-op bodies | 59 | 59 | 59 | 0 | 0 | 0 | not-started |
+| U-VINT | VALU integer/bit/move/lane and compares | 572 | 572 | 0 | 0 | 572 | 0 | passing |
+| U-VFP | VALU floating point | 327 | 327 | 0 | 0 | 327 | 0 | passing |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 68 | 68 | 0 | 0 | 68 | 0 | passing |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 256 | 372 | 0 | 0 | 372 | 0 | passing |
 | U-ADDR | memory address calculation (every memory class) | 350 | 350 | 350 | 0 | 0 | 0 | not-started |
@@ -46,12 +46,12 @@ Evidence is keyed by (pin, arch, class_id, path, mode, control_case, oracle_boun
 | MTBUF | 16 | 0 | 0 | 0 |
 | FLAT | 66 | 0 | 0 | 0 |
 
-Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
+Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8373 records):
 
 | encoding | classes | records | callback pass | callback gap | callback fail | callback not-started | issue pass | issue gap | issue fail | issue not-started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | SMEM | 74 | 1076 | 74 | 0 | 0 | 0 | 0 | 74 | 0 | 0 |
-| DS | 122 | 2129 | 121 | 0 | 0 | 1 | 121 | 0 | 0 | 1 |
+| DS | 122 | 2128 | 122 | 0 | 0 | 0 | 122 | 0 | 0 | 0 |
 | MUBUF | 72 | 2575 | 72 | 0 | 0 | 0 | 0 | 72 | 0 | 0 |
 | MTBUF | 16 | 720 | 16 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
 | FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 5 | 61 | 0 | 0 |
@@ -195,78 +195,11 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 178 | S_PACK_LH_B32_B16 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 179 | S_PACK_HH_B32_B16 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 
-### cdna4 U-SCTRL classes
-
-| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 29 | S_SETPC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 30 | S_SWAPPC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 31 | S_RFE_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 46 | S_CBRANCH_JOIN | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 48 | S_SET_GPR_IDX_IDX | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 70 | S_SETVSKIP | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 71 | S_SET_GPR_IDX_ON | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 74 | S_NOP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 75 | S_ENDPGM | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 76 | S_BRANCH | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 77 | S_WAKEUP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 78 | S_CBRANCH_SCC0 | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 79 | S_CBRANCH_SCC1 | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 80 | S_CBRANCH_VCCZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 81 | S_CBRANCH_VCCNZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 82 | S_CBRANCH_EXECZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 83 | S_CBRANCH_EXECNZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 84 | S_BARRIER | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 85 | S_SETKILL | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 86 | S_WAITCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 87 | S_SETHALT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 88 | S_SLEEP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 89 | S_SETPRIO | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 90 | S_SENDMSG | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 91 | S_SENDMSGHALT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 92 | S_TRAP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 93 | S_ICACHE_INV | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 94 | S_INCPERFLEVEL | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 95 | S_DECPERFLEVEL | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 96 | S_TTRACEDATA | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 97 | S_CBRANCH_CDBGSYS | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 98 | S_CBRANCH_CDBGUSER | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 99 | S_CBRANCH_CDBGSYS_OR_USER | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 100 | S_CBRANCH_CDBGSYS_AND_USER | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 101 | S_ENDPGM_SAVED | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 102 | S_SET_GPR_IDX_OFF | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 103 | S_SET_GPR_IDX_MODE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 104 | S_ENDPGM_ORDERED_PS_DONE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 105 | S_SET_VALU_COEXEC_MODE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 122 | S_CBRANCH_I_FORK | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 123 | S_GETREG_B32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 124 | S_SETREG_B32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 125 | S_SETREG_IMM32_B32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 126 | S_CALL_B64 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 168 | S_CBRANCH_G_FORK | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 170 | S_RFE_RESTORE_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 202 | S_DCACHE_INV | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 203 | S_DCACHE_WB | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 204 | S_DCACHE_INV_VOL | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 205 | S_DCACHE_WB_VOL | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 206 | S_MEMTIME | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 207 | S_MEMREALTIME | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 208 | S_ATC_PROBE | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 209 | S_ATC_PROBE_BUFFER | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 210 | S_DCACHE_DISCARD | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 211 | S_DCACHE_DISCARD_X2 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 264 | V_NOP | VOP1 | passing | 0 | 111 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 316 | V_CLREXCP | VOP1 | passing | 0 | 111 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 718 | V_NOP | VOP3 | passing | 0 | 141 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 770 | V_CLREXCP | VOP3 | passing | 0 | 141 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1248 | DS_NOP | DS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1394 | BUFFER_WBL2 | MUBUF | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1395 | BUFFER_INV | MUBUF | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-
 ### cdna4 U-VINT classes
 
 | id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| 264 | V_NOP | VOP1 | passing | 0 | 111 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 265 | V_MOV_B32 | VOP1 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 266 | V_READFIRSTLANE_B32 | VOP1 | passing | 0 | 84 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 306 | V_NOT_B32 | VOP1 | passing | 0 | 241 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -274,17 +207,15 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 308 | V_FFBH_U32 | VOP1 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 309 | V_FFBL_B32 | VOP1 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 310 | V_FFBH_I32 | VOP1 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 316 | V_CLREXCP | VOP1 | passing | 0 | 111 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 317 | V_SCREEN_PARTITION_4SE_B32 | VOP1 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 318 | V_MOV_B64 | VOP1 | passing | 0 | 246 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 339 | V_SAT_PK_U8_I16 | VOP1 | passing | 0 | 241 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 340 | V_SWAP_B32 | VOP1 | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 341 | V_ACCVGPR_MOV_B32 | VOP1 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 342 | V_CVT_F32_FP8 | VOP1 | passing | 0 | 363 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 343 | V_CVT_F32_BF8 | VOP1 | passing | 0 | 363 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 346 | V_PRNG_B32 | VOP1 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 347 | V_PERMLANE16_SWAP_B32 | VOP1 | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 348 | V_PERMLANE32_SWAP_B32 | VOP1 | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 349 | V_CVT_F32_BF16 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 352 | V_CMP_CLASS_F32 | VOPC | passing | 0 | 136 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 353 | V_CMPX_CLASS_F32 | VOPC | passing | 0 | 136 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 354 | V_CMP_CLASS_F64 | VOPC | passing | 0 | 89 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -519,26 +450,7 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 603 | V_SUB_U32 | VOP2 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 604 | V_SUBREV_U32 | VOP2 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 611 | V_XNOR_B32 | VOP2 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 612 | V_PK_MAD_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 613 | V_PK_MUL_LO_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 614 | V_PK_ADD_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 615 | V_PK_SUB_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 616 | V_PK_LSHLREV_B16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 617 | V_PK_LSHRREV_B16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 618 | V_PK_ASHRREV_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 619 | V_PK_MAX_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 620 | V_PK_MIN_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 621 | V_PK_MAD_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 622 | V_PK_ADD_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 623 | V_PK_SUB_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 624 | V_PK_MAX_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 625 | V_PK_MIN_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 634 | V_MAD_MIX_F32 | VOP3P | passing | 0 | 280 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 635 | V_MAD_MIXLO_F16 | VOP3P | passing | 0 | 280 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 636 | V_MAD_MIXHI_F16 | VOP3P | passing | 0 | 280 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 647 | V_PK_MOV_B32 | VOP3P | passing | 0 | 216 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 648 | V_ACCVGPR_READ | VOP3P | passing | 0 | 149 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 649 | V_ACCVGPR_WRITE | VOP3P | passing | 0 | 146 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 718 | V_NOP | VOP3 | passing | 0 | 141 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 719 | V_MOV_B32 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 720 | V_READFIRSTLANE_B32 | VOP3 | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 760 | V_NOT_B32 | VOP3 | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -546,17 +458,15 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 762 | V_FFBH_U32 | VOP3 | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 763 | V_FFBL_B32 | VOP3 | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 764 | V_FFBH_I32 | VOP3 | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 770 | V_CLREXCP | VOP3 | passing | 0 | 141 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 771 | V_SCREEN_PARTITION_4SE_B32 | VOP3 | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 772 | V_MOV_B64 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 793 | V_SAT_PK_U8_I16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 794 | V_SWAP_B32 | VOP3 | passing | 0 | 133 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 795 | V_ACCVGPR_MOV_B32 | VOP3 | passing | 0 | 72 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 796 | V_CVT_F32_FP8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 797 | V_CVT_F32_BF8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 800 | V_PRNG_B32 | VOP3 | passing | 0 | 69 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 801 | V_PERMLANE16_SWAP_B32 | VOP3 | passing | 0 | 133 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 802 | V_PERMLANE32_SWAP_B32 | VOP3 | passing | 0 | 133 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 803 | V_CVT_F32_BF16 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 804 | V_CNDMASK_B32 | VOP3 | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 810 | V_MUL_I32_I24 | VOP3 | passing | 0 | 161 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 811 | V_MUL_HI_I32_I24 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -646,11 +556,18 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 993 | V_LSHRREV_B64 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 994 | V_ASHRREV_I64 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 996 | V_BFM_B32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1000 | V_CVT_PK_U16_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1001 | V_CVT_PK_I16_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1004 | V_ADD_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1005 | V_SUB_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1006 | V_ADD_I16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1007 | V_SUB_I16 | VOP3 | passing | 0 | 83 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1008 | V_PACK_B32_F16 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1018 | V_CMP_CLASS_F32 | VOP3 | passing | 0 | 154 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1019 | V_CMPX_CLASS_F32 | VOP3 | passing | 0 | 302 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1020 | V_CMP_CLASS_F64 | VOP3 | passing | 0 | 282 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1021 | V_CMPX_CLASS_F64 | VOP3 | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1022 | V_CMP_CLASS_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1023 | V_CMPX_CLASS_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1024 | V_CMP_F_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1025 | V_CMP_LT_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1026 | V_CMP_EQ_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -923,8 +840,11 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 336 | V_COS_F16 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 337 | V_CVT_NORM_I16_F16 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 338 | V_CVT_NORM_U16_F16 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 342 | V_CVT_F32_FP8 | VOP1 | passing | 0 | 363 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 343 | V_CVT_F32_BF8 | VOP1 | passing | 0 | 363 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 344 | V_CVT_PK_F32_FP8 | VOP1 | passing | 0 | 363 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 345 | V_CVT_PK_F32_BF8 | VOP1 | passing | 0 | 363 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 349 | V_CVT_F32_BF16 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 350 | V_EXP_LEGACY_F32 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0); P14 (O1:callback m0); P14 (O1:callback m0) |
 | 351 | V_LOG_LEGACY_F32 | VOP1 | passing | 0 | 333 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0) |
 | 551 | V_ADD_F32 | VOP2 | passing | 0 | 253 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -953,6 +873,20 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 608 | V_DOT8C_I32_I4 | VOP2 | passing | 0 | 186 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 609 | V_FMAC_F32 | VOP2 | passing | 0 | 226 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 610 | V_PK_FMAC_F16 | VOP2 | passing | 0 | 297 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 612 | V_PK_MAD_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 613 | V_PK_MUL_LO_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 614 | V_PK_ADD_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 615 | V_PK_SUB_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 616 | V_PK_LSHLREV_B16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 617 | V_PK_LSHRREV_B16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 618 | V_PK_ASHRREV_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 619 | V_PK_MAX_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 620 | V_PK_MIN_I16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 621 | V_PK_MAD_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 622 | V_PK_ADD_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 623 | V_PK_SUB_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 624 | V_PK_MAX_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 625 | V_PK_MIN_U16 | VOP3P | passing | 0 | 187 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 626 | V_PK_FMA_F16 | VOP3P | passing | 0 | 255 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 627 | V_PK_ADD_F16 | VOP3P | passing | 0 | 279 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 628 | V_PK_MUL_F16 | VOP3P | passing | 0 | 279 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -961,6 +895,9 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 631 | V_DOT2_F32_BF16 | VOP3P | passing | 0 | 303 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 632 | V_PK_MINIMUM3_F16 | VOP3P | passing | 0 | 279 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 633 | V_PK_MAXIMUM3_F16 | VOP3P | passing | 0 | 279 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 634 | V_MAD_MIX_F32 | VOP3P | passing | 0 | 280 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 635 | V_MAD_MIXLO_F16 | VOP3P | passing | 0 | 280 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 636 | V_MAD_MIXHI_F16 | VOP3P | passing | 0 | 280 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 637 | V_DOT2_F32_F16 | VOP3P | passing | 0 | 303 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 638 | V_DOT2_I32_I16 | VOP3P | passing | 0 | 216 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 639 | V_DOT2_U32_U16 | VOP3P | passing | 0 | 216 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -971,6 +908,9 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 644 | V_PK_FMA_F32 | VOP3P | passing | 0 | 303 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 645 | V_PK_MUL_F32 | VOP3P | passing | 0 | 303 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 646 | V_PK_ADD_F32 | VOP3P | passing | 0 | 303 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 647 | V_PK_MOV_B32 | VOP3P | passing | 0 | 216 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 648 | V_ACCVGPR_READ | VOP3P | passing | 0 | 149 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 649 | V_ACCVGPR_WRITE | VOP3P | passing | 0 | 146 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 721 | V_CVT_I32_F64 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 722 | V_CVT_F64_I32 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 723 | V_CVT_F32_I32 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1035,8 +975,11 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 790 | V_COS_F16 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 791 | V_CVT_NORM_I16_F16 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 792 | V_CVT_NORM_U16_F16 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 796 | V_CVT_F32_FP8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 797 | V_CVT_F32_BF8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 798 | V_CVT_PK_F32_FP8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 799 | V_CVT_PK_F32_BF8 | VOP3 | passing | 0 | 242 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 803 | V_CVT_F32_BF16 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 805 | V_ADD_F32 | VOP3 | passing | 0 | 250 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 806 | V_SUB_F32 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 807 | V_SUBREV_F32 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1144,10 +1087,9 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 997 | V_CVT_PKNORM_I16_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 998 | V_CVT_PKNORM_U16_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 999 | V_CVT_PKRTZ_F16_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1000 | V_CVT_PK_U16_U32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1001 | V_CVT_PK_I16_I32 | VOP3 | passing | 0 | 100 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1002 | V_CVT_PKNORM_I16_F16 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1003 | V_CVT_PKNORM_U16_F16 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1008 | V_PACK_B32_F16 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1009 | V_MUL_LEGACY_F32 | VOP3 | passing | 0 | 281 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1010 | V_CVT_PK_FP8_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1011 | V_CVT_PK_BF8_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1157,12 +1099,6 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 | 1015 | V_CVT_SR_BF16_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1016 | V_MINIMUM3_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1017 | V_MAXIMUM3_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1018 | V_CMP_CLASS_F32 | VOP3 | passing | 0 | 154 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1019 | V_CMPX_CLASS_F32 | VOP3 | passing | 0 | 302 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1020 | V_CMP_CLASS_F64 | VOP3 | passing | 0 | 282 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1021 | V_CMPX_CLASS_F64 | VOP3 | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1022 | V_CMP_CLASS_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1023 | V_CMPX_CLASS_F16 | VOP3 | passing | 0 | 130 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1216 | V_EXP_LEGACY_F32 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0) |
 | 1217 | V_LOG_LEGACY_F32 | VOP3 | passing | 0 | 212 | 0 | 0 | 0 | 0 | 0 1 2 3 7 | P14 (O1:issue m0) |
 | 1224 | V_DIV_SCALE_F32 | VOP3 | passing | 0 | 305 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |

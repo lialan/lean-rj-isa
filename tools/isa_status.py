@@ -71,10 +71,17 @@ FAMILY_TEXT = {
     'U-ATOM': 'atomics',
     'U-BUFFMT': 'buffer-format conversion',
 }
+# families.json family (tools/inventory/families.py) -> plan unit; PILOT keeps the rules below.
+FAMILY_UNIT = {'SALU': 'U-SALU', 'SCTRL': 'U-SCTRL', 'VINT': 'U-VINT', 'VFP': 'U-VFP',
+               'MFMA': 'U-MFMA', 'DPPSDWA': 'U-DPPSDWA', 'MEM_SMEM': 'U-MEMSYS',
+               'MEM_DS': 'U-MEMSYS', 'MEM_FLAT': 'U-MEMSYS', 'MEM_BUF': 'U-MEMSYS'}
 
 
-def family(r):
-    """Primary plan unit (plan §4 Phase 2/3) of a class; the assignment rules are heuristic."""
+def family(r, assigned=None):
+    """Primary plan unit (plan §4 Phase 2/3) of a class: its `families.json` family when the arch
+    has one, else heuristic rules."""
+    if assigned in FAMILY_UNIT:
+        return FAMILY_UNIT[assigned]
     if r['kind'] == 'other':
         return 'U-SCTRL'
     if r['kind'] == 'memory':
@@ -93,9 +100,9 @@ def family(r):
     return 'U-VINT'
 
 
-def units(r):
-    out = [family(r)]
-    if r['kind'] == 'memory':
+def units(r, assigned=None):
+    out = [family(r, assigned)]
+    if out == ['U-MEMSYS']:
         out = ['U-ADDR', 'U-MEMSYS']
         if r['memory']['atomic_ops']:
             out.append('U-ATOM')
@@ -159,6 +166,7 @@ def build(arch, lock, src):
         evidence += load_optional(p, [])
     gaps = load_optional(os.path.join(inv, 'decided_gaps.json'), {})
     memv = load_optional(os.path.join(inv, 'o1_mem_verdicts.json'), {})
+    assigned = load_optional(os.path.join(inv, 'families.json'), {}).get('classes', {})
     pin = lock['rocm_systems']['commit']
     by_path = collections.defaultdict(list)
     for e in evidence:
@@ -211,8 +219,8 @@ def build(arch, lock, src):
             'mnemonic': r['mnemonic'],
             'encoding': r['encoding'],
             'kind': r['kind'],
-            'family': family(r),
-            'units': units(r),
+            'family': family(r, assigned.get(str(r['id']))),
+            'units': units(r, assigned.get(str(r['id']))),
             'status': status,
             'records': {o: records.get(o, 0) for o in ORACLES},
             'decided_gap': g.get('reason') or row_gaps(prow),
