@@ -382,14 +382,26 @@ theorem issuable_waitPost (s : WaveState cfg) : Step.issuable (waitPost s) = Ste
 
 /-! ## The issues -/
 
-/-- What the loop reads back of an issue from `s` to `t`: `Ready` and the active lanes kept, the
-wait counters kept, the PC at `pc`, and every cell outside `W` but the PC words kept. -/
+/-- What the loop reads back of an issue from `s` to `t`: `Ready`, the active lanes and the EXEC
+lanes kept, the wait counters kept, the PC at `pc`, and every cell outside `W` but the PC words
+kept. -/
 structure StepOk (s t : WaveState cfg) (W : Cell → Prop) (pc : BitVec 64) : Prop where
   ready : Ready t
   act : act t = act s
   wait : t.wait = s.wait
   pc : t.pc = pc
   keep : ∀ x, ¬ W x → x ≠ .pcLo → x ≠ .pcHi → t.readCell x = s.readCell x
+  exec : t.execMask = s.execMask
+
+theorem StepOk.trans {s t u : WaveState cfg} {W : Cell → Prop} {p p' : BitVec 64}
+    (h₁ : StepOk s t W p) (h₂ : StepOk t u W p') : StepOk s u W p' :=
+  ⟨h₂.ready, h₂.act.trans h₁.act, h₂.wait.trans h₁.wait, h₂.pc,
+    fun x hx e1 e2 => (h₂.keep x hx e1 e2).trans (h₁.keep x hx e1 e2), h₂.exec.trans h₁.exec⟩
+
+theorem StepOk.mono {s t : WaveState cfg} {W W' : Cell → Prop} {p : BitVec 64}
+    (h : StepOk s t W p) (hW : ∀ x, W x → W' x) : StepOk s t W' p :=
+  ⟨h.ready, h.act, h.wait, h.pc, fun x hx e1 e2 => h.keep x (fun h' => hx (hW x h')) e1 e2,
+    h.exec⟩
 
 theorem wait_issuePost (s : WaveState cfg) (ws : List Write) (n : Nat) :
     (issuePost s ws n).wait = s.wait :=
@@ -400,7 +412,7 @@ theorem stepOk_post {s : WaveState cfg} {ws : List Write} (n : Nat) (h : DataW w
     (hr : Ready s) (W : Cell → Prop) (hW : ∀ x, ¬ W x → Loc.cell x ∉ writeSet ws) :
     StepOk s (issuePost s (.clearError :: ws) n) W (s.pc + BitVec.ofNat 64 (4 * n)) :=
   ⟨post_ready n h hr, act_post n h, wait_issuePost _ _ _, rfl,
-    fun x hx h1 h2 => post_cell (hW x hx) h1 h2⟩
+    fun x hx h1 h2 => post_cell (hW x hx) h1 h2, post_execMask n h⟩
 
 /-- The cells of VGPR `r`. -/
 def VgprCells (r : Nat) (x : Cell) : Prop := ∃ l, x = .vgpr r l
@@ -496,7 +508,7 @@ theorem step_wait (hr : Ready s) (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6))
 theorem wait_ok (hr : Ready s) :
     StepOk s (waitPost s) (fun _ => False) (s.pc + BitVec.ofNat 64 (4 * 1)) :=
   ⟨⟨hr.1, hr.2, by rw [issuable_waitPost]; exact hr.3⟩, rfl, rfl, rfl,
-    fun _ _ h1 h2 => readCell_waitPost s h1 h2⟩
+    fun _ _ h1 h2 => readCell_waitPost s h1 h2, rfl⟩
 
 theorem run_waitPost (s : WaveState cfg) : (waitPost s).run = s.run := rfl
 
@@ -629,7 +641,7 @@ theorem br_ok (hr : Ready s) (hpc : s.pc = b + BitVec.ofNat 64 (4 * 15)) :
     StepOk s (branchPost s s.readScc 0xFFF2 1) (fun _ => False)
       (if s.readScc then b + BitVec.ofNat 64 (4 * 2) else b + BitVec.ofNat 64 (4 * 16)) := by
   refine ⟨LoopCount.ready_branchPost hr _ _ _, rfl, rfl, ?_,
-    fun _ _ h1 h2 => readCell_branchPost s _ _ _ h1 h2⟩
+    fun _ _ h1 h2 => readCell_branchPost s _ _ _ h1 h2, rfl⟩
   rw [branchPost_pc, hpc, target_br, pc_add]
 
 end Steps
