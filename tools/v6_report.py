@@ -1,161 +1,426 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""V6 status of the V5 case studies (docs/v5.md): does each equivalence apply to rocjitsu?
+"""V6 status of the V5 case studies (docs/v5.md): does each theorem (the PR equivalences and the
+loop spec) apply to rocjitsu?
 
-  v6_report.py [--root DIR] [--ffi-root DIR] [--out FILE] [--check]
+  v6_report.py [--root DIR] [--out FILE] [--o2-results FILE] [--check]
+  v6_report.py --refresh-snapshot [--ffi-root DIR]
 
-For every V5 theorem (`THEOREMS`) the report lists the instruction forms its two regions use
-(class id and execution path) with
+Every input of the report and of --check is in the tree; nothing outside it is read:
 
-* the O1 status of the form: the rows of `inventory/isa/cdna4/evidence/*.jsonl` for the class and
-  path (passing when there are rows and every row passes), or the verdict of
-  `inventory/isa/cdna4/o1_mem_verdicts.json` for a memory class;
-* its shadow comparisons: the per-class `shadow_compared` / `shadow_mismatched` counters of the
-  production shadow reports (`PRODUCTION`, the runs of `scripts/run_ffi_rocjitsu.sh` on the
-  production library, including the events and DPP/SDWA kernels of tools/ffi/ffi_kernels.py)
-  under `FFI_ROOT/ffi-runs*/runs/`. The counters are per class (report schema v4): a DPP path
-  counts the class's `served_dpp` calls (served calls with a DPP word, each compared in shadow
-  mode), `execute_impl` the compared calls without a DPP or SDWA word; mismatches are the
-  class's (not attributable to a path).
+* O1: the per-path status of tools/isa_status.py (`build`): evidence rows of another pin do not
+  count, an O1 row naming another corpus identity than the current o1_manifest.json (memory
+  classes: o1_mem_manifest.json) is stale, and a path is passing only when it has rows, none
+  stale, and every row that is not a decided gap passes. A memory class uses its
+  o1_mem_verdicts.json callback and issue verdicts.
+* shadow comparisons: the snapshot `SNAPSHOT` of the per-class counters of the production shadow
+  reports (`PRODUCTION`, the runs of scripts/run_ffi_rocjitsu.sh on the production library,
+  including the events and DPP/SDWA kernels of tools/ffi/ffi_kernels.py). The counters are per
+  class (report schema v4): a DPP path counts the class's `served_dpp` calls (served calls with
+  a DPP word, each compared in shadow mode), `execute_impl` the compared calls without a DPP or
+  SDWA word; mismatches are the class's (not attributable to a path). `--refresh-snapshot`
+  rewrites the snapshot from `FFI_ROOT/ffi-runs*/runs/` (default ~/rjisa-builds), listing each
+  report it read with its sha256; run it after the FFI suites are rerun, then regenerate the
+  report.
+* O2: the committed region fixtures (oracle/region/fixtures), replayed on the wave machine by
+  isatest_o2 (built in the tree; `--o2-results` takes the results of a replay already run). The
+  manifest must match the shards and the tree (inputs, generator, recorder sources; the
+  rocjitsu build id is checked by scripts/ci_o2.sh) and the results its results identity; a
+  record counts when it passes.
+* axioms: `#print axioms` of every theorem (`lake env lean`).
 
-A theorem applies to rocjitsu when every form it uses is O1-passing and shadow-compared with
-zero mismatches; otherwise it is Lean-only and the report names the missing pieces.
+Rule. An issue-level theorem (`level` "issue", over `Step.issue`) applies to rocjitsu when every
+form (class id and execution path) its regions use is O1-passing and shadow-compared with zero
+mismatches. A machine-level theorem (`level` "machine", over the wave machine of RjIsa.Machine)
+applies when, in addition, every machine path it uses (`MPATHS`) is covered by a passing O2
+fixture record. Otherwise the theorem is Lean-only and the report names the missing pieces.
 
-Writes `reports/v6.md` (or --out). --check recomputes the verdicts and fails (exit 1) when a
-theorem's Lean file lacks the theorem or one of its class ids, a form has no O1 evidence, or the
-committed report's verdicts differ from the recomputed ones. Counts may drift between FFI runs
-without failing the check; verdicts may not.
+Writes reports/v6.md (or --out). --check recomputes everything and fails (exit 1) when a
+theorem's file lacks the theorem or one of its class ids, a form has no O1 evidence, a theorem
+depends on an axiom other than propext, Classical.choice and Quot.sound, the snapshot or the O2
+fixtures are unusable, or the committed report's verdicts or axioms differ from the recomputed
+ones. Counts may drift without failing the check; verdicts and axioms may not.
 """
 
 import argparse
+import collections
 import glob
+import gzip
+import hashlib
+import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 E = "execute_impl"
 DPP = "modifier:dpp"
-
-# (module file, theorem, PR, title, before forms, after forms); a form is (class id, path).
-THEOREMS = [
-    ("RjIsa/Logic/Examples/V5/Pr243196.lean", "RjIsa.Logic.Examples.V5.Pr243196.equiv",
-     243196, "`or_sext_bool_uniform_cond`: `OR` of a sign-extended SGPR boolean to `SELECT`",
-     [(60, E), (137, E), (570, E)], [(61, E), (138, E), (550, E)]),
-    ("RjIsa/Logic/Examples/V5/Pr230701.lean", "RjIsa.Logic.Examples.V5.Pr230701.equiv",
-     230701, "`and_anyext_bool_uniform_cond`: `AND` of an any-extended SGPR boolean to `SELECT`",
-     [(60, E), (137, E), (566, E), (569, E)], [(60, E), (566, E), (138, E), (550, E)]),
-    ("RjIsa/Logic/Examples/V5/Pr243098.lean", "RjIsa.Logic.Examples.V5.Pr243098.equiv126",
-     243098, "`test_126`: `(a ^ b) | (a ^ c)` as one `V_BITOP3`",
-     [(571, E), (570, E)], [(924, E)]),
-    ("RjIsa/Logic/Examples/V5/Pr243098.lean", "RjIsa.Logic.Examples.V5.Pr243098.equiv12",
-     243098, "`test_12`: `~a & b` as `V_BFI` instead of `V_BITOP3`",
-     [(924, E)], [(864, E)]),
-    ("RjIsa/Logic/Examples/V5/Pr241946.lean", "RjIsa.Logic.Examples.V5.Pr241946.equiv",
-     241946, "`s_select_inc_icmp`: a conditional increment as `S_ADDC_U32`",
-     [(129, E), (63, E), (137, E), (265, E)], [(63, E), (131, E), (265, E)]),
-    ("RjIsa/Logic/Examples/V5/Pr248230.lean", "RjIsa.Logic.Examples.V5.Pr248230.equiv",
-     248230, "`update_dpp_row_mask_zero`: `update.dpp` with a zero row mask is `old`",
-     [(265, DPP)], []),
-]
+SDWA = "modifier:sdwa"
+SNAPSHOT = "inventory/isa/cdna4/v6_shadow.json"
+CORE_AXIOMS = ["propext", "Classical.choice", "Quot.sound"]
 
 # The production shadow runs of scripts/run_ffi_rocjitsu.sh (production library, no
 # RJISA_STUB_INJECT); the other shadow reports seed differences on the test library.
 PRODUCTION = ["shadow-pilot", "config-shadow", "pilot-shadow", "loose-shadow", "mem_pair/shadow",
               "kernels/ffi_events-shadow", "kernels/ffi_modifiers-shadow"]
 
+# Machine paths: what a machine-level theorem's run does on the wave machine beyond issuing its
+# instructions, and what an O2 record must show (`executed`: [step, pc, mnemonic]) to cover it.
+MPATHS = collections.OrderedDict([
+    ("fetch", "instruction fetch through the I-cache from an executable code page "
+              "(a record with a fetch and an issued instruction)"),
+    ("alu-issue", "issue of an ALU instruction with no memory request outstanding (an executed "
+                  "instruction of an arithmetic class, forms.jsonl kind `rj_arith_*`)"),
+    ("two-dword", "fetch and issue of an 8-byte instruction (an arithmetic instruction followed "
+                  "by the one 8 bytes on)"),
+    ("branch-taken", "a conditional SOPP branch taken (`s_cbranch_*` not followed by PC + 4)"),
+    ("branch-not-taken", "a conditional SOPP branch not taken (`s_cbranch_*` followed by "
+                         "PC + 4)"),
+])
+LIFT = ("fetch", "alu-issue")
+ARITH = ("rj_arith_direct", "rj_arith_helper")
 
-def load_forms(root):
-    names = {}
-    with open(os.path.join(root, "inventory/isa/cdna4/forms.jsonl")) as f:
-        for line in f:
-            r = json.loads(line)
-            names[r["id"]] = r["mnemonic"]
-    return names
+V5 = "RjIsa/Logic/Examples/V5/"
+MV5 = "RjIsa/Logic/Examples/Machine/V5.lean"
 
+
+def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=(), loop=None):
+    """A theorem: its file, name, PR (or None for a loop, named by `loop`), title, the forms of
+    its two regions ((class id, path); a loop has one), its level, the file naming its classes
+    and its machine paths."""
+    return {"path": path, "thm": name, "pr": pr, "title": title, "before": before,
+            "after": after, "level": level, "doc": doc or path, "mpaths": list(mpaths),
+            "loop": loop}
+
+
+def subject(t):
+    """`#PR`, or the O2 region of a loop."""
+    return f"#{t['pr']}" if t["pr"] else f"loop `{t['loop']}`"
+
+
+ISSUE = [
+    ("Pr243196", "equiv", 243196,
+     "`or_sext_bool_uniform_cond`: `OR` of a sign-extended SGPR boolean to `SELECT`",
+     [(60, E), (137, E), (570, E)], [(61, E), (138, E), (550, E)], (), "equiv243196"),
+    ("Pr230701", "equiv", 230701,
+     "`and_anyext_bool_uniform_cond`: `AND` of an any-extended SGPR boolean to `SELECT`",
+     [(60, E), (137, E), (566, E), (569, E)], [(60, E), (566, E), (138, E), (550, E)], (),
+     "equiv230701"),
+    ("Pr243098", "equiv126", 243098, "`test_126`: `(a ^ b) | (a ^ c)` as one `V_BITOP3`",
+     [(571, E), (570, E)], [(924, E)], ("two-dword",), "equiv243098_126"),
+    ("Pr243098", "equiv12", 243098, "`test_12`: `~a & b` as `V_BFI` instead of `V_BITOP3`",
+     [(924, E)], [(864, E)], ("two-dword",), "equiv243098_12"),
+    ("Pr241946", "equiv", 241946, "`s_select_inc_icmp`: a conditional increment as `S_ADDC_U32`",
+     [(129, E), (63, E), (137, E), (265, E)], [(63, E), (131, E), (265, E)], (), "equiv241946"),
+    ("Pr248230", "equiv", 248230,
+     "`update_dpp_row_mask_zero`: `update.dpp` with a zero row mask is `old`",
+     [(265, DPP)], [], ("two-dword",), "equiv248230"),
+    ("Pr230701Div", "equiv", 230701,
+     "`and_anyext_bool` (divergent): VOPC compare, `s_nop`, VOP3 `V_CNDMASK` to VOP2",
+     [(496, E), (566, E), (74, E), (804, E), (569, E)], [(566, E), (496, E), (74, E), (550, E)],
+     ("two-dword",), "equiv230701Div"),
+    ("Pr243196Div", "equiv", 243196,
+     "`or_sext_bool` (divergent): VOPC compare, `s_nop`, VOP3 `V_CNDMASK` to VOP2",
+     [(496, E), (74, E), (804, E), (570, E)], [(499, E), (74, E), (550, E)], ("two-dword",),
+     "equiv243196Div"),
+]
+
+# The O2 region `loop_count`: s_mov_b32, v_add_u32_e32, s_add_u32, s_sub_u32, s_cmp_lg_u32,
+# s_cbranch_scc1.
+LOOP = [(0, E), (602, E), (127, E), (128, E), (61, E), (79, E)]
+LOOP_TITLE = "`loop_count`: total correctness of a counted loop (`s3 = s2 * s4`, `v1 += s4 * v2`)"
+
+THEOREMS = (
+    [thm(V5 + m + ".lean", f"RjIsa.Logic.Examples.V5.{m}.{n}", pr, title, b, a)
+     for (m, n, pr, title, b, a, _, _) in ISSUE]
+    + [thm(MV5, f"RjIsa.Logic.Examples.Machine.V5.{mn}", pr, title, b, a, "machine",
+           V5 + m + ".lean", LIFT + extra)
+       for (m, _, pr, title, b, a, extra, mn) in ISSUE]
+    + [thm(V5 + "LoopCount.lean", "RjIsa.Logic.Examples.V5.LoopCount.loop_spec", None,
+           LOOP_TITLE, LOOP, [], loop="loop_count"),
+       thm("RjIsa/Logic/Examples/Machine/LoopCount.lean",
+           "RjIsa.Logic.Examples.Machine.LoopCount.loop_machine", None,
+           LOOP_TITLE + ", memory system kept", LOOP, [], "machine", V5 + "LoopCount.lean",
+           LIFT + ("branch-taken", "branch-not-taken"), loop="loop_count")]
+)
+
+
+def load_tool(root, rel, name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(root, rel))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+# ---- O1 ----
 
 def load_o1(root):
-    ev = {}
-    for p in sorted(glob.glob(os.path.join(root, "inventory/isa/cdna4/evidence/*.jsonl"))):
-        with open(p) as f:
-            for line in f:
-                r = json.loads(line)
-                ev.setdefault((r["class_id"], r["path"]), []).append((os.path.basename(p), r))
-    mem = {}
-    mp = os.path.join(root, "inventory/isa/cdna4/o1_mem_verdicts.json")
-    if os.path.exists(mp):
-        with open(mp) as f:
-            mem = {int(k): v for k, v in json.load(f).get("classes", {}).items()}
-    return ev, mem
+    """class id -> the class of tools/isa_status.py's build (paths with their status and rows,
+    stale rows marked; `memory` for a memory class)."""
+    st = load_tool(root, "tools/isa_status.py", "isa_status")
+    with open(os.path.join(root, "inventory/upstream.lock.json")) as f:
+        lock = json.load(f)
+    doc = st.build("cdna4", lock, root)
+    return {c["id"]: c for c in doc["classes"]}, doc["evidence_identity"]
 
 
-def o1_status(ev, mem, form):
+def o1_status(classes, form):
     """(passing, text) of a form."""
     cls, path = form
-    if cls in mem:
-        v = mem[cls]
-        ok = v.get("callback") == "pass" and v.get("issue") == "pass"
-        return ok, f"o1_mem_verdicts.json: callback {v.get('callback')}, issue {v.get('issue')}"
-    rows = ev.get(form, [])
+    c = classes.get(cls)
+    if c is None:
+        return False, "not in forms.jsonl"
+    if c["kind"] == "memory":
+        m = c.get("memory", {})
+        ok = m.get("callback") == "pass" and m.get("issue") == "pass"
+        return ok, f"o1_mem_verdicts.json: callback {m.get('callback')}, issue {m.get('issue')}"
+    prow = next((p for p in c["paths"] if p["path"] == path), None)
+    rows = prow["evidence"] if prow else []
     if not rows:
         return False, "no O1 evidence"
-    files = sorted({f for f, _ in rows})
-    statuses = sorted({r["status"] for _, r in rows})
-    modes = sorted({r["mode"] for _, r in rows})
-    recs = sum(r.get("records", 0) for _, r in rows)
-    ok = statuses == ["passing"]
-    return ok, (f"{'/'.join(statuses)} ({', '.join(files)}; modes "
-                f"{','.join(map(str, modes))}; {recs} records)")
+    stale = sum(1 for e in rows if e.get("stale"))
+    modes = sorted({e["mode"] for e in rows})
+    recs = sum(e.get("records", 0) for e in rows)
+    text = (f"{prow['status']} ({len(rows)} rows" + (f", {stale} stale" if stale else "")
+            + f"; modes {','.join(map(str, modes))}; {recs} records)")
+    return prow["status"] == "passing", text
 
 
-def load_shadow(ffi_root):
-    """class id -> [compared, mismatched, reports, DPP calls, SDWA calls]; the list of reports
-    read."""
-    tot, used = {}, []
+# ---- shadow snapshot ----
+
+def refresh_snapshot(root, ffi_root):
+    classes, reports = {}, []
     for d in sorted(glob.glob(os.path.join(ffi_root, "ffi-runs*", ""))):
         for n in PRODUCTION:
             p = os.path.join(d, "runs", n + ".report.json")
             if not os.path.exists(p):
                 continue
-            with open(p) as f:
-                r = json.load(f)
+            with open(p, "rb") as f:
+                raw = f.read()
+            r = json.loads(raw)
             if "shadow" not in r.get("modes", []):
                 continue
-            used.append(os.path.relpath(p, ffi_root))
+            reports.append({"path": os.path.relpath(p, ffi_root), "sha256": sha256(raw),
+                            "schema": r.get("schema")})
             for row in r.get("per_class", []):
-                t = tot.setdefault(row["class_id"], [0, 0, 0, 0, 0])
-                t[0] += row.get("shadow_compared", 0)
-                t[1] += row.get("shadow_mismatched", 0)
-                t[2] += 1
-                t[3] += row.get("served_dpp", 0)
-                t[4] += row.get("served_sdwa", 0)
-    return tot, used
+                t = classes.setdefault(str(row["class_id"]), {
+                    "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
+                comp = row.get("shadow_compared", 0)
+                dpp, sdwa = row.get("served_dpp", 0), row.get("served_sdwa", 0)
+                t["reports"] += 1
+                t["mismatched"] += row.get("shadow_mismatched", 0)
+                t["compared"][E] += comp - dpp - sdwa
+                t["compared"][DPP] += dpp
+                t["compared"][SDWA] += sdwa
+    head = {"schema": 1, "generated_by": "tools/v6_report.py --refresh-snapshot",
+            "ffi_root": ffi_root.replace(os.path.expanduser("~"), "~"),
+            "production": PRODUCTION, "reports": reports}
+    text = json.dumps(head, indent=1, sort_keys=True)
+    rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, sort_keys=True)}"
+                      for k, v in sorted(classes.items(), key=lambda kv: int(kv[0])))
+    text = text[:-2] + ',\n "classes": {\n' + rows + "\n }\n}\n"
+    json.loads(text)
+    with open(os.path.join(root, SNAPSHOT), "w") as f:
+        f.write(text)
+    print(f"v6_report: wrote {SNAPSHOT}: {len(reports)} reports, {len(classes)} classes")
 
 
-def evaluate(root, ffi_root):
-    names = load_forms(root)
-    ev, mem = load_o1(root)
-    shadow, used = load_shadow(ffi_root)
+def load_snapshot(root):
+    p = os.path.join(root, SNAPSHOT)
+    if not os.path.exists(p):
+        return None, [f"{SNAPSHOT} missing (run --refresh-snapshot)"]
+    with open(p) as f:
+        snap = json.load(f)
+    bad = []
+    if snap.get("schema") != 1 or not isinstance(snap.get("classes"), dict):
+        bad.append(f"{SNAPSHOT}: not a schema 1 snapshot")
+    elif not snap.get("reports"):
+        bad.append(f"{SNAPSHOT}: no reports")
+    return snap, bad
+
+
+def shadow_of(snap, form):
+    """(compared, mismatched, note) of a form."""
+    cls, path = form
+    t = (snap or {}).get("classes", {}).get(str(cls))
+    if t is None:
+        return 0, 0, "class in no production shadow report"
+    note = f"{t['reports']} reports"
+    comp = t["compared"].get(path)
+    if comp is None:
+        comp = 0
+        note += f"; path {path} not attributable"
+    elif path == DPP:
+        note += "; DPP calls (served_dpp), mismatches of the class"
+    elif path == SDWA:
+        note += "; SDWA calls (served_sdwa), mismatches of the class"
+    return comp, t["mismatched"], note
+
+
+# ---- O2 ----
+
+def replay_o2(root, gen, m):
+    subprocess.run(["lake", "build", "isatest_o2"], cwd=root, check=True,
+                   stdout=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory() as tmp:
+        files = []
+        for sh in m["shards"]:
+            out = os.path.join(tmp, sh["path"][:-len(".gz")])
+            with open(os.path.join(root, gen.FIXTURES, sh["path"]), "rb") as f:
+                data = gzip.decompress(f.read())
+            with open(out, "wb") as f:
+                f.write(data)
+            files.append(out)
+        res = os.path.join(tmp, "results.json")
+        subprocess.run([os.path.join(root, ".lake/build/bin/isatest_o2"), "--manifest",
+                        os.path.join(root, gen.FIXTURE_MANIFEST), "--results", res] + files,
+                       cwd=root, stdout=subprocess.DEVNULL)
+        if not os.path.exists(res):
+            return {}
+        with open(res) as f:
+            return json.load(f)
+
+
+def load_o2(root, results_path):
+    """The passing fixture records, the manifest and the identity problems."""
+    gen = load_tool(root, "tools/region/gen.py", "o2gen")
+    with open(os.path.join(root, gen.FIXTURE_MANIFEST)) as f:
+        m = json.load(f)
+    bad = []
+    ident = m.get("identity", {})
+    if m.get("corpus_identity") != sha256(gen.canonical(ident).encode())[:32]:
+        bad.append("the corpus identity is not the hash of the manifest identity")
+    tree = {"schema": gen.SCHEMA, "set": "fixtures", "target": gen.TARGET,
+            "inputs": {p: gen.sha256_file(os.path.join(root, p))
+                       for p in (gen.REGIONS_PY, gen.ASSEMBLED)},
+            "generator": gen.sha256_file(os.path.join(root, gen.GENERATOR)),
+            "recorder_sources_sha256": gen.recorder_sources_digest(root)}
+    diff = sorted(k for k, v in tree.items() if ident.get(k) != v)
+    if diff:
+        bad.append(f"the fixture manifest identity differs from the tree in {diff}")
+    if m.get("results_identity") != gen.results_identity(m.get("corpus_identity"),
+                                                         m.get("shards", [])):
+        bad.append("the results identity does not match the shard list")
+    records = []
+    for sh in m.get("shards", []):
+        with open(os.path.join(root, gen.FIXTURES, sh["path"]), "rb") as f:
+            data = f.read()
+        if sha256(data) != sh["sha256"]:
+            bad.append(f"shard {sh['path']} digest differs")
+            continue
+        for line in gzip.decompress(data).decode().splitlines():
+            if line:
+                r = json.loads(line)
+                if r.get("corpus") != m.get("corpus_identity"):
+                    bad.append(f"shard {sh['path']}: a record of another corpus")
+                    break
+                records.append(r)
+    if results_path:
+        with open(results_path) as f:
+            res = json.load(f)
+    else:
+        res = replay_o2(root, gen, m)
+    if res.get("results_identity") != m.get("results_identity"):
+        bad.append(f"results identity {res.get('results_identity')} is not the manifest's")
+    if res.get("records") != len(records) or res.get("problems"):
+        bad.append(f"the replay covers {res.get('records')} of {len(records)} records "
+                   f"({len(res.get('problems') or [])} problems)")
+    fail = set(res.get("fail", []))
+    passing = [] if bad else [r for r in records if r.get("control") not in fail]
+    return {"passing": passing, "records": len(records), "fail": sorted(fail),
+            "corpus": m.get("corpus_identity"), "problems": bad}
+
+
+def o2_coverage(root, passing):
+    """machine path -> passing records covering it; class id -> passing records executing it."""
+    by_mnem, kind = collections.defaultdict(set), {}
+    with open(os.path.join(root, "inventory/isa/cdna4/forms.jsonl")) as f:
+        for line in f:
+            r = json.loads(line)
+            kind[r["id"]] = r["kind"]
+            for d in r.get("display") or []:
+                by_mnem[d].add(r["id"])
+    cov = {k: [] for k in MPATHS}
+    per_class = collections.Counter()
+    for r in passing:
+        ex = r.get("executed") or []
+        hit, seen = set(), set()
+        if int(r.get("fetches", 0)) > 0 and ex:
+            hit.add("fetch")
+        for k, (_step, pc, mn) in enumerate(ex):
+            ids = by_mnem.get(mn, set())
+            seen |= ids
+            alu = bool(ids) and all(kind[c] in ARITH for c in ids)
+            if alu:
+                hit.add("alu-issue")
+            if k + 1 < len(ex):
+                d = int(ex[k + 1][1], 16) - int(pc, 16)
+                if mn.startswith("s_cbranch_"):
+                    hit.add("branch-not-taken" if d == 4 else "branch-taken")
+                elif alu and d == 8:
+                    hit.add("two-dword")
+        for h in hit:
+            cov[h].append(r["control"])
+        for c in seen:
+            per_class[c] += 1
+    return cov, per_class
+
+
+# ---- axioms ----
+
+def lean_module(path):
+    return path[:-len(".lean")].replace("/", ".")
+
+
+def load_axioms(root, res):
+    mods = sorted({lean_module(t["path"]) for t in res})
+    subprocess.run(["lake", "build"] + mods, cwd=root, check=True, stdout=subprocess.DEVNULL)
+    src = "".join(f"import {m}\n" for m in mods)
+    src += "".join(f"#print axioms {t['thm']}\n" for t in res)
+    with tempfile.TemporaryDirectory() as tmp:
+        p = os.path.join(tmp, "V6Axioms.lean")
+        with open(p, "w") as f:
+            f.write(src)
+        out = subprocess.run(["lake", "env", "lean", p], cwd=root, capture_output=True,
+                             text=True).stdout
+    ax = {}
+    for m in re.finditer(r"'([\w.]+)' depends on axioms: \[(.*?)\]", out, re.S):
+        ax[m.group(1)] = [a.strip() for a in m.group(2).split(",")]
+    for m in re.finditer(r"'([\w.]+)' does not depend on any axioms", out):
+        ax[m.group(1)] = []
+    return ax
+
+
+# ---- evaluation ----
+
+def evaluate(root, o2_results):
+    names = {}
+    with open(os.path.join(root, "inventory/isa/cdna4/forms.jsonl")) as f:
+        for line in f:
+            r = json.loads(line)
+            names[r["id"]] = r["mnemonic"]
+    o1, o1_ident = load_o1(root)
+    snap, snap_bad = load_snapshot(root)
+    o2 = load_o2(root, o2_results)
+    cov, per_class = o2_coverage(root, o2["passing"])
+    ax = load_axioms(root, THEOREMS)
     out = []
-    for (path, thm, pr, title, before, after) in THEOREMS:
+    for t in THEOREMS:
         forms = []
-        for fm in before + after:
+        for fm in t["before"] + t["after"]:
             if fm not in forms:
                 forms.append(fm)
         rows, missing = [], []
         for fm in forms:
             cls, p = fm
-            ok, o1 = o1_status(ev, mem, fm)
-            comp, mis, n, dpp, sdwa = shadow.get(cls, [0, 0, 0, 0, 0])
-            note = f"{n} reports" if n else "class in no production shadow report"
-            if p == E:
-                comp -= dpp + sdwa
-            elif p == DPP:
-                comp = dpp
-                note += "; DPP calls (served_dpp), mismatches of the class"
-            else:
-                comp = 0
-                note += f"; path {p} not attributable"
+            ok, o1t = o1_status(o1, fm)
+            comp, mis, note = shadow_of(snap, fm)
             name = names.get(cls, "?")
             if not ok:
                 missing.append(f"class {cls} {name} ({p}) not O1-passing")
@@ -163,96 +428,150 @@ def evaluate(root, ffi_root):
                 missing.append(f"class {cls} {name} ({p}) never shadow-compared")
             if mis:
                 missing.append(f"class {cls} {name} ({p}) has {mis} shadow mismatches")
-            rows.append((cls, name, p, o1, comp, mis, note))
-        out.append({"path": path, "thm": thm, "pr": pr, "title": title, "before": before,
-                    "after": after, "rows": rows, "missing": missing,
-                    "verdict": "applies to rocjitsu" if not missing else "Lean-only"})
-    return out, used
+            rows.append((cls, name, p, o1t, comp, mis, note, per_class.get(cls, 0)))
+        mrows = []
+        for mp in t["mpaths"]:
+            n = len(cov[mp])
+            mrows.append((mp, n, cov[mp][:3]))
+            if n == 0:
+                missing.append(f"machine path {mp} not covered by a passing O2 fixture record")
+        axioms = ax.get(t["thm"])
+        out.append(dict(t, rows=rows, mrows=mrows, missing=missing, axioms=axioms,
+                        verdict="applies to rocjitsu" if not missing else "Lean-only"))
+    info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2}
+    return out, info
 
 
-def render(res, used, ffi_root):
-    lines = ["# V6: do the V5 equivalences apply to rocjitsu?", "",
-             "Generated by `tools/v6_report.py`; see `docs/v5.md` for the theorems. A theorem applies "
-             "to rocjitsu when every form its regions use is O1-passing and shadow-compared with "
-             "zero mismatches; otherwise it is Lean-only.", "",
-             f"Shadow counters: the production shadow reports under "
-             f"`{ffi_root.replace(os.path.expanduser('~'), '~')}` "
-             f"({len(used)} reports: " + ", ".join(sorted({u.split('/')[0] for u in used}))
-             + "), summed per class.", ""]
+def render(res, info):
+    snap = info["snapshot"] or {}
+    reports = snap.get("reports", [])
+    dirs = sorted({r["path"].split("/")[0] for r in reports})
+    o2 = info["o2"]
+    o1 = info["o1"]
+    lines = [
+        "# V6: do the V5 equivalences apply to rocjitsu?", "",
+        "Generated by `tools/v6_report.py`; see `docs/v5.md` for the theorems and the rule. An "
+        "issue-level theorem applies to rocjitsu when every form its regions use is O1-passing "
+        "(current corpus identity, no stale row) and shadow-compared with zero mismatches; a "
+        "machine-level theorem when, in addition, every machine path it uses is covered by a "
+        "passing O2 fixture record. Otherwise it is Lean-only.", "",
+        f"* O1: `tools/isa_status.py` path status; {o1['rows']} evidence rows of the pin, "
+        f"{o1['stale']} stale.",
+        f"* Shadow counters: the snapshot `{SNAPSHOT}` ({len(reports)} production shadow reports "
+        f"under `{snap.get('ffi_root', '?')}`: {', '.join(dirs)}), summed per class.",
+        f"* O2: the region fixtures (`oracle/region/fixtures`, corpus `{o2['corpus']}`, "
+        f"{o2['records']} records) replayed by `isatest_o2`: {len(o2['passing'])} passing"
+        + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", "",
+        "| theorem | level | PR or loop | verdict | axioms |", "|---|---|---|---|---|"]
     for t in res:
-        lines += [f"## PR #{t['pr']}: {t['title']}", "",
-                  f"`{t['thm']}` (`{t['path']}`)", "",
-                  "| class | mnemonic | path | O1 | shadow compared | mismatched | note |",
-                  "|---|---|---|---|---|---|---|"]
-        for (cls, name, p, o1, comp, mis, note) in t["rows"]:
-            lines.append(f"| {cls} | {name} | {p} | {o1} | {comp} | {mis} | {note} |")
+        ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "?"
+        lines.append(f"| `{t['thm']}` | {t['level']} | {subject(t)} | {t['verdict']} | {ax} |")
+    lines.append("")
+    for t in res:
+        ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "not reported"
+        head = f"PR #{t['pr']}" if t["pr"] else "Loop"
+        lines += [f"## {head}: {t['title']} ({t['level']})", "",
+                  f"`{t['thm']}` (`{t['path']}`)", "", f"**Axioms:** {ax}", ""]
+        if t["level"] == "machine":
+            lines += ["| class | mnemonic | path | O1 | shadow compared | mismatched | O2 records "
+                      "| note |", "|---|---|---|---|---|---|---|---|"]
+            for (cls, name, p, o1t, comp, mis, note, n2) in t["rows"]:
+                lines.append(f"| {cls} | {name} | {p} | {o1t} | {comp} | {mis} | {n2} | {note} |")
+            lines += ["", "| machine path | O2 records | e.g. |", "|---|---|---|"]
+            for (mp, n, eg) in t["mrows"]:
+                lines.append(f"| {mp} | {n} | {', '.join(f'`{c}`' for c in eg)} |")
+        else:
+            lines += ["| class | mnemonic | path | O1 | shadow compared | mismatched | note |",
+                      "|---|---|---|---|---|---|---|"]
+            for (cls, name, p, o1t, comp, mis, note, _) in t["rows"]:
+                lines.append(f"| {cls} | {name} | {p} | {o1t} | {comp} | {mis} | {note} |")
         lines += ["", f"**Verdict:** {t['verdict']}", ""]
         if t["missing"]:
             lines += ["Missing:", ""] + [f"* {m}" for m in t["missing"]] + [""]
+    lines += ["## Machine paths", "", "| path | covered by |", "|---|---|"]
+    lines += [f"| {k} | {v} |" for k, v in MPATHS.items()]
+    lines.append("")
     return "\n".join(lines)
 
 
-def verdicts_of(text):
-    """theorem -> verdict, from a rendered report."""
-    out, cur = {}, None
+def parse_report(text):
+    """theorem -> (verdict, axioms), from a rendered report."""
+    out, cur, ax = {}, None, None
     for line in text.splitlines():
         m = re.match(r"^`([\w.]+)` \(", line)
         if m:
-            cur = m.group(1)
+            cur, ax = m.group(1), None
+        m = re.match(r"^\*\*Axioms:\*\* (.+)$", line)
+        if m and cur:
+            ax = m.group(1)
         m = re.match(r"^\*\*Verdict:\*\* (.+)$", line)
         if m and cur:
-            out[cur] = m.group(1)
+            out[cur] = (m.group(1), ax)
     return out
 
 
-def check(root, res, report):
-    bad = []
+def check(root, res, info, report):
+    bad = list(info["snapshot_bad"]) + [f"O2: {p}" for p in info["o2"]["problems"]]
     for t in res:
-        p = os.path.join(root, t["path"])
-        if not os.path.exists(p):
-            bad.append(f"{t['path']}: missing")
+        gone = sorted(f for f in {t["path"], t["doc"]} if not os.path.exists(os.path.join(root, f)))
+        if gone:
+            bad += [f"{f}: missing" for f in gone]
             continue
-        with open(p) as f:
+        with open(os.path.join(root, t["path"])) as f:
             src = f.read()
+        with open(os.path.join(root, t["doc"])) as f:
+            doc = f.read()
         short = t["thm"].rsplit(".", 1)[1]
         if not re.search(rf"^theorem {re.escape(short)}\b", src, re.M):
             bad.append(f"{t['path']}: no theorem {short}")
-        for (cls, _, _, o1, _, _, _) in t["rows"]:
-            if not re.search(rf"\bclass {cls}\b", src):
-                bad.append(f"{t['path']}: class {cls} not named in the doc comment")
-            if o1 == "no O1 evidence":
+        for (cls, _, _, o1t, _, _, _, _) in t["rows"]:
+            if not re.search(rf"\bclass {cls}\b", doc):
+                bad.append(f"{t['doc']}: class {cls} not named in the doc comment")
+            if o1t == "no O1 evidence":
                 bad.append(f"{t['thm']}: class {cls} has no O1 evidence")
+        if t["axioms"] is None:
+            bad.append(f"{t['thm']}: no axioms reported")
+        elif not set(t["axioms"]) <= set(CORE_AXIOMS):
+            bad.append(f"{t['thm']}: depends on {t['axioms']}")
     rp = os.path.join(root, report)
     if not os.path.exists(rp):
         bad.append(f"{report}: missing")
     else:
         with open(rp) as f:
-            old = verdicts_of(f.read())
-        new = {t["thm"]: t["verdict"] for t in res}
+            old = parse_report(f.read())
+        new = {t["thm"]: (t["verdict"], ", ".join(t["axioms"] or [])) for t in res}
         if old != new:
-            bad.append(f"{report}: verdicts {old} differ from the recomputed {new}")
+            diff = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
+            bad.append(f"{report}: verdicts or axioms differ from the recomputed ones for {diff}")
     for b in bad:
         print("v6_report:", b, file=sys.stderr)
     return not bad
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=".")
-    ap.add_argument("--ffi-root", default=os.path.expanduser("~/rjisa-builds"))
     ap.add_argument("--out", default="reports/v6.md")
+    ap.add_argument("--o2-results", default=None)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--refresh-snapshot", action="store_true")
+    ap.add_argument("--ffi-root", default=os.path.expanduser("~/rjisa-builds"))
     a = ap.parse_args()
-    res, used = evaluate(a.root, a.ffi_root)
+    root = os.path.abspath(a.root)
+    if a.refresh_snapshot:
+        refresh_snapshot(root, a.ffi_root)
+        return
+    res, info = evaluate(root, a.o2_results)
     for t in res:
         print(f"{t['thm']}: {t['verdict']}" + (f" ({len(t['missing'])} missing)"
                                                 if t["missing"] else ""))
     if a.check:
-        ok = check(a.root, res, a.out)
+        ok = check(root, res, info, a.out)
         print("v6_report: check", "ok" if ok else "FAILED")
         sys.exit(0 if ok else 1)
-    with open(os.path.join(a.root, a.out), "w") as f:
-        f.write(render(res, used, a.ffi_root))
+    with open(os.path.join(root, a.out), "w") as f:
+        f.write(render(res, info))
     print("v6_report: wrote", a.out)
 
 
