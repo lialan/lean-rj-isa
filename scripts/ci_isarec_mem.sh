@@ -12,7 +12,8 @@
 #      both boundaries, memory round trip, verdicts) and its results pass check-results;
 #      tools/isarec/mem_verdicts.py: every class with a Lean form (RjIsa.Exec.Table.memClasses,
 #      the ones inventory/isa/cdna4/o1_mem_verdicts.json was written for) passes at the callback
-#      boundary, every other class is not-started there, and the issue boundary is not-started;
+#      and the issue boundary (decided issue gaps aside, docs/memory.md "Completion"), and every
+#      other class is not-started at both;
 #   5. isatest_o1_mem refuses a fixture record whose corpus identity was altered.
 #
 #   RJB               the pinned rocjitsu Release build (read-only)
