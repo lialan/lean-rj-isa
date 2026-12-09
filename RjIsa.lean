@@ -42,6 +42,8 @@ import RjIsa.Mem.Vm
 import RjIsa.Mem.Lanes
 import RjIsa.Mem.Transpose
 import RjIsa.Mem.Pipeline
+import RjIsa.Mem.Route
+import RjIsa.Mem.Issue
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.ExecMfma

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Decode.Core
-import RjIsaTest.O1.MemImage
+import RjIsaTest.O1.MemIssue
 
 /-!
 `isatest_o1_mem`: replay O1 memory records (`docs/memory_oracle.md`).
@@ -24,12 +24,15 @@ For every record of every shard:
    (`RjIsa.Exec.Table.memClasses`) runs `Step.executeInstruction` on the pre-state with the
    record's memory setup and compares the full register post-state, the effects and the handed-over
    request, tag and every `exact` field (`MemCompare.verdictMemCallback`); other classes are
-   `not-started`. The issue boundary is `not-started` for every class. Verdicts are counted per
-   boundary, per class and per control variant (`--results`: `verdicts`, `classes`, `controls`,
-   and `mem_classes`, the classes with a form; `tools/isarec/mem_verdicts.py` checks them).
+   `not-started`. At the issue boundary the same classes run `RjIsa.Mem.Issue.issue` on the
+   pre-state with the record's memory and compare the post-state, the effects and the whole
+   memory part (`MemIssue.verdictMemIssue`); other classes are `not-started`. Verdicts are
+   counted per boundary, per class, per control variant and per class, variant and issue outcome
+   (`--results`: `verdicts`, `classes`, `controls`, `outcomes`, and `mem_classes`, the classes
+   with a form; `tools/isarec/mem_verdicts.py` checks them).
 
-Exit status 1 on any failure, including a callback `fail` or `error` (a mismatch); gaps are
-counted, not failures (`scripts/ci_mem_req.sh` requires none for the pilot).
+Exit status 1 on any failure, including a callback or issue `fail` or `error` (a mismatch);
+gaps are counted, not failures (`scripts/ci_mem_req.sh` requires none for the pilot).
 
 Usage: isatest_o1_mem --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset]
   SHARD.jsonl...   (shards decompressed; `NAME.jsonl` is manifest shard `NAME.jsonl.gz`)
@@ -48,6 +51,9 @@ structure Tally where
   classes : Std.HashMap Nat (Std.HashMap String Nat) := {}
   /-- `class/variant` (the control's variant, before `/`) → `boundary:verdict` → records. -/
   controls : Std.HashMap String (Std.HashMap String Nat) := {}
+  /-- `class/variant/outcome` (the record's issue outcome, `MemIssue.outcomeOf`) →
+  `issue:verdict` → records. -/
+  outcomes : Std.HashMap String (Std.HashMap String Nat) := {}
   /-- family → (records, fully round-tripped records). -/
   families : Std.HashMap String (Nat × Nat) := {}
   failures : Array String := #[]
@@ -64,26 +70,32 @@ def Tally.note (t : Tally) (msg : String) : Tally :=
 def bump (m : Std.HashMap String Nat) (k : String) : Std.HashMap String Nat :=
   m.insert k (m.getD k 0 + 1)
 
-/-- Count one record's callback and issue verdicts. -/
-def Tally.verdict (t : Tally) (r : Rec) (cb is : Verdict) : Tally :=
+/-- Count one record's callback and issue verdicts and its issue outcome. -/
+def Tally.verdict (t : Tally) (r : Rec) (cb is : Verdict) (outcome : String) : Tally :=
   let ks := [s!"callback:{cb.name}", s!"issue:{is.name}"]
   let variant := (r.control.splitOn "/").headD r.control
   let ck := s!"{r.cls}/{variant}"
+  let ok := s!"{ck}/{outcome}"
   { t with
     verdicts := ks.foldl bump t.verdicts
     classes := t.classes.insert r.cls (ks.foldl bump (t.classes.getD r.cls {}))
-    controls := t.controls.insert ck (ks.foldl bump (t.controls.getD ck {})) }
+    controls := t.controls.insert ck (ks.foldl bump (t.controls.getD ck {}))
+    outcomes := t.outcomes.insert ok (bump (t.outcomes.getD ok {}) s!"issue:{is.name}") }
 
-/-- The record's verdicts: callback (`verdictMemCallback` on the pre-state with the record's
-memory setup) and issue (`not-started`). -/
-def memVerdicts (cmp : Comparator) (j : Json) {c : WaveConfig} (pre : WaveState c) :
-    Except String (Verdict × Verdict) := do
+/-- The record's verdicts and issue outcome: callback (`verdictMemCallback` on the pre-state with
+the record's memory setup) and issue (`verdictMemIssue` on the issue pre-state). -/
+def memVerdicts (cmp : Comparator) (j : Json) (r : Rec) {c : WaveConfig} (pre : WaveState c) :
+    Except String (Verdict × Verdict × String) := do
   let m ← MemRec.parse j
   let cb ← Rec.parse (← callbackView j)
   let preM := withMem pre m.setup
   let post ← postState c cb preM
+  let preI := withIssue pre m.setup
+  let postI ← postState c r preI
   pure (verdictMemCallback cmp mirrorAllowance leanExecutor cb m.callback.requestTag
-    m.callback.request preM post, .notStarted)
+    m.callback.request preM post,
+    verdictMemIssue cmp mirrorAllowance Exec.Table.forms r m preI postI,
+    outcomeOf m.issue m.issueEffects)
 
 def verdictDetail : Verdict → String
   | .fail d | .gap d | .error d => d
@@ -175,13 +187,17 @@ def checkRecord (m : Manifest) (cmp : Comparator) (t : Tally) (where_ : String) 
           t := { t with memRoundTripOk := t.memRoundTripOk + 1 }
           let (n1, ok1) := t.families.getD fam (0, 0)
           t := { t with families := t.families.insert fam (n1, ok1 + 1) }
-        match memVerdicts cmp j pre with
+        match memVerdicts cmp j r pre with
         | .error e => return t.fail s!"{tag}: verdict: {e}"
-        | .ok (vc, vi) =>
-          t := t.verdict r vc vi
+        | .ok (vc, vi, outcome) =>
+          t := t.verdict r vc vi outcome
           match vc with
           | .fail d | .error d => t := t.fail s!"{tag}: callback {vc.name}: {d}"
           | .gap d => t := t.note s!"{tag}: callback gap: {d}"
+          | _ => pure ()
+          match vi with
+          | .fail d | .error d => t := t.fail s!"{tag}: issue {vi.name}: {d}"
+          | .gap d => t := t.note s!"{tag}: issue gap: {d}"
           | _ => pure ()
           return t
 
@@ -231,7 +247,9 @@ def main (args : List String) : IO UInt32 := do
   for (f, (n, ok)) in fams do IO.println s!"  family {f}: {ok}/{n} round-trip"
   let classes := t.classes.toList.toArray.qsort (fun a b => a.1 < b.1)
   for (cls, vs) in classes do
-    if vs.toList.any fun (k, _) => k.startsWith "callback:" && k != "callback:not-started" then
+    if vs.toList.any fun (k, _) =>
+        (k.startsWith "callback:" && k != "callback:not-started") ||
+        (k.startsWith "issue:" && k != "issue:not-started") then
       IO.println s!"  class {cls}: {(countsJson vs).compress}"
   for msg in t.failures do IO.println s!"  {msg}"
   if let some o := out then
@@ -245,6 +263,8 @@ def main (args : List String) : IO UInt32 := do
       ("verdicts", Json.mkObj (verdicts.toList.map fun (k, v) => (k, toJson v))),
       ("classes", Json.mkObj (classes.toList.map fun (k, v) => (toString k, countsJson v))),
       ("controls", Json.mkObj ((t.controls.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map
+        fun (k, v) => (k, countsJson v))),
+      ("outcomes", Json.mkObj ((t.outcomes.toList.toArray.qsort (fun a b => a.1 < b.1)).toList.map
         fun (k, v) => (k, countsJson v))),
       ("families", Json.mkObj (fams.toList.map fun (k, (n, ok)) =>
         (k, Json.mkObj [("records", toJson n), ("round_trip_ok", toJson ok)])))]
