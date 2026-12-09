@@ -8,11 +8,11 @@ every source is compiled with the flags CMake gave tests/vector_add_test.cpp
 tests/rocjitsu_tests link statement, minus that target's own test objects and its
 -Wl,--wrap= test seams.
 
-Writes <out>/isarec and <out>/build.json (compiler, flags, linked inputs with their sha256,
+Writes <out>/<name> (default isarec; oracle/kernel/build.sh builds kernelrec) and <out>/build.json (compiler, flags, linked inputs with their sha256,
 rocjitsu_build_id, recorder source and binary digests). Objects are rebuilt only when their
 source or a recorder header changed.
 
-Usage: build_recorder.py --rjb DIR --src DIR --out DIR
+Usage: build_recorder.py --rjb DIR --src DIR --out DIR [--name EXE]
 """
 
 import argparse
