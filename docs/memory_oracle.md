@@ -64,7 +64,9 @@ resolver on (TBA `0x200000`, TMA `0x300000`), and owns:
   the access synchronously. While the wave stays in VM_RETRY (an injected `unavailable`), `step()`
   is called again, up to `mem.max_steps` times. VM faults go to the fault reporter and the
   memory-violation handler (which declines); a terminal fault or an execution failure cancels the
-  wave. The observer snapshots the state at halt or cancellation, before the slot is released
+  wave. A data fault's memory-violation offer carries address 0 and `is_write` false by design
+  (`vm/amdgpu/compute_unit.cpp:994-1000`); the faulting address is in `faults`. A rejected access
+  (rejection cause set, e.g. a misaligned FLAT/MUBUF atomic) is not offered at all. The observer snapshots the state at halt or cancellation, before the slot is released
   (`effects.exec_error` is read there, not after the reset).
 
 ## Record format (one JSON object per line)
