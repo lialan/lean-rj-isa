@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.Scalar
 import RjIsa.Exec.Table
 
 /-!
@@ -38,36 +39,6 @@ open RjIsa.Operand RjIsa.Exec RjIsa.Glue.Mfma
 variable {c : WaveConfig}
 
 /-! ## Reads write nothing -/
-
-theorem resolveSrcScalar64P_locs (c : WaveConfig) (ev m0 : Nat) (g : Loc → BitVec 64) :
-    writeSet ((resolveSrcScalar64P c ev m0).run g).2 = [] := by
-  unfold resolveSrcScalar64P
-  dsimp only
-  simp only [run_ite, snd_ite, writeSet_ite, noW_run, invalidEncoding, Rd.run_pure', Rd.run_map,
-    resolveSrcScalarP_locs, writeSet_nil, writeSet_error, ite_self]
-
-theorem readScalar64ExecP_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
-    writeSet ((readScalar64ExecP c o).run g).2 = [] := by
-  unfold readScalar64ExecP
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · exact resolveSrcScalar64P_locs c o.ev _ g
-
-theorem readScalar64P_locs (c : WaveConfig) (o : Opnd) (g : Loc → BitVec 64) :
-    writeSet ((readScalar64P c o).run g).2 = [] := by
-  unfold readScalar64P
-  simp only [Rd.run_bind]
-  split
-  · split
-    · simp
-    · split
-      · simp
-      · exact readScalar64ExecP_locs c o g
-  · exact readScalar64ExecP_locs c o g
 
 theorem resolveAccP_locs (c : WaveConfig) (dst : Nat) (src2 : Opnd) (g : Loc → BitVec 64) :
     writeSet ((resolveAccP c dst src2).run g).2.2 = [] := by
