@@ -311,8 +311,10 @@ def permDirectP (c : WaveConfig) (dst a b sel : Opnd) : Rd Bool := do
   pure (c.waveSize == .w64 && !gprIdx && (decodedVgpr dst).isSome && inBank dst && inBank a &&
     inBank b && inBank sel)
 
-/-- One `V_PERM_B32` direct-path source: a VGPR's lanes, or a uniform scalar on every lane. -/
-private def permSourceP (c : WaveConfig) (o : Opnd) (exec : BitVec 64) :
+/-- One `V_PERM_B32` direct-path source: a VGPR's lanes, or a uniform scalar on every lane.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:1298-1315 @ e74d2436 -/
+def permSourceP (c : WaveConfig) (o : Opnd) (exec : BitVec 64) :
     Rd ((Nat → BitVec 32) × List Write) :=
   match decodedVgpr o with
   | some _ => vectorInput32P c o exec
