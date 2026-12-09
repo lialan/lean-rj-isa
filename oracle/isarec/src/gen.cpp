@@ -645,7 +645,19 @@ std::optional<Case> Builder::build() {
         agpr = fields["acc"] >> (o.name == "src0" ? 0 : 1) & 1;
       if (t == "OPR_SRC_VGPR_OR_ACCVGPR_OR_CONST")
         agpr = fields["acc_cd"] & 1;
-      if (t == "OPR_SRC_VGPR_OR_ACCVGPR_OR_CONST" && ctl.src == SrcMode::Inline) {
+      if (agpr && ctl.modpath != 0 && o.name == "src0") {
+        // DPP/SDWA (V_ACCVGPR_MOV_B32): src0 selects the path, the control dword's src0 byte
+        // the AccVGPR.
+        auto b = pick_v(1, kAgprBase, kAgprBase + vlimit);
+        ok = b.has_value();
+        if (ok) {
+          d.kind = "vgpr";
+          d.locs = vlocs(*b, 1);
+          fields["src0"] = ctl.modpath == 1 ? 250 : 249;
+          fill_vector(d.locs, parse_format(o.format, o.size), role++);
+          ctrl = {*b - kAgprBase};
+        }
+      } else if (t == "OPR_SRC_VGPR_OR_ACCVGPR_OR_CONST" && ctl.src == SrcMode::Inline) {
         const uint16_t sel = kInline[(ctl.src_k + ctl.phase) % std::size(kInline)];
         fields[fld] = sel;
         d.kind = "const";
@@ -759,14 +771,58 @@ std::optional<Case> Builder::build() {
                                         0x140, 0x141, 0x142, 0x143, 0x100, 0x110, 0x1ff};
     // 64-bit DPP (v_mov_b64, v_fmac_f64, ...) only takes row_newbcast (0x150-0x15f).
     const bool dpp64 = ctrl.size() > 1;
-    const uint32_t dpp = dpp64            ? 0x150 + rng.below(16)
-                         : rng.chance(20) ? rng.below(256)
-                                          : ctls[(ctl.phase + ctl.src_k) % std::size(ctls)];
-    const uint32_t bound = rng.below(2);
-    const uint32_t mods = rng.chance(40) ? rng.below(16) : 0;
-    const uint32_t bank = rng.chance(70) ? 0xf : rng.below(16);
-    const uint32_t row = rng.chance(70) ? 0xf : rng.below(16);
-    extra = {(ctrl[0] & 0xff) | dpp << 8 | bound << 19 | mods << 20 | bank << 24 | row << 28};
+    if (ctl.mod_word >= 0) {
+      uint32_t w = static_cast<uint32_t>(ctl.mod_word) & ~0xffu;
+      if (dpp64)
+        w = (w & ~(0x1ffu << 8)) | (0x150u + ((w >> 8) & 0xf)) << 8;
+      extra = {(ctrl[0] & 0xff) | w};
+    } else {
+      const uint32_t dpp = dpp64            ? 0x150 + rng.below(16)
+                           : rng.chance(20) ? rng.below(256)
+                                            : ctls[(ctl.phase + ctl.src_k) % std::size(ctls)];
+      const uint32_t bound = rng.below(2);
+      const uint32_t mods = rng.chance(40) ? rng.below(16) : 0;
+      const uint32_t bank = rng.chance(70) ? 0xf : rng.below(16);
+      const uint32_t row = rng.chance(70) ? 0xf : rng.below(16);
+      extra = {(ctrl[0] & 0xff) | dpp << 8 | bound << 19 | mods << 20 | bank << 24 | row << 28};
+    }
+  } else if (ctl.modpath == 2 && ctl.mod_word >= 0) {
+    if (ctrl.empty())
+      return fail("SDWA needs a VGPR src0"), std::nullopt;
+    uint32_t w = (ctrl[0] & 0xff) | (static_cast<uint32_t>(ctl.mod_word) & ~0xffu);
+    if (pc.encoding == "VOPC") {
+      w &= ~(0x7fu << 8);
+      if (w & 1u << 15) { // SD: an SGPR pair sdst, otherwise VCC
+        auto b = pick_s(2);
+        if (b) {
+          w |= (*b & 0x7f) << 8;
+          c.decl.push_back({"sdwa_sdst", "out", "sgpr", slocs(*b, 2), ""});
+        } else {
+          w &= ~(1u << 15);
+        }
+      }
+    }
+    if (w & 1u << 23) { // S0: an SGPR src0
+      auto b = pick_s(1);
+      if (b) {
+        w = (w & ~0xffu) | *b;
+        c.decl.push_back({"sdwa_src0", "in", "sgpr", slocs(*b, 1), ""});
+        fill_scalar(c.decl.back().locs, ValueFormat{}, 7);
+      } else {
+        w &= ~(1u << 23);
+      }
+    }
+    if (w & 1u << 31) { // S1: an SGPR vsrc1
+      auto b = fields.count("vsrc1") ? pick_s(1) : std::nullopt;
+      if (b) {
+        fields["vsrc1"] = *b;
+        c.decl.push_back({"sdwa_src1", "in", "sgpr", slocs(*b, 1), ""});
+        fill_scalar(c.decl.back().locs, ValueFormat{}, 8);
+      } else {
+        w &= ~(1u << 31);
+      }
+    }
+    extra = {w};
   } else if (ctl.modpath == 2) {
     if (ctrl.empty())
       return fail("SDWA needs a VGPR src0"), std::nullopt;
@@ -824,6 +880,118 @@ std::optional<Case> build_case(const PlanClass &pc, const Control &ctl, uint64_t
   auto c = b.build();
   reason = b.reason;
   return c;
+}
+
+// The DPP/SDWA modifier-path budget (unit p2-dppsdwa, kind dppsdwa, added to a class's own
+// budget): explicit DPP and SDWA control dwords (Control::mod_word), the controls in turn in the
+// semantics modes 0, 1, 2, 3 and 7. DPP: quad_perm (identity, reverse, lane-0 broadcast,
+// mixed), row_shl/row_shr/row_ror by 1, 8 and 15, wave_shl/rol/shr/ror, row_mirror,
+// row_half_mirror, row_bcast15/31, row_newbcast (0x150-0x15f; 64-bit DPP only takes these) and
+// reserved controls; row and bank masks, bound_ctrl under controls that leave lanes without a
+// source, the source neg/abs bits and the unused bits 17-18 (cdna4 encodes no FI, dpp_fi_ stays
+// 0), under all, random, alternating and single-lane EXEC, with a VGPR write mask and at the
+// issue boundary. SDWA: every dst_sel with each dst_unused (pad, sext, preserve; 3 is reserved),
+// src0_sel/src1_sel with and without sext, the source neg/abs bits, clamp, omod 1-3, an SGPR src0
+// (S0) and vsrc1 (S1), reserved selectors; VOPC: VCC and an SGPR pair sdst (SD). Modes the class
+// rejects (arith_routes.jsonl) keep two witnesses per path.
+static void add_dppsdwa_budget(const PlanClass &pc, std::vector<Control> &out) {
+  static constexpr int kModes[] = {0, 1, 2, 3, 7};
+  std::map<std::pair<int, int>, unsigned> rejected_seen;
+  unsigned n = 0;
+  auto add = [&](int path, const std::string &name, uint32_t word, int exec, bool wmask = false,
+                 bool issue = false) {
+    const int m = issue ? 7 : kModes[n % 5];
+    const bool rejected = std::find(pc.rejected_modes.begin(), pc.rejected_modes.end(), m) !=
+                          pc.rejected_modes.end();
+    if (!rejected || issue || rejected_seen[{path, m}]++ < 2)
+      out.push_back({.label = std::string("dppsdwa_") + (path == 1 ? "dpp_" : "sdwa_") + name +
+                              "/m" + std::to_string(m) + "/" + std::to_string(n),
+                     .boundary = issue ? "issue" : "callback", .mode = m, .exec = exec,
+                     .phase = n, .random = n % 2 == 1, .modpath = path, .wmask = wmask,
+                     .mod_word = int64_t{word}});
+    ++n;
+  };
+  const uint32_t all = 0xffu << 24; // row and bank masks 0xf
+  if (pc.modifier.find("dpp") != std::string::npos) {
+    static const std::pair<const char *, uint32_t> ctls[] = {
+        {"quad_perm_id", 0x0e4},    {"quad_perm_rev", 0x01b},  {"quad_perm_bcast", 0x000},
+        {"quad_perm_mix", 0x093},   {"row_shl1", 0x101},       {"row_shl8", 0x108},
+        {"row_shl15", 0x10f},       {"row_shr1", 0x111},       {"row_shr8", 0x118},
+        {"row_shr15", 0x11f},       {"row_ror1", 0x121},       {"row_ror8", 0x128},
+        {"row_ror15", 0x12f},       {"wave_shl1", 0x130},      {"wave_rol1", 0x134},
+        {"wave_shr1", 0x138},       {"wave_ror1", 0x13c},      {"row_mirror", 0x140},
+        {"row_half_mirror", 0x141}, {"row_bcast15", 0x142},    {"row_bcast31", 0x143},
+        {"row_newbcast0", 0x150},   {"row_newbcast15", 0x15f}, {"reserved_100", 0x100},
+        {"reserved_120", 0x120},    {"reserved_131", 0x131},   {"reserved_160", 0x160},
+        {"reserved_1ff", 0x1ff}};
+    unsigned j = 0;
+    for (const auto &[name, ctl] : ctls) {
+      add(1, name, all | ctl << 8 | (j % 3 == 0 ? 1u << 19 : 0u), j % 4 == 1 ? 4 : 0);
+      ++j;
+    }
+    // Masks, bound_ctrl, modifiers and the unused bits, on controls with and without lanes
+    // that have no source.
+    static const std::tuple<const char *, uint32_t, uint32_t, uint32_t> masks[] = {
+        {"row_mask5", 0x111, 0x5, 0xf},     {"row_maska", 0x0e4, 0xa, 0xf},
+        {"bank_mask3", 0x101, 0xf, 0x3},    {"bank_maskc", 0x01b, 0xf, 0xc},
+        {"masks_partial", 0x121, 0x6, 0x9}, {"masks_zero", 0x111, 0x0, 0x0}};
+    for (const auto &[name, ctl, row, bank] : masks)
+      add(1, name, row << 28 | bank << 24 | ctl << 8, 4);
+    for (uint32_t ctl : {0x101u, 0x11fu, 0x130u, 0x138u, 0x142u})
+      for (uint32_t bound = 0; bound < 2; ++bound)
+        add(1, "bound_ctrl" + std::to_string(bound) + "_" + std::to_string(ctl),
+            all | ctl << 8 | bound << 19, bound ? 2 : 4);
+    for (uint32_t mods : {0x1u, 0x2u, 0x4u, 0x8u, 0x5u, 0xfu})
+      add(1, "mods" + std::to_string(mods), all | 0x0e4u << 8 | mods << 20, 0);
+    add(1, "unused_bits", all | 0x111u << 8 | 3u << 17, 0);
+    add(1, "unused_bits_bound", all | 0x111u << 8 | 3u << 17 | 1u << 19, 4);
+    for (int e = 1; e <= 4; ++e)
+      add(1, "exec" + std::to_string(e), all | 0x121u << 8, e);
+    add(1, "wmask", all | 0x111u << 8, 4, true);
+    add(1, "wmask_rowmask", 0x5u << 28 | 0xfu << 24 | 0x0e4u << 8, 0, true);
+    add(1, "issue", all | 0x134u << 8, 0, false, true);
+    add(1, "issue_exec", all | 0x111u << 8, 4, false, true);
+  }
+  if (pc.modifier.find("sdwa") != std::string::npos) {
+    const bool vopc = pc.encoding == "VOPC";
+    const uint32_t dword = 6u << 16 | 6u << 24; // src0_sel, src1_sel DWORD
+    const uint32_t dst = vopc ? 0u : 6u << 8;   // dst_sel DWORD
+    if (vopc) {
+      add(2, "vcc", dword, 4);
+      add(2, "sdst", dword | 1u << 15, 4);
+      add(2, "sdst_sel", dword | 1u << 15 | 2u << 16, 2);
+    } else {
+      for (uint32_t sel = 0; sel < 8; ++sel)
+        for (uint32_t unused = 0; unused < 3; ++unused)
+          if (sel < 7 || unused == 0)
+            add(2, "dst_sel" + std::to_string(sel) + "_unused" + std::to_string(unused),
+                dword | sel << 8 | unused << 11, (sel + unused) % 3 == 0 ? 4 : 0);
+      add(2, "dst_unused3", dword | 1u << 8 | 3u << 11, 0);
+      for (uint32_t c = 0; c < 2; ++c)
+        add(2, "clamp" + std::to_string(c + 1), dword | 6u << 8 | 1u << 13 | c << 14,
+            c ? 4 : 0);
+      for (uint32_t o = 1; o < 4; ++o)
+        add(2, "omod" + std::to_string(o), dword | 6u << 8 | o << 14, o == 2 ? 4 : 0);
+      add(2, "clamp_omod_word1", dword | 5u << 8 | 1u << 13 | 1u << 14, 4);
+    }
+    for (uint32_t sel = 0; sel < 8; ++sel)
+      for (uint32_t sext = 0; sext < 2; ++sext)
+        add(2, "src_sel" + std::to_string(sel) + "_sext" + std::to_string(sext),
+            dst | sel << 16 | sext << 19 | (sel == 7 ? 6u : 6u - sel) << 24 | sext << 27,
+            sel % 2 ? 4 : 0);
+    for (uint32_t mods : {0x1u, 0x2u, 0x4u, 0x8u, 0x5u, 0xau, 0xfu})
+      add(2, "neg_abs" + std::to_string(mods),
+          dst | 4u << 16 | 4u << 24 | (mods & 3) << 20 | (mods >> 2) << 28, mods % 2 ? 4 : 0);
+    add(2, "s0", dst | dword | 1u << 23, 4);
+    add(2, "s0_sel", (vopc ? 0u : 4u << 8) | 1u << 16 | 1u << 19 | 6u << 24 | 1u << 23, 0);
+    add(2, "s1", dst | dword | 1u << 31, 4);
+    add(2, "s1_sel", (vopc ? 0u : 5u << 8) | 6u << 16 | 2u << 24 | 1u << 27 | 1u << 31, 0);
+    for (int e = 1; e <= 4; ++e)
+      add(2, "exec" + std::to_string(e), (vopc ? 0u : 4u << 8 | 2u << 11) | dword, e);
+    add(2, "wmask", (vopc ? 0u : 4u << 8 | 2u << 11) | dword, 4, true);
+    add(2, "issue", dst | dword, 0, false, true);
+    add(2, "issue_exec", (vopc ? 0u : 4u << 8 | 2u << 11) | dword, 4, false, true);
+  }
 }
 
 // The pilot budget (plan unit 1e): every semantics mode on the paths the Lean pilot bodies
@@ -1314,6 +1482,8 @@ std::vector<Control> schedule(const PlanClass &pc) {
   if (std::find(pc.budget.begin(), pc.budget.end(), "mfma") != pc.budget.end())
     add_mfma_budget(pc, out);
   add_salu_budget(pc, out);
+  if (std::find(pc.budget.begin(), pc.budget.end(), "dppsdwa") != pc.budget.end())
+    add_dppsdwa_budget(pc, out);
   return out;
 }
 
