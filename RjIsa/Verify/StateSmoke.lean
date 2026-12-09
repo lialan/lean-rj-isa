@@ -170,8 +170,71 @@ def s1250 : WaveState cfg1250 := WaveState.dispatchRaw cfg1250 {} 0
 #guard ((s1250.writeExecHi 0xDEAD).setExec 0x3).execRaw == 0x0000DEAD00000003
 #guard ((s1250.setVccRaw 0x0000BEEF00000000).setVcc 0x1).vccRaw == 0x0000BEEF00000001
 #guard (s1250.setVgprWriteMask (BitVec.allOnes 64)).vgprWriteMask == 0xFFFFFFFF
--- The HWREG tables of gfx12 are not ported: no outcome is claimed.
-#guard Hwreg.getreg {} s1250 (hw 1 0 32) == none
+
+/-! ### gfx1250 HWREG -/
+
+def cu1250 : CuView := { shaderArrayCuId := 3, cusPerShaderArray := 8, tba := 0x1000 }
+
+#guard !s1250.ext.setregVgprMsbHazard
+#guard Hwreg.getreg cu1250 s1250 (hw 1 0 32) == some (.success, 0)
+-- Native gate (MSB fixup): S_SETREG_IMM32_B32 hwreg(MODE,0,4), 0x9003: the field takes 3 and
+-- MODE[19:12] takes 0x09 from the unshifted source = S_SET_VGPR_MSB 0x42 (dst 1, src0 2).
+#guard match Hwreg.setregKind cu1250 s1250 (hw 1 0 4) 0x9003 .setregImm32 with
+  | some (.success, t) => t.mode == 0x9003 && t.vgprMsbMode == 0x42 &&
+      t.vgprMsbForRole .dst == 1 && t.vgprMsbForRole .src0 == 2 && t.ext.setregVgprMsbHazard
+  | _ => false
+-- Native gate: hwreg(MODE,12,8) with source 0x9 leaves the MSB selectors 0.
+#guard match Hwreg.setregKind cu1250 s1250 (hw 1 12 8) 0x9 .setregImm32 with
+  | some (.success, t) => t.mode == 0 && t.vgprMsbMode == 0 && t.ext.setregVgprMsbHazard
+  | _ => false
+-- S_SETREG_B32 applies the fixup but never arms the latch.
+#guard match Hwreg.setregKind cu1250 s1250 (hw 1 0 4) 0x9003 .setreg with
+  | some (.success, t) => t.vgprMsbMode == 0x42 && !t.ext.setregVgprMsbHazard
+  | _ => false
+-- gfx1251 has no fixup: the ordinary field insertion, no latch.
+#guard match Hwreg.setregKind cu1250 (WaveState.dispatchRaw { cfg1250 with arch := .gfx1251 } {} 0)
+    (hw 1 12 8) 0x9 .setregImm32 with
+  | some (.success, t) => t.vgprMsbMode == 0x42 && !t.ext.setregVgprMsbHazard
+  | _ => false
+-- STATUS is read-only on gfx1250; its read derives VCCZ (bit 10), TRAP_EN (6) and VALID (16).
+#guard Hwreg.getreg cu1250 s1250 (hw 2 0 32) == some (.success, 0x10440)
+#guard match Hwreg.setreg cu1250 s1250 (hw 2 0 1) 1 with
+  | some (.readOnly, t) => t.status == s1250.status
+  | _ => false
+-- SCC is STATE_PRIV[9] on GFX12, not STATUS[0].
+#guard Hwreg.accessesScc s1250 (hw 2 0 1) false == some false
+#guard Hwreg.accessesScc s1250 (hw 4 9 1) false == some true
+#guard Hwreg.getreg cu1250 (s1250.writeScc true) (hw 4 9 1) == some (.success, 1)
+#guard match Hwreg.setreg cu1250 (s1250.setInTrapHandler true) (hw 4 9 1) 1 with
+  | some (.success, t) => t.readScc
+  | _ => false
+-- TRAP_CTRL is privileged and holds the ALU exception enables.
+#guard match Hwreg.setreg cu1250 s1250 (hw 19 0 7) 0x7F with
+  | some (.privileged, t) => t.ext.gfx12TrapCtrl == 0
+  | _ => false
+#guard match Hwreg.setreg cu1250 (s1250.setInTrapHandler true) (hw 19 0 7) 0x7F with
+  | some (.success, t) => t.aluExceptionTrapEnables == 0x7F &&
+      Hwreg.getreg cu1250 t (hw 19 0 32) == some (.success, 0x7F)
+  | _ => false
+-- EXCP_FLAG_USER: TRAPSTS[6:0] plus the two texture flags kept apart.
+#guard match Hwreg.setreg cu1250 s1250 (hw 18 0 32) 0xC0000005 with
+  | some (.success, t) => t.trapsts == 5 &&
+      Hwreg.getreg cu1250 t (hw 18 0 32) == some (.success, 0xC0000005)
+  | _ => false
+-- EXCP_FLAG_PRIV is a TRAPSTS view: bit 4 is TRAPSTS[8] (MEM_VIOL), bit 0 is TRAPSTS[7].
+#guard Hwreg.getreg cu1250 s1250.latchMemoryViolation (hw 17 4 1) == some (.success, 1)
+#guard Hwreg.getreg cu1250 (s1250.setTrapsts 0x80) (hw 17 0 1) == some (.success, 1)
+#guard match Hwreg.setreg cu1250 (s1250.setInTrapHandler true) (hw 17 0 32) 0x10 with
+  | some (.success, t) => t.trapsts == 0x100
+  | _ => false
+-- IB_STS2: in-cluster flag, cluster rank 2, the constant 3 in bits 29:28.
+#guard Hwreg.getreg cu1250 { s1250 with ident := s1250.ident.setClusterInfo 2 4 } (hw 28 0 32) ==
+  some (.success, 0x30400040)
+-- HW_ID1: only WGP_ID[13:10] is backed.
+#guard Hwreg.getreg cu1250 s1250 (hw 23 10 4) == some (.success, 3)
+#guard Hwreg.getreg cu1250 s1250 (hw 23 0 32) == some (.unsupported, 0)
+#guard Hwreg.getreg cu1250 s1250 (hw 5 0 32) == some (.unsupported, 0)
+#guard Hwreg.getreg cu1250 s1250 (hw 3 0 32) == some (.unsupported, 0)
 
 /-! ## Environment -/
 
