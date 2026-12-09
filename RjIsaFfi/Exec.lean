@@ -17,9 +17,9 @@ the gathered operand records), or 0 for a cell outside the wave's storage (`Wave
 A read of a register cell the request does not hold is a model gap: the request does not hold the
 slice the body needs, and the adapter runs the native callback. Writes are folded into final cell
 values (`Write.bits` is `(old & ~mask) | (v & mask)`); a write outside the wave's storage changes
-nothing (`WaveState.writeCell`). A body ends in its other effects (`Fx`: pending ALU causes and
-NaN allowances). `toReply` turns the written cells, the final execution error and the effects into
-the reply.
+nothing (`WaveState.writeCell`). A body ends in its other effects (`Fx`: pending ALU causes, NaN
+allowances and memory request records). `toReply` turns the written cells, the final execution
+error and the effects into the reply.
 
 For an effect program `p` and a request whose locations agree with a wave state `s`, the written
 cells are those of `applyWrites s (p.run (readLoc s))` (`RjIsa.Operand.exec`) and every other cell
@@ -37,6 +37,9 @@ structure Fx where
   causes : BitVec 32 := 0
   /-- NaN allowances of written words (`RjIsa.Exec.Allow`). -/
   allow : List RjIsa.Exec.Allow := []
+  /-- The memory request records of the request the body handed over (`RjIsaFfi.Mem.records`):
+  none or one. -/
+  mem : Array MemRecord := #[]
   deriving Inhabited
 
 /-- What one instruction does: a native-order program over the operand slice model whose result
@@ -273,7 +276,8 @@ def allowances (o : Out) (allow : List RjIsa.Exec.Allow) : Except String (Array 
 
 /-- The reply of an executed body: one write per written scalar cell (EXEC, VCC, FLAT_SCRATCH and
 PC as both words), one vector write per written VGPR or AccVGPR with the written lanes as its lane
-mask, the final execution error, the pending ALU causes and the allowances of written words. -/
+mask, the final execution error, the pending ALU causes, the allowances of written words and the
+memory request records. -/
 def toReply (r : Request) (c : WaveConfig) (o : Out) (fx : Fx) (detail : String) :
     Except String Reply := do
   let word (x : Cell) : UInt32 :=
@@ -316,7 +320,7 @@ def toReply (r : Request) (c : WaveConfig) (o : Out) (fx : Fx) (detail : String)
     ws := ws.push { kind, index := n.toUInt16, width := 1, laneMask := m, values := vals }
   let allowances ← allowances o fx.allow
   return { status := .served, execError := (o.error.map errorCode).getD 0,
-           causes := fx.causes.toNat.toUInt32, writes := ws, allowances, detail }
+           causes := fx.causes.toNat.toUInt32, writes := ws, allowances, mem := fx.mem, detail }
 
 /-- Execute a body on a request: the served reply, or a model gap with its reason. -/
 def execute (r : Request) (c : WaveConfig) (b : Body) (detail : String := "") : Reply :=
