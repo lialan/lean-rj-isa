@@ -1,7 +1,9 @@
+-- SPDX-License-Identifier: MIT
 import RjIsa.Verify.V5Glue
 import RjIsa.Verify.V5Salu
 import RjIsa.Verify.ExecVint
 import RjIsa.Logic.Examples.Pilot
+import RjIsa.Logic.WaveAlu
 
 /-!
 # V5 case studies: shared setup
@@ -11,7 +13,7 @@ emits before the change and the one it emits after are equivalent (`RjIsa.Logic.
 production issue step (`WavePilot.machine` over `RjIsa.Exec.Table.forms`):
 
 * the regions are the two encoded windows placed at the same base `b`
-  (`Wave.Region.ofRange`);
+  (`Wave.Region.ofRange`); `equivAt` places them at two bases `b₁`, `b₂`;
 * the precondition is `Ready`: MODE.VSKIP and GPR indexing off, and the wave can issue (running,
   not debug-paused). EXEC, the VGPR write mask and every register value are arbitrary;
 * the observation is the values of the live-out cells (`obs`): the registers the original
@@ -19,9 +21,13 @@ production issue step (`WavePilot.machine` over `RjIsa.Exec.Table.forms`):
   function's `s_setpc_b64` return), are not observed.
 
 Both regions run to their end from every `Ready` state without a model gap or an execution error:
-each step is a `next` issue (`step_of`), which `issue_alu` only gives for a covered class whose
-body reports no error, raises no ALU cause, has no events and writes no PC word, and whose post
-state can issue.
+each step is a `next` issue (`step_of`), which `issue_alu_step` only gives for a covered class
+that is not a memory class, whose body reports no error, raises no ALU cause, has no events and
+writes no PC word, and whose post state can issue.
+
+The runs are proved on `WaveAlu.aluMachine` (the production issue step on those plain ALU issues
+only, `equivAt`); `equiv` over `WavePilot.machine` follows by `WaveAlu.Equiv.of_alu`, and
+`RjIsa.Logic.Examples.Machine.V5` lifts `equivAt` to the wave machine (`MachineLift.Equiv.lift`).
 
 This file has the region and observation definitions, the PC and fetch arithmetic, the generic
 issue steps of the instruction shapes the case studies use (SALU, VALU binary, ternary and
@@ -33,6 +39,7 @@ set_option maxRecDepth 100000
 namespace RjIsa.Logic.Examples.V5
 
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.WavePilot RjIsa.Verify.V5
+open RjIsa.Logic.WaveAlu
 
 /-! ## Regions, precondition, observation -/
 
@@ -66,14 +73,15 @@ theorem ready_sat : ∃ s : WaveState cfg, Ready s :=
 
 /-- Entering a region keeps `Ready` (only the PC is set). -/
 theorem ready_init {b : BitVec 64} {code : Array (BitVec 32)} {s : WaveState cfg} (h : Ready s) :
-    Ready ((region b code).init (machine cfg) s) :=
+    Ready ((region b code).init (aluMachine cfg) s) :=
   ⟨h.1, h.2, h.3⟩
 
 /-- Equivalence from the two runs of each `Ready` state agreeing on the live-out cells. -/
-theorem equiv_of_runs (b : BitVec 64) (c₁ c₂ : Array (BitVec 32)) (cs : List Cell)
-    (h : ∀ s, Ready s → ∃ t₁ t₂, (region b c₁).Reach (machine cfg) s (.exit t₁) ∧
-      (region b c₂).Reach (machine cfg) s (.exit t₂) ∧ ∀ x ∈ cs, t₁.readCell x = t₂.readCell x) :
-    Equiv (machine cfg) Ready (obs cs) (region b c₁) (region b c₂) := by
+theorem equiv_of_runs (b₁ b₂ : BitVec 64) (c₁ c₂ : Array (BitVec 32)) (cs : List Cell)
+    (h : ∀ s, Ready s → ∃ t₁ t₂, (region b₁ c₁).Reach (aluMachine cfg) s (.exit t₁) ∧
+      (region b₂ c₂).Reach (aluMachine cfg) s (.exit t₂) ∧
+      ∀ x ∈ cs, t₁.readCell x = t₂.readCell x) :
+    Equiv (aluMachine cfg) Ready (obs cs) (region b₁ c₁) (region b₂ c₂) := by
   refine equiv_of_rtotal ready_sat ?_
   rintro s₁ s₂ ⟨s, hs, rfl, rfl⟩
   obtain ⟨t₁, t₂, h₁, h₂, he⟩ := h s hs
@@ -105,7 +113,7 @@ theorem fetch_at (b : BitVec 64) (code : Array (BitVec 32)) (k : Nat) (hk : k < 
 /-- The exit test at word `k` of the region (`k` at most the code size). -/
 theorem exitTest_at (b : BitVec 64) (code : Array (BitVec 32)) {s : WaveState cfg} (k : Nat)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * k)) (hk : k ≤ code.size) (hs : code.size < 2 ^ 32) :
-    (region b code).exitTest (machine cfg) s = decide (k = code.size) := by
+    (region b code).exitTest (aluMachine cfg) s = decide (k = code.size) := by
   show decide (s.pc ∈ [b + BitVec.ofNat 64 (4 * code.size)]) = _
   rw [hpc]
   simp only [List.mem_singleton, BitVec.add_right_inj]
@@ -123,9 +131,11 @@ theorem exitTest_at (b : BitVec 64) (code : Array (BitVec 32)) {s : WaveState cf
 theorem reach_next {b : BitVec 64} {code : Array (BitVec 32)} {s t : WaveState cfg}
     {o : Outcome (WaveState cfg)} (k : Nat) (hpc : s.pc = b + BitVec.ofNat 64 (4 * k))
     (hk : k < code.size) (hs : code.size < 2 ^ 32)
-    (hst : (machine cfg).step b code s = .next t)
-    (ht : Reach ((region b code).sys (machine cfg)) ((region b code).exitTest (machine cfg)) t o) :
-    Reach ((region b code).sys (machine cfg)) ((region b code).exitTest (machine cfg)) s o := by
+    (hst : (aluMachine cfg).step b code s = .next t)
+    (ht : Reach ((region b code).sys (aluMachine cfg))
+      ((region b code).exitTest (aluMachine cfg)) t o) :
+    Reach ((region b code).sys (aluMachine cfg))
+      ((region b code).exitTest (aluMachine cfg)) s o := by
   refine Reach.next ?_ hst ht
   rw [exitTest_at b code k hpc (Nat.le_of_lt hk) hs]
   simp [Nat.ne_of_lt hk]
@@ -133,12 +143,12 @@ theorem reach_next {b : BitVec 64} {code : Array (BitVec 32)} {s t : WaveState c
 /-- The region's end. -/
 theorem reach_end {b : BitVec 64} {code : Array (BitVec 32)} {s : WaveState cfg}
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * code.size)) (hs : code.size < 2 ^ 32) :
-    Reach ((region b code).sys (machine cfg)) ((region b code).exitTest (machine cfg)) s
+    Reach ((region b code).sys (aluMachine cfg)) ((region b code).exitTest (aluMachine cfg)) s
       (.exit s) :=
   Reach.of_ex (by rw [exitTest_at b code code.size hpc (Nat.le_refl _) hs]; simp)
 
 theorem init_pc (b : BitVec 64) (code : Array (BitVec 32)) (s : WaveState cfg) :
-    ((region b code).init (machine cfg) s).pc = b + BitVec.ofNat 64 (4 * 0) := by
+    ((region b code).init (aluMachine cfg) s).pc = b + BitVec.ofNat 64 (4 * 0) := by
   show b = _
   simp
 
@@ -245,6 +255,7 @@ theorem step_of {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
     {i : Decode.DecodedInst} {n : Nat} {f : Cdna4.Form} {ws : List Write}
     (hi : Step.issuable s = true)
     (hfetch : Wave.fetch b code s.pc = some w) (hd : Decode.decodeWindow w = .ok (i, n))
+    (hmem : RjIsa.Machine.isMemClass i.cls = false)
     (hf : Table.forms i.cls = some f) (htrap : f.softwareTrap = false)
     (hind : f.indirectPc = false)
     (hskip : (s.mode.getLsbD Step.vskipBit && f.vskip) = false)
@@ -252,11 +263,12 @@ theorem step_of {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
     (hpres : (preserveSccP f.isSalu (dstOperandsMeta i)).run (readLoc s) = false)
     (hb : (ExceptT.run (f.callback cfg i)).run (readLoc s) = .ok { writes := ws })
     (hnf : failed ws = false) (hdw : DataW ws) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError :: ws) n) := by
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError :: ws) n) := by
   rw [Wave.machine_step hfetch]
   have hr : (ExceptT.run (Step.lockedBody cfg f i)).run (readLoc s) =
       .ok { writes := .clearError :: ws } := lockedX_run _ _ _ _ _ _ hdisc hpres hb
-  exact issue_alu hd hf htrap hind hskip hr rfl (by simpa [failed, Write.isError] using hnf) rfl
+  exact issue_alu_step hd hmem hf htrap hind hskip hr rfl
+    (by simpa [failed, Write.isError] using hnf) rfl
     (noPc hdw) (by rw [post_iss n hdw]; exact hi)
 
 theorem discard_salu (ds : List Opnd) (g : Loc → BitVec 64) :
@@ -332,9 +344,10 @@ theorem step_salu {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cf
       decide (Sel.ttmpFirst ≤ d.ev ∧ d.ev ≤ Sel.ttmpLast)).getD false = false)
     (hb : (ExceptT.run (f.callback cfg i)).run (readLoc s) = .ok { writes := ws })
     (hnf : failed ws = false) (hdw : DataW ws) (htrap : f.softwareTrap = false := by rfl)
-    (hind : f.indirectPc = false := by rfl) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError :: ws) n) :=
-  step_of hr.3 hfetch hd hf htrap hind (by simp [hvs]) (by rw [hvalu]; exact discard_salu _ _)
+    (hind : f.indirectPc = false := by rfl)
+    (hmem : RjIsa.Machine.isMemClass i.cls = false := by rfl) :
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError :: ws) n) :=
+  step_of hr.3 hfetch hd hmem hf htrap hind (by simp [hvs]) (by rw [hvalu]; exact discard_salu _ _)
     (by rw [hsalu]; exact preserve_salu _ hpre) hb hnf hdw
 
 /-- A VALU binary class (`execute_binary32`) on a whole-word VGPR destination. -/
@@ -348,10 +361,11 @@ theorem step_binary {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState 
     (ha : ∀ l, (readLane32P cfg a l).run (readLoc s) = (fa l, []))
     (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, []))
     (hm : LanesSpec2 m 0 fa fb F) (htrap : f.softwareTrap = false := by rfl)
-    (hind : f.indirectPc = false := by rfl) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (hind : f.indirectPc = false := by rfl)
+    (hmem : RjIsa.Machine.isMemClass i.cls = false := by rfl) :
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites r (s.execMask &&& s.vgprWriteMaskView) F (List.range 64)) n) :=
-  step_of hr.3 hfetch hd hf htrap hind (by simp [hr.1])
+  step_of hr.3 hfetch hd hmem hf htrap hind (by simp [hr.1])
     (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
     (by rw [hsalu]; exact preserve_valu _ _)
     (hcb ▸ executeBinary32_spec hr.2 name m _ 0 dst a a' hdst.bm hdst.rv hdst.off
@@ -372,10 +386,11 @@ theorem step_ternary {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState
     (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, []))
     (hc : ∀ l, (readLane32P cfg a'' l).run (readLoc s) = (fc l, []))
     (hm : LanesSpec3 m mods fa fb fc F) (htrap : f.softwareTrap = false := by rfl)
-    (hind : f.indirectPc = false := by rfl) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (hind : f.indirectPc = false := by rfl)
+    (hmem : RjIsa.Machine.isMemClass i.cls = false := by rfl) :
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites r (s.execMask &&& s.vgprWriteMaskView) F (List.range 64)) n) :=
-  step_of hr.3 hfetch hd hf htrap hind (by simp [hr.1])
+  step_of hr.3 hfetch hd hmem hf htrap hind (by simp [hr.1])
     (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
     (by rw [hsalu]; exact preserve_valu _ _)
     (hcb ▸ executeTernary32_spec hr.2 name m mods dst a a' a'' hdst.bm hdst.rv
@@ -401,11 +416,12 @@ theorem step_cndmask {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState
     (hds : dstOperandsMeta i = [dst]) (hdst : VDst dst r) (fa fb : Nat → BitVec 32)
     (ha : ∀ l, (readLane32P cfg a l).run (readLoc s) = (fa l, []))
     (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, []))
-    (htrap : f.softwareTrap = false := by rfl) (hind : f.indirectPc = false := by rfl) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (htrap : f.softwareTrap = false := by rfl) (hind : f.indirectPc = false := by rfl)
+    (hmem : RjIsa.Machine.isMemClass i.cls = false := by rfl) :
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites r (s.execMask &&& s.vgprWriteMaskView)
         (fun l => if s.vccMask.getLsbD l then fb l else fa l) (List.range 64)) n) := by
-  refine step_of hr.3 hfetch hd hf htrap hind (by simp [hr.1])
+  refine step_of hr.3 hfetch hd hmem hf htrap hind (by simp [hr.1])
     (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
     (by rw [hsalu]; exact preserve_valu _ _) ?_ (failed_vWrites _ _ _ _) (dataW_vWrites _ _ _ _)
   rw [hcb]
