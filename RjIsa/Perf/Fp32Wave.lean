@@ -72,6 +72,69 @@ theorem execBit_eq (exec : BitVec 64) (i : Nat) (hi : i < 64) :
     bne_iff_ne, decide_eq_true_iff, ne_eq, toNat_eq_zero_iff, h1]
   omega
 
+/-! ## Validation on words -/
+
+/-- `validate … = .ok ()` as a test. -/
+def okB (x : Except RjError Unit) : Bool :=
+  match x with
+  | .ok _ => true
+  | .error _ => false
+
+theorem okB_eq {x : Except RjError Unit} (h : okB x = true) : x = .ok () := by
+  cases x with
+  | ok u => rfl
+  | error e => simp [okB] at h
+
+/-- The test of `validate` on words. -/
+@[inline] def validateU (flags m s : UInt64) : Bool :=
+  !(flags &&& ~~~((0xf ||| 0x70000 ||| 0x80000) ||| s) != 0 || (3 : UInt64) < flags &&& 0xf ||
+    m != 0 || (0x30000 : UInt64) < flags &&& 0x70000)
+
+/-- `validate` on words. -/
+def validateFast (flags unsupportedInstructionFlags supportedFpFlags : BitVec 64) :
+    Except RjError Unit :=
+  if validateU (UInt64.ofBitVec flags) (UInt64.ofBitVec unsupportedInstructionFlags)
+      (UInt64.ofBitVec supportedFpFlags) then .ok ()
+  else .error .invalidFlags
+
+@[csimp] theorem validate_fast : @validate = @validateFast := by
+  funext flags m s
+  have h : validateU (UInt64.ofBitVec flags) (UInt64.ofBitVec m) (UInt64.ofBitVec s) =
+      !(flags &&& ~~~((cpuLevelMask ||| semanticsMask ||| fp16Ovfl) ||| s) != 0 ||
+        decide (cpuX86_64Zen4 < flags &&& cpuLevelMask) || m != 0 ||
+        decide (semStrictWithFpStatus < flags &&& semanticsMask)) := rfl
+  unfold validateFast validate
+  rw [h]
+  split <;> rename_i hc <;> simp_all
+
+/-! ## Lane loops -/
+
+/-- `Array.ofFn.go`, specialized by the compiler at each call. -/
+@[specialize] def ofFnGo {α : Type} {n : Nat} (f : Fin n → α) (acc : Array α) :
+    (i : Nat) → i ≤ n → Array α
+  | i + 1, h =>
+    ofFnGo f (acc.push (f ⟨n - i - 1,
+      Nat.lt_of_lt_of_le (Nat.sub_one_lt (Nat.sub_ne_zero_iff_lt.mpr h)) (Nat.sub_le n i)⟩)) i
+      (Nat.le_of_succ_le h)
+  | 0, _ => acc
+
+theorem ofFnGo_eq {α : Type} {n : Nat} (f : Fin n → α) (acc : Array α) (i : Nat) (h : i ≤ n) :
+    ofFnGo f acc i h = Array.ofFn.go f acc i h := by
+  induction i generalizing acc with
+  | zero => rfl
+  | succ i ih =>
+    rw [ofFnGo, Array.ofFn.go]
+    exact ih _ _
+
+/-- `Vector.ofFn` through `ofFnGo`. -/
+@[inline] def vecOfFn {n : Nat} (f : Fin n → BitVec 32) : Vgpr n :=
+  ⟨ofFnGo f (Array.emptyWithCapacity n) n (Nat.le_refl n), by
+    rw [ofFnGo_eq]; exact Array.size_ofFn⟩
+
+theorem vecOfFn_eq {n : Nat} (f : Fin n → BitVec 32) : vecOfFn f = Vector.ofFn f := by
+  apply Vector.toArray_inj.1
+  exact ofFnGo_eq _ _ _ _
+
 /-! ## The exact FMA under valid controls -/
 
 /-- The RDNA3 OMOD gate of `fmaCoreG` without DX9. -/
@@ -229,22 +292,11 @@ theorem binaryEntryWave64_lanes (op : BinaryOp) (t : Fp32Target) (sdwa : Bool)
 
 /-! ## Words for the wave -/
 
-/-- `validate … = .ok ()` as a test. -/
-def okB (x : Except RjError Unit) : Bool :=
-  match x with
-  | .ok _ => true
-  | .error _ => false
-
-theorem okB_eq {x : Except RjError Unit} (h : okB x = true) : x = .ok () := by
-  cases x with
-  | ok u => rfl
-  | error e => simp [okB] at h
-
 /-- A lane-wise binary operation on words over the EXEC lanes of a Wave64 VGPR. -/
 @[inline] def mapLanesU (exec : BitVec 64) (d a b : Vgpr 64) (f : UInt32 → UInt32 → UInt32) :
     Vgpr 64 :=
   let e := UInt64.ofBitVec exec
-  Vector.ofFn fun i =>
+  vecOfFn fun i =>
     if execBit e i.val then (f (UInt32.ofBitVec a[i]) (UInt32.ofBitVec b[i])).toBitVec else d[i]
 
 theorem mapLanesU_eq (exec : BitVec 64) (d a b : Vgpr 64) (f : UInt32 → UInt32 → UInt32)
@@ -253,6 +305,7 @@ theorem mapLanesU_eq (exec : BitVec 64) (d a b : Vgpr 64) (f : UInt32 → UInt32
     mapLanesU exec d a b f = Vgpr.mapExec exec d (fun i => G a[i] b[i]) := by
   unfold mapLanesU Vgpr.mapExec
   dsimp only
+  rw [vecOfFn_eq]
   refine congrArg Vector.ofFn (funext fun i => ?_)
   rw [execBit_eq exec i.val i.isLt, h]
 
@@ -370,7 +423,7 @@ def fmaOk (t : Fp32Target) (flags inst : BitVec 64) : Bool :=
 @[inline] def mapLanes3U (exec : BitVec 64) (d a b c : Vgpr 64)
     (f : UInt32 → UInt32 → UInt32 → UInt32) : Vgpr 64 :=
   let e := UInt64.ofBitVec exec
-  Vector.ofFn fun i =>
+  vecOfFn fun i =>
     if execBit e i.val then
       (f (UInt32.ofBitVec a[i]) (UInt32.ofBitVec b[i]) (UInt32.ofBitVec c[i])).toBitVec
     else d[i]
@@ -381,6 +434,7 @@ theorem mapLanes3U_eq (exec : BitVec 64) (d a b c : Vgpr 64)
     mapLanes3U exec d a b c f = Vgpr.mapExec exec d (fun i => G a[i] b[i] c[i]) := by
   unfold mapLanes3U Vgpr.mapExec
   dsimp only
+  rw [vecOfFn_eq]
   refine congrArg Vector.ofFn (funext fun i => ?_)
   rw [execBit_eq exec i.val i.isLt, h]
 
