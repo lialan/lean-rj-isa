@@ -11,7 +11,10 @@ the operation, and `cases`, the concatenated fixed-width hex of `old`, `src`, `c
 value of every case. An admitted record expects `apply` to return the stored value; a refused one
 expects `Fail.rejected` (`Fail.notAtomic` for `NONE`). A record with `exchange` (the memory
 corpus cross-check) checks `rmw` instead: the stored value and whether the compare-exchange is
-issued.
+issued. A `region` record (the lanes of overlapping LDS cells, in execution order) carries the
+region's bytes before (`init`) and after (`final`) the instruction; each case's `old` field is the
+cell's offset in the region, its old value is read from the region, `apply`'s value is written
+back, and the final region must equal `final`.
 
 The manifest (`--manifest`) pins the corpus identity every record must carry and the record and
 case count of every shard (`<shard>.jsonl` for the manifest's `<shard>.jsonl.gz`); every shard of
@@ -42,6 +45,25 @@ def parseHex (b : ByteArray) (start len : Nat) : Option Nat := Id.run do
     | none => return none
   return some v
 
+/-- Bytes from unprefixed hex (byte 0 first). -/
+def hexBytes (s : String) : Option ByteArray := Id.run do
+  let b := s.toUTF8
+  if b.size % 2 != 0 then return none
+  let mut out := ByteArray.emptyWithCapacity (b.size / 2)
+  for i in [0:b.size / 2] do
+    match parseHex b (2 * i) 2 with
+    | some v => out := out.push v.toUInt8
+    | none => return none
+  return some out
+
+/-- The little-endian value of `n` bytes from `off`. -/
+def readLE (b : ByteArray) (off n : Nat) : Nat :=
+  (List.range n).foldr (fun i acc => acc * 256 + (b[off + i]!).toNat) 0
+
+/-- Write the low `n` bytes of `v` little-endian from `off`. -/
+def writeLE (b : ByteArray) (off n v : Nat) : ByteArray :=
+  (List.range n).foldl (fun b i => b.set! (off + i) ((v >>> (8 * i)) % 256).toUInt8) b
+
 def routeOf? : String → Option Route
   | "scalar" => some .scalar
   | "global" => some .global
@@ -65,6 +87,7 @@ structure Rec where
   cfgKey : String
   admitted : Bool
   exchange? : Option Bool
+  region? : Option (ByteArray × ByteArray)
   n : Nat
   cases : ByteArray
   label : String
@@ -94,6 +117,12 @@ def parseRec (j : Json) : Except String Rec := do
                      minmaxSnanWins := snanWins, sourceNanFirst := snf }
   let admitted ← field (α := Bool) j "admitted"
   let exchange? := (j.getObjValAs? Bool "exchange").toOption
+  let region? ← match j.getObjValAs? String "init", j.getObjValAs? String "final" with
+    | .ok i, .ok f =>
+      match hexBytes i, hexBytes f with
+      | some i, some f => if i.size == f.size then pure (some (i, f)) else throw "region sizes"
+      | _, _ => throw "bad region bytes"
+    | _, _ => pure none
   let n ← field (α := Nat) j "n"
   let cases ← field (α := String) j "cases"
   let label := match j.getObjValAs? String "label" with
@@ -104,7 +133,7 @@ def parseRec (j : Json) : Except String Rec := do
     throw s!"{label}: {cases.size} case digits for {n} cases of {width.bytes} bytes"
   pure { corpus, route, op, width, cfg,
          cfgKey := s!"d{denorm}l{ldsDenorm}p{packedDenorm}{if legacy then "L" else "-"}{if snanWins then "S" else "-"}{if snf then "F" else "-"}",
-         admitted, exchange?, n, cases, label }
+         admitted, exchange?, region?, n, cases, label }
 
 def hexOf (w : Width) (v : Nat) : String :=
   let s := String.ofList (Nat.toDigits 16 v)
@@ -162,9 +191,33 @@ def replayRec (st : State) (r : Rec) (nShow : Nat) : State := Id.run do
   let mut st := { st with records := st.records + 1, cases := st.cases + r.n }
   let mut pass := 0
   let mut fail := 0
+  let field := fun (i f : Nat) => (parseHex r.cases (i * 4 * digits + f * digits) digits).getD 0
+  if let some (init, final) := r.region? then
+    -- Overlapping LDS cells: the lanes in execution order over the region's bytes.
+    let mut mem := init
+    let mut err : Option String := none
+    for i in [0:r.n] do
+      let off := field i 0
+      if off + r.width.bytes > mem.size then
+        err := some s!"cell offset {off} outside the region"
+        break
+      let o := BitVec.ofNat r.width.bits (readLE mem off r.width.bytes)
+      match apply r.route r.cfg r.op r.width o (BitVec.ofNat _ (field i 1))
+          (BitVec.ofNat _ (field i 2)) with
+      | .ok v => mem := writeLE mem off r.width.bytes v.toNat
+      | .error e =>
+        err := some s!"Lean fails ({repr e})"
+        break
+    let ok := err.isNone && mem.toList == final.toList
+    if !ok && st.failures.size < nShow then
+      let got := err.getD s!"Lean region {mem.toList}"
+      let line := s!"{r.label} {g} cfg {r.cfgKey}: region of {r.n} lanes: {got}, \
+        rocjitsu {final.toList}"
+      st := { st with failures := st.failures.push line }
+    st := { st with groups := bump st.groups g ok r.n, configs := bump st.configs k ok r.n }
+    return st
   for i in [0:r.n] do
-    let base := i * 4 * digits
-    let v := fun (f : Nat) => (parseHex r.cases (base + f * digits) digits).getD 0
+    let v := field i
     match checkCase r (v 0) (v 1) (v 2) (v 3) with
     | none => pass := pass + 1
     | some msg =>
