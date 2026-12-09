@@ -85,8 +85,8 @@ theorem aluIssue_of_done {w : Array (BitVec 32)} {s t : WaveState c} {table : Na
 /-- The instruction reaches execution (`onAmdgpuBeforeExecuteInstruction`, after the trap-entry
 wait and the VSKIP check).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3420-3444 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3650-3661 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3413-3444 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3651-3662 @ e74d2436 -/
 def reachesExecute (w : Array (BitVec 32)) (s : WaveState c) (table : Nat → Option Form) :
     Option Decode.DecodedInst :=
   match Decode.decodeWindow w with
@@ -149,7 +149,8 @@ def issueRequest1 (i : Decode.DecodedInst) (pc size : BitVec 64) (s : WaveState 
     | some (.execError e detail) =>
       .ok (.done (Issue.failInstruction { s with execError := some e } pc (Issue.stamp s m)
         { t with detail }))
-    | _ => .ok (.done (Issue.terminalFault { s with pc := pc + size } o rj pc (Issue.stamp s m) t {}))
+    | _ =>
+      .ok (.done (Issue.terminalFault { s with pc := pc + size } o rj pc (Issue.stamp s m) t {}))
 
 /-- Prepend the body's allowances to a memory step. -/
 def MemStep.withAllow (al : List Allow) : MemStep c → MemStep c
@@ -205,7 +206,7 @@ inductive RetryStep (c : WaveConfig) where
 request; on completion release the counters and resume the wave; on a failure release them,
 resume and handle the terminal fault.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:419-472 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:419-479 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:148-197 @ e74d2436 -/
 def retryStep (tokens : List WaitCounterType) (issuePc : BitVec 64) (s : WaveState c)
     (p : Pending) (m : MemSys) (t : Issue.Trace) (fx0 : Effects) : Except Gap (RetryStep c) :=

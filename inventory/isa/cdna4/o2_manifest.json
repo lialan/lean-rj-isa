@@ -1,0 +1,131 @@
+{
+ "corpus_identity": "04b0e05356c9d3ab1ceb06a569c0fe71",
+ "identity": {
+  "generator": "d2b25076f8d8151f2c1ba845fb9aa8c81919d63d2ec305c40a6526f0d99524a7",
+  "inputs": {
+   "inventory/isa/cdna4/o2_regions.json": "d7627550b7be505001a807ce22d12bfbf316e420634acd0eb7069905967760cb",
+   "tools/region/regions.py": "40c21db679e38a73d6cd79aebcd4c9cd28a82f34d768014f71dab4e1a8e41256"
+  },
+  "recorder_sources_sha256": "5c32d344d459946b9e9c710fb6a9883de1fa668e1c2405902ea3f8ede9f9944a",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "set": "full",
+  "target": {
+   "arch": "cdna4",
+   "code_pc": "0x100000",
+   "cu": {
+    "exec_mode": "FUNCTIONAL",
+    "lds_size_kb": 64,
+    "memory_wait_diagnostics": "Off",
+    "num_wf_slots": 1,
+    "sgprs_per_wf": 112,
+    "vgprs_per_wf": 256
+   },
+   "memory": "oracle/region/rec/rec.h (the O1 memory recorder's address space)",
+   "target": "gfx950",
+   "trap_handler": {
+    "tba": "0x200000",
+    "tma": "0x300000"
+   },
+   "wave": 64
+  }
+ },
+ "recorder": {
+  "build_dir": "O2REC_BUILD",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02"
+ },
+ "results_identity": "687c87f96afcaa833886aba2ea8f79b6",
+ "schema": 1,
+ "shards": [
+  {
+   "path": "o2-00.jsonl.gz",
+   "records": 84,
+   "regions": [
+    "alu_straight",
+    "branch_scc",
+    "branch_vcc_exec",
+    "loop_count",
+    "loop_mem",
+    "global_rw"
+   ],
+   "sha256": "d23c7aa8922bbcf477f5252c35de04a78e64b4f62b3df4d5f769e87106b9261e"
+  },
+  {
+   "path": "o2-01.jsonl.gz",
+   "records": 54,
+   "regions": [
+    "global_atomic",
+    "flat_rw",
+    "lds",
+    "smem",
+    "mem_fault",
+    "store_fault"
+   ],
+   "sha256": "c8af8870fa202acccc420cfd60293395d0a05b1f171b7c19d826f9310c1ecdde"
+  },
+  {
+   "path": "o2-02.jsonl.gz",
+   "records": 90,
+   "regions": [
+    "smem_fault",
+    "vm_retry",
+    "waitcnt_stall",
+    "sleep",
+    "endpgm_drain",
+    "trap"
+   ],
+   "sha256": "2e294b7d0402391f84341f0ad08983f71553074ff64a957b284e20f5f6aba229"
+  },
+  {
+   "path": "o2-03.jsonl.gz",
+   "records": 48,
+   "regions": [
+    "fetch_fault",
+    "decode_failure",
+    "pc_ops",
+    "clocks_msgs",
+    "vskip",
+    "barrier_icache"
+   ],
+   "sha256": "2bdd113dac108944c1480fc82c994bc61dba9f604ebe73515f0ac0d4d55dffab"
+  },
+  {
+   "path": "o2-04.jsonl.gz",
+   "records": 48,
+   "regions": [
+    "alu_exception",
+    "exec_error",
+    "kernel_saxpy",
+    "cache_ops",
+    "nested_loop",
+    "scratch"
+   ],
+   "sha256": "644bd85484a0cbde8c5a1d3dbcbe332a8bed6f81a82748073366c3d036c1f32b"
+  },
+  {
+   "path": "o2-05.jsonl.gz",
+   "records": 54,
+   "regions": [
+    "atomic_fault",
+    "smem_retry",
+    "store_retry",
+    "trap_loop",
+    "halt",
+    "lane_ops"
+   ],
+   "sha256": "959867b1bce100266b88268241300deeeb82d93c6bb4289d4dcc35fbd295aecc"
+  }
+ ],
+ "totals": {
+  "cases": 63,
+  "outcomes": {
+   "budget": 12,
+   "cancelled": 66,
+   "halted": 294,
+   "idle": 6
+  },
+  "records": 378,
+  "regions": 36,
+  "seeds": 6
+ }
+}

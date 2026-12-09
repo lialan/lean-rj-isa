@@ -12,7 +12,9 @@ import RjIsa.Verify.MemSys
 * Memory issue: `Mem.Issue.issue` is the machine's first memory step (`memIssue` on the fetched
   window) followed, for a retained request, by `Mem.Issue.retry` (`issue_eq`, through
   `issueRequest_eq`); one more step of `Mem.Issue.retry` is one `retryStep` (`retry_succ`).
-* ALU issue: `aluIssue_of_done` (`RjIsa.Machine.Issue`).
+* ALU issue: `aluIssue_of_done` (`RjIsa.Machine.Issue`); with the clock streams,
+  `aluIssue_of_issueEnv`: where `Step.issueEnv` issues, the machine issues alike and moves the
+  clock cursor alike.
 * `step()`: a halted wave stays halted (`step_halted`); a wave that can issue issues
   (`step_issue`); the ALU and control path (`step_alu`), a finished memory issue
   (`step_mem_done`), a retained one (`step_mem_retained`), and the retry of a retained request
@@ -255,6 +257,25 @@ theorem retry_succ (table : Nat → Option Form) (tokens : List WaitCounterType)
     · cases rj with
       | none => rfl
       | some x => cases x <;> rfl
+
+/-! ## ALU issue -/
+
+/-- Where `Step.issueEnv` issues, the machine's ALU issue (on the wave with the inputs' clocks,
+`withClocks`) issues alike, and the step advances the clock cursor as `issueEnv` does. -/
+theorem aluIssue_of_issueEnv {inp : Inputs} {table : Nat → Option Form} {k k' : EnvCursor}
+    {w : Array (BitVec 32)} {s t : WaveState c} {fx : Effects} {al : List Allow}
+    (h : RjIsa.Step.issueEnv c inp.env k w s table = (.done t fx al, k')) :
+    aluIssue c w (withClocks inp k s) table = .done t fx al ∧
+      k' = { k with shaderCycles := k.shaderCycles + (RjIsa.Step.clockReads fx.events).1,
+                    realtime := k.realtime + (RjIsa.Step.clockReads fx.events).2 } := by
+  unfold RjIsa.Step.issueEnv at h
+  dsimp only at h
+  split at h
+  · rename_i t' fx' al' hi
+    simp only [Prod.mk.injEq, Outcome.done.injEq] at h
+    obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
+    exact ⟨aluIssue_of_done hi, rfl⟩
+  · simp at h
 
 /-! ## `step()` -/
 

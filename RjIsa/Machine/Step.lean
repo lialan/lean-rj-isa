@@ -17,7 +17,8 @@ resident, in native order (`docs/machine.md`, "One step"):
    fetch (`RjIsa.Machine.Fetch`; a fault is offered to the memory-violation handler, which
    declines, and cancels the dispatch), decode (a failure reports `DecodeFailure`, is offered to
    the execution-failure handler and cancels the dispatch), then `aluIssue` with the clocks read
-   from the inputs' streams, or `memIssue` for a memory class.
+   from the inputs' streams (`Step.issueEnv`'s clocks and cursor,
+   `RjIsa.Verify.Machine.aluIssue_of_issueEnv`), or `memIssue` for a memory class.
 
 Every handler the CU offers something to declines (`docs/machine.md`, "Handlers"), as in the O2
 recorder; what was offered is recorded in the slot's `Obs`.
@@ -45,7 +46,7 @@ def releaseCounter (s : WaveState c) (t : WaitCounterType) : WaveState c :=
 /-- The first pass of `update_waiting_wfs` for one wave, then the barrier pass (`barrier`: the
 workgroup barrier completes this step).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2883-2990 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2883-2994 @ e74d2436 -/
 def updateWave (barrier : Bool) (s : WaveState c) : WaveState c :=
   let s := if s.run == .waitcnt && s.waitTarget.satisfied s.wait then s.setRunState .running
     else if s.run == .ending && s.wait.empty then s.setRunState .halted
@@ -61,7 +62,8 @@ def tickSleep (s : WaveState c) : WaveState c :=
 
 /-- Cancel the dispatch (`abort_dispatch`, `handle_terminal_vm_fault`): the wave halts where it
 stands. -/
-def cancel (sl : Slot c) : Slot c := { sl with wave := sl.wave.setRunState .halted, cancelled := true }
+def cancel (sl : Slot c) : Slot c :=
+  { sl with wave := sl.wave.setRunState .halted, cancelled := true }
 
 /-- The status of a finished memory issue. -/
 def doneStatus (d : Issue.Done c) : Status :=
@@ -92,7 +94,10 @@ def withClocks (inp : Inputs) (k : EnvCursor) (s : WaveState c) : WaveState c :=
   { s with cu := { s.cu with shaderCycles := inp.env.shaderCycles k.shaderCycles,
                              realtime := inp.env.realtime k.realtime } }
 
-/-- `issue_instruction` for the slot's wave at step `n` (step 3 of the module docstring). -/
+/-- `issue_instruction` for the slot's wave at step `n` (step 3 of the module docstring): the fetch
+and its fault, the decode and its failure, then the issue by class.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3254-3366 @ e74d2436 -/
 def issue (table : Nat → Option Form) (inp : Inputs) (n : Nat) (sl : Slot c) (cu : Cu) :
     Except Gap (Slot c × Cu × Status) :=
   let s := sl.wave
@@ -116,7 +121,8 @@ def issue (table : Nat → Option Form) (inp : Inputs) (n : Nat) (sl : Slot c) (
         match memIssue c table w s cu.mem with
         | .error g => .error g
         | .ok (.done d) =>
-          .ok ({ sl with wave := d.post, cancelled := d.fx.cancelled, obs := obsOfTrace sl.obs d.trace },
+          .ok ({ sl with wave := d.post, cancelled := d.fx.cancelled,
+                         obs := obsOfTrace sl.obs d.trace },
             { cu with mem := d.mem }, doneStatus d)
         | .ok (.retained s r m _ _) =>
           .ok ({ sl with wave := s, retained := some r }, { cu with mem := m }, .live)
@@ -158,7 +164,8 @@ def step (table : Nat → Option Form) (inp : Inputs) (st : State c) : State c �
     let sl := { sl with wave := updateWave (inp.barrier n) sl.wave }
     if sl.wave.isHalted then ({ slot := sl, cu }, .halted)
     else if sl.wave.run == .running && !sl.wave.debugPaused then
-      if sl.wave.sleep.cycles != 0 then ({ slot := { sl with wave := tickSleep sl.wave }, cu }, .live)
+      if sl.wave.sleep.cycles != 0 then
+        ({ slot := { sl with wave := tickSleep sl.wave }, cu }, .live)
       else
         match issue table inp n sl cu with
         | .error g => (st, .gap g)
