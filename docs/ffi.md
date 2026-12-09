@@ -690,7 +690,7 @@ counted, not compared). Every mismatching call is counted per class; the first `
 ```json
 {"event":"shadow_mismatch","class_id":265,"class":"VMovB32Vop1","mnemonic":"V_MOV_B32",
  "pc":"0x...","wave":{"dispatch_id":0,"wg_id":0,"wave_in_group":0},"words":"0003027e",
- "literal":"0x0","request":"524a534c0200a000...","reply":"524a525002002800...",
+ "literal":"0x0","request":"524a534c0300f800...","reply":"524a525003002800...",
  "mismatches":64,"details":[{"what":"value","loc":"v1[0]","pre":"0x...","lean":"0x...",
  "native":"0x..."}, ...]}
 ```
