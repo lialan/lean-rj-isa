@@ -20,8 +20,44 @@ and wave ids, the buffer resource, SOFFSET, the index/offset VGPRs) and pure add
 * The address is the canonical form of `base + offset` (`buffer_virtual_address`).
 
 The encoding fields and the read-phase values are `RjIsa.Mem.MubufFields` and
-`RjIsa.Mem.MubufInputs` (`RjIsa/Mem/Fields.lean`).
+`RjIsa.Mem.MubufInputs` (`RjIsa/Mem/Fields.lean`); the MTBUF fields are `RjIsa.Mem.MtbufFields`
+(below).
+
+MTBUF (`mtbufCalculateAddressesP`) is the MUBUF calculation of a format opcode. The rest of the
+group's shared behaviour (U-ADDR BUF):
+
+* `prepareBufferFormatP`: `prepare_buffer_format`'s reads (EXEC, whether the V# selectors
+  resolve, V# word 3), then U-BUFFMT's pure `RjIsa.Mem.BufFmt.prepare`; `withPrep` writes its
+  request fields;
+* store payloads: `perRegStoreDataP` (dword stores and atomics, one register at a time),
+  `partStoreDataP` (byte and short stores, a byte range of one register), `formatStoreDataP`
+  (`capture_buffer_format_store`);
+* `fpDenormModeP`: the MODE denormal fields the FP atomics copy into the request.
 -/
+
+namespace RjIsa.Mem
+
+/-- The MTBUF encoding fields (`MtbufMachineInst`, cdna4).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/machine_insts.h:86-102 @ e74d2436 -/
+structure MtbufFields where
+  offset : Nat
+  offen : Nat
+  idxen : Nat
+  sc0 : Nat
+  op : Nat
+  dfmt : Nat
+  nfmt : Nat
+  vaddr : Nat
+  vdata : Nat
+  srsrc : Nat
+  sc1 : Nat
+  nt : Nat
+  acc : Nat
+  soffset : Nat
+  deriving Repr, Inhabited
+
+end RjIsa.Mem
 
 namespace RjIsa.Glue.Mem
 
@@ -186,5 +222,166 @@ def mubufAddresses (f : IsaFamily) (i : MubufFields) (inp : MubufInputs) (d : Ve
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:29-32 @ e74d2436 -/
 def mubufCalculateAddressesP (c : WaveConfig) (i : MubufFields) (d : VectorReq) : Rd VectorReq :=
   (mubufAddresses c.family i · d) <$> mubufInputsP c i
+
+/-! ## MTBUF addresses -/
+
+/-- The MUBUF fields of an MTBUF instruction for the address calculation: the same address
+fields, no LDS bit, and opcode 0, a MUBUF format opcode (`gfx9_mubuf_is_format_op`).
+
+`mtbuf_calculate_addresses` is `mubuf_calculate_addresses` with the opcode's three uses fixed to
+a format opcode's: `format_op = true` in `gfx9_buffer_lane_offset`, the all-or-nothing range
+check (`per_element = false`), and no raw DATA_FORMAT 0 rejection. Its only other difference is
+that it leaves `element_lane_masks` alone (`mtbufAddresses`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:593-684 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:430-584 @ e74d2436 -/
+def mtbufAsMubuf (i : MtbufFields) : MubufFields :=
+  { offset := i.offset, offen := i.offen, idxen := i.idxen, sc0 := i.sc0, sc1 := i.sc1, lds := 0,
+    nt := i.nt, op := 0, vaddr := i.vaddr, vdata := i.vdata, srsrc := i.srsrc, acc := i.acc,
+    soffset := i.soffset }
+
+/-- The address phase of `mtbuf_calculate_addresses` (GFX9/CDNA): `mubufAddresses` of the format
+opcode, with the request's `element_lane_masks` kept (MUBUF clears them).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:593-684 @ e74d2436 -/
+def mtbufAddresses (f : IsaFamily) (i : MtbufFields) (inp : MubufInputs) (d : VectorReq) :
+    VectorReq :=
+  { mubufAddresses f (mtbufAsMubuf i) inp d with elementLaneMasks := d.elementLaneMasks }
+
+/-- `mtbuf_calculate_addresses` (cdna4 and the other GFX9/CDNA families; RDNA is not ported): the
+MUBUF read phase of the same fields, then `mtbufAddresses`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:34-37 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:593-684 @ e74d2436 -/
+def mtbufCalculateAddressesP (c : WaveConfig) (i : MtbufFields) (d : VectorReq) : Rd VectorReq :=
+  (mtbufAddresses c.family i · d) <$> mubufInputsP c (mtbufAsMubuf i)
+
+/-! ## Buffer formats -/
+
+/-- `buffer_resource_range_is_backed`: the four selectors of a V# resolve; on RDNA and CDNA5 the
+descriptor at selector 104 is checked as two pairs (SGPRs and VCC).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:40-52 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_read.h:155-158 @ e74d2436 -/
+def bufferResourceRangeIsBackedP (c : WaveConfig) (sel : Nat) : Rd Bool := do
+  let f := c.family
+  if (f == .rdna1 || f == .rdna2 || f == .rdna3 || f == .rdna3_5 || f == .rdna4 ||
+      f == .cdna5) && sel == 104 then
+    let lo ← resolveScalarRegisterRangeP c sel 2
+    let hi ← resolveScalarRegisterRangeP c (sel + 2) 2
+    pure (lo.isSome && hi.isSome)
+  else
+    let r ← resolveScalarRegisterRangeP c sel 4
+    pure r.isSome
+
+/-- `rdna_buffer_resource_format`: the V# FORMAT field (six bits on RDNA3/3.5/4, seven
+otherwise).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_buffer.h:357-361 @ e74d2436 -/
+def rdnaBufferResourceFormat (f : IsaFamily) (srd3 : BitVec 32) : Nat :=
+  (srd3.toNat >>> 12) &&& (if f == .rdna3 || f == .rdna3_5 || f == .rdna4 then 0x3f else 0x7f)
+
+/-- The format numbering `prepare_buffer_format` selects: GFX9 through CDNA4, RDNA1, RDNA2, GFX11
+otherwise.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.cpp:492-495 @ e74d2436 -/
+def bufferFormatEncoding (f : IsaFamily) : BufFmt.Encoding :=
+  if f.isCdna4OrLower then .gfx9 else if f == .rdna1 then .rdna1
+  else if f == .rdna2 then .rdna2 else .gfx11
+
+/-- `prepare_buffer_format(wf, d, resource, format, components)` (`format`: `none` for the
+descriptor's, MUBUF's `-1`): the reads (EXEC, whether the resource is backed, V# word 3 once it
+is) and U-BUFFMT's `RjIsa.Mem.BufFmt.prepare` on them. `isLoad` is the request's `is_load`, set by
+the body before the call.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.cpp:475-551 @ e74d2436 -/
+def prepareBufferFormatP (c : WaveConfig) (resource : Nat) (format : Option Nat)
+    (components : Nat) (isLoad : Bool) : Rd BufFmt.Prep := do
+  let exec ← execMaskP c
+  let backed ← bufferResourceRangeIsBackedP c resource
+  let word3 ← if backed then readScalarSelectorP c (resource + 3) else pure 0
+  let f := c.family
+  pure (BufFmt.prepare
+    { enc := bufferFormatEncoding f, backed, word3, format, components, isLoad,
+      wfSize := c.lanes, exec, rdnaFormat := rdnaBufferResourceFormat f word3,
+      typeRejects := (f == .rdna3 || f == .rdna3_5 || f == .rdna4 || f == .cdna5) &&
+        word3.toNat >>> 30 != 0 })
+
+/-- The request members `prepare_buffer_format` writes (`RjIsa.Mem.BufFmt.Prep`; the ones it does
+not reach keep their initializers there, as in the request).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.cpp:475-551 @ e74d2436 -/
+def withPrep (p : BufFmt.Prep) (d : VectorReq) : VectorReq :=
+  { d with
+    bufferComponents := p.components, wfSize := p.wfSize, execMask := p.execMask,
+    elemSize := p.elemSize, numElems := p.numElems, bufferFormat := BitVec.ofNat 32 p.bufferFormat,
+    bufferFormatEncoding := p.encoding, bufferSelectors := BitVec.ofNat 32 p.selectors,
+    decodedBufferFormat := p.decoded }
+
+/-- The channel policy of an untyped store (`BufferStoreMissingChannel`): RDNA4 replicates X,
+other families zero-fill.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.cpp:556-558 @ e74d2436 -/
+def bufferStoreMissing (f : IsaFamily) : BufFmt.Missing :=
+  if f == .rdna4 then .replicateFirst else .zero
+
+/-- `capture_buffer_format_store` for a buffer store (no image state): the data tuple
+`[reg, reg + registers)` (one register per component, D16 two halves each) read under
+`lane_mask`, all 0 when the tuple leaves the wave's VGPR block or no lane is requested
+(`read_vgpr_region`; the byte mask of a D16 tail word only drops the half the conversion does
+not read), then U-BUFFMT's `captureStore`: `wf_size * elem_size` bytes, the `lane_mask` lanes'
+packed texels, 0 elsewhere.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/buffer_format.cpp:553-647 @ e74d2436 -/
+def formatStoreDataP (c : WaveConfig) (reg : Nat) (r : BufFmt.Req) (laneMask : BitVec 64) :
+    Rd (Array (BitVec 8)) := do
+  let n := BufFmt.registerCount r.prep.components r.d16
+  let mut regs : List (Nat → BitVec 32) := []
+  for k in List.range n do
+    regs := regs ++ [← regionLanesP c reg n laneMask k]
+  let bytes := BufFmt.captureStore r (bufferStoreMissing c.family) laneMask
+    fun l k => (regs.getD k fun _ => 0) l
+  pure (bytes.map (·.toBitVec))
+
+/-! ## Store payloads -/
+
+/-- The payload of `count` data registers from `reg` on the lanes of `mask`, each register read
+on its own (`RegisterAccess(cu).read_vgpr(reg + k, lane)`, the stores' fallback path and the
+atomics' only path): a register of the wave's VGPR block reads its value, another reads 0. The
+dword stores' region path (`read_vgpr_region` when the allocation holds the tuple) reads the same
+words. Lane-major, `wf_size * count * 4` bytes, 0 outside `mask`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:878-914 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:1206-1232 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1940-1943,1995-2009 @ e74d2436 -/
+def perRegStoreDataP (c : WaveConfig) (reg count : Nat) (mask : BitVec 64) :
+    Rd (Array (BitVec 8)) := do
+  let mut regs : List (Nat → BitVec 32) := []
+  for k in List.range count do
+    regs := regs ++ [← regionLanesP c (reg + k) 1 mask 0]
+  pure (laneMajorBytes c.lanes count mask fun k l => (regs.getD k fun _ => 0) l)
+
+/-- The payload of a byte or short store: bytes `[off, off + size)` of data register `reg` (the
+`read_vgpr` byte mask and the shift of the D16_HI forms) for the lanes of `mask`, `wf_size * size`
+bytes, 0 outside `mask`; a register outside the wave's VGPR block reads 0.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:702-725 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:751-774 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:767-776 @ e74d2436 -/
+def partStoreDataP (c : WaveConfig) (reg off size : Nat) (mask : BitVec 64) :
+    Rd (Array (BitVec 8)) := do
+  let v ← regionLanesP c reg 1 mask 0
+  pure ((List.range c.lanes).flatMap fun l =>
+    if mask.getLsbD l then ((le32 (v l)).drop off).take size else List.replicate size 0).toArray
+
+/-! ## MODE -/
+
+/-- A MODE denormal field: `fp_denorm_mode_f32` (`shift` 4) or `fp_denorm_mode_f16_f64`
+(`shift` 6).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:711-714 @ e74d2436 -/
+def fpDenormModeP (shift : Nat) : Rd Nat := do
+  let m ← getCell .mode
+  pure ((m.toNat >>> shift) % 4)
 
 end RjIsa.Glue.Mem

@@ -45,6 +45,7 @@ import RjIsa.Verify.VintMask
 import RjIsa.Verify.ExecVint
 import RjIsa.Verify.MemAddr
 import RjIsa.Verify.MemPilot
+import RjIsa.Verify.MemBuf
 import RjIsa.Verify.MemFlat
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
