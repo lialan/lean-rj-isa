@@ -52,3 +52,7 @@ moreLinkArgs = ["-fPIC", "-O2", "-nostdinc", "-isystem=/include/clang", "-I=/inc
 [[input_file]]
 name = "rjisa_ffi_glue"
 path = "ffi/glue/rjisa_ffi_glue.c"
+
+[[lean_exe]]
+name = "isatest_atomic"
+root = "RjIsaTest.Atomic.Main"

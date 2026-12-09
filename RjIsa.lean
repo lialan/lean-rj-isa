@@ -30,9 +30,13 @@ import RjIsa.Exec.Cdna4
 import RjIsa.Exec.FamilyAssign
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
+import RjIsa.Mem.Atomic
+import RjIsa.Verify.Atomic
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.ExecVfpForms
+import RjIsa.Verify.ExecMfma
+import RjIsa.Verify.ExecSalu
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
 import RjIsa.Logic.Equiv

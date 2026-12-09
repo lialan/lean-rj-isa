@@ -466,9 +466,10 @@ def manifest_doc(checks, describe, base, rj, rjb):
                               "Wavefront::halt() (wavefront.cpp:390) after s_endpgm executes and "
                               "before free_wavefront_resources; keyed by (dispatch_id, wg_id, "
                               "wave_in_group); EXEC, VCC, M0, STATUS, MODE, TRAPSTS, TTMP0-15, "
-                              "SGPRs [0, num_sgprs), VGPRs [0, num_vgprs) x 64 lanes (includes "
-                              "the AccVGPR range from accum_vgpr_base), PC offset from the "
-                              "code object base",
+                              "SGPRs [0, num_sgprs), num_vgprs VGPRs x 64 lanes in unified "
+                              "allocation order (v0.. below accum_vgpr_base, then AccVGPRs a0.. "
+                              "read at rocjitsu VGPR 256 + n, wavefront.h:181-187), PC offset "
+                              "from the code object base",
             "launch_state": "onAmdgpuWavefrontDispatched (command_processor.cpp:2941-2943), after "
                             "init_wavefront_regs and before the wave's first instruction, same fields",
             "instructions": "onAmdgpuBeforeExecuteInstruction(pc, inst, wf, fetch_window) for "
