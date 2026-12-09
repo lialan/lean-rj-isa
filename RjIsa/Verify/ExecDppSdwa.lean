@@ -84,13 +84,13 @@ theorem compose_lockedBody_modifier {c : WaveConfig} {f : Cdna4.Form} {i : Decod
 
 /-- Slice factoring at the callback boundary of any table: the post-state is the slice execution
 of the locked body of the instruction's form (`exec_eq_slice`), with the reported ALU causes
-raised. -/
+raised and the events applied (`Step.afterBody`). -/
 theorem executeInstruction_eq_slice {c : WaveConfig} {i : Decode.DecodedInst} {s t : WaveState c}
     {e : Effects} {al : List Allow} {tb : Nat → Option Cdna4.Form}
     (h : Step.executeInstruction c i s tb = .done t e al) :
     ∃ (f : Cdna4.Form) (r : Result), tb i.cls = some f ∧
-      t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c f i).eff
-        (project s (Step.lockedBody c f i).eff))) r.causes := by
+      t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c f i).eff
+        (project s (Step.lockedBody c f i).eff))) r := by
   unfold Step.executeInstruction at h
   split at h
   · cases h
@@ -112,11 +112,11 @@ theorem modifier_executeInstruction_eq_slice {c : WaveConfig} {i : Decode.Decode
     (hf : Table.forms i.cls = some (compose i.cls f)) (ht : table i.cls = some m)
     (hs : m.sel (i.get "src0") = true)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
-    ∃ r : Result, t = Step.raiseAluCauses (applyWrites s (execSlice
+    ∃ r : Result, t = Step.afterBody (applyWrites s (execSlice
       (Step.lockedX c f.isValu f.isSalu (dstOperandsMeta i)
         (m.body c i (srcOperandsMeta i) (dstOperandsMeta i))).eff
       (project s (Step.lockedX c f.isValu f.isSalu (dstOperandsMeta i)
-        (m.body c i (srcOperandsMeta i) (dstOperandsMeta i))).eff))) r.causes := by
+        (m.body c i (srcOperandsMeta i) (dstOperandsMeta i))).eff))) r := by
   obtain ⟨f', r, hf', rfl⟩ := executeInstruction_eq_slice h
   rw [hf] at hf'
   cases hf'

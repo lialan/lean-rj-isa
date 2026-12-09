@@ -371,13 +371,13 @@ theorem forms_of_salu {k : Nat} {f : Cdna4.Form} (h : Families.Salu.table k = so
 
 /-- The callback boundary through the slice, for any execution table: the post-state of
 `executeInstruction` is the slice execution of the locked body (`exec_eq_slice`), with the
-reported ALU causes raised. -/
+reported ALU causes raised and the events applied (`Step.afterBody`). -/
 theorem executeInstruction_eq_slice_table {table : Nat → Option Cdna4.Form}
     {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects} {al : List Allow}
     (h : Step.executeInstruction c i s table = .done t e al) :
     ∃ (f : Cdna4.Form) (r : Result), table i.cls = some f ∧
-      t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c f i).eff
-        (project s (Step.lockedBody c f i).eff))) r.causes := by
+      t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c f i).eff
+        (project s (Step.lockedBody c f i).eff))) r := by
   unfold Step.executeInstruction at h
   split at h
   · cases h
@@ -397,8 +397,8 @@ execution of its locked body. -/
 theorem salu_eq_slice {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects}
     {al : List Allow} {f : Cdna4.Form} (hf : Families.Salu.table i.cls = some f)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
-    ∃ r : Result, t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c f i).eff
-      (project s (Step.lockedBody c f i).eff))) r.causes := by
+    ∃ r : Result, t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c f i).eff
+      (project s (Step.lockedBody c f i).eff))) r := by
   obtain ⟨f', r, hf', ht⟩ := executeInstruction_eq_slice_table h
   rw [forms_of_salu hf, Option.some.injEq] at hf'
   subst hf'
@@ -419,7 +419,7 @@ theorem salu_unchanged {i : Decode.DecodedInst} {s t : WaveState c} {e : Effects
     simp only [Outcome.done.injEq] at h
     obtain ⟨rfl, -, -⟩ := h
     obtain ⟨hr, rfl⟩ := runBody_ok_iff.1 hrun
-    rw [readCell_raiseAluCauses]
+    rw [Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
     apply readCell_applyWrites
     intro hm
     rcases lockedX_frame c _ _ _ _ _ SaluCell r

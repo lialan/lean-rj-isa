@@ -432,11 +432,11 @@ theorem vfp_scalar_unchanged (ht : tbl i.cls = some f) (hv : Vfp.table i.cls = s
   (bucket_frame (i.cls / 32)).scalar_unchanged ht hv hsd h
 
 /-- A VFP class at the callback boundary: the post-state is the slice execution of the family's
-locked body, with the reported ALU causes raised. -/
+locked body, with the reported ALU causes raised and the events applied (`Step.afterBody`). -/
 theorem vfp_eq_slice (ht : tbl i.cls = some f)
     (h : Step.executeInstruction c i s tbl = .done t e al) :
-    ∃ r : Result, t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c f i).eff
-      (project s (Step.lockedBody c f i).eff))) r.causes := by
+    ∃ r : Result, t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c f i).eff
+      (project s (Step.lockedBody c f i).eff))) r := by
   obtain ⟨f', r, hf, rfl⟩ := executeInstruction_eq_slice_with h
   rw [ht, Option.some.injEq] at hf
   subst hf

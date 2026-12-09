@@ -1231,10 +1231,11 @@ theorem lockedX_frame_valu (c : WaveConfig) (isValu : Bool) (dsts : List Opnd) (
     · cases h
 
 set_option maxRecDepth 100000 in
-/-- No VINT class has a pilot or U-SALU form, and every one has a VINT form (kernel-checked). -/
+/-- No VINT class has a pilot, U-SALU or U-SCTRL form, and every one has a VINT form
+(kernel-checked). -/
 theorem vint_classes_tables : (Families.Vint.classes.all fun cls =>
     (Cdna4.formsWith none cls).isNone && (Families.Salu.table cls).isNone &&
-      (Families.Vint.table cls).isSome) = true := by
+      (Families.Sctrl.table cls).isNone && (Families.Vint.table cls).isSome) = true := by
   decide +kernel
 
 /-- On a VINT class the production table (`RjIsa.Exec.Table.forms`, which the O1 executor and
@@ -1243,10 +1244,10 @@ theorem table_forms_vint {cls : Nat} (h : cls ∈ Families.Vint.classes) :
     Table.forms cls = (Families.Vint.table cls).map (Families.DppSdwa.compose cls) := by
   have := List.all_eq_true.1 vint_classes_tables cls h
   simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at this
-  obtain ⟨⟨h1, h2⟩, h3⟩ := this
+  obtain ⟨⟨⟨h1, h2⟩, h4⟩, h3⟩ := this
   obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 h3
-  simp [Table.forms, Table.formsWith, h1, Table.families, h2, List.findSome?_cons,
-    Families.Sctrl.table, Families.DppSdwa.withModifiers, hf]
+  simp [Table.forms, Table.formsWith, h1, Table.families, h2, h4,
+    Families.DppSdwa.withModifiers, hf]
 
 /-- Off the DPP/SDWA modifier paths a VINT instruction executes as on the VINT table. -/
 theorem vint_exec_table {i : Decode.DecodedInst} {s : WaveState c}
@@ -1287,21 +1288,22 @@ theorem vint_executeInstruction_frame {i : Decode.DecodedInst} {s t : WaveState 
       obtain ⟨rfl, -, -⟩ := h
       obtain ⟨hr, rfl⟩ := runBody_ok_iff.1 hrun
       intro x hx
-      rw [readCell_raiseAluCauses]
+      rw [Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
       apply readCell_applyWrites
       intro hm
       exact hx (lockedX_frame_valu c _ _ _ _ _ r
         (fun r' h' => specBody_frame sp c i _ _ _ r' h') hr _ hm)
 
 /-- The callback boundary of a VINT class through the slice: the post-state is the slice
-execution of the locked body (`exec_eq_slice`), with the reported ALU causes raised. -/
+execution of the locked body (`exec_eq_slice`), with the reported ALU causes raised and the
+events applied (`Step.afterBody`). -/
 theorem vint_executeInstruction_eq_slice {i : Decode.DecodedInst} {s t : WaveState c}
     {e : Effects} {al : List Allow} (hc : i.cls ∈ Families.Vint.classes)
     (hm : Families.DppSdwa.modifierPath i = false)
     (h : Step.executeInstruction c i s Table.forms = .done t e al) :
     ∃ (sp : Spec) (r : Result), Families.Vint.table i.cls = some (specForm sp) ∧
-      t = Step.raiseAluCauses (applyWrites s (execSlice (Step.lockedBody c (specForm sp) i).eff
-        (project s (Step.lockedBody c (specForm sp) i).eff))) r.causes := by
+      t = Step.afterBody (applyWrites s (execSlice (Step.lockedBody c (specForm sp) i).eff
+        (project s (Step.lockedBody c (specForm sp) i).eff))) r := by
   rw [vint_exec_table hc hm] at h
   unfold Step.executeInstruction at h
   split at h
@@ -1584,6 +1586,10 @@ theorem vccRaw_raiseAluCauses (s : WaveState c) (causes : BitVec 32) :
     (Step.raiseAluCauses s causes).vccRaw = s.vccRaw := by
   simp only [WaveState.vccRaw, readCell_raiseAluCauses]
 
+theorem vccRaw_afterBody (s : WaveState c) (r : Result) :
+    (Step.afterBody s r).vccRaw = s.vccRaw := by
+  simp only [WaveState.vccRaw, Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
+
 /-- A compare that commits with `set_vcc_mask` (VOPC) in Wave64 replaces VCC with the entry's
 mask: every lane outside EXEC (`E = EXEC & lane_mask` on the valuation `g`, `s.execMask` for
 `g = readLoc s`) reads 0 afterwards. Otherwise (a failed read, an unsupported operand value) it
@@ -1661,7 +1667,7 @@ theorem vint_vcc_compare_w64 (hw : c.waveSize = .w64) {i : Decode.DecodedInst}
   simp only [Outcome.done.injEq] at h
   obtain ⟨rfl, -, -⟩ := h
   obtain ⟨hr, rfl⟩ := runBody_ok_iff.1 hrun
-  rw [vccRaw_raiseAluCauses]
+  rw [vccRaw_afterBody]
   unfold Step.lockedBody Step.lockedX at hr
   simp only [specForm, run_bindX, run_liftRd, runX_ite, run_pureX, preserveSccP_valu,
     Bool.false_eq_true, ↓reduceIte] at hr

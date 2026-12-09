@@ -27,11 +27,7 @@ import json
 import sys
 
 # Issue gaps a class with a form may have (`gaps` of the results: `boundary: reason`), with why.
-DECIDED_GAPS = {
-    'issue: after the retried access: class 74 is not covered':
-        'the step that completes a retried access issues the next instruction, s_nop 0 '
-        '(class 74, SOPP), which has no form before p2-sctrl lands',
-}
+DECIDED_GAPS = {}
 
 
 def status(counts, boundary):

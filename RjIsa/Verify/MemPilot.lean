@@ -394,7 +394,7 @@ theorem executeInstruction_memForm_regs {table : Nat → Option Cdna4.Form}
     simp only [Outcome.done.injEq] at h
     obtain ⟨rfl, -, -⟩ := h
     obtain ⟨hr, rfl⟩ := runBody_ok_iff.1 hrun
-    rw [readCell_raiseAluCauses]
+    rw [Step.afterBody, readCell_applyEvents, readCell_raiseAluCauses]
     apply readCell_applyWrites
     have hw : NoRegWrites (Step.lockedBody c f i) := by
       unfold Step.lockedBody

@@ -64,6 +64,9 @@ structure WaveState (c : WaveConfig) where
   barrier : BarrierState
   ext : ArchExtState
   ident : WaveIdent
+  /-- What the CU supplies to this wave (topology, trap handler, clocks); constant across an
+  instruction. -/
+  cu : CuView := {}
 
 /-- One 32-bit architectural storage word. `sgpr` and `vgpr` index the physical blocks;
 `vccLo`/`vccHi` and `flatScratchLo`/`flatScratchHi` are the wave-owned words. -/

@@ -100,8 +100,10 @@ def effectsJson (fx : Exec.Effects) (s : WaveState c) : List (String × Json) :=
   [("result", .str (if fx.result then "ok" else "failed")),
    ("exec_error", .str (execErrorName s.execError)), ("halted", .bool fx.halted),
    ("cancelled", .bool fx.cancelled), ("trap_entries", toJson fx.trapEntries),
-   ("sendmsg", toJson (fx.sendmsg.map fun (m, m0) => [m, m0])),
-   ("alu_exceptions", toJson fx.aluExceptions), ("step", .bool fx.step)]
+   ("sendmsg", toJson (fx.sendmsg.map fun (m, m0) =>
+      [hex32 (BitVec.ofNat 32 m), hex32 (BitVec.ofNat 32 m0)])),
+   ("alu_exceptions", toJson (fx.aluExceptions.map fun e => hex32 (BitVec.ofNat 32 e))),
+   ("step", .bool fx.step)]
 
 /-- First difference between the recorded and the replayed effects, if any. -/
 def compareEffects (r : Rec) (fx : Exec.Effects) (got : WaveState c) : Option String := Id.run do

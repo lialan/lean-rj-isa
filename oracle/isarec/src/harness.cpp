@@ -92,6 +92,9 @@ FullState capture(const ComputeUnitCore &cu, const Wavefront &wf, uint32_t sb, u
   w.pending_alu = wf.pending_alu_causes();
   w.end_reason = static_cast<uint8_t>(wf.end_reason());
   w.self_halted = wf.self_halted();
+  w.debug_halted = wf.debug_halted();
+  w.trap_interrupt_sent = wf.trap_interrupt_sent();
+  w.debug_single_step = wf.debug_single_step();
   return s;
 }
 
@@ -117,6 +120,9 @@ void load(ComputeUnitCore &cu, Wavefront &wf, const FullState &s, uint32_t sb, u
   wf.set_trap_saved_status(s.w.trap_saved_status);
   wf.set_trap_saved_exec(s.w.trap_saved_exec);
   wf.set_self_halted(s.w.self_halted);
+  wf.set_trap_interrupt_sent(s.w.trap_interrupt_sent);
+  wf.set_debug_single_step(s.w.debug_single_step);
+  wf.set_debug_halted(s.w.debug_halted);
 }
 
 /// Observer: halt/cancel snapshots (registers are freed right after) and trap entries. Hot
@@ -141,14 +147,18 @@ public:
   const ComputeUnitCore *cu = nullptr;
   uint32_t sb = 0, vb = 0;
   std::optional<FullState> snapshot;
+  /// The wave's instruction_execution_error() at the snapshot (the slot reset clears it).
+  unsigned snapshot_exec_error = 0;
   bool halted = false, cancelled = false;
   unsigned traps = 0;
 
 private:
   void snap(amdgpu::Wavefront &wf, bool &flag) {
     flag = true;
-    if (cu && !snapshot)
+    if (cu && !snapshot) {
       snapshot = capture(*cu, wf, sb, vb);
+      snapshot_exec_error = static_cast<unsigned>(wf.instruction_execution_error());
+    }
   }
 };
 
@@ -165,7 +175,9 @@ std::string diff_states(const FullState &a, const FullState &b) {
   if (a.w.in_trap_handler != b.w.in_trap_handler || a.w.sleep_cycles != b.w.sleep_cycles ||
       a.w.trap_id != b.w.trap_id || a.w.trap_saved_status != b.w.trap_saved_status ||
       a.w.trap_saved_exec != b.w.trap_saved_exec || a.w.self_halted != b.w.self_halted ||
-      a.w.run != b.w.run)
+      a.w.run != b.w.run || a.w.debug_halted != b.w.debug_halted ||
+      a.w.trap_interrupt_sent != b.w.trap_interrupt_sent ||
+      a.w.debug_single_step != b.w.debug_single_step)
     o << "misc ";
   return o.str();
 }
@@ -312,11 +324,13 @@ RunResult Harness::run(const Case &c) const {
   fx.halted = obs->halted;
   fx.cancelled = obs->cancelled;
   fx.trap_entries = obs->traps;
+  out.shader_cycles = cu->cycle_count();
+  out.realtime = wf->realtime_clock();
   if (obs->snapshot) {
     out.post = *obs->snapshot;
     // The snapshot is taken before the slot is reset; the wave's final state is HALTED.
     out.post.w.run = static_cast<uint8_t>(amdgpu::WfState::HALTED);
-    fx.exec_error = exec_error_name(static_cast<unsigned>(wf->instruction_execution_error()));
+    fx.exec_error = exec_error_name(obs->snapshot_exec_error);
   } else {
     out.post = capture(*cu, *wf, sb, vb);
     fx.slot_released = wf->sgpr_alloc().count == 0;

@@ -104,7 +104,9 @@ report "$OUT/runs/lean-pilot.report.json" --modes lean 'calls>0' "${clean[@]}" '
   --class 'VMovB32Vop1:served>0' --class 'VMovB32Vop1:model_gap==0'
 check shadow-pilot --exe "$EXE" --repeat "$REPEAT" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
   --env "RJISA_FFI_REPORT=$OUT/runs/shadow-pilot.report.json"
-report "$OUT/runs/shadow-pilot.report.json" --modes shadow 'not_covered>0' "${clean[@]}" \
+# Every class the baseline executes may have a form, so no fallback is required here; fallback
+# coverage lives in the test-library injection runs (RJISA_STUB_INJECT=265:gap below).
+report "$OUT/runs/shadow-pilot.report.json" --modes shadow "${clean[@]}" \
   'served_memory>0' --class 'VMovB32Vop1:shadow_compared>0' --class 'VMovB32Vop1:model_gap==0'
 
 step "Level B: shadow selected by the compute unit config key"
