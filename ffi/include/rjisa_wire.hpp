@@ -9,6 +9,7 @@
 #include "rjisa_ffi.h"
 
 #include <algorithm>
+#include <bit>
 #include <iterator>
 #include <cstdint>
 #include <cstring>
@@ -20,34 +21,43 @@ namespace rjisa::wire {
 // ---------------------------------------------------------------------------------------------
 // Bytes
 
+// The wire formats are little-endian; the codec copies host words as they are.
+static_assert(std::endian::native == std::endian::little, "the FFI codec needs a little-endian host");
+
 class Writer {
 public:
   std::vector<uint8_t> bytes;
   void u8(uint8_t v) { bytes.push_back(v); }
-  void u16(uint16_t v) { put(v, 2); }
-  void u32(uint32_t v) { put(v, 4); }
-  void u64(uint64_t v) { put(v, 8); }
-  void raw(const void *p, size_t n) {
-    const auto *b = static_cast<const uint8_t *>(p);
-    bytes.insert(bytes.end(), b, b + n);
-  }
-  void words(const uint32_t *w, size_t n) {
-    for (size_t i = 0; i < n; ++i) {
-      u32(w[i]);
-    }
-  }
+  void u16(uint16_t v) { put(&v, 2); }
+  void u32(uint32_t v) { put(&v, 4); }
+  void u64(uint64_t v) { put(&v, 8); }
+  void raw(const void *p, size_t n) { put(p, n); }
+  void words(const uint32_t *w, size_t n) { put(w, 4 * n); }
   // Patch a u32 written earlier (count fields filled in after the records).
-  void patch_u32(size_t at, uint32_t v) {
-    for (int i = 0; i < 4; ++i) {
-      bytes[at + i] = static_cast<uint8_t>(v >> (8 * i));
-    }
-  }
+  void patch_u32(size_t at, uint32_t v) { std::memcpy(bytes.data() + at, &v, 4); }
 
 private:
-  void put(uint64_t v, int n) {
-    for (int i = 0; i < n; ++i) {
-      bytes.push_back(static_cast<uint8_t>(v >> (8 * i)));
+  void put(const void *p, size_t n) {
+    const size_t at = bytes.size();
+    bytes.resize(at + n);
+    if (n) {
+      std::memcpy(bytes.data() + at, p, n);
     }
+  }
+};
+
+// Stores into a buffer sized beforehand (the request encoder).
+struct Put {
+  uint8_t *p;
+  void u8(uint8_t v) { *p++ = v; }
+  void u16(uint16_t v) { raw(&v, 2); }
+  void u32(uint32_t v) { raw(&v, 4); }
+  void u64(uint64_t v) { raw(&v, 8); }
+  void raw(const void *src, size_t n) {
+    if (n) {
+      std::memcpy(p, src, n);
+    }
+    p += n;
   }
 };
 
@@ -65,7 +75,9 @@ public:
     if (!take(n)) {
       return false;
     }
-    std::memcpy(out, p_ + pos_ - n, n);
+    if (n) {
+      std::memcpy(out, p_ + pos_ - n, n);
+    }
     return true;
   }
   bool words(std::vector<uint32_t> &out, size_t n) {
@@ -74,10 +86,7 @@ public:
       return false;
     }
     out.resize(n);
-    for (size_t i = 0; i < n; ++i) {
-      out[i] = u32();
-    }
-    return ok_;
+    return raw(out.data(), 4 * n);
   }
 
 private:
@@ -90,13 +99,8 @@ private:
     return true;
   }
   uint64_t get(int n) {
-    if (!take(static_cast<size_t>(n))) {
-      return 0;
-    }
     uint64_t v = 0;
-    for (int i = 0; i < n; ++i) {
-      v |= uint64_t{p_[pos_ - n + i]} << (8 * i);
-    }
+    raw(&v, static_cast<size_t>(n));
     return v;
   }
   const uint8_t *p_;
@@ -119,9 +123,9 @@ inline uint64_t fnv1a64(const char *const *names, size_t n) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Level B (wire version 3)
+// Level B (wire version 4)
 
-// Operand and write kinds (RjIsaFfi.Slice.k*).
+// Write kinds (RjIsaFfi.Slice.k*).
 enum Kind : uint8_t {
   kNone = 0,
   kSgpr = 1,
@@ -144,8 +148,16 @@ inline bool is_vector(uint8_t k) { return k == kVgpr || k == kAccVgpr; }
 
 enum Status : uint8_t { kServed = 0, kNotCovered = 1, kModelGap = 2, kRejected = 3 };
 
-constexpr uint16_t kRequestHeaderBytes = 248;
+constexpr uint16_t kRequestHeaderBytes = 256;
 constexpr uint16_t kReplyHeaderBytes = 40;
+// Reply flag bit 0 (byte 14): the model gap is a batch miss, a read of a register outside the
+// request's batch (RjIsaFfi.Slice.replyBatchMiss).
+constexpr uint8_t kReplyBatchMiss = 1;
+// Most registers of each class in a request's batch; bound on unified VGPR keys (v[n] is n,
+// a[n] is 256 + n).
+constexpr uint32_t kMaxBatchRegs = 512;
+constexpr uint32_t kVgprKeyBound = 512;
+constexpr uint16_t kAccKeyBase = 256;
 constexpr uint32_t kMaxWrites = 64;
 constexpr uint32_t kMaxWidth = 32;
 constexpr uint32_t kMaxAllowances = 8192;
@@ -361,7 +373,7 @@ inline bool mem_value_ok(const MemFieldInfo &f, const uint8_t *v, uint32_t n) {
   }
 }
 
-// Request header flag bits (wire version 3): `trap_flags` and `cu_flags`.
+// Request header flag bits (since wire version 3): `trap_flags` and `cu_flags`.
 constexpr uint8_t kTrapResumeExecEdited = 1u, kTrapSelfHalted = 2u, kTrapDebugHalted = 4u,
                   kTrapInterruptSent = 8u;
 constexpr uint8_t kCuXccPresent = 1u, kCuMultiwaveWorkgroup = 2u, kCuTrapDebugEnabled = 4u;
@@ -376,7 +388,7 @@ struct RequestHeader {
   uint64_t exec = 0, vcc = 0, vgpr_write_mask = 0, arithmetic_flags = 0, pc = 0, flat_scratch = 0;
   uint32_t m0 = 0, status = 0, mode = 0, trapsts = 0;
   uint16_t num_sgprs = 0, num_vgprs = 0, accum_offset = 0;
-  uint16_t sgprs_per_wf = 0; // the CU's SGPR block (0: not given, the family's)
+  uint16_t sgprs_per_wf = 0; // the CU's SGPR block (required: a request with 0 is rejected)
   uint64_t shared_aperture_base = 0, shared_aperture_limit = 0;
   uint64_t private_aperture_base = 0, private_aperture_limit = 0;
   uint64_t code_load_bias = 0;
@@ -392,19 +404,65 @@ struct RequestHeader {
   uint64_t trap_saved_exec = 0, tba = 0, tma = 0, shader_cycles = 0, realtime = 0;
 };
 
-struct OperandRecord {
-  uint8_t dir = 0, position = 0, kind = kNone, width = 0;
-  uint16_t size_bits = 0, index = 0;
-  uint32_t encoding_value = 0, physical = 0xffffffffu, flags = 0;
-  std::vector<uint32_t> values;
+// The scalar key of SGPR i (2 i) and of TTMP i (2 i + 1) in a batch.
+constexpr uint16_t sgpr_key(uint32_t i) { return static_cast<uint16_t>(2 * i); }
+constexpr uint16_t ttmp_key(uint32_t i) { return static_cast<uint16_t>(2 * i + 1); }
+
+// A request's register batch (wire version 4): the registers the instruction names, each once.
+// Vector registers by unified key with `lanes` words each (register-major), scalar words by
+// scalar key. The adapter fills it from the operand map; Lean reads its registers from it and
+// reports a read of any other register as a batch miss.
+struct Batch {
+  uint32_t lanes = 64;
+  std::vector<uint16_t> vkeys;
+  std::vector<uint32_t> vdata;
+  std::vector<uint16_t> skeys;
+  std::vector<uint32_t> sdata;
+
+  void clear(uint32_t wave_size) {
+    lanes = wave_size;
+    vkeys.clear();
+    vdata.clear();
+    skeys.clear();
+    sdata.clear();
+  }
+  bool has_vector(uint16_t key) const {
+    return std::find(vkeys.begin(), vkeys.end(), key) != vkeys.end();
+  }
+  bool has_scalar(uint16_t key) const {
+    return std::find(skeys.begin(), skeys.end(), key) != skeys.end();
+  }
+  // The lanes of a new vector register to fill in, or nullptr when the batch holds the key, the
+  // key is out of range or the batch is full. Valid until the next add.
+  uint32_t *add_vector(uint16_t key) {
+    if (key >= kVgprKeyBound || vkeys.size() >= kMaxBatchRegs || has_vector(key)) {
+      return nullptr;
+    }
+    vkeys.push_back(key);
+    vdata.resize(vdata.size() + lanes);
+    return vdata.data() + vdata.size() - lanes;
+  }
+  void add_scalar(uint16_t key, uint32_t value) {
+    if (skeys.size() < kMaxBatchRegs && !has_scalar(key)) {
+      skeys.push_back(key);
+      sdata.push_back(value);
+    }
+  }
 };
 
-constexpr uint32_t kOperandReads = 1u, kOperandWritable = 2u, kOperandResolved = 4u;
+// Bytes of a request with batch `b`.
+inline size_t request_bytes(const Batch &b) {
+  const size_t nv = b.vkeys.size(), ns = b.skeys.size();
+  return kRequestHeaderBytes + 2 * (nv + nv % 2) + 2 * (ns + ns % 2) +
+         4 * (b.vdata.size() + b.sdata.size());
+}
 
-inline std::vector<uint8_t> encode_request(const RequestHeader &h,
-                                           const std::vector<OperandRecord> &ops,
-                                           uint16_t version = RJISA_EXEC_WIRE_VERSION) {
-  Writer w;
+// Encode a request into `out` (resized to the request): the header, the batch keys (u16, each
+// list padded to 4 bytes), the vector lanes, the scalar words.
+inline void encode_request_into(std::vector<uint8_t> &out, const RequestHeader &h, const Batch &b,
+                                uint16_t version = RJISA_EXEC_WIRE_VERSION) {
+  out.resize(request_bytes(b));
+  Put w{out.data()};
   w.u32(RJISA_SLICE_MAGIC);
   w.u16(version);
   w.u16(kRequestHeaderBytes);
@@ -412,7 +470,7 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   w.u32(h.class_id);
   w.u32(h.flags);
   w.u8(h.wave_size);
-  w.u8(static_cast<uint8_t>(ops.size()));
+  w.u8(0);
   w.u8(h.nwords);
   w.u8(h.in_trap_handler ? 1 : 0);
   w.u64(h.exec);
@@ -461,20 +519,71 @@ inline std::vector<uint8_t> encode_request(const RequestHeader &h,
   w.u64(h.tma);
   w.u64(h.shader_cycles);
   w.u64(h.realtime);
-  for (const auto &o : ops) {
-    w.u8(o.dir);
-    w.u8(o.position);
-    w.u8(o.kind);
-    w.u8(o.width);
-    w.u16(o.size_bits);
-    w.u16(o.index);
-    w.u32(o.encoding_value);
-    w.u32(o.physical);
-    w.u32(static_cast<uint32_t>(o.values.size()));
-    w.u32(o.flags);
-    w.words(o.values.data(), o.values.size());
+  const size_t nv = b.vkeys.size(), ns = b.skeys.size();
+  w.u16(static_cast<uint16_t>(nv));
+  w.u16(static_cast<uint16_t>(ns));
+  w.u32(0);
+  w.raw(b.vkeys.data(), 2 * nv);
+  if (nv % 2) {
+    w.u16(0);
   }
-  return std::move(w.bytes);
+  w.raw(b.skeys.data(), 2 * ns);
+  if (ns % 2) {
+    w.u16(0);
+  }
+  w.raw(b.vdata.data(), 4 * b.vdata.size());
+  w.raw(b.sdata.data(), 4 * b.sdata.size());
+}
+
+inline std::vector<uint8_t> encode_request(const RequestHeader &h, const Batch &b,
+                                           uint16_t version = RJISA_EXEC_WIRE_VERSION) {
+  std::vector<uint8_t> out;
+  encode_request_into(out, h, b, version);
+  return out;
+}
+
+// A decoded operand with the values of the registers it names (the tests' request builder; the
+// adapter fills a Batch directly).
+struct OperandRecord {
+  uint8_t dir = 0, position = 0, kind = kNone, width = 0;
+  uint16_t size_bits = 0, index = 0;
+  uint32_t encoding_value = 0, physical = 0xffffffffu, flags = 0;
+  std::vector<uint32_t> values;
+};
+
+constexpr uint32_t kOperandReads = 1u, kOperandWritable = 2u, kOperandResolved = 4u;
+
+// The batch of a list of operand records: the registers of every resolved SGPR, TTMP, VGPR and
+// AccVGPR record, each once (the first record's value).
+inline Batch batch_of(const RequestHeader &h, const std::vector<OperandRecord> &ops) {
+  Batch b;
+  b.clear(h.wave_size);
+  for (const auto &o : ops) {
+    if (!(o.flags & kOperandResolved)) {
+      continue;
+    }
+    for (uint32_t k = 0; k < o.width; ++k) {
+      switch (o.kind) {
+      case kSgpr: b.add_scalar(sgpr_key(o.index + k), o.values[k]); break;
+      case kTtmp: b.add_scalar(ttmp_key(o.index + k), o.values[k]); break;
+      case kVgpr:
+      case kAccVgpr:
+        if (uint32_t *lanes = b.add_vector(
+                static_cast<uint16_t>((o.kind == kAccVgpr ? kAccKeyBase : 0u) + o.index + k))) {
+          std::memcpy(lanes, o.values.data() + size_t{k} * h.wave_size, 4 * size_t{h.wave_size});
+        }
+        break;
+      default: break;
+      }
+    }
+  }
+  return b;
+}
+
+inline std::vector<uint8_t> encode_request(const RequestHeader &h,
+                                           const std::vector<OperandRecord> &ops,
+                                           uint16_t version = RJISA_EXEC_WIRE_VERSION) {
+  return encode_request(h, batch_of(h, ops), version);
 }
 
 // The literal argument of rjisa_ffi_exec_cdna4 for an encoding of a class with `base_words`
@@ -676,6 +785,7 @@ struct MemRecord {
 struct Reply {
   uint8_t status = kRejected;
   uint8_t exec_error = 0;
+  bool batch_miss = false; // a model gap from a read outside the request's batch
   uint32_t causes = 0;
   std::vector<Write> writes;
   std::vector<Allowance> allowances;
@@ -775,8 +885,14 @@ inline bool writes_word(const Reply &r, uint8_t kind, uint32_t index, uint32_t l
   return false;
 }
 
+// The wire version of a Level B reply (bytes 4-5 after the magic), or 0 when `p` is not one.
+inline uint16_t reply_version(const uint8_t *p, size_t n) {
+  Reader r(p, n);
+  return r.u32() == RJISA_REPLY_MAGIC && r.ok() ? r.u16() : 0;
+}
+
 // Parse and validate a complete Level B reply. Fails (with a reason) on any malformed byte: the
-// caller then rejects the reply as a whole and commits nothing.
+// caller then rejects the reply as a whole and commits nothing. `out`'s vectors are reused.
 inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t wave_size,
                         Reply &out, std::string &why) {
   Reader r(p, n);
@@ -800,7 +916,8 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
   }
   out.status = r.u8();
   out.exec_error = r.u8();
-  const uint16_t reserved = r.u16();
+  const uint8_t flags = r.u8();
+  const uint8_t reserved = r.u8();
   out.causes = r.u32();
   uint32_t nwrites = r.u32(), nallow = r.u32(), nevents = r.u32(), nmem = r.u32(),
            ndetail = r.u32();
@@ -813,6 +930,11 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
   if (out.status > kRejected) {
     return fail("reply status " + std::to_string(out.status));
   }
+  if ((flags & ~kReplyBatchMiss) != 0 || (flags != 0 && out.status != kModelGap)) {
+    return fail("reply flags " + std::to_string(flags) + " with status " +
+                std::to_string(out.status));
+  }
+  out.batch_miss = flags & kReplyBatchMiss;
   if (out.exec_error > kMaxExecError) {
     return fail("reply execution error " + std::to_string(out.exec_error));
   }
@@ -827,9 +949,9 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
   out.detail.resize(ndetail);
   r.raw(out.detail.data(), ndetail);
   const uint64_t lanes = wave_size >= 64 ? ~0ull : (1ull << wave_size) - 1;
-  out.writes.clear();
+  out.writes.resize(nwrites);
   for (uint32_t i = 0; i < nwrites; ++i) {
-    Write w;
+    Write &w = out.writes[i];
     w.kind = r.u8();
     r.u8();
     w.index = r.u16();
@@ -857,11 +979,10 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     if (!r.words(w.values, nvalues)) {
       return fail("truncated write values");
     }
-    out.writes.push_back(std::move(w));
   }
-  out.allowances.clear();
+  out.allowances.resize(nallow);
   for (uint32_t i = 0; i < nallow; ++i) {
-    Allowance a;
+    Allowance &a = out.allowances[i];
     a.kind = r.u8();
     const uint8_t desc = r.u8();
     a.index = r.u16();
@@ -899,11 +1020,10 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     if (!writes_word(out, a.kind, a.index, a.lane)) {
       return fail("allowance of a word the reply does not write");
     }
-    out.allowances.push_back(std::move(a));
   }
-  out.events.clear();
+  out.events.resize(nevents);
   for (uint32_t i = 0; i < nevents; ++i) {
-    Event e;
+    Event &e = out.events[i];
     e.kind = r.u16();
     const uint16_t pad = r.u16();
     const uint32_t nwords = r.u32();
@@ -921,7 +1041,6 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     if (!check_event(e, ev_why)) {
       return fail(ev_why);
     }
-    out.events.push_back(std::move(e));
   }
   out.mem.clear();
   for (uint32_t i = 0; i < nmem; ++i) {

@@ -3,17 +3,18 @@ import RjIsaFfi.Bytes
 import RjIsaFfi.Version
 
 /-!
-# Level B wire format: the operand slice and the reply
+# Level B wire format: the request batch and the reply
 
-`docs/ffi.md` ("Level B request" and "Level B reply") specifies the bytes. These types are the
-FFI's own and deliberately minimal: they carry what the C++ adapter gathered (the wave
+`docs/ffi.md` ("Level B request", "Wire v4" and "Level B reply") specifies the bytes. These types
+are the FFI's own and deliberately minimal: they carry what the C++ adapter gathered (the wave
 configuration, the implicit wave registers, the apertures, LDS window and wave identity, the run
 state, wait counters, trap fields and register block bases, the CU view with the clocks, and the
-decoded operands in decode order with their register references and values) and what it applies
-(register writes with lane masks, an instruction execution error, pending ALU causes, NaN
+register batch: the values of the registers the decoded operands name, VGPRs as whole lane
+arrays, SGPR and TTMP words) and what it applies (register writes with lane masks in the order
+the body first wrote each register, an instruction execution error, pending ALU causes, NaN
 allowances of written words, events and prepared memory requests). `RjIsaFfi.Exec` reads a
-request as the operand layer's locations (`RjIsa.Operand.Loc`) and turns the operand layer's writes
-(`RjIsa.Operand.Write`) into a reply; the byte format does not depend on Lean types.
+request as the operand layer's locations (`RjIsa.Operand.Loc`) and turns the operand layer's
+writes (`RjIsa.Operand.Write`) into a reply; the byte format does not depend on Lean types.
 -/
 
 namespace RjIsaFfi.Slice
@@ -39,37 +40,26 @@ def kStatus : UInt8 := 14
 def isVector (k : UInt8) : Bool := k == kVgpr || k == kAccVgpr
 
 /-- Bytes of the fixed request header. -/
-def requestHeaderBytes : Nat := 248
+def requestHeaderBytes : Nat := 256
 /-- Bytes of the fixed reply header. -/
 def replyHeaderBytes : Nat := 40
-/-- Bytes of an operand record or write header, before its values. -/
+/-- Bytes of a write header, before its values. -/
 def recordHeaderBytes : Nat := 24
 
-/-- One decoded operand as gathered by the adapter. -/
-structure OperandRec where
-  /-- 0: source, 1: destination. -/
-  dir : UInt8
-  /-- Position in the instruction's decoded source or destination list. -/
-  position : UInt8
-  kind : UInt8
-  /-- Dwords per lane (vector kinds) or dwords (scalar kinds). -/
-  width : UInt8
-  sizeBits : UInt16
-  /-- Decoded logical register index (sN, vN, accN, ttmpN), 0 otherwise. -/
-  index : UInt16
-  encodingValue : UInt32
-  /-- Physical register the adapter resolved, `0xffffffff` when the operand is not in a register
-  file. -/
-  physical : UInt32
-  /-- Bit 0: reads its value; bit 1: writable; bit 2: resolved (values are meaningful). -/
-  flags : UInt32
-  /-- Scalar kinds: `width` words. Vector kinds: `width * waveSize` words, register-major. For a
-  destination these are the old contents. -/
-  values : Array UInt32
-  deriving Inhabited
+/-- Most registers of each class a request's batch carries (`wire::kMaxBatchRegs`). -/
+def maxBatchRegs : Nat := 512
 
-/-- A Level B request: the encoding, the wave configuration, the implicit wave state and the
-operand records. -/
+/-- Bound on unified VGPR keys: `v[n]` is `n`, `a[n]` is `256 + n` (`Cell.vgpr`'s index). -/
+def vgprKeyBound : Nat := 512
+
+/-- The scalar key of SGPR `i` (`2 i`) and of TTMP `i` (`2 i + 1`). -/
+def sgprKey (i : Nat) : Nat := 2 * i
+def ttmpKey (i : Nat) : Nat := 2 * i + 1
+
+/-- A Level B request (wire version 4): the encoding, the wave configuration, the implicit wave
+state and the register batch, the values of every register the decoded instruction names (its
+sources and destinations, deduplicated): whole VGPRs and AccVGPRs as lane arrays, SGPR and TTMP
+words. -/
 structure Request where
   target : UInt32
   classId : UInt32
@@ -96,9 +86,9 @@ structure Request where
   numSgprs : Nat
   numVgprs : Nat
   accumOffset : Nat
-  /-- The compute unit's `sgprs_per_wf()` (the wave's SGPR block); 0 when the request does not
-  give it. -/
-  sgprsPerWf : Nat := 0
+  /-- The compute unit's `sgprs_per_wf()`: the wave's SGPR block (wire version 4: a required
+  field, never 0). -/
+  sgprsPerWf : Nat
   /-- `shared_aperture_base()`, `shared_aperture_limit()`, `private_aperture_base()`,
   `private_aperture_limit()`. -/
   sharedApertureBase : UInt64
@@ -149,33 +139,50 @@ structure Request where
   words : Array UInt32
   /-- The literal, if the encoding has one. -/
   literal : Option UInt32
-  operands : Array OperandRec
+  /-- The batch's vector registers: unified VGPR index of each (`v[n]` is `n`, `a[n]` is
+  `256 + n`), in batch order. -/
+  vkeys : Array Nat := #[]
+  /-- `vkeys.size * waveSize` lane values, register-major: register `e` lane `l` is
+  `vdata[e * waveSize + l]`. -/
+  vdata : Array (BitVec 32) := #[]
+  /-- The batch's scalar words: `sgprKey i` for SGPR `i`, `ttmpKey i` for TTMP `i`. -/
+  skeys : Array Nat := #[]
+  /-- One value per scalar key. -/
+  sdata : Array (BitVec 32) := #[]
   deriving Inhabited
 
-/-- The `i`-th source (`dir = 0`) or destination (`dir = 1`) record. -/
-def Request.operand? (r : Request) (dir : UInt8) (i : Nat) : Option OperandRec :=
-  r.operands.find? fun o => o.dir == dir && o.position.toNat == i
+/-- The batch's arrays have the sizes their keys give (`decodeRequest` builds only such
+requests). -/
+def Request.WF (r : Request) : Prop :=
+  r.vdata.size = r.vkeys.size * r.waveSize ∧ r.sdata.size = r.skeys.size
+
+instance (r : Request) : Decidable r.WF := by unfold Request.WF; infer_instance
 
 open Reader in
-def decodeOperand (waveSize : Nat) : ReadM OperandRec := do
-  let dir ← u8
-  let position ← u8
-  let kind ← u8
-  let width ← u8
-  let sizeBits ← u16
-  let index ← u16
-  let encodingValue ← u32
-  let physical ← u32
-  let count ← u32
-  let flags ← u32
-  unless dir ≤ 1 do fail s!"operand direction {dir}"
-  unless kind ≤ kConst do fail s!"operand kind {kind}"
-  let expected := if isVector kind then width.toNat * waveSize else width.toNat
-  let want := if flags &&& 4 != 0 then expected else 0
-  unless count.toNat == want do
-    fail s!"operand kind {kind} width {width} flags {flags}: {count} values, expected {want}"
-  let values ← words count.toNat
-  return { dir, position, kind, width, sizeBits, index, encodingValue, physical, flags, values }
+/-- `n` little-endian u16 keys, then zero padding to a multiple of 4 bytes. -/
+def keys16 (n : Nat) (ok : Nat → Bool) (what : String) : ReadM (Array Nat) := do
+  let mut out := Array.mkEmpty n
+  for _ in [0:n] do
+    let k ← u16
+    unless ok k.toNat do fail s!"{what} key {k}"
+    out := out.push k.toNat
+  if n % 2 == 1 then
+    let pad ← u16
+    unless pad == 0 do fail s!"{what} key padding {pad}"
+  return out
+
+open Reader in
+/-- `n` little-endian 32-bit words as bit vectors. -/
+def bitWords (n : Nat) : ReadM (Array (BitVec 32)) := do
+  let r ← get
+  if r.pos + 4 * n ≤ r.data.size then
+    let mut out := Array.mkEmpty n
+    for i in [0:n] do
+      out := out.push (le32 r.data (r.pos + 4 * i)).toBitVec
+    set { r with pos := r.pos + 4 * n }
+    return out
+  else
+    fail s!"truncated: {n} words requested, {r.data.size - r.pos} bytes left"
 
 open Reader in
 /-- Decode a request; `words` and `literal` are the separate arguments of the export. -/
@@ -193,7 +200,7 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let flags ← u32
   let waveSize ← u8
   unless waveSize == 32 || waveSize == 64 do fail s!"wave size {waveSize}"
-  let nops ← u8
+  let reserved0 ← u8
   let nwords ← u8
   unless nwords.toNat == encWords.size do
     fail s!"request names {nwords} encoding words, call passes {encWords.size}"
@@ -213,6 +220,7 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let numVgprs ← u16
   let accumOffset ← u16
   let sgprsPerWf ← u16
+  unless sgprsPerWf != 0 do fail "SGPR block (sgprs_per_wf) 0"
   let sharedApertureBase ← u64
   let sharedApertureLimit ← u64
   let privateApertureBase ← u64
@@ -248,28 +256,35 @@ def decodeRequest (classId : UInt32) (encWords : Array UInt32) (literal : UInt64
   let tma ← u64
   let shaderCycles ← u64
   let realtime ← u64
-  unless reserved1 == 0 && reserved2 == 0 && reserved3 == 0 do
+  let nv ← u16
+  let ns ← u16
+  let reserved4 ← u32
+  unless reserved0 == 0 && reserved1 == 0 && reserved2 == 0 && reserved3 == 0 && reserved4 == 0 do
     fail "reserved request header fields are not 0"
   unless cuFlags &&& 1 == 1 || xccId == 0 do fail s!"XCC id {xccId} without the XCC flag"
+  unless nv.toNat ≤ maxBatchRegs && ns.toNat ≤ maxBatchRegs do
+    fail s!"batch of {nv} vector and {ns} scalar registers"
   let flag (b : UInt8) (i : UInt8) : Bool := (b >>> i) &&& 1 == 1
-  let mut ops := #[]
-  for _ in [0:nops.toNat] do
-    ops := ops.push (← decodeOperand waveSize.toNat)
+  let vkeys ← keys16 nv.toNat (· < vgprKeyBound) "vector"
+  let skeys ← keys16 ns.toNat (fun k => k % 2 == 0 || k < ttmpKey 16) "scalar"
+  let vdata ← bitWords (nv.toNat * waveSize.toNat)
+  let sdata ← bitWords ns.toNat
   expectEnd
   let lit := if literal >>> 32 &&& 1 == 1 then some literal.toUInt32 else none
   unless literal >>> 33 == 0 do fail s!"literal argument {literal} has bits above 32"
   return { target, classId, flags, waveSize := waveSize.toNat, inTrapHandler := waveFlags == 1,
            exec, vcc, vgprWriteMask, arithmeticFlags, pc, flatScratch, m0, status, mode, trapsts,
            numSgprs := numSgprs.toNat, numVgprs := numVgprs.toNat,
-           accumOffset := accumOffset.toNat, sgprsPerWf := sgprsPerWf.toNat, sharedApertureBase, sharedApertureLimit,
-           privateApertureBase, privateApertureLimit, codeLoadBias, ldsBase, ldsSize, processId,
-           wgId, waveSlot, run := run.toNat, waitCounters, trapSavedStatus, trapSavedExec,
-           trapResumeExecEdited := flag trapFlags 0, selfHalted := flag trapFlags 1,
-           debugHalted := flag trapFlags 2, interruptSent := flag trapFlags 3, sgprBase, vgprBase,
-           shaderEngineId, shaderArrayCuId, cusPerShaderArray, shaderEngineCuCount,
+           accumOffset := accumOffset.toNat, sgprsPerWf := sgprsPerWf.toNat, sharedApertureBase,
+           sharedApertureLimit, privateApertureBase, privateApertureLimit, codeLoadBias, ldsBase,
+           ldsSize, processId, wgId, waveSlot, run := run.toNat, waitCounters, trapSavedStatus,
+           trapSavedExec, trapResumeExecEdited := flag trapFlags 0,
+           selfHalted := flag trapFlags 1, debugHalted := flag trapFlags 2,
+           interruptSent := flag trapFlags 3, sgprBase, vgprBase, shaderEngineId,
+           shaderArrayCuId, cusPerShaderArray, shaderEngineCuCount,
            xccId := if flag cuFlags 0 then some xccId else none, tba, tma,
            multiwaveWorkgroup := flag cuFlags 1, trapDebugEnabled := flag cuFlags 2, shaderCycles,
-           realtime, words := encWords, literal := lit, operands := ops }
+           realtime, words := encWords, literal := lit, vkeys, vdata, skeys, sdata }
 
 /-- Little-endian words of a byte string (its length must be a multiple of 4). -/
 def wordsOf (b : ByteArray) : Except String (Array UInt32) :=
@@ -296,6 +311,9 @@ def Status.code : Status → UInt8
   | .notCovered => 1
   | .modelGap => 2
   | .rejected => 3
+
+/-- Reply flag bit 0: the model gap is a batch miss. -/
+def replyBatchMiss : UInt8 := 1
 
 /-- One register write. Vector kinds carry `width * waveSize` words and apply only the lanes of
 `laneMask`; scalar kinds carry `width` words and `laneMask = 0`. -/
@@ -378,6 +396,9 @@ structure Reply where
   events : Array Event := #[]
   mem : Array MemRecord := #[]
   detail : String := ""
+  /-- A model gap because the body read (or partially wrote) a register the request's batch does
+  not hold (reply flag bit 0; `batch_miss` in the adapter's report). -/
+  batchMiss : Bool := false
 
 def encodeWrite (b : ByteArray) (w : Write) : ByteArray :=
   let b := putU16 (putU8 (putU8 b w.kind) 0) w.index
@@ -413,12 +434,14 @@ def encodeMemRecord (b : ByteArray) (m : MemRecord) : ByteArray :=
 
 def encodeReply (classId : UInt32) (r : Reply) : ByteArray :=
   let detail := r.detail.toUTF8
-  let b := putU32 ByteArray.empty replyMagic
+  let cap := replyHeaderBytes + detail.size +
+    r.writes.foldl (fun n w => n + recordHeaderBytes + 4 * w.values.size) 0 + 64
+  let b := putU32 (ByteArray.emptyWithCapacity cap) replyMagic
   let b := putU16 b execWireVersion
   let b := putU16 b replyHeaderBytes.toUInt16
   let b := putU32 b classId
   let b := putU8 (putU8 b r.status.code) r.execError
-  let b := putU16 b 0
+  let b := putU8 (putU8 b (if r.batchMiss then replyBatchMiss else 0)) 0
   let b := putU32 b r.causes
   let b := putU32 b r.writes.size.toUInt32
   let b := putU32 b r.allowances.size.toUInt32

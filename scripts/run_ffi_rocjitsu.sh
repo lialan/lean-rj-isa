@@ -30,8 +30,13 @@
 #      diagnostic is applied in lean mode and, in shadow mode, counted and logged as a
 #      diagnostic difference, not a mismatch; NaN payload changes inside their allowances are
 #      counted as allowed differences, not mismatches; a malformed reply is fatal in lean mode;
+#      every production reply of the baseline (lean and shadow), the pilot fixture (shadow), the
+#      store/load pair and the kernels equals the reference reply byte for byte
+#      (RJISA_BATCH_CHECK=1, RjIsaFfi.BatchSpec); a library of wire version 3 is fatal
+#      (RJISA_STUB_WIRE_VERSION=3);
 #   6. lean and shadow without a library are fatal; timings.
-# Every Level B report prints served, fallbacks by reason, compared, allowed and mismatched.
+# Every Level B report prints served, fallbacks by reason (batch misses per class among the model
+# gaps), compared, allowed and mismatched.
 #
 #   RJ, RJB             pinned rocjitsu source and Release build (read-only)
 #   RJISA_ROCM_FFI      rocm-systems checkout for the patched build (default ~/rjisa-rocm-ffi;
@@ -171,6 +176,24 @@ pvar loose-shadow "${loose[@]}" "${lean_env[@]}" --env RJ_EXECUTION_BACKEND=shad
 report "$OUT/runs/loose-shadow.report.json" --modes shadow 'shadow_mismatched==0' \
   $(pilot_classes shadow_compared)
 
+step "Level B (test library): every production reply equals the reference reply (RJISA_BATCH_CHECK=1)"
+# A difference answers rejected, which fails the launch (docs/ffi.md, "Wire version 4").
+check lean-batchcheck --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_BATCH_CHECK=1 --env "RJISA_FFI_REPORT=$OUT/runs/lean-batchcheck.report.json"
+report "$OUT/runs/lean-batchcheck.report.json" --modes lean 'served>0' "${clean[@]}"
+check shadow-batchcheck --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_BATCH_CHECK=1 --env "RJISA_FFI_REPORT=$OUT/runs/shadow-batchcheck.report.json"
+report "$OUT/runs/shadow-batchcheck.report.json" --modes shadow 'shadow_compared>0' "${clean[@]}"
+pcheck pilot-shadow-batchcheck "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_BATCH_CHECK=1 --env "RJISA_FFI_REPORT=$OUT/runs/pilot-shadow-batchcheck.report.json"
+# shellcheck disable=SC2046
+report "$OUT/runs/pilot-shadow-batchcheck.report.json" --modes shadow "${clean[@]}" \
+  $(pilot_classes shadow_compared)
+RJISA_BATCH_CHECK=1 python3 -I tools/ffi/mem_pair.py --exe "$OUT/mempair/native_launch" \
+  --out "$OUT/runs/mem_pair-batchcheck" --lib "$TLIB" --leanshared "$LEANSHARED"
+RJISA_BATCH_CHECK=1 python3 -I tools/ffi/ffi_kernels.py --exe "$OUT/kernels/native_launch" \
+  --out "$OUT/runs/kernels-batchcheck" --lib "$TLIB" --leanshared "$LEANSHARED"
+
 step "Level B (test library): Lean serves v_mov_b32 by copy (RJISA_STUB_INJECT=265:copy)"
 check lean-copy --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
   --env RJISA_STUB_INJECT=265:copy --env "RJISA_FFI_REPORT=$OUT/runs/lean-copy.report.json"
@@ -259,6 +282,13 @@ if RJ_EXECUTION_BACKEND=lean RJ_LEAN_BACKEND_LIB=$TLIB RJ_LEAN_SHARED_LIB=$LEANS
   echo "the launch succeeded with a malformed reply"; exit 1
 fi
 grep -m1 'FATAL' "$OUT/runs/lean-malformed.log"
+
+step "Level B (test library): a library of wire version 3 is fatal (RJISA_STUB_WIRE_VERSION=3)"
+if RJ_EXECUTION_BACKEND=lean RJ_LEAN_BACKEND_LIB=$TLIB RJ_LEAN_SHARED_LIB=$LEANSHARED \
+   RJISA_STUB_WIRE_VERSION=3 launch lean-wire3; then
+  echo "the launch succeeded with a wire version 3 library"; exit 1
+fi
+grep -m1 'FATAL.*wire version 3' "$OUT/runs/lean-wire3.log"
 
 step "Level B: lean and shadow need the library"
 if RJ_EXECUTION_BACKEND=shadow RJ_LEAN_BACKEND_LIB= launch shadow-nolib; then

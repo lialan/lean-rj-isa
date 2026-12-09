@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: MIT
-// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode" (wire version 3).
+// Level B adapter for gfx950 (cdna4): docs/ffi.md, "Level B", "Shadow mode" (wire version 4).
 //
 // One callback per cdna4 class (cdna4_adapter_table.inc, generated from forms.jsonl; the ids are
 // checked against rocjitsu's InstructionExecutionId below). A callback gathers the request
 // (encoding, implicit wave state, apertures, LDS window, wave identity, run state, wait counters,
 // trap fields, register block bases, the CU view with the clocks as rocjitsu returns them at the
-// call, every decoded operand with its register reference and value), calls RjIsaFfi's
-// rjisa_lean_exec_cdna4 and, by mode:
+// call, and the register batch: the values of every register the decoded operands name), calls
+// RjIsaFfi's rjisa_lean_exec_cdna4 and, by mode:
 //   lean    applies a served reply (writes including PC and FLAT_SCRATCH, pending ALU causes,
 //           execution error; the representative of every NaN allowance; the memory request,
 //           built into the native request state and attached with set_data, so rocjitsu's
 //           pipeline completes it: lean_mem_cdna4.h; then the events in order, each through the
 //           rocjitsu call the native body makes: apply_events) or runs the native callback when
-//           Lean does not cover the class (no gather), answers "not covered" or "model gap", or
+//           Lean does not cover the class (no gather), answers "not covered" or "model gap" (a
+//           batch miss, a read outside the batch, is a model gap counted as `batch_miss`), or
 //           the reply carries a request state the adapter cannot build;
 //   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
 //           native callback once (capturing the messages, trap completions and yield request it
@@ -163,6 +164,7 @@ enum Counter : unsigned {
   kGuard,
   kNotCovered,
   kModelGap,
+  kBatchMiss,         //   of which: reads outside the request's batch (wire version 4)
   kServed,
   kEffectUnsupported, // lean mode: served, but carries effects the adapter cannot apply (fallback)
   kEffectMemory,      //   of which: memory requests the adapter cannot build
@@ -185,6 +187,7 @@ const char *const kCounterNames[kCounters] = {"calls",
                                               "guard",
                                               "not_covered",
                                               "model_gap",
+                                              "batch_miss",
                                               "served",
                                               "effect_unsupported",
                                               "effect_memory",
@@ -215,6 +218,9 @@ struct State {
   // The first model-gap detail of each class (set once, under mu).
   std::unique_ptr<std::atomic<bool>[]> gap_seen = std::make_unique<std::atomic<bool>[]>(kCount);
   std::vector<std::string> gap_detail = std::vector<std::string>(kCount);
+  // The same for batch misses.
+  std::unique_ptr<std::atomic<bool>[]> miss_seen = std::make_unique<std::atomic<bool>[]>(kCount);
+  std::vector<std::string> miss_detail = std::vector<std::string>(kCount);
   uint64_t logged = 0;    // shadow_mismatch records
   uint64_t ub_logged = 0; // shadow_ub_differ records (their own RJISA_SHADOW_LOG_MAX budget)
   uint64_t log_max = 16;
@@ -235,14 +241,21 @@ void count(size_t id, Counter c, uint64_t n = 1) {
   }
 }
 
-// Keep the first model-gap detail of a class for the report.
-void note_gap(size_t id, const std::string &detail) {
-  State &s = state();
-  if (s.gap_seen[id].load(std::memory_order_relaxed) || s.gap_seen[id].exchange(true)) {
+// Keep the first model-gap (or batch-miss) detail of a class for the report.
+void note_first(std::atomic<bool> &seen, std::string &slot, const std::string &detail) {
+  if (seen.load(std::memory_order_relaxed) || seen.exchange(true)) {
     return;
   }
-  std::lock_guard<std::mutex> lock(s.mu);
-  s.gap_detail[id] = detail;
+  std::lock_guard<std::mutex> lock(state().mu);
+  slot = detail;
+}
+
+void note_gap(size_t id, const std::string &detail) {
+  note_first(state().gap_seen[id], state().gap_detail[id], detail);
+}
+
+void note_miss(size_t id, const std::string &detail) {
+  note_first(state().miss_seen[id], state().miss_detail[id], detail);
 }
 
 std::string json_escape(const std::string &in) {
@@ -303,126 +316,23 @@ uint32_t vgpr_at(const Wave &wf, uint32_t offset, uint32_t lane) {
   return LeanBackendAccess::cu(wf).read_vgpr_storage_bounded(wf.vgpr_alloc().base + offset, lane);
 }
 
-uint32_t word_of(uint64_t v, uint32_t i) { return static_cast<uint32_t>(v >> (32 * i)); }
-
 // SGPRs an operand may address: the 16-rounded allocation (`Wavefront::rounded_sgpr_count`,
 // `exceeds_rounded_sgpr_allocation`), as the operand layer's `sgprRangeAddressable`.
 uint32_t addressable_sgprs(const Wave &wf) {
   return Wave::rounded_sgpr_count(wf.num_sgprs(), wf.cu().sgprs_per_wf());
 }
 
-void gather_operand(const Wave &wf, const rj::Operand *op, uint8_t dir, uint8_t position,
-                    wire::OperandRecord &r) {
-  r.dir = dir;
-  r.position = position;
-  if (!op) {
-    return;
-  }
-  r.size_bits = static_cast<uint16_t>(op->size_bits());
-  r.encoding_value = static_cast<uint32_t>(op->encoding_value());
-  r.flags = (dir == 0 && op->reads_value() ? wire::kOperandReads : 0u) |
-            (op->is_writable() ? wire::kOperandWritable : 0u);
-  const uint32_t lanes = wf.wf_size();
-  const auto words = static_cast<uint8_t>(std::max(1, op->size_bits() / 32));
-  std::optional<rj::RegisterRef> ref = op->to_register_ref();
-  if (!ref) {
-    if (const auto special = op->to_special_reg_class()) {
-      ref = rj::RegisterRef{*special, 0, words};
-    }
-  }
-  bool resolved = false;
-  if (ref) {
-    const uint32_t index = ref->index, n = ref->width;
-    r.index = ref->index;
-    r.width = ref->width;
-    switch (ref->cls) {
-    case RegClass::SGPR:
-      r.kind = wire::kSgpr;
-      if (index + n <= addressable_sgprs(wf)) {
-        r.physical = wf.sgpr_alloc().base + index;
-        for (uint32_t k = 0; k < n; ++k) {
-          r.values.push_back(sgpr_at(wf, index + k));
-        }
-        resolved = true;
-      }
-      break;
-    case RegClass::VGPR:
-    case RegClass::ACC_VGPR: {
-      const bool acc = ref->cls == RegClass::ACC_VGPR;
-      r.kind = acc ? wire::kAccVgpr : wire::kVgpr;
-      const uint32_t offset = (acc ? amd::ACC_VGPR_OFFSET : 0u) + index;
-      if (wf.vgpr_bank(acc).contains(offset, n)) {
-        r.physical = wf.vgpr_alloc().base + offset;
-        for (uint32_t k = 0; k < n; ++k) {
-          for (uint32_t l = 0; l < lanes; ++l) {
-            r.values.push_back(vgpr_at(wf, offset + k, l));
-          }
-        }
-        resolved = true;
-      }
-      break;
-    }
-    case RegClass::TTMP:
-      r.kind = wire::kTtmp;
-      if (index + n <= 16) {
-        for (uint32_t k = 0; k < n; ++k) {
-          r.values.push_back(wf.ttmp(index + k));
-        }
-        resolved = true;
-      }
-      break;
-    case RegClass::EXEC:
-    case RegClass::VCC:
-    case RegClass::PC: {
-      r.kind = ref->cls == RegClass::EXEC ? wire::kExec
-               : ref->cls == RegClass::VCC ? wire::kVcc
-                                           : wire::kPc;
-      const uint64_t v = ref->cls == RegClass::EXEC ? wf.exec_raw()
-                         : ref->cls == RegClass::VCC ? wf.vcc()
-                                                     : wf.pc;
-      if (index + n <= 2) {
-        for (uint32_t k = 0; k < n; ++k) {
-          r.values.push_back(word_of(v, index + k));
-        }
-        resolved = true;
-      }
-      break;
-    }
-    case RegClass::SCC:
-      r.kind = wire::kScc;
-      r.width = 1;
-      r.values.push_back(wf.status_raw() & 1u);
-      resolved = true;
-      break;
-    case RegClass::M0:
-      r.kind = wire::kM0;
-      r.width = 1;
-      r.values.push_back(wf.m0());
-      resolved = true;
-      break;
-    case RegClass::FLAT_SCRATCH:
-      r.kind = wire::kFlatScratch;
-      break;
-    }
-  } else if (const auto c = op->const_value()) {
-    r.kind = wire::kConst;
-    r.width = op->size_bits() > 32 ? 2 : 1;
-    r.values.push_back(word_of(*c, 0));
-    if (r.width == 2) {
-      r.values.push_back(word_of(*c, 1));
-    }
-    resolved = true;
-  }
-  if (resolved) {
-    r.flags |= wire::kOperandResolved;
-  } else {
-    r.values.clear();
-  }
-}
+// A source register region the native callback reads through RegisterAccess; `apply` publishes
+// it before the writes, as the native body's reads.
+struct SourceRead {
+  bool vector;
+  uint32_t physical, width;
+};
 
 struct Request {
   wire::RequestHeader h;
-  std::vector<wire::OperandRecord> ops;
+  wire::Batch batch;
+  std::vector<SourceRead> reads;
   const uint32_t *words = nullptr;
   uint32_t nwords = 0;
   uint64_t literal = 0;
@@ -436,12 +346,74 @@ uint64_t literal_of(size_t id, const uint32_t *w, uint32_t nwords) {
   return wire::cdna4_literal(c.base_words, c.implied_literal, is_vop_e32(c.enc), w, nwords);
 }
 
-Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
-  Request q;
+// Add the registers one decoded operand names to the batch, read from raw storage (no
+// observation callbacks): SGPRs inside the addressable allocation, whole VGPRs and AccVGPRs inside
+// their bank (one copy of the register's lanes), TTMPs. The implicit registers (EXEC, VCC, SCC,
+// M0, FLAT_SCRATCH, PC) are header fields and constants are part of the encoding. A register
+// outside the wave stays out of the batch: Lean reads 0 outside the wave's storage and reports any
+// other read of it as a batch miss.
+void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request &q) {
+  if (!op) {
+    return;
+  }
+  const std::optional<rj::RegisterRef> ref = op->to_register_ref();
+  if (!ref) {
+    return;
+  }
+  const uint32_t index = ref->index, n = ref->width;
+  const bool publish = source && op->reads_value();
+  const auto &cu = LeanBackendAccess::cu(wf);
+  wire::Batch &b = q.batch;
+  switch (ref->cls) {
+  case RegClass::SGPR:
+    if (index + n <= addressable_sgprs(wf)) {
+      const uint32_t base = wf.sgpr_alloc().base + index;
+      for (uint32_t k = 0; k < n; ++k) {
+        b.add_scalar(wire::sgpr_key(index + k), cu.read_sgpr_storage(base + k));
+      }
+      if (publish) {
+        q.reads.push_back({false, base, n});
+      }
+    }
+    break;
+  case RegClass::VGPR:
+  case RegClass::ACC_VGPR: {
+    const bool acc = ref->cls == RegClass::ACC_VGPR;
+    const uint32_t offset = (acc ? amd::ACC_VGPR_OFFSET : 0u) + index;
+    if (wf.vgpr_bank(acc).contains(offset, n)) {
+      const uint32_t base = wf.vgpr_alloc().base + offset;
+      const uint32_t key = (acc ? wire::kAccKeyBase : 0u) + index;
+      for (uint32_t k = 0; k < n; ++k) {
+        if (uint32_t *lanes = b.add_vector(static_cast<uint16_t>(key + k))) {
+          std::memcpy(lanes, cu.raw_vgpr_data(base + k), 4 * size_t{b.lanes});
+        }
+      }
+      if (publish) {
+        q.reads.push_back({true, base, n});
+      }
+    }
+    break;
+  }
+  case RegClass::TTMP:
+    if (index + n <= 16) {
+      for (uint32_t k = 0; k < n; ++k) {
+        b.add_scalar(wire::ttmp_key(index + k), wf.ttmp(index + k));
+      }
+    }
+    break;
+  default:
+    break;
+  }
+}
+
+// Fill `q` (its vectors reused) with the request of one call: the header and the batch of every
+// source and destination operand.
+void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) {
   q.words = inst.raw_encoding();
   q.nwords = static_cast<uint32_t>(inst.size()) / 4;
   q.literal = literal_of(id, q.words, q.nwords);
   wire::RequestHeader &h = q.h;
+  h = wire::RequestHeader{};
   h.class_id = static_cast<uint32_t>(id);
   h.wave_size = static_cast<uint8_t>(wf.wf_size());
   h.nwords = static_cast<uint8_t>(q.nwords);
@@ -506,33 +478,63 @@ Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
   // The clocks as the native body reads them (Wavefront::shader_cycles, realtime_clock).
   h.shader_cycles = wf.shader_cycles();
   h.realtime = wf.realtime_clock();
-  q.ops.resize(static_cast<size_t>(inst.num_src_operands() + inst.num_dst_operands()));
-  size_t k = 0;
+  q.batch.clear(h.wave_size);
+  q.reads.clear();
   for (int i = 0; i < inst.num_src_operands(); ++i) {
-    gather_operand(wf, inst.src_operand(i), 0, static_cast<uint8_t>(i), q.ops[k++]);
+    gather_operand(wf, inst.src_operand(i), true, q);
   }
   for (int i = 0; i < inst.num_dst_operands(); ++i) {
-    gather_operand(wf, inst.dst_operand(i), 1, static_cast<uint8_t>(i), q.ops[k++]);
+    gather_operand(wf, inst.dst_operand(i), false, q);
   }
-  q.bytes = wire::encode_request(h, q.ops);
-  return q;
+  wire::encode_request_into(q.bytes, h, q.batch);
 }
 
-std::vector<uint8_t> call_lean(const Request &q) {
+// Per-thread request and reply storage reused across calls; a nested call on the same thread
+// (none is known) gets its own.
+struct Scratch {
+  Request q;
+  wire::Reply r;
+  std::string why;
+  bool busy = false;
+};
+
+class ScratchLease {
+public:
+  ScratchLease() {
+    thread_local Scratch tls;
+    if (tls.busy) {
+      own_ = std::make_unique<Scratch>();
+      s_ = own_.get();
+    } else {
+      s_ = &tls;
+    }
+    s_->busy = true;
+  }
+  ~ScratchLease() { s_->busy = false; }
+  ScratchLease(const ScratchLease &) = delete;
+  ScratchLease &operator=(const ScratchLease &) = delete;
+  Scratch &operator*() const { return *s_; }
+
+private:
+  Scratch *s_ = nullptr;
+  std::unique_ptr<Scratch> own_;
+};
+
+// Call Lean; the reply stays in `b` (freed with it).
+void call_lean(const Request &q, ffi::Buf &b) {
   State &s = state();
-  ffi::Buf b(*s.api);
   const uint64_t t0 = now_ns();
   if (s.api->exec_cdna4(q.h.class_id, q.words, q.nwords, q.literal, q.bytes.data(), q.bytes.size(),
                         &b.b) != RJISA_FFI_OK) {
     fatal(std::string("rjisa_ffi_exec_cdna4 failed for ") + kClasses[q.h.class_id].cls);
   }
   s.lean_ns.fetch_add(now_ns() - t0, std::memory_order_relaxed);
-  return std::vector<uint8_t>(b.b.data, b.b.data + b.b.size);
 }
+
 
 // One JSON line: everything ffi_contract_test --replay needs to re-run the call.
 std::string record(const char *event, const Wave &wf, const Request &q,
-                   const std::vector<uint8_t> &reply, const std::string &extra) {
+                   const rjisa_ffi_buf &reply, const std::string &extra) {
   const ClassInfo &c = kClasses[q.h.class_id];
   return std::string("{\"event\":\"") + event + "\",\"class_id\":" +
          std::to_string(q.h.class_id) + ",\"class\":\"" + c.cls + "\",\"mnemonic\":\"" +
@@ -541,7 +543,7 @@ std::string record(const char *event, const Wave &wf, const Request &q,
          ",\"wave_in_group\":" + std::to_string(wf.wave_in_group()) + "},\"words\":\"" +
          hex(q.words, size_t{q.nwords} * 4) + "\",\"literal\":\"" + hex64(q.literal) +
          "\",\"request\":\"" + hex(q.bytes.data(), q.bytes.size()) + "\",\"reply\":\"" +
-         hex(reply.data(), reply.size()) + "\"" + extra + "}";
+         hex(reply.data, reply.size) + "\"" + extra + "}";
 }
 
 void log_line(const std::string &line) {
@@ -555,7 +557,7 @@ void log_line(const std::string &line) {
 }
 
 [[noreturn]] void fail_reply(const char *event, const Wave &wf, const Request &q,
-                             const std::vector<uint8_t> &reply, const std::string &why) {
+                             const rjisa_ffi_buf &reply, const std::string &why) {
   const std::string line = record(event, wf, q, reply, ",\"why\":\"" + json_escape(why) + "\"");
   {
     std::lock_guard<std::mutex> lock(state().mu);
@@ -582,15 +584,13 @@ uint64_t replace_words(uint64_t old, const wire::Write &w) {
 
 void apply(Wave &wf, const Request &q, const wire::Reply &r) {
   const amd::RegisterAccess regs(wf);
-  // Publish the source reads the native callback would have made.
-  for (const auto &o : q.ops) {
-    if (!(o.flags & wire::kOperandReads) || !(o.flags & wire::kOperandResolved)) {
-      continue;
-    }
-    if (o.kind == wire::kSgpr) {
-      (void)regs.read_sgpr_region(o.physical, o.width);
-    } else if (wire::is_vector(o.kind)) {
-      (void)regs.read_vgpr_region(o.physical, o.width, wf.exec());
+  // Publish the source reads the native callback would have made, then apply the writes in reply
+  // order (the order of the body's first write of each unit, each with its final value).
+  for (const SourceRead &s : q.reads) {
+    if (s.vector) {
+      (void)regs.read_vgpr_region(s.physical, s.width, wf.exec());
+    } else {
+      (void)regs.read_sgpr_region(s.physical, s.width);
     }
   }
   const uint32_t lanes = wf.wf_size();
@@ -1184,7 +1184,9 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   count(id, kCalls);
   if (M == Mode::Lean && pf.native_only) {
     if (s.covered[id] && prof::want_capture(id)) {
-      const Request q = gather(id, inst, *static_cast<Wave *>(ctx));
+      const ScratchLease lease;
+      Request &q = (*lease).q;
+      gather(id, inst, *static_cast<Wave *>(ctx), q);
       prof::capture(id, q.words, q.nwords, q.literal, q.bytes.data(), q.bytes.size());
     }
     run_native();
@@ -1208,16 +1210,21 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     fatal("rjisa_ffi_thread_enter failed");
   }
   const uint64_t t0 = pf.profile ? prof::now_ns() : 0;
-  const Request q = gather(id, inst, wf);
+  const ScratchLease lease;
+  Scratch &sc = *lease;
+  Request &q = sc.q;
+  gather(id, inst, wf, q);
   if (pf.capture) {
     prof::capture(id, q.words, q.nwords, q.literal, q.bytes.data(), q.bytes.size());
   }
   const uint64_t t1 = pf.profile ? prof::now_ns() : 0;
-  const std::vector<uint8_t> bytes = call_lean(q);
+  ffi::Buf reply(*s.api);
+  call_lean(q, reply);
+  const rjisa_ffi_buf &bytes = reply.b;
   const uint64_t t2 = pf.profile ? prof::now_ns() : 0;
-  wire::Reply r;
-  std::string why;
-  if (!wire::parse_reply(bytes.data(), bytes.size(), static_cast<uint32_t>(id), wf.wf_size(), r,
+  wire::Reply &r = sc.r;
+  std::string &why = sc.why;
+  if (!wire::parse_reply(bytes.data, bytes.size, static_cast<uint32_t>(id), wf.wf_size(), r,
                          why)) {
     fail_reply("malformed_reply", wf, q, bytes, why);
   }
@@ -1231,6 +1238,10 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   case wire::kModelGap:
     count(id, kModelGap);
     note_gap(id, r.detail);
+    if (r.batch_miss) {
+      count(id, kBatchMiss);
+      note_miss(id, r.detail);
+    }
     run_native();
     return;
   default:
@@ -1396,6 +1407,20 @@ void load_library() {
   if (!api) {
     fatal(err);
   }
+  // The library's Level B wire version: the reply to an empty request (rejected) carries it. A
+  // library of another version would reject every request, or send replies this adapter rejects.
+  {
+    ffi::Buf probe(*api);
+    if (api->exec_cdna4(0, nullptr, 0, 0, nullptr, 0, &probe.b) != RJISA_FFI_OK) {
+      fatal("rjisa_ffi_exec_cdna4 failed on the wire version probe");
+    }
+    const uint16_t v = wire::reply_version(probe.b.data, probe.b.size);
+    if (v != RJISA_EXEC_WIRE_VERSION) {
+      fatal(std::string(lib) + " speaks Level B wire version " + std::to_string(v) +
+            ", this adapter wire version " + std::to_string(RJISA_EXEC_WIRE_VERSION) +
+            ": build the library and rocjitsu from one checkout");
+    }
+  }
   uint32_t n = 0;
   uint64_t digest = 0;
   if (api->cdna4_table(&n, &digest) != RJISA_FFI_OK || n != kCount ||
@@ -1467,6 +1492,10 @@ void write_report() {
       std::lock_guard<std::mutex> lock(s.mu);
       row += ",\"first_model_gap\":\"" + json_escape(s.gap_detail[id]) + "\"";
     }
+    if (s.miss_seen[id].load()) {
+      std::lock_guard<std::mutex> lock(s.mu);
+      row += ",\"first_batch_miss\":\"" + json_escape(s.miss_detail[id]) + "\"";
+    }
     rows += (rows.empty() ? "" : ",\n") + row + "}";
   }
   std::string totals = "{\"classes_executed\":" + std::to_string(classes);
@@ -1485,7 +1514,7 @@ void write_report() {
       fatal("cannot write RJISA_FFI_REPORT " + s.report_path);
     }
     std::fprintf(f,
-                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v4\",\"library\":\"%s\","
+                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v5\",\"library\":\"%s\","
                  "\"modes\":[%s],\"classes\":%zu,\"covered\":%u,\"shadow_log\":\"%s\",\n"
                  "\"totals\":%s,\n\"per_class\":[\n%s\n]}\n",
                  s.lib.c_str(), modes.c_str(), kCount, s.covered_count, s.log_path.c_str(),
