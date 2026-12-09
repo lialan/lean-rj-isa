@@ -110,13 +110,13 @@ def natIn (key : String) (bits : Nat) (n : Nat) : Except String ByteArray :=
   else .error s!"memory request field {key} = {n} does not fit its {bits}-bit member"
 
 def lanes64 (v : Vector (BitVec 64) 64) : ByteArray :=
-  v.toArray.foldl (fun b x => putU64 b x.toNat.toUInt64) .empty
+  v.toArray.foldl (fun b x => putU64 b x.toNat.toUInt64) (.emptyWithCapacity 512)
 
 def lanes32 (v : Vector (BitVec 32) 64) : ByteArray :=
-  v.toArray.foldl (fun b x => putU32 b x.toNat.toUInt32) .empty
+  v.toArray.foldl (fun b x => putU32 b x.toNat.toUInt32) (.emptyWithCapacity 256)
 
 def words16 (v : Vector (BitVec 32) 16) : ByteArray :=
-  v.toArray.foldl (fun b x => putU32 b x.toNat.toUInt32) .empty
+  v.toArray.foldl (fun b x => putU32 b x.toNat.toUInt32) (.emptyWithCapacity 64)
 
 def bytesOf (a : Array (BitVec 8)) : ByteArray := ⟨a.map (·.toNat.toUInt8)⟩
 
@@ -133,13 +133,14 @@ def bufferFormat (f : BufFmt.Format) : Except String ByteArray := do
   for w in f.widths do b := b ++ (← natIn "decoded_buffer_format.widths" 32 w)
   return b ++ le64 f.number.value
 
-/-- A field of `schema` by key; a key outside the schema, a `pipeline` field or a value over
-`maxFieldBytes` is a model gap. -/
-def field (schema : Array (String × Enc × Bool)) (key : String) (value : ByteArray) :
+/-- Field `i` of `schema`, which must be `key` (the field lists below name each field by its
+index and key; a key that is not the schema's at that index, a `pipeline` field or a value over
+`maxFieldBytes` is a model gap). Indexing replaces a search of the schema by key per field. -/
+def field (schema : Array (String × Enc × Bool)) (i : Nat) (key : String) (value : ByteArray) :
     Except String MemField := do
-  let some i := schema.findIdx? (·.1 == key)
+  let some (k, enc, exact) := schema[i]?
     | throw s!"memory request field {key} is not in schema {memSchema}"
-  let (_, enc, exact) := schema[i]!
+  unless k == key do throw s!"memory request field {key} is not field {i} of schema {memSchema}"
   unless exact do throw s!"memory request field {key} is a pipeline field"
   unless value.size ≤ maxFieldBytes do
     throw s!"memory request field {key} has {value.size} bytes, a record field at most \
@@ -151,74 +152,74 @@ def field (schema : Array (String × Enc × Bool)) (key : String) (value : ByteA
 /-- The fields of a vector request, in schema order (module doc). -/
 def vectorFields (r : VectorReq) : Except String (Array MemField) := do
   let f := field vectorSchema
-  let reg (key : String) : Option Nat → Except String (Array MemField)
+  let reg (i : Nat) (key : String) : Option Nat → Except String (Array MemField)
     | none => pure #[]
-    | some n => return #[← f key (← natIn key 32 n)]
+    | some n => return #[← f i key (← natIn key 32 n)]
   return #[
-      ← f "lane_mask" (le64 r.laneMask.toNat),
-      ← f "exec_mask" (le64 r.execMask.toNat),
-      ← f "wf_size" (← natIn "wf_size" 32 r.wfSize)] ++
-    (← reg "dst_reg_base" r.dstRegBase) ++ #[
-      ← f "elem_size" (← natIn "elem_size" 32 r.elemSize),
-      ← f "num_elems" (← natIn "num_elems" 32 r.numElems),
-      ← f "is_load" (flag r.isLoad),
-      ← f "mtype" (le64 r.mtype.value),
-      ← f "wait_counter_type" (le64 (waitCounterValue r.waitCounterType)),
-      ← f "non_temporal" (flag r.nonTemporal),
-      ← f "sign_extend" (flag r.signExtend),
-      ← f "buffer_format" (le32 r.bufferFormat.toNat),
-      ← f "decoded_buffer_format" (← bufferFormat r.decodedBufferFormat),
-      ← f "buffer_format_encoding" (le64 r.bufferFormatEncoding.value),
-      ← f "buffer_selectors" (le32 r.bufferSelectors.toNat),
-      ← f "buffer_components" (← natIn "buffer_components" 32 r.bufferComponents),
-      ← f "buffer_d16" (flag r.bufferD16),
-      ← f "scratch_swizzle" (flag r.scratchSwizzle),
-      ← f "requires_scratch_backing" (flag r.requiresScratchBacking),
-      ← f "scratch_lane_mask" (le64 r.scratchLaneMask.toNat),
-      ← f "scratch_addr_stride" (← natIn "scratch_addr_stride" 32 r.scratchAddrStride),
-      ← f "scratch_addr_base_offset" (← natIn "scratch_addr_base_offset" 32 r.scratchAddrBaseOffset),
-      ← f "d16_hi" (flag r.d16Hi),
-      ← f "d16_lo" (flag r.d16Lo),
-      ← f "atomic_op" (putU8 .empty r.atomicOp.value.toUInt8),
-      ← f "packed_denorm_mode" (← natIn "packed_denorm_mode" 32 r.packedDenormMode),
-      ← f "atomic_denorm_mode" (← natIn "atomic_denorm_mode" 32 r.atomicDenormMode),
-      ← f "atomic_lds_denorm_mode" (← natIn "atomic_lds_denorm_mode" 32 r.atomicLdsDenormMode),
-      ← f "atomic_legacy_minmax" (flag r.atomicLegacyMinmax),
-      ← f "atomic_minmax_snan_wins" (flag r.atomicMinmaxSnanWins),
-      ← f "atomic_source_nan_first" (flag r.atomicSourceNanFirst),
-      ← f "lds_dword_extend" (flag r.ldsDwordExtend),
-      ← f "lds_dst" (flag r.ldsDst),
-      ← f "lds_base" (le32 r.ldsBase.toNat),
-      ← f "lds_per_lane_addr" (flag r.ldsPerLaneAddr),
-      ← f "wg_id" (← natIn "wg_id" 32 r.wgId),
-      ← f "wf_id" (← natIn "wf_id" 32 r.wfId),
-      ← f "transpose" (← natIn "transpose" 8 r.transpose),
-      ← f "ds2_active" (flag r.ds2Active)] ++
-    (← reg "ds2_dst_reg_base" r.ds2DstRegBase) ++ #[
-      ← f "per_lane_addr" (lanes64 r.perLaneAddr),
-      ← f "per_lane_lds_addr" (lanes32 r.perLaneLdsAddr),
-      ← f "ds2_per_lane_addr" (lanes64 r.ds2PerLaneAddr),
-      ← f "element_lane_masks" (u64List r.elementLaneMasks),
-      ← f "store_data" (bytesOf r.storeData),
-      ← f "ds2_store_data" (bytesOf r.ds2StoreData)]
+      ← f 0 "lane_mask" (le64 r.laneMask.toNat),
+      ← f 3 "exec_mask" (le64 r.execMask.toNat),
+      ← f 4 "wf_size" (← natIn "wf_size" 32 r.wfSize)] ++
+    (← reg 5 "dst_reg_base" r.dstRegBase) ++ #[
+      ← f 6 "elem_size" (← natIn "elem_size" 32 r.elemSize),
+      ← f 7 "num_elems" (← natIn "num_elems" 32 r.numElems),
+      ← f 8 "is_load" (flag r.isLoad),
+      ← f 9 "mtype" (le64 r.mtype.value),
+      ← f 10 "wait_counter_type" (le64 (waitCounterValue r.waitCounterType)),
+      ← f 28 "non_temporal" (flag r.nonTemporal),
+      ← f 30 "sign_extend" (flag r.signExtend),
+      ← f 31 "buffer_format" (le32 r.bufferFormat.toNat),
+      ← f 32 "decoded_buffer_format" (← bufferFormat r.decodedBufferFormat),
+      ← f 33 "buffer_format_encoding" (le64 r.bufferFormatEncoding.value),
+      ← f 34 "buffer_selectors" (le32 r.bufferSelectors.toNat),
+      ← f 35 "buffer_components" (← natIn "buffer_components" 32 r.bufferComponents),
+      ← f 36 "buffer_d16" (flag r.bufferD16),
+      ← f 42 "scratch_swizzle" (flag r.scratchSwizzle),
+      ← f 43 "requires_scratch_backing" (flag r.requiresScratchBacking),
+      ← f 44 "scratch_lane_mask" (le64 r.scratchLaneMask.toNat),
+      ← f 45 "scratch_addr_stride" (← natIn "scratch_addr_stride" 32 r.scratchAddrStride),
+      ← f 47 "scratch_addr_base_offset" (← natIn "scratch_addr_base_offset" 32 r.scratchAddrBaseOffset),
+      ← f 48 "d16_hi" (flag r.d16Hi),
+      ← f 49 "d16_lo" (flag r.d16Lo),
+      ← f 50 "atomic_op" (putU8 .empty r.atomicOp.value.toUInt8),
+      ← f 51 "packed_denorm_mode" (← natIn "packed_denorm_mode" 32 r.packedDenormMode),
+      ← f 52 "atomic_denorm_mode" (← natIn "atomic_denorm_mode" 32 r.atomicDenormMode),
+      ← f 53 "atomic_lds_denorm_mode" (← natIn "atomic_lds_denorm_mode" 32 r.atomicLdsDenormMode),
+      ← f 54 "atomic_legacy_minmax" (flag r.atomicLegacyMinmax),
+      ← f 55 "atomic_minmax_snan_wins" (flag r.atomicMinmaxSnanWins),
+      ← f 56 "atomic_source_nan_first" (flag r.atomicSourceNanFirst),
+      ← f 57 "lds_dword_extend" (flag r.ldsDwordExtend),
+      ← f 58 "lds_dst" (flag r.ldsDst),
+      ← f 59 "lds_base" (le32 r.ldsBase.toNat),
+      ← f 61 "lds_per_lane_addr" (flag r.ldsPerLaneAddr),
+      ← f 65 "wg_id" (← natIn "wg_id" 32 r.wgId),
+      ← f 66 "wf_id" (← natIn "wf_id" 32 r.wfId),
+      ← f 67 "transpose" (← natIn "transpose" 8 r.transpose),
+      ← f 74 "ds2_active" (flag r.ds2Active)] ++
+    (← reg 75 "ds2_dst_reg_base" r.ds2DstRegBase) ++ #[
+      ← f 77 "per_lane_addr" (lanes64 r.perLaneAddr),
+      ← f 79 "per_lane_lds_addr" (lanes32 r.perLaneLdsAddr),
+      ← f 81 "ds2_per_lane_addr" (lanes64 r.ds2PerLaneAddr),
+      ← f 82 "element_lane_masks" (u64List r.elementLaneMasks),
+      ← f 85 "store_data" (bytesOf r.storeData),
+      ← f 86 "ds2_store_data" (bytesOf r.ds2StoreData)]
 
 /-- The fields of a scalar request, in schema order. -/
 def scalarFields (r : ScalarReq) : Except String (Array MemField) := do
   let f := field scalarSchema
   let d := r.dstRegister
   return #[
-    ← f "addr" (le64 r.addr.toNat),
-    ← f "dst_register" (le64 d.storage.value ++ (← natIn "dst_register.index" 16 d.index) ++
+    ← f 0 "addr" (le64 r.addr.toNat),
+    ← f 4 "dst_register" (le64 d.storage.value ++ (← natIn "dst_register.index" 16 d.index) ++
       (← natIn "dst_register.width" 8 d.width)),
-    ← f "num_dwords" (← natIn "num_dwords" 32 r.numDwords),
-    ← f "elem_size" (← natIn "elem_size" 32 r.elemSize),
-    ← f "sign_extend" (flag r.signExtend),
-    ← f "is_load" (flag r.isLoad),
-    ← f "atomic_op" (putU8 .empty r.atomicOp.value.toUInt8),
-    ← f "mtype" (le64 r.mtype.value),
-    ← f "wait_counter_type" (le64 (waitCounterValue r.waitCounterType)),
-    ← f "load_dword_mask" (le32 r.loadDwordMask.toNat),
-    ← f "store_data" (words16 r.storeData)]
+    ← f 5 "num_dwords" (← natIn "num_dwords" 32 r.numDwords),
+    ← f 6 "elem_size" (← natIn "elem_size" 32 r.elemSize),
+    ← f 7 "sign_extend" (flag r.signExtend),
+    ← f 8 "is_load" (flag r.isLoad),
+    ← f 9 "atomic_op" (putU8 .empty r.atomicOp.value.toUInt8),
+    ← f 10 "mtype" (le64 r.mtype.value),
+    ← f 11 "wait_counter_type" (le64 (waitCounterValue r.waitCounterType)),
+    ← f 12 "load_dword_mask" (le32 r.loadDwordMask.toNat),
+    ← f 14 "store_data" (words16 r.storeData)]
 
 /-- The memory request record of a request, or why it cannot be carried (a model gap). -/
 def record : MemRequest → Except String MemRecord

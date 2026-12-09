@@ -28,9 +28,10 @@ pilot forms of `docs/pilot.md` and the Phase 2 family tables) and of `RjIsa.Exec
 as soon as its family table has a form. Each handler is `RjIsa.Exec.Cdna4.Form.callback`, the
 definition the O1 executor runs inside `execute_instruction_locked`, converted by `ofExec`: its
 writes, pending ALU causes, NaN allowances, memory request (`RjIsaFfi.Mem.records`) and events
-(`RjIsa.Exec.Event`, as `eventRecord`s) go into the reply (wire version 3), its gaps stay model
+(`RjIsa.Exec.Event`, as `eventRecord`s) go into the reply (wire version 4), its gaps stay model
 gaps. The request carries every location a body reads (`RjIsaFfi.Exec.loc?`), the HWREG view
-and the clocks included. The request is the callback's, before
+and the clocks included; a register outside the batch is a batch miss. The production answers run
+a callback's read program on the batch directly (`execExec`, equal to `execute` on `ofExec`). The request is the callback's, before
 `qualify_cdna4_memory_destination`, which rocjitsu's compute unit applies after the callback.
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna4
@@ -112,8 +113,72 @@ def run (req : Request) (body : WaveConfig → Reply) : Reply :=
 def handlerAnswer (h : Handler) (detail : String := "") : Answer := fun req d =>
   encodeReply req.classId (run req fun c => execute req c (h c d) detail)
 
-/-- The production answers: the handler of each covered class. -/
-def answer (cls : Nat) : Option Answer := (handlerTable[cls]?.join).map (handlerAnswer ·)
+/-! ## The production path
+
+A form callback is a read program that ends in a result (`RjIsa.Exec.Body`): every read sees the
+pre-state and the writes come last. `execExec` runs it on the batch directly (`walk`, no
+conversion of the read tree into a `Body`), folds the result's writes (`putAll`) and builds the
+reply; `RjIsaFfi.BatchSpec.execExec_eq` proves it equal to `execute` on `ofExec`. -/
+
+/-- Run a read program on a batch (every read sees the request): its value, or the location
+the batch does not answer. -/
+def walk {α : Type} (b : Batch) (r : Request) (c : WaveConfig) : Rd α → Except Loc α
+  | .pure a => .ok a
+  | .get x k =>
+    match b.read r c x with
+    | some v => walk b r c (k v)
+    | none => .error x
+
+/-- Fold writes into a batch in native order. -/
+def putAll : Batch → List Operand.Write → Except String Batch
+  | b, [] => .ok b
+  | b, .bits y mask v :: ws =>
+    match b.put y mask v with
+    | .ok b => putAll b ws
+    | .error why => .error why
+  | b, .error e :: ws => putAll { b with error := some e } ws
+  | b, .clearError :: ws => putAll { b with error := none } ws
+
+/-- The other effects of a result, or why the reply cannot carry them (`ofExec`'s checks). -/
+def fxOf (r : RjIsa.Exec.Result) : Except String Fx :=
+  if r.events.length > maxEvents then .error s!"{r.events.length} events" else
+  match Mem.records r.mem with
+  | .ok mem => .ok { causes := r.causes, allow := r.allow, mem,
+                     events := (r.events.map eventRecord).toArray }
+  | .error why => .error why
+
+/-- A form callback's run on a batch: reads, then the result's writes. -/
+def runExec (r : Request) (c : WaveConfig) (body : RjIsa.Exec.Body) (b : Batch) :
+    Except Stop (Batch × Fx) :=
+  match walk b r c (ExceptT.run body) with
+  | .error x => .error (.miss (readMiss x))
+  | .ok (.error g) => .error (.gap g.reason)
+  | .ok (.ok res) =>
+    match fxOf res with
+    | .error why => .error (.gap why)
+    | .ok fx =>
+      match putAll b res.writes with
+      | .ok b => .ok (b, fx)
+      | .error why => .error (.miss why)
+
+/-- Execute a form callback on a request (the production path of `execute` on `ofExec`). -/
+def execExec (r : Request) (c : WaveConfig) (body : RjIsa.Exec.Body) (detail : String := "") :
+    Reply :=
+  if r.WF then replyOf detail (runExec r c body (Batch.ofRequest r c)) else malformedBatch
+
+/-- The answer of a form table's class through the production path. -/
+def formAnswer (table : Nat → Option Exec.Cdna4.Form) (cls : Nat) : Answer := fun req d =>
+  encodeReply req.classId <| run req fun c =>
+    match table cls with
+    | some f => execExec req c (f.callback c d)
+    | none => execute req c (Body.gap s!"class {cls} has no Lean form")
+
+/-- The production answers: each covered class's form callback (`formAnswer`, equal to
+`handlerAnswer (formHandler Exec.Table.forms cls)`). -/
+def answer (cls : Nat) : Option Answer :=
+  match handlerTable[cls]?.join with
+  | some _ => some (formAnswer Exec.Table.forms cls)
+  | none => none
 
 /-- One byte per class: 1 when `answers` answers it, else 0. -/
 def coverageOf (answers : Nat → Option Answer) : ByteArray := Id.run do
