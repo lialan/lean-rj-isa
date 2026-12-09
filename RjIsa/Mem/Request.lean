@@ -23,9 +23,10 @@ Representations:
 * byte data (`store_data`, `ds2_store_data`) is `Array (BitVec 8)`, byte 0 first, sized by the
   body (`std::vector<uint8_t>`); the scalar request's fixed `uint32_t[16]` is `Vector (BitVec 32)
   16`;
-* `dst_reg_base` and `ds2_dst_reg_base` are unified VGPR indices relative to the wave's VGPR
-  allocation; the C++ field adds `vgpr_alloc().base` (0 for the single wave of an O1 record), the
-  O1 renderer and the FFI encoder add it back;
+* `dst_reg_base` and `ds2_dst_reg_base` are `some` unified VGPR index relative to the wave's
+  VGPR allocation when the body sets them (the C++ value adds `vgpr_alloc().base`, 0 for the
+  single wave of an O1 record; the O1 renderer and the FFI encoder add it back) and `none` when
+  it does not (the C++ initializer 0);
 * enum fields are Lean inductives in C++ declaration order with `value` the enumerator value;
   `WaitCounterType` reuses the wave state's `RjIsa.WaitCounterType` (`cppValue`).
 -/
@@ -122,8 +123,8 @@ structure VectorReq where
   laneMask : BitVec 64 := 0
   execMask : BitVec 64 := 0
   wfSize : Nat := 64
-  /-- Relative to the wave's VGPR allocation (module doc). -/
-  dstRegBase : Nat := 0
+  /-- Relative to the wave's VGPR allocation; `none`: not set (module doc). -/
+  dstRegBase : Option Nat := none
   elemSize : Nat := 0
   numElems : Nat := 0
   isLoad : Bool := true
@@ -159,8 +160,8 @@ structure VectorReq where
   wfId : Nat := 0
   transpose : Nat := 0
   ds2Active : Bool := false
-  /-- Relative to the wave's VGPR allocation (module doc). -/
-  ds2DstRegBase : Nat := 0
+  /-- Relative to the wave's VGPR allocation; `none`: not set (module doc). -/
+  ds2DstRegBase : Option Nat := none
   perLaneAddr : Vector (BitVec 64) 64 := Vector.replicate 64 0
   perLaneLdsAddr : Vector (BitVec 32) 64 := Vector.replicate 64 0
   ds2PerLaneAddr : Vector (BitVec 64) 64 := Vector.replicate 64 0

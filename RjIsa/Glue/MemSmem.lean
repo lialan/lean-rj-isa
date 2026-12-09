@@ -1,0 +1,106 @@
+-- SPDX-License-Identifier: MIT
+import RjIsa.Glue.MemScalar
+import RjIsa.Glue.MemVector
+
+/-!
+# Memory glue: SMEM addresses (U-ADDR SMEM)
+
+`smem_calculate_address` (cdna4 passes `check_negative_offset = true`) with the scalar-buffer path
+(`scalar_buffer_address`, `scalar_buffer_load_mask`): the address of a scalar request, or `none`
+when the base, the register offset or the buffer's record count does not resolve (the body then
+hands over no request). The negative-offset check only logs an undefined-behavior diagnostic
+(`report_undefined_behavior`), which the Lean model does not record.
+
+`SmemFields` holds the encoding fields the bodies read (`SmemMachineInst`).
+-/
+
+namespace RjIsa.Glue.Mem
+
+open RjIsa.Operand RjIsa.Mem
+
+/-- The SMEM encoding fields (`SmemMachineInst`, cdna4). -/
+structure SmemFields where
+  sbase : Nat
+  sdata : Nat
+  soffsetEn : Nat
+  glc : Nat
+  imm : Nat
+  op : Nat
+  offset : Nat
+  soffset : Nat
+  deriving Repr, Inhabited
+
+/-- `smem_is_buffer_load_op`, `gfx9_smem_is_buffer_op`, `smem_is_scratch_op`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:83-88,98-100 @ e74d2436 -/
+def gfx9SmemIsBufferOp (op : Nat) : Bool :=
+  (8 ≤ op && op ≤ 12) || (24 ≤ op && op ≤ 26) || (64 ≤ op && op ≤ 76) || (96 ≤ op && op ≤ 108)
+
+def smemIsScratchOp (op : Nat) : Bool := (5 ≤ op && op ≤ 7) || (21 ≤ op && op ≤ 23)
+
+/-- `scalar_buffer_load_mask`: bit `i` for each of the `num_dwords` dwords whose first byte
+`offset + 4 i` is in `[0, bound)`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:35-46 @ e74d2436 -/
+def scalarBufferLoadMask (numDwords : Nat) (offset : Int) (bound : Nat) : BitVec 16 :=
+  (List.range numDwords).foldl (fun m (i : Nat) =>
+    let part := offset + 4 * (i : Int)
+    if 0 ≤ part && part.toNat < bound then m ||| BitVec.twoPow 16 i else m) 0
+
+/-- `scalar_buffer_address`: the record count from the descriptor's third dword, the dword mask
+of the access, the canonical address with the low `alignMask` bits cleared, and an atomic's
+all-or-nothing mask.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:62-80 @ e74d2436 -/
+def scalarBufferAddressP (c : WaveConfig) (selector : Nat) (base : BitVec 64) (offset : BitVec 64)
+    (d : ScalarReq) (alignMask sizeAlignMask : BitVec 64) : Rd (Option (BitVec 64 × ScalarReq)) := do
+  match ← tryReadScalarSelectorP c (selector + 2) with
+  | none => pure none
+  | some records =>
+    let stride := (base >>> 48).toNat % 0x4000
+    let bound := (BitVec.ofNat 64 (records.toNat * (if stride == 0 then 1 else stride))) &&&
+      ~~~sizeAlignMask
+    let mask := scalarBufferLoadMask d.numDwords offset.toInt bound.toNat
+    let address := bufferVirtualAddress (base + offset) &&& ~~~alignMask
+    let mask :=
+      if d.atomicOp != .none then
+        let element := BitVec.ofNat 16 (2 ^ d.numDwords - 1)
+        let aligned := d.elemSize != 0 && address.toNat % d.elemSize == 0
+        if mask == element || !aligned then element else 0
+      else mask
+    pure (some (address, { d with loadDwordMask := mask }))
+
+/-- `smem_calculate_address`: `SGPR[sbase*2] & ~3` (SBASE pairs past the rounded allocation read
+from s0), plus the signed 21-bit immediate when IMM, plus the register offset (SOFFSET when SOE,
+else `OFFSET[6:0]` when not IMM; times 64 for `s_scratch_*`), both with the low two bits cleared;
+buffer ops go through `scalar_buffer_address`. `none` when a read does not resolve.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:110-168 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:19-22 @ e74d2436 -/
+def smemCalculateAddressP (c : WaveConfig) (i : SmemFields) (d : ScalarReq) :
+    Rd (Option (BitVec 64) × ScalarReq) := do
+  let sel0 := i.sbase * 2
+  let baseSel := if sel0 ≤ Sel.sgprLast && exceedsRoundedSgprAllocation c sel0 2 then 0 else sel0
+  match ← tryReadScalarSelector64P c baseSel with
+  | none => pure (none, d)
+  | some base =>
+    let base := base &&& ~~~3
+    let instOffset : BitVec 64 :=
+      if i.imm != 0 then (BitVec.ofNat 21 i.offset).signExtend 64 else 0
+    let reg? ← if i.soffsetEn != 0 || i.imm == 0 then
+        tryReadScalarSelectorP c (if i.soffsetEn != 0 then i.soffset else i.offset % 128)
+      else pure (some 0)
+    match reg? with
+    | none => pure (none, d)
+    | some rv =>
+      let reg : BitVec 64 := rv.setWidth 64
+      let reg := if smemIsScratchOp i.op then reg * 64 else reg
+      let instOffset := instOffset &&& ~~~3
+      let reg := reg &&& ~~~3
+      if gfx9SmemIsBufferOp i.op then
+        match ← scalarBufferAddressP c baseSel base (instOffset + reg) d 3 3 with
+        | none => pure (none, d)
+        | some (a, d) => pure (some a, d)
+      else pure (some (base + instOffset + reg), d)
+
+end RjIsa.Glue.Mem

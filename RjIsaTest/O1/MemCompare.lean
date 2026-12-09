@@ -18,8 +18,10 @@ Rules:
   residency, completion data), not part of the Lean `MemRequest`. At the callback boundary it must
   be at its reset value; the issue boundary records it in `request_delta`.
 
-`compareFields` is the field-by-field comparison; `verdictMem` is the memory records' verdict:
-`not-started` until a Phase 3 unit gives memory classes an `ExecFn` form.
+`compareFields` is the field-by-field comparison. `renderRequest` writes a Lean request
+(`RjIsa.Mem.MemRequest`) in this schema and `verdictMemCallback` is a memory record's verdict at
+the callback boundary: the register part as in the ALU replay and the request, tag and every
+`exact` field. The issue boundary is `not-started` for every memory class.
 -/
 
 namespace RjIsaTest.O1.Mem
@@ -213,12 +215,130 @@ def checkPipelineReset (tag : String) (f : Fields) : Option String := Id.run do
         return some s!"pipeline field {fld.key} = {got.compress} at the callback boundary"
   return none
 
-/-- The verdict of a memory record: the Lean executor must not cover memory classes yet
-(`ExecFn` stays `not-started`); a form for a memory class needs this comparison wired first. -/
-def verdictMem {c : WaveConfig} (exe : ExecFn) (r : Rec) (pre : WaveState c) : Verdict :=
-  match exe c r.boundary r.words pre with
+/-! ## The Lean request in the schema
+
+`renderRequest` writes a Lean `MemRequest` (`RjIsa.Mem.MemRequest`) as the record's request tag
+and `exact` fields, in schema order: the modelled fields from the request, the fields the model
+leaves out (`docs/memory.md`) at their C++ member initializers. VGPR bases are relative to the
+wave's allocation in Lean and absolute in the record (`vgprBase`). -/
+
+section Render
+
+open RjIsa.Mem
+
+private def num (n : Nat) : FieldVal := .scalar (.num n)
+private def flag (b : Bool) : FieldVal := .scalar (.bool b)
+private def lanesOf {w : Nat} (v : Vector (BitVec w) 64) : FieldVal :=
+  .scalar (.nats (v.toArray.map (·.toNat)))
+private def zeros (n : Nat) : FieldVal := .scalar (.nats (Array.replicate n 0))
+private def bytesOf (a : Array (BitVec 8)) : FieldVal := .scalar (.nats (a.map (·.toNat)))
+
+/-- Every `exact` field of a vector request, in schema order. -/
+def vectorFieldVals (vgprBase : Nat) (r : VectorReq) : List (String × FieldVal) :=
+  [("lane_mask", num r.laneMask.toNat), ("block_dword_mask", num 0xFFFFFFFF),
+   ("is_block_transfer", flag false), ("exec_mask", num r.execMask.toNat),
+   ("wf_size", num r.wfSize), ("dst_reg_base", num ((r.dstRegBase.map (vgprBase + ·)).getD 0)),
+   ("elem_size", num r.elemSize), ("num_elems", num r.numElems), ("is_load", flag r.isLoad),
+   ("mtype", num r.mtype.value), ("wait_counter_type", num (waitCounterValue r.waitCounterType)),
+   ("flat_local_lane_mask", num 0), ("flat_dds_lane_mask", num 0),
+   ("flat_local_oob_lane_mask", num 0), ("ds_oob_lane_mask", num 0),
+   ("ds2_oob_lane_mask", num 0), ("flat_memory_violation", flag false),
+   ("flat_aperture_offset", .scalar (.int 0)), ("flat_local_allocation_end", .scalar .none),
+   ("lds_allocation", .null), ("gds", flag false), ("gds_addresses_normalized", flag false),
+   ("ds_memviol", flag false), ("gds_register", .null), ("buffer_tfe", flag false),
+   ("non_temporal", flag r.nonTemporal), ("request_force_l1_bypass", flag false),
+   ("sign_extend", flag r.signExtend), ("buffer_format", num r.bufferFormat.toNat),
+   ("decoded_buffer_format", .obj #[("widths", .nats r.decodedBufferFormat.widths.toArray),
+     ("number", .num r.decodedBufferFormat.number)]),
+   ("buffer_format_encoding", num r.bufferFormatEncoding.value),
+   ("buffer_selectors", num r.bufferSelectors.toNat), ("buffer_components", num r.bufferComponents),
+   ("buffer_d16", flag r.bufferD16), ("check_texel_residency", flag false),
+   ("image_store_component_mask", num 0), ("image_srgb", flag false),
+   ("image_bc_format", flag false), ("image_sampling", flag false),
+   ("scratch_swizzle", flag r.scratchSwizzle),
+   ("requires_scratch_backing", flag r.requiresScratchBacking),
+   ("scratch_lane_mask", num r.scratchLaneMask.toNat),
+   ("scratch_addr_stride", num r.scratchAddrStride), ("scratch_swizzle_unit", num 4),
+   ("scratch_addr_base_offset", num r.scratchAddrBaseOffset), ("d16_hi", flag r.d16Hi),
+   ("d16_lo", flag r.d16Lo), ("atomic_op", .scalar (.str r.atomicOp.name)),
+   ("packed_denorm_mode", num r.packedDenormMode), ("atomic_denorm_mode", num r.atomicDenormMode),
+   ("atomic_lds_denorm_mode", num r.atomicLdsDenormMode),
+   ("atomic_legacy_minmax", flag r.atomicLegacyMinmax),
+   ("atomic_minmax_snan_wins", flag r.atomicMinmaxSnanWins),
+   ("atomic_source_nan_first", flag r.atomicSourceNanFirst),
+   ("lds_dword_extend", flag r.ldsDwordExtend), ("lds_dst", flag r.ldsDst),
+   ("lds_base", num r.ldsBase.toNat), ("lds_src", flag false),
+   ("lds_per_lane_addr", flag r.ldsPerLaneAddr), ("cluster_multicast", flag false),
+   ("cluster_mcast_mask", num 0), ("wg_id", num r.wgId), ("wf_id", num r.wfId),
+   ("transpose", num r.transpose), ("lds_stack_inputs", num 0), ("lds_stack_size", num 0),
+   ("lds_stack_flags", num 0), ("gds_m0", .scalar .none), ("ordered_count", .null),
+   ("ds_src2", flag false), ("ds2_active", flag r.ds2Active),
+   ("ds2_dst_reg_base", num ((r.ds2DstRegBase.map (vgprBase + ·)).getD 0)),
+   ("address_range_violation_lanes", num 0), ("per_lane_addr", lanesOf r.perLaneAddr),
+   ("image_bc_texels", zeros 64), ("per_lane_lds_addr", lanesOf r.perLaneLdsAddr),
+   ("per_lane_lds_src_bytes", zeros 64), ("ds2_per_lane_addr", lanesOf r.ds2PerLaneAddr),
+   ("element_lane_masks", .scalar (.nats (r.elementLaneMasks.map (·.toNat)))),
+   ("aux_state", .scalar (.strs #[])), ("store_data", bytesOf r.storeData),
+   ("ds2_store_data", bytesOf r.ds2StoreData)]
+
+/-- Every `exact` field of a scalar request, in schema order. -/
+def scalarFieldVals (r : ScalarReq) : List (String × FieldVal) :=
+  [("addr", num r.addr.toNat), ("request_force_l1_bypass", flag false),
+   ("translation_probe", flag false), ("memviol", flag false),
+   ("dst_register", .obj #[("storage", .num r.dstRegister.storage.value),
+     ("index", .num r.dstRegister.index), ("width", .num r.dstRegister.width)]),
+   ("num_dwords", num r.numDwords), ("elem_size", num r.elemSize),
+   ("sign_extend", flag r.signExtend), ("is_load", flag r.isLoad),
+   ("atomic_op", .scalar (.str r.atomicOp.name)), ("mtype", num r.mtype.value),
+   ("wait_counter_type", num (waitCounterValue r.waitCounterType)),
+   ("load_dword_mask", num r.loadDwordMask.toNat),
+   ("store_data", .scalar (.nats (r.storeData.toArray.map (·.toNat))))]
+
+/-- The request tag and `exact` fields of a Lean request (`none`: tag `none`, no fields). -/
+def renderRequest (vgprBase : Nat) : Option MemRequest → String × Fields
+  | none => ("none", #[])
+  | some (.scalar r) => ("scalar", (scalarFieldVals r).toArray)
+  | some (.global r) => ("global", (vectorFieldVals vgprBase r).toArray)
+  | some (.local r) => ("local", (vectorFieldVals vgprBase r).toArray)
+
+-- The rendered requests have exactly the schema's `exact` fields, in schema order.
+#guard ((vectorFieldVals 0 {}).map (·.1)) ==
+  ((vectorFields.filter (·.rule == .exact)).map (·.key))
+#guard ((scalarFieldVals {}).map (·.1)) ==
+  ((scalarFields.filter (·.rule == .exact)).map (·.key))
+
+/-- First difference between the record's callback request and the Lean request: the tag, then
+every `exact` field (all lanes of the per-lane arrays). -/
+def compareRequest (wantTag : String) (want : Fields) (vgprBase : Nat)
+    (got : Option MemRequest) : Option String :=
+  let (tag, fields) := renderRequest vgprBase got
+  if tag != wantTag then some s!"request tag: want {wantTag} got {tag}"
+  else match requestSchema tag with
+    | some schema => compareFields schema .exact want fields
+    | none => some s!"request tag {tag}"
+
+end Render
+
+/-- The callback-boundary verdict of a memory record: no form, `not-started`; a gap; otherwise
+the register part (`RjIsaTest.O1.compareStates`, `compareEffects`: full post-state, execution
+error, effects) and the request (`compareRequest`). `pre` is the wave state with the record's
+memory setup (`withMem`), `post` the recorded callback post-state on it, `cb` the callback view
+of the record. The issue boundary is `not-started` for every memory class. -/
+def verdictMemCallback {c : WaveConfig} (cmp : Comparator) (hook : NanHook) (exe : ExecFn)
+    (cb : Rec) (wantTag : String) (want : Fields) (pre post : WaveState c) : Verdict :=
+  match exe c "callback" cb.words pre with
   | none => .notStarted
-  | some _ => .error s!"class {r.cls} has an ExecFn form; the MemRequest comparison is not wired"
+  | some (.gap g) => .gap g.reason
+  | some (.done got fx allow) =>
+    match compareStates cmp hook cb allow post got with
+    | some d => .fail d
+    | none =>
+      match compareEffects cb fx got with
+      | some d => .fail d
+      | none =>
+        match compareRequest wantTag want pre.ident.vgprBase fx.mem with
+        | some d => .fail d
+        | none => .pass
 
 -- Schema sanity: unique keys, counts as recorded (89 vector, 16 scalar, 39 observation fields).
 #guard vectorFields.length == 89 && scalarFields.length == 16 && observationFields.length == 39
