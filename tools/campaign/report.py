@@ -70,7 +70,8 @@ def approved_reason(approved, cls, reason, detail):
 
 def triage_of(triage, m):
     for t in triage:
-        if t["class"] not in ("*", m["class"]):
+        classes = t.get("classes") or [t["class"]]
+        if "*" not in classes and m["class"] not in classes:
             continue
         if t.get("what") and t["what"] not in m["what"]:
             continue

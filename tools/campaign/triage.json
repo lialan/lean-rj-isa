@@ -1,10 +1,23 @@
 {
  "triage": [
   {
-   "class": "VAccvgprReadVop3p",
+   "classes": ["VAccvgprReadVop3p", "VAccvgprMovB32Vop3"],
    "what": "model_gap: the request does not hold RjIsa.Operand.Loc.cell (RjIsa.Cell.vgpr",
    "classification": "rocjitsu bug (upstream)",
-   "evidence": "rocjitsu's two views of an OPR_SRC_ACCVGPR field below 256 disagree. The decoder keeps the raw src0 field when it is below 256 (generated/cdna4/vop3p.cpp:1166-1170, e.g. words 0xd3d80000 0x00000000, src0 = 0). Execution reads AccVGPR a<field> (generated/cdna4/operand_exec.cpp:47-55 vgpr_index: 256 + ev; Lean ports it, RjIsa/Operand/Access.lean:40) but Operand::to_register_ref names no register for it (generated/cdna4/operand.cpp:1419-1428 accepts only 768..1023), so def-use tracking misses the read and the FFI adapter, which gathers through to_register_ref (ffi/rocjitsu/lean_backend_cdna4.cpp:326-333), sends the operand unresolved; Lean declines (model gap) and the call falls back to native, so results stay native. Assemblers only emit src0 >= 256 for V_ACCVGPR_READ; the fuzz harness reaches the other encodings. Fix upstream in to_register_ref (or reject the field at decode); an adapter-side gather through resolved_vgpr_offset is p6-wire4's (ffi/**)"
+   "evidence": "rocjitsu's two views of an OPR_SRC_ACCVGPR field below 256 disagree. The decoders keep the raw src0 field when it is below 256 (generated/cdna4/vop3p.cpp:1166-1170 V_ACCVGPR_READ, words 0xd3d80000 0x00000000, src0 = 0; generated/cdna4/vop3.cpp:2302-2306 V_ACCVGPR_MOV, words 0xd1920002 0x00000000 and 0xd1920000 0x00000010). Execution reads AccVGPR a<field> (generated/cdna4/operand_exec.cpp:47-55 vgpr_index: 256 + ev; Lean ports it, RjIsa/Operand/Access.lean:40) but Operand::to_register_ref names no register for it (generated/cdna4/operand.cpp:1419-1428 accepts only 768..1023), so def-use tracking misses the read and the FFI adapter, which gathers through to_register_ref (ffi/rocjitsu/lean_backend_cdna4.cpp:326-333), sends the operand unresolved; Lean declines (model gap) and the call falls back to native, so results stay native. Assemblers only emit src0 >= 256 for these; the fuzz harness reaches the other encodings. Fix upstream in to_register_ref (or reject the field at decode); an adapter-side gather through resolved_vgpr_offset is p6-wire4's (ffi/**)"
+  },
+  {
+   "classes": ["VMfmaF3216x16x32Bf8Bf8Vop3pMfma", "VMfmaF3216x16x44bF16Vop3pMfma",
+               "VMfmaF3232x32x16Bf8Bf8Vop3pMfma", "VMfmaI3216x16x32I8Vop3pMfma"],
+   "what": "model_gap: the request does not hold RjIsa.Operand.Loc.cell (RjIsa.Cell.",
+   "classification": "rocjitsu bug (upstream)",
+   "evidence": "MFMA source fields below 256 (fuzz words 0xd3f00000 0x00000000, 0xd3c90000 0x00000000, 0xd3d70000 0x00000000, 0xd3f41560 0x00000359: src0/src1/src2 selectors 0..255, SGPR selectors). The decoder keeps them (generated/cdna4/vop3p.cpp:35-43 mfma_src2_encoding passes values below 256 through; src0/src1 add only the acc offset) although the operand types define only VGPRs 256-511, AccVGPRs 768-1023 and, for src2, inline constants (generated/cdna4/operand_types.h:287-296). Execution reads them: src0/src1 as v<field> (generated/cdna4/operand_exec.cpp:56-64 vgpr_index), src2 as the scalar selector s<field> (shared/scalar_operand_resolve.h:57-58; Lean ports both, RjIsa/Operand/Access.lean:41 and :181-198), but Operand::to_register_ref names no register for them (generated/cdna4/operand.cpp:1528-1568), so the FFI adapter, which gathers through to_register_ref (ffi/rocjitsu/lean_backend_cdna4.cpp:326-345), does not send them; Lean declines (model gap) and the call falls back to native, so results stay native. Hardware MFMA sources are VGPRs or AccVGPRs (src2 also inline constants); only the fuzz harness reaches these encodings. Fix upstream: reject the selectors at decode (or name them in to_register_ref)"
+  },
+  {
+   "classes": ["SAddI32Sop2", "VCndmaskB32Vop2", "VSubU32Vop2"],
+   "what": "model_gap: the request does not hold RjIsa.Operand.Loc.cell (RjIsa.Cell.sgpr 10",
+   "classification": "rocjitsu bug (upstream)",
+   "evidence": "Scalar selectors 104/105 (XNACK_MASK_LO/HI; fuzz words 0x8124686c S_ADD_I32 ssrc1 = 104, 0x0000f468 V_CNDMASK_B32 src0 = 104, 0x6bd83669 V_SUB_U32 src0 = 105). Execution reads them as SGPRs 104/105 (shared/scalar_operand_selectors.h:18 kScalarSgprSelectorLast = 105, shared/scalar_operand_resolve.h:57-58 ReadSgpr; Lean ports it), but Operand::to_register_ref names SGPRs only up to 101 (generated/cdna4/operand.cpp:1392-1398, operand_types.h:113 OPR_SRC_SGPR_MAX = 101) and no special class for them (operand.cpp:1711-1727), so the FFI adapter (ffi/rocjitsu/lean_backend_cdna4.cpp:326-345) does not send them; Lean declines (model gap) and the call falls back to native, so results stay native. Fix upstream: name selectors 104/105 in to_register_ref (def-use tracking misses these reads today); an adapter-side gather is p6-wire4's (ffi/**)"
   },
   {
    "class": "VMovB32Vop1",
