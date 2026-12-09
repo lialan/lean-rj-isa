@@ -127,11 +127,23 @@ theorem bufferLoadDword_noRegWrites (i : MubufFields) : NoRegWrites (bufferLoadD
 def MemForm (f : Cdna4.Form) : Prop :=
   f.isValu = false ∧ f.isSalu = false ∧ ∀ c i srcs dsts, NoRegWrites (f.body c i srcs dsts)
 
+-- Every SMEM class body is one of three shape bodies; sealing them keeps a wrong shape's
+-- unification cheap. The per-class lemmas are in `RjIsa.Verify.MemSmem`.
+set_option maxRecDepth 8192 in
+attribute [local irreducible] smemLoad smemStore smemAtomic in
 theorem memForm_of_memSmem {cls : Nat} {f : Cdna4.Form} (h : Families.MemSmem.table cls = some f) :
     MemForm f := by
+  have hl : ∀ c n i, NoRegWrites (smemLoad c n i) := by
+    intro c n i; unfold smemLoad; no_reg_writes
+  have hs : ∀ c n i, NoRegWrites (smemStore c n i) := by
+    intro c n i; unfold smemStore; no_reg_writes
+  have ha : ∀ c op n w i, NoRegWrites (smemAtomic c op n w i) := by
+    intro c op n w i; unfold smemAtomic; no_reg_writes
   unfold Families.MemSmem.table at h
-  split at h <;> cases h
-  exact ⟨rfl, rfl, fun _ i _ _ => sLoadDword_noRegWrites (smemFields i)⟩
+  split at h <;> cases h <;> first
+    | exact ⟨rfl, rfl, fun c i _ _ => ha c _ _ _ (smemFields i)⟩
+    | exact ⟨rfl, rfl, fun c i _ _ => hl c _ (smemFields i)⟩
+    | exact ⟨rfl, rfl, fun c i _ _ => hs c _ (smemFields i)⟩
 
 set_option maxRecDepth 8192 in
 theorem memForm_of_memDs {cls : Nat} {f : Cdna4.Form} (h : Families.MemDs.table cls = some f) :

@@ -38,6 +38,7 @@ import RjIsa.Mem.Atomic
 import RjIsa.Verify.Atomic
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
+import RjIsa.Verify.ExecVfpForms
 import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
 import RjIsa.Verify.VintMask
@@ -54,3 +55,4 @@ import RjIsa.Logic.Examples.ToyLoops
 import RjIsa.Logic.Wave
 import RjIsa.Logic.WavePilot
 import RjIsa.Logic.Examples.Pilot
+import RjIsa.Verify.MemSmem
