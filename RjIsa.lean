@@ -75,6 +75,7 @@ import RjIsa.Logic.Examples.CountedLoop
 import RjIsa.Verify.MemSmem
 import RjIsa.Verify.V5Glue
 import RjIsa.Verify.V5Salu
+import RjIsa.Verify.V5Cmp
 import RjIsa.Logic.Examples.V5.Common
 import RjIsa.Logic.Examples.V5.Insts
 import RjIsa.Logic.Examples.V5.Run
