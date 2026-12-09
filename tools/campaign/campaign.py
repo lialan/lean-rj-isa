@@ -11,9 +11,11 @@ docs/campaign.md).
                                           (OUT/identity.json)
 
 Suites: simd (tests/simd_correctness), kernels (tests/kernels, the O3 fixtures), fuzz
-(fuzz/execution seed corpora), isadiff (rj_isa_diff fixtures). Common options:
+(fuzz/execution seed corpora), isadiff (rj_isa_diff fixtures), hip (rocjitsu's gfx950 HIP/HSA
+tests under the CLI), cts (the rocjitsu test corpus's gfx950 CTS under the CLI). Common options:
   --out DIR     run outputs (default $RJISA_CAMPAIGN_OUT or ~/rjisa-builds/campaign-p5)
   --build DIR   patched rocjitsu build (default $RJISA_CAMPAIGN_BUILD or ~/rjisa-builds/ffi-p5-campaign)
+  (the cts suite's build: $RJISA_CAMPAIGN_CTS or ~/rjisa-builds/campaign-p5-cts)
   --lib PATH    libRjIsaFfi.so (default this checkout's .lake/build/lib)
   --jobs N      parallel runs (default 16)
   --cpu TIER    baseline (default: RJ_FORCE_SCALAR=1) or detected (a separately labelled run)
@@ -43,6 +45,7 @@ def context(a):
             "lib": os.path.abspath(a.lib), "leanshared": os.path.join(lean.stdout.strip(), "libleanshared.so"),
             "rj": os.environ.get("RJ", os.path.expanduser("~/rj-arith-upstream/rocm-systems/emulation/rocjitsu")),
             "rjb": os.environ.get("RJB", os.path.expanduser("~/rj-arith-upstream/build-rocjitsu-e74d2436")),
+            "cts": os.path.expanduser(os.environ.get("RJISA_CAMPAIGN_CTS", "~/rjisa-builds/campaign-p5-cts")),
             "jobs": a.jobs}
 
 
@@ -137,6 +140,7 @@ def cmd_identity(ctx):
                       "tests/rocjitsu_tests", "fuzz/execution/rj_execution_fuzz",
                       "tools/kernel_equiv/rj_region_run", "tools/rocjitsu-memory")}},
         "rocm_systems_pin": json.load(open(os.path.join(ROOT, "inventory", "upstream.lock.json")))["rocm_systems"]["commit"],
+        "cts": runner.read_json(os.path.join(ctx["cts"], "campaign-source.json")),
         "host": {"node": platform.node(), "cpu": cpuinfo.get("model name"),
                  "avx2": "avx2" in flags, "avx512f": "avx512f" in flags,
                  "avx512_bf16": "avx512_bf16" in flags},

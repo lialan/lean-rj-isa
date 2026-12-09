@@ -34,7 +34,7 @@ MD = "reports/campaign.md"
 APPROVED = "tools/campaign/approved.json"
 TRIAGE = "tools/campaign/triage.json"
 SCHEMA = "lean-rj-isa/campaign/v1"
-SUITE_ORDER = ("simd", "kernels", "fuzz", "isadiff", "hip")
+SUITE_ORDER = ("simd", "kernels", "fuzz", "isadiff", "hip", "cts")
 COUNTERS = ("calls", "guard", "not_covered", "model_gap", "served", "effect_unsupported",
             "effect_memory", "served_allowance", "served_memory", "served_events", "served_dpp",
             "served_sdwa", "shadow_compared", "shadow_mismatched", "shadow_allowed",
@@ -77,6 +77,33 @@ def triage_of(triage, m):
             continue
         return t
     return None
+
+
+REQUEST_HEX = 4096
+
+
+def repro_of(out, suite, uid, cls):
+    """The triage.py reproducer of (suite, unit, class), if one was made."""
+    rel = os.path.join("triage", suite, runner.safe(cls), runner.safe(uid), "repro.json")
+    j = runner.read_json(os.path.join(out, rel))
+    if not j:
+        return None
+    recs = j["records"]
+    statuses = {}
+    for r in recs:
+        statuses[r["lean"]] = statuses.get(r["lean"], 0) + 1
+    odd = [r for r in recs if r["lean"] != "served"]
+    ex = (odd or recs or [None])[0]
+    if ex is not None:
+        ex = dict(ex)
+        full = len(ex["request"])
+        if full > REQUEST_HEX:
+            ex["request"] = ex["request"][:REQUEST_HEX]
+            ex["request_truncated_from_hex_chars"] = full
+    return {"file": rel, "unit": uid, "records": len(recs), "lean_statuses": statuses,
+            "example": ex, "report_row": j.get("report_row"),
+            "shadow_log": [{"event": x.get("event"), "words": x.get("words"),
+                            "details": x.get("details", [])[:4]} for x in j.get("shadow_log", [])[:2]]}
 
 
 def shadow_records(path):
@@ -126,7 +153,8 @@ def build(out):
             continue
         sd = {"title": s.title, "selection": s.selection, "counting": s.counting,
               "output_check": s.output_check, "planned_units": len(units["units"]), "modes": {},
-              "failures": []}
+              "failures": [], "excluded": units.get("excluded", []),
+              "not_built": units.get("not_built", [])}
         if name == "simd":
             sd["source_tests"] = units.get("source_tests")
         for mode in runner.MODES:
@@ -147,6 +175,7 @@ def build(out):
                         doc["cpu"]["effective"].setdefault(f"{name}.{k}", {}).setdefault(str(v), 0)
                         doc["cpu"]["effective"][f"{name}.{k}"][str(v)] += 1
             if mode == "native":
+                # Native runs only the units with callbacks in the suites that select by shadow.
                 att = [r["facts"]["issue_attempts"] for r in mv["runs"] if "issue_attempts" in r["facts"]]
                 m["issue_attempts"] = sum(att) if att else None
                 if name == "kernels":
@@ -155,21 +184,24 @@ def build(out):
                 sd["modes"][mode] = m
                 continue
             tot = {c: 0 for c in COUNTERS}
-            att_total, att_calls, att_units = 0, 0, 0
+            att_total, att_calls, att_units, served_counted = 0, 0, 0, 0
             unit_fallback = {}
+            m["units_with_callbacks"] = 0
             for r in mv["runs"]:
                 d = os.path.join(out, name, mode, r["dir"])
                 rep = runner.read_json(os.path.join(d, "report.json"))
                 if rep is None:
                     continue
                 calls = rep["totals"]["calls"]
+                m["units_with_callbacks"] += calls > 0
                 for c in COUNTERS:
                     tot[c] += rep["totals"].get(c, 0)
                 unit_fallback[r["unit"]] = sum(rep["totals"].get(c, 0) for c in FALLBACKS)
-                if "issue_attempts" in r["facts"]:
+                if "issue_attempts" in r["facts"] and calls > 0:
                     att_total += r["facts"]["issue_attempts"]
                     att_calls += calls
                     att_units += 1
+                    served_counted += rep["totals"]["served"]
                 for row in rep["per_class"]:
                     cid = row["class_id"]
                     pc = per_class.setdefault(cid, {})
@@ -226,14 +258,6 @@ def build(out):
             m["issue_attempts"] = att_total if att_units else None
             m["issue_attempts_units"] = att_units
             m["pre_callback_exits"] = (att_total - att_calls) if att_units else None
-            served_counted = 0
-            if att_units:
-                for r in mv["runs"]:
-                    if "issue_attempts" not in r["facts"]:
-                        continue
-                    rep = runner.read_json(os.path.join(out, name, mode, r["dir"], "report.json"))
-                    if rep:
-                        served_counted += rep["totals"]["served"]
             m["served_over_dynamic"] = ratio(served_counted, att_total) if att_units else None
             m["fully_supported_units"] = sum(1 for v in unit_fallback.values() if v == 0)
             sd["modes"][mode] = m
@@ -292,7 +316,14 @@ def build(out):
         a = approved_reason(approved, u["class"], u["reason"], u["detail"])
         u["approved"] = bool(a)
         u["approval"] = a.get("why") if a else None
+        t = triage_of(triage, {"class": u["class"], "what": u["reason"] + ": " + (u["detail"] or ""),
+                               "words": None})
+        u["classification"] = t["classification"] if t else ("approved" if a else "unclassified")
+        u["evidence"] = t.get("evidence") if t else None
+        u["repro"] = repro_of(out, u["suite"], u["units"][0], u["class"]) if u["units"] else None
         doc["unserved"].append(u)
+    for mm in doc["mismatches"]:
+        mm["repro"] = repro_of(out, mm["suite"], mm["unit"], mm["class"])
     doc["done_when"] = done_when(doc)
     return doc
 
@@ -441,7 +472,7 @@ def render(doc):
                  f"lean {n(s.get('lean_failing'))}"])
     L += [table(["item", "status", "numbers"], rows), ""]
     L += ["## Per-suite counts", ""]
-    hdr = ["suite", "mode", "runs (pass)", "issue attempts", "pre-callback exits", "eligible callbacks",
+    hdr = ["suite", "mode", "runs (pass; with callbacks)", "issue attempts", "pre-callback exits", "eligible callbacks",
            "Lean results", "served", "fallback guard / not covered / model gap / effect",
            "compared", "mismatched", "served / eligible", "served / dynamic"]
     rows = []
@@ -455,7 +486,8 @@ def render(doc):
                              "", "", "", "", "", "", "", "", ""])
                 continue
             fb = m["fallback"]
-            rows.append([name, mode, f"{m['runs']} ({m['passed']})", n(m["issue_attempts"]),
+            rows.append([name, mode, f"{m['runs']} ({m['passed']}; {m['units_with_callbacks']})",
+                         n(m["issue_attempts"]),
                          n(m["pre_callback_exits"]), n(m["eligible"]), n(m["lean_results"]),
                          n(m["served"]),
                          f"{n(fb['guard'])} / {n(fb['not_covered'])} / {n(fb['model_gap'])} / "
@@ -470,6 +502,21 @@ def render(doc):
               + (f", {sd['source_tests']} source test definitions" if sd.get("source_tests") else "")
               + f"): {sd['selection']}. Issue attempts: {sd['counting']}. Output check: {sd['output_check']}."]
     L += [""]
+    skipped = [(name, x) for name, sd in doc["suites"].items() for x in sd.get("excluded", [])]
+    unbuilt = [(name, x) for name, sd in doc["suites"].items() for x in sd.get("not_built", [])]
+    if skipped or unbuilt:
+        L += ["Not run, each with its declared reason:", ""]
+        reasons = {}
+        for name, x in skipped:
+            reasons.setdefault((name, x["reason"]), []).append(x["test"])
+        for name, x in unbuilt:
+            reasons.setdefault((name, "defined in the sources but not in the built binary (a build "
+                                      "gate: mfma_simd_exact_test.cpp needs RJ_ENABLE_EXPENSIVE_CHECKS, "
+                                      "tests/CMakeLists.txt:2089-2093)"), []).append(x)
+        for (name, why), tests in reasons.items():
+            shown = ", ".join(f"`{t}`" for t in tests[:6]) + (f" and {len(tests) - 6} more" if len(tests) > 6 else "")
+            L += [f"- **{name}**, {len(tests)}: {why}. {shown}."]
+        L += [""]
     rows = []
     for name, sd in doc["suites"].items():
         for mode in ("shadow", "lean"):
@@ -500,12 +547,38 @@ def render(doc):
         L += ["Executed but never compared: " + ", ".join(f"`{c}`" for c in st["executed_not_compared"]), ""]
     L += ["## Unserved paths (fallback by form, mode and reason)", ""]
     if doc["unserved"]:
-        L += [table(["suite", "mode", "class", "family", "reason", "calls", "detail", "approved", "units"],
+        L += [table(["suite", "mode", "class", "family", "reason", "calls", "detail", "classification",
+                     "approved", "units"],
                     [[u["suite"], u["mode"], f"{u['class']} ({u['class_id']})", u["family"], u["reason"],
                       n(u["count"]), (u["detail"] or "").replace("|", "\\|")[:160],
-                      ("yes: " + u["approval"]) if u["approved"] else "no",
+                      u.get("classification", ""), "yes" if u["approved"] else "no",
                       ", ".join(f"`{x}`" for x in u["units"][:2])]
                      for u in doc["unserved"][:MAX_LISTED]]), ""]
+        notes = {}
+        for u in doc["unserved"]:
+            text = u.get("approval") or u.get("evidence")
+            if text:
+                notes.setdefault(text, set()).add(u["class"])
+        if notes:
+            L += ["Approvals and evidence:", ""]
+            L += [f"- {', '.join(f'`{c}`' for c in sorted(cs))}: {text}" for text, cs in notes.items()]
+            L += [""]
+        L += ["Reproducers (`tools/campaign/triage.py repro`; the request is the Level B request "
+              "the adapter built, docs/ffi.md, in hex; the full records are in the run outputs):", ""]
+        done = set()
+        for u in doc["unserved"]:
+            r = u.get("repro")
+            if not r or (u["suite"], u["class"]) in done:
+                continue
+            done.add((u["suite"], u["class"]))
+            ex = r.get("example") or {}
+            L += [f"- {u['suite']} `{r['unit']}`, {u['class']}: {r['records']} captured requests, "
+                  f"Lean alone: {r['lean_statuses']}; example words `{' '.join(ex.get('words', []))}`"
+                  f" literal `{ex.get('literal')}`, Lean `{ex.get('lean')}`, request "
+                  f"`{(ex.get('request') or '')[:96]}...` ({len(ex.get('request') or '') // 2} bytes"
+                  f"{', truncated' if ex.get('request_truncated_from_hex_chars') else ''}); "
+                  f"`{r['file']}`."]
+        L += [""]
     else:
         L += ["None: every eligible callback was served.", ""]
     L += ["## Mismatches", ""]

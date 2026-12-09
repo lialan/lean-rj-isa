@@ -12,6 +12,7 @@ import json
 import os
 import random
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -82,8 +83,8 @@ class Simd(Suite):
     name = "simd"
     title = "tests/simd_correctness"
     selection = ("every gtest case of rocjitsu_tests defined in $RJ/tests/simd_correctness/*.cpp "
-                 "(TEST, TEST_F, TEST_P instances, including the opt-in DISABLED_ case, run with "
-                 "--gtest_also_run_disabled_tests); a case is a gfx950 case when its shadow run "
+                 "(TEST, TEST_F, TEST_P instances; the one upstream-disabled case is excluded with "
+                 "its reason in units.json `excluded`); a case is a gfx950 case when its shadow run "
                  "makes at least one cdna4 execution callback (a case that never creates a cdna4 "
                  "decoder leaves no adapter report); the native and lean modes run the gfx950 cases")
     counting = ("not counted: the tests call ComputeUnitCore::execute_instruction directly "
@@ -96,6 +97,14 @@ class Simd(Suite):
 
     SRC = "tests/simd_correctness"
     TEST_RE = re.compile(r"\b(?:TEST|TEST_F|TEST_P|TYPED_TEST)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
+    # Upstream-disabled cases, each with the reason the campaign does not run it.
+    EXCLUDED = {
+        "SimdCoverage.DISABLED_InstructionTimings": (
+            "upstream opt-in host-timing benchmark (simd_coverage_test.cpp:362-364): no "
+            "correctness assertion, 5000 iterations x 24 samples of each kDecodedCases entry "
+            "(over 15 min per mode in shadow); every kDecodedCases entry runs in the enabled "
+            "SimdCoverage.DecodedTargetPathsMatchScalar (:302-305)"),
+    }
 
     def exe(self):
         return os.path.join(self.ctx["build"], "tests", "rocjitsu_tests")
@@ -123,14 +132,20 @@ class Simd(Suite):
         # Definitions the binary does not contain (sources behind a build gate, e.g.
         # mfma_simd_exact_test.cpp needs RJ_ENABLE_EXPENSIVE_CHECKS, tests/CMakeLists.txt).
         not_built = sorted(f"{s}.{n} ({f})" for (s, n), f in pairs.items() if (s, n) not in seen)
-        units = []
+        units, excluded = [], []
         for t, f in tests:
-            argv = [self.exe(), f"--gtest_filter={t}", "--gtest_color=no", "--gtest_brief=0"]
-            if ".DISABLED_" in t or t.startswith("DISABLED_"):
-                argv.append("--gtest_also_run_disabled_tests")
-            units.append(runner.Unit(t, argv, self.timeout, {"file": f}))
+            why = self.EXCLUDED.get(t)
+            if why:
+                excluded.append({"test": t, "file": f, "reason": why})
+                continue
+            units.append(runner.Unit(t, [self.exe(), f"--gtest_filter={t}", "--gtest_color=no",
+                                         "--gtest_brief=0"], self.timeout, {"file": f}))
+        unknown = sorted(t for t, _f in tests if ".DISABLED_" in t and t not in self.EXCLUDED)
+        if unknown:
+            raise SystemExit(f"campaign: simd: disabled cases without a declared reason: {unknown}")
         self.save_units(units, {"source_tests": len(pairs), "not_built": not_built,
-                                "binary": self.exe(), "binary_sha256": runner.sha256_file(self.exe())})
+                                "excluded": excluded, "binary": self.exe(),
+                                "binary_sha256": runner.sha256_file(self.exe())})
         return units
 
     def select(self, units, mode):
@@ -304,14 +319,18 @@ class Fuzz(Suite):
     output_check = ("exit 0 in every mode; the replay summary (executed, waves halted, budget "
                     "exhaustion, input outcome, arithmetic semantics and CPU tier) equal to native")
     timeout = 300
-    BASES = (0, 1000, 2000, 3000)
+    BASES = tuple(range(0, 64000, 1000))
     SUMMARY_KEYS = ("target", "executed", "waves_halted", "rounds", "budget_exhausted", "inputs",
                     "inputs_executed", "inputs_halted", "inputs_stopped", "arithmetic_semantics",
                     "arithmetic_cpu", "force_scalar")
 
     def __init__(self, ctx):
         super().__init__(ctx)
-        self.selection = self.selection.format(bases=", ".join(map(str, self.BASES)))
+        b = self.BASES
+        step = b[1] - b[0] if len(b) > 1 else 0
+        desc = (f"{b[0]}, {b[1]}, ..., {b[-1]} ({len(b)} bases, step {step})"
+                if len(b) > 2 and all(y - x == step for x, y in zip(b, b[1:])) else ", ".join(map(str, b)))
+        self.selection = self.selection.format(bases=desc)
 
     def exe(self):
         return os.path.join(self.ctx["build"], "fuzz", "execution", "rj_execution_fuzz")
@@ -320,10 +339,7 @@ class Fuzz(Suite):
         corpus = os.path.join(self.dir, "corpus")
         raw = os.path.join(self.dir, "corpus-emitted")
         for d in (corpus, raw):
-            if os.path.isdir(d):
-                for n in os.listdir(d):
-                    os.remove(os.path.join(d, n))
-                os.rmdir(d)
+            shutil.rmtree(d, ignore_errors=True)
         os.makedirs(corpus)
         inputs = []
         for base in self.BASES:
@@ -512,37 +528,124 @@ def stats_issue_attempts(run_dir):
     return total if seen and complete else None
 
 
-class Hip(Suite):
+class CliSuite(Suite):
+    """Programs run under the rocjitsu CLI (tools/rocjitsu: the KFD interposer and the simulated
+    GPU in the program's process) with a copy of the configuration that enables rocjitsu's
+    execution statistics."""
+    counting = ("an issue attempt is one execution.wave_instructions.* observation of rocjitsu's "
+                "own statistics (stats/execution_statistics.cpp: onAmdgpuBeforeExecuteInstruction "
+                "and onAmdgpuAsyncInstructionIssued), summed over the run's statistics snapshot "
+                "(the configuration copy adds `statistics`, docs/statistics.md)")
+    output_check = ("the program passes in every mode (exit 0; for gtest programs a PASSED line, "
+                    "no FAILED, no SKIPPED); the tests check device results against host "
+                    "references")
+
+    def launcher(self):
+        return os.path.join(self.ctx["build"], "tools", "rocjitsu", "rocjitsu")
+
+    def stats_config(self, path):
+        name = os.path.basename(path)[:-len(".json")]
+        out = os.path.join(self.dir, "configs", name + ".stats.json")
+        cfg = json.load(open(path))
+        cfg["statistics"] = {"enabled": True, "include": ["execution.*"], "scopes": ["component"],
+                             "output": {"format": "jsonl", "directory": "stats"}}
+        runner.write_json(out, cfg)
+        return out
+
+    def select(self, units, mode):
+        if mode == "shadow":
+            return units
+        keep = shadow_callers(self)
+        return [u for u in units if u.id in keep]
+
+    def report_required(self, mode):
+        # The shadow mode runs every unit to find the gfx950 ones; lean runs only those.
+        return mode == "lean"
+
+    def verdict(self, unit, mode, run_dir, native_dir):
+        text = log_text(run_dir)
+        res = runner.read_json(os.path.join(run_dir, "result.json"), {})
+        rep = runner.read_json(os.path.join(run_dir, "report.json"))
+        bad = []
+        if res.get("exit") != 0:
+            bad.append(f"exit {res.get('exit')}")
+        if unit.meta.get("gtest", True):
+            m = re.search(r"\[  PASSED  \] (\d+) test", text)
+            if not m or int(m.group(1)) == 0:
+                bad.append("gtest reported no passed test")
+            if "[  FAILED  ]" in text:
+                bad.append("gtest reported a failed test")
+        procs = text.count("rjisa lean backend: modes [")
+        facts = {"backend_processes": procs}
+        att = stats_issue_attempts(run_dir)
+        if att is not None:
+            facts["issue_attempts"] = att
+        gfx950 = bool(rep and rep["totals"]["calls"] > 0)
+        if "[  SKIPPED ]" in text:
+            facts["skipped"] = True
+            if mode != "shadow" or gfx950:
+                bad.append("skipped (a disabled fixture)")
+        if mode == "shadow":
+            facts["gfx950"] = gfx950
+        if procs > 1:
+            bad.append(f"{procs} processes used the backend; the report keeps one process's counts")
+        if gfx950 and att is None:
+            bad.append("no complete rocjitsu statistics snapshot (issue attempts)")
+        return bad, facts
+
+
+def gtest_cases(exe, timeout=120):
+    """The `Suite.Name` filters of a gtest program (--gtest_list_tests run on the host), or None
+    when the program does not list gtest cases."""
+    try:
+        p = subprocess.run([exe, "--gtest_list_tests"], capture_output=True, text=True,
+                           env=runner.base_env("baseline"), timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None
+    if p.returncode != 0:
+        return None
+    cases, suite = [], None
+    for line in p.stdout.splitlines():
+        if not line.strip():
+            continue
+        if not line.startswith(" "):
+            suite = line.split("#")[0].strip()
+            if not suite.endswith("."):
+                return None
+            continue
+        if suite is None:
+            return None
+        cases.append(suite + line.split("#")[0].strip())
+    return cases or None
+
+
+class Hip(CliSuite):
     name = "hip"
     title = "gfx950 HIP/HSA tests (rocjitsu CLI)"
     selection = ("every ctest entry of the patched build that runs a gtest through the rocjitsu "
                  "CLI (directly or through cmake/rj_run_filtered_gtest.cmake) with a gfx950 "
                  "configuration (gfx950_mi350x*, guest_gfx950_on_*): the HIP tests (vector add, "
                  "cvt narrow, BFE, DS transpose, hw id, shader RTC, instruction failure, "
-                 "memcpy), the HSA tests (init, DBI nop probes), the CDNA4-to-CDNA3 DBT guest "
-                 "dispatches and the KFD/DRM interposer tests; each runs as ctest runs it (same "
-                 "command, environment and working directory; ROCJITSU_RUNTIME_DIR in the run "
-                 "directory) with the configuration's copy that enables rocjitsu's execution "
-                 "statistics; a case is a gfx950 case when its shadow run makes cdna4 callbacks "
-                 "(the native and lean modes run those). Not selected: CLI option checks, "
-                 "install-layout and python CLI tests (no gtest dispatch), the units.json "
-                 "`excluded` list")
-    counting = ("an issue attempt is one execution.wave_instructions.* observation of rocjitsu's "
-                "own statistics (stats/execution_statistics.cpp: onAmdgpuBeforeExecuteInstruction "
-                "and onAmdgpuAsyncInstructionIssued), summed over the run's statistics snapshot")
-    output_check = ("the gtest selection passes in every mode (exit 0, a PASSED line, no FAILED, "
-                    "no SKIPPED); the tests check device results against host references")
+                 "memcpy), the HSA DBI nop probes and the CDNA4-to-CDNA3 DBT guest dispatches "
+                 "(the KFD/DRM interposer tests and hsa_init_test do not build on the host, "
+                 "units.json `excluded`); each runs with ctest's command and environment "
+                 "(ROCJITSU_RUNTIME_DIR and the working directory are the run directory) and the "
+                 "configuration's statistics copy; a case is a gfx950 case when its shadow run "
+                 "makes cdna4 callbacks (the native and lean modes run those). Not selected: CLI "
+                 "option checks, install-layout and python CLI tests (no gtest dispatch)")
     timeout = 900
     CONFIG_RE = re.compile(r"configs/([\w.-]+)\.json$")
     # Test binaries the host cannot build (the upstream build $RJB lacks them too).
     NOT_BUILDABLE = {
+        "interposer_dup_test": ("not built: interposer_dup_test.cpp does not compile with g++-13 -O3 "
+                                "(-Werror=stringop-overflow in bits/stl_algobase.h:437; "
+                                "scripts/campaign_build.sh skips it; $RJB has no interposer_dup_test "
+                                "either); the KFD/DRM interposer tests check descriptor, GEM, syncobj "
+                                "and fork handling"),
         "hsa_init_test": ("not built: hsa_init_test links the host's /opt/rocm/lib/libhsa-runtime64.so, "
                           "which lacks hsa_amd_queue_create and hsa_amd_memory_async_batch_copy "
                           "(scripts/campaign_build.sh skips it; $RJB has no hsa_init_test either)"),
     }
-
-    def launcher(self):
-        return os.path.join(self.ctx["build"], "tools", "rocjitsu", "rocjitsu")
 
     def ctest(self):
         out = subprocess.run(["ctest", "--show-only=json-v1"], cwd=self.ctx["build"],
@@ -567,15 +670,6 @@ class Hip(Suite):
                     [launcher, "--config", defs["TEST_CONFIG"], "--", defs["TEST_EXECUTABLE"],
                      "--gtest_filter=" + defs["TEST_FILTER"]])
         return None
-
-    def stats_config(self, path):
-        name = os.path.basename(path)[:-len(".json")]
-        out = os.path.join(self.dir, "configs", name + ".stats.json")
-        cfg = json.load(open(path))
-        cfg["statistics"] = {"enabled": True, "include": ["execution.*"], "scopes": ["component"],
-                             "output": {"format": "jsonl", "directory": "stats"}}
-        runner.write_json(out, cfg)
-        return out
 
     def prepare(self):
         units, excluded, configs = [], [], {}
@@ -613,44 +707,65 @@ class Hip(Suite):
                                 "binary": self.launcher(), "binary_sha256": runner.sha256_file(self.launcher())})
         return units
 
-    def select(self, units, mode):
-        if mode == "shadow":
-            return units
-        keep = shadow_callers(self)
-        return [u for u in units if u.id in keep]
 
-    def report_required(self, mode):
-        return mode == "lean"
+class Cts(CliSuite):
+    name = "cts"
+    title = "rocjitsu-test-corpus CTS for gfx950 (rocjitsu CLI)"
+    selection = ("every gtest case of the gfx950 build of the rocjitsu test corpus's corpus/cts "
+                 "(~/rj-arith-upstream/rocjitsu-test-corpus, read-only; configured out of tree "
+                 "with CMAKE_HIP_ARCHITECTURES=gfx950 and ROCm 7.2.3 by "
+                 "scripts/campaign_build.sh): the cdna4 fpsan programs (dense, scaled and sparse "
+                 "MFMA, DS read transpose, CVT and the scalef32 CVT families, xlane) and the "
+                 "general fpsan HIP programs; each case runs through the rocjitsu CLI with "
+                 "gfx950_mi350x_kmd's statistics copy; a case is a gfx950 case when its shadow "
+                 "run makes cdna4 callbacks (the native and lean modes run those). Not selected: "
+                 "the compile-failure checks (WILL_FAIL `cmake --build`) and the program that "
+                 "does not build (units.json `excluded`)")
+    timeout = 1800
+    CONFIG = "gfx950_mi350x_kmd"
+    NOT_BUILT = {
+        "fpsan_wave_test": ("not built: general/fpsan/wave_test.cpp:107-110 uses "
+                            "fpsan::amdgcn_wave_reduce_f{add,sub,min,max}_f32, which the corpus's "
+                            "fpsan header does not declare for this compiler (ROCm 7.2.3)"),
+    }
 
-    def verdict(self, unit, mode, run_dir, native_dir):
-        text = log_text(run_dir)
-        res = runner.read_json(os.path.join(run_dir, "result.json"), {})
-        rep = runner.read_json(os.path.join(run_dir, "report.json"))
-        bad = []
-        if res.get("exit") != 0:
-            bad.append(f"exit {res.get('exit')}")
-        m = re.search(r"\[  PASSED  \] (\d+) test", text)
-        if not m or int(m.group(1)) == 0:
-            bad.append("gtest reported no passed test")
-        if "[  FAILED  ]" in text:
-            bad.append("gtest reported a failed test")
-        procs = text.count("rjisa lean backend: modes [")
-        facts = {"backend_processes": procs}
-        att = stats_issue_attempts(run_dir)
-        if att is not None:
-            facts["issue_attempts"] = att
-        gfx950 = bool(rep and rep["totals"]["calls"] > 0)
-        if "[  SKIPPED ]" in text:
-            facts["skipped"] = True
-            if mode != "shadow" or gfx950:
-                bad.append("skipped (a disabled fixture)")
-        if mode == "shadow":
-            facts["gfx950"] = gfx950
-        if procs > 1:
-            bad.append(f"{procs} processes used the backend; the report keeps one process's counts")
-        if gfx950 and att is None:
-            bad.append("no complete rocjitsu statistics snapshot (issue attempts)")
-        return bad, facts
+    def prepare(self):
+        b = self.ctx["cts"]
+        tests = json.loads(subprocess.run(["ctest", "--show-only=json-v1"], cwd=b, capture_output=True,
+                                          text=True, check=True).stdout)["tests"]
+        cfg = self.stats_config(os.path.join(self.ctx["rj"], "configs", self.CONFIG + ".json"))
+        units, excluded = [], []
+        env = {"ROCJITSU_RUNTIME_DIR": "{out}"}
+        for t in tests:
+            cmd = t.get("command") or []
+            props = {p["name"]: p["value"] for p in t.get("properties", [])}
+            if not cmd:
+                why = self.NOT_BUILT.get(t["name"])
+                if why is None:
+                    raise SystemExit(f"campaign: cts: {t['name']} is not built (scripts/campaign_build.sh)")
+                excluded.append({"test": t["name"], "reason": why})
+                continue
+            if props.get("WILL_FAIL") or len(cmd) != 1 or not cmd[0].startswith(b + os.sep):
+                excluded.append({"test": t["name"], "reason": "a compile-failure check (WILL_FAIL "
+                                 "`cmake --build`); no device code runs"})
+                continue
+            exe = cmd[0]
+            cases = gtest_cases(exe)
+            meta = {"program": t["name"], "config": self.CONFIG}
+            if cases is None:
+                units.append(runner.Unit(t["name"], [self.launcher(), "--config", cfg, "--", exe],
+                                         self.timeout, dict(meta, gtest=False), env))
+                continue
+            for c in cases:
+                units.append(runner.Unit(f"{t['name']}.{c}", [self.launcher(), "--config", cfg, "--",
+                                                             exe, f"--gtest_filter={c}"],
+                                         self.timeout, meta, env))
+        # Written by scripts/campaign_build.sh: the corpus commit and the ROCm root.
+        src = runner.read_json(os.path.join(b, "campaign-source.json"), {})
+        self.save_units(units, {"excluded": excluded, "configs": {self.CONFIG: cfg}, "build": b,
+                                "source": src, "binary": self.launcher(),
+                                "binary_sha256": runner.sha256_file(self.launcher())})
+        return units
 
 
 def shadow_callers(suite):
@@ -667,4 +782,4 @@ def shadow_callers(suite):
     return out
 
 
-SUITES = {s.name: s for s in (Simd, Kernels, Fuzz, Isadiff, Hip)}
+SUITES = {s.name: s for s in (Simd, Kernels, Fuzz, Isadiff, Hip, Cts)}
