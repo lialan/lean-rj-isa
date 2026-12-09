@@ -153,8 +153,8 @@ it follows):
 - **shadow, zero semantic mismatch**: compared > 0, every class row partitions, and every
   mismatched call is non-semantic: a run's mismatching calls of a class count as non-semantic only
   when every one was logged and each logged record matches a triage entry with
-  `"semantic": false` (an input the two sides sample separately, such as a wall clock); they stay
-  listed with their classification;
+  `"semantic": false` (an input the two sides sample separately; the clock reads have their own
+  allowance, below); they stay listed with their classification;
 - **shadow, supported subset**: no unapproved fallback in shadow mode and every executed class
   compared at least once;
 - **lean passes**: every lean run passes its output check and no unapproved fallback occurs in

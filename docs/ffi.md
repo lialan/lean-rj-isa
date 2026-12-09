@@ -615,7 +615,9 @@ gap). The adapter applies them after the writes, causes and execution error (as
 | 22-23 | shader clock, real-time clock read | none | nothing: the value read is in the writes | the written registers |
 
 A clock read takes the value the request carries (`shader_cycles()` and `realtime_clock()` at the
-call), so a body writes what the native one would. The captured CU-side calls come from
+call), so a body writes what the native one would at that moment; the native callback samples
+again, and shadow mode accepts a later native value (the clock allowance, "Allowances"). The
+captured CU-side calls come from
 `LeanBackendAccess::capture` (a friend of `ComputeUnitCore`, patch 0001): it swaps the CU's
 message and trap-completion handlers for recorders that forward to the originals, and reads and
 restores the functional-yield request around the native callback. Events with no state the
