@@ -65,3 +65,4 @@ import RjIsa.Logic.Wave
 import RjIsa.Logic.WavePilot
 import RjIsa.Logic.Examples.Pilot
 import RjIsa.Verify.MemSmem
+import RjIsa.Verify.V5Glue
