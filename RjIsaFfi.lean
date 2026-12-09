@@ -6,6 +6,7 @@ import RjIsaFfi.Slice
 import RjIsaFfi.Exec
 import RjIsaFfi.Mem
 import RjIsaFfi.Cdna4
+import RjIsaFfi.BatchSpec
 import RjIsaFfi.Export
 
 /-!

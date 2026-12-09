@@ -4,7 +4,7 @@
 loop spec) apply to rocjitsu?
 
   v6_report.py [--root DIR] [--out FILE] [--o2-results FILE] [--check]
-  v6_report.py --refresh-snapshot [--ffi-root DIR]
+  v6_report.py --refresh-snapshot [--runs-root DIR]...
 
 Every input of the report and of --check is in the tree; nothing outside it is read:
 
@@ -19,9 +19,11 @@ Every input of the report and of --check is in the tree; nothing outside it is r
   class (report schema v4): a DPP path counts the class's `served_dpp` calls (served calls with
   a DPP word, each compared in shadow mode), `execute_impl` the compared calls without a DPP or
   SDWA word; mismatches are the class's (not attributable to a path). `--refresh-snapshot`
-  rewrites the snapshot from `FFI_ROOT/ffi-runs*/runs/` (default ~/rjisa-builds), listing each
-  report it read with its sha256; run it after the FFI suites are rerun, then regenerate the
-  report.
+  rewrites the snapshot from `RUNS_ROOT/runs/` of each `--runs-root` (default only the shared
+  run root of scripts/run_ffi_rocjitsu.sh, ~/rjisa-builds/ffi-runs; other units' run roots are
+  never read unless named), listing each report it read with its sha256; it fails when a named
+  root has no production shadow report. Run it after the FFI suites are rerun, then regenerate
+  the report.
 * O2: the committed region fixtures (oracle/region/fixtures), replayed on the wave machine by
   isatest_o2 (built in the tree; `--o2-results` takes the results of a replay already run). The
   manifest must match the shards and the tree (inputs, generator, recorder sources; the
@@ -44,7 +46,6 @@ ones. Counts may drift without failing the check; verdicts and axioms may not.
 
 import argparse
 import collections
-import glob
 import gzip
 import hashlib
 import importlib.util
@@ -78,6 +79,15 @@ MPATHS = collections.OrderedDict([
     ("branch-taken", "a conditional SOPP branch taken (`s_cbranch_*` not followed by PC + 4)"),
     ("branch-not-taken", "a conditional SOPP branch not taken (`s_cbranch_*` followed by "
                          "PC + 4)"),
+    ("release-running", "a wait-counter completion of the inputs on a step that starts with the "
+                        "wave RUNNING and issues (a case release at step n, the step record "
+                        "n - 1 RUNNING, an instruction executed at step n)"),
+    ("global-load", "a GLOBAL load that completes in its issue step (`global_load_dword` "
+                    "followed at the next step by PC + 8)"),
+    ("global-store", "a GLOBAL store that completes in its issue step (`global_store_dword` "
+                     "followed at the next step by PC + 8)"),
+    ("waitcnt-satisfied", "an `s_waitcnt` whose counters are already satisfied (followed at the "
+                          "next step by PC + 4)"),
 ])
 LIFT = ("fetch", "alu-issue")
 ARITH = ("rj_arith_direct", "rj_arith_helper")
@@ -125,6 +135,41 @@ ISSUE = [
      "`or_sext_bool` (divergent): VOPC compare, `s_nop`, VOP3 `V_CNDMASK` to VOP2",
      [(496, E), (74, E), (804, E), (570, E)], [(499, E), (74, E), (550, E)], ("two-dword",),
      "equiv243196Div"),
+    ("Pr237629", "equiv", 237629,
+     "64-bit shuffle: two `v_mov_b32` as one `v_pk_mov_b32 op_sel:[1,0]`",
+     [(265, E)], [(647, E)], ("two-dword",), "equiv237629"),
+]
+
+# Machine-level theorems for inputs that complete wait counters (`MachineLift.Equiv.liftRel`).
+REL = [
+    ("Pr243196", 243196, "`or_sext_bool_uniform_cond`: `OR` of a sign-extended SGPR boolean to "
+     "`SELECT`, any inputs (wait-counter completions)", [(60, E), (137, E), (570, E)],
+     [(61, E), (138, E), (550, E)], (), "equiv243196Rel"),
+    ("Pr230701", 230701, "`and_anyext_bool_uniform_cond`: `AND` of an any-extended SGPR boolean "
+     "to `SELECT`, any inputs (wait-counter completions)", [(60, E), (137, E), (566, E), (569, E)],
+     [(60, E), (566, E), (138, E), (550, E)], (), "equiv230701Rel"),
+    ("Pr241946", 241946, "`s_select_inc_icmp`: a conditional increment as `S_ADDC_U32`, any "
+     "inputs (wait-counter completions)", [(129, E), (63, E), (137, E), (265, E)],
+     [(63, E), (131, E), (265, E)], (), "equiv241946Rel"),
+    ("Pr243098", 243098, "`test_126`: `(a ^ b) | (a ^ c)` as one `V_BITOP3`, any inputs "
+     "(wait-counter completions)", [(571, E), (570, E)], [(924, E)], ("two-dword",),
+     "equiv243098_126Rel"),
+    ("Pr243098", 243098, "`test_12`: `~a & b` as `V_BFI` instead of `V_BITOP3`, any inputs "
+     "(wait-counter completions)", [(924, E)], [(864, E)], ("two-dword",), "equiv243098_12Rel"),
+    ("Pr248230", 248230, "`update_dpp_row_mask_zero`: `update.dpp` with a zero row mask is "
+     "`old`, any inputs (wait-counter completions)", [(265, DPP)], [], ("two-dword",),
+     "equiv248230Rel"),
+    ("Pr230701Div", 230701, "`and_anyext_bool` (divergent): VOPC compare, `s_nop`, VOP3 "
+     "`V_CNDMASK` to VOP2, any inputs (wait-counter completions)",
+     [(496, E), (566, E), (74, E), (804, E), (569, E)], [(566, E), (496, E), (74, E), (550, E)],
+     ("two-dword",), "equiv230701DivRel"),
+    ("Pr243196Div", 243196, "`or_sext_bool` (divergent): VOPC compare, `s_nop`, VOP3 "
+     "`V_CNDMASK` to VOP2, any inputs (wait-counter completions)",
+     [(496, E), (74, E), (804, E), (570, E)], [(499, E), (74, E), (550, E)], ("two-dword",),
+     "equiv243196DivRel"),
+    ("Pr237629", 237629, "64-bit shuffle: two `v_mov_b32` as one `v_pk_mov_b32 op_sel:[1,0]`, "
+     "any inputs (wait-counter completions)", [(265, E)], [(647, E)], ("two-dword",),
+     "equiv237629Rel"),
 ]
 
 # The O2 region `loop_count`: s_mov_b32, v_add_u32_e32, s_add_u32, s_sub_u32, s_cmp_lg_u32,
@@ -132,18 +177,35 @@ ISSUE = [
 LOOP = [(0, E), (602, E), (127, E), (128, E), (61, E), (79, E)]
 LOOP_TITLE = "`loop_count`: total correctness of a counted loop (`s3 = s2 * s4`, `v1 += s4 * v2`)"
 
+# The O2 region `kernel_saxpy` (its loop, sixteen words): v_lshlrev_b32_e32, s_mov_b32,
+# global_load_dword, s_waitcnt, v_mad_u32_u24, global_store_dword, v_add_u32_e32 (literal),
+# s_add_u32, s_cmp_lt_u32, s_cbranch_scc1.
+SAXPY = [(568, E), (0, E), (1448, E), (86, E), (857, E), (1456, E), (602, E), (127, E), (64, E),
+         (79, E)]
+SAXPY_TITLE = ("`kernel_saxpy`: total correctness on the wave machine, `y[j, l] := (x[j, l] & "
+               "0xffffff) * (a & 0xffffff) + y[j, l]` on EXEC for `max 1 s5` slots, every other "
+               "byte kept")
+
 THEOREMS = (
     [thm(V5 + m + ".lean", f"RjIsa.Logic.Examples.V5.{m}.{n}", pr, title, b, a)
      for (m, n, pr, title, b, a, _, _) in ISSUE]
     + [thm(MV5, f"RjIsa.Logic.Examples.Machine.V5.{mn}", pr, title, b, a, "machine",
            V5 + m + ".lean", LIFT + extra)
        for (m, _, pr, title, b, a, extra, mn) in ISSUE]
+    + [thm("RjIsa/Logic/Examples/Machine/V5Rel.lean", f"RjIsa.Logic.Examples.Machine.V5.{mn}",
+           pr, title, b, a, "machine", V5 + m + ".lean", LIFT + extra + ("release-running",))
+       for (m, pr, title, b, a, extra, mn) in REL]
     + [thm(V5 + "LoopCount.lean", "RjIsa.Logic.Examples.V5.LoopCount.loop_spec", None,
            LOOP_TITLE, LOOP, [], loop="loop_count"),
        thm("RjIsa/Logic/Examples/Machine/LoopCount.lean",
            "RjIsa.Logic.Examples.Machine.LoopCount.loop_machine", None,
            LOOP_TITLE + ", memory system kept", LOOP, [], "machine", V5 + "LoopCount.lean",
-           LIFT + ("branch-taken", "branch-not-taken"), loop="loop_count")]
+           LIFT + ("branch-taken", "branch-not-taken"), loop="loop_count"),
+       thm("RjIsa/Logic/Examples/Machine/Saxpy.lean",
+           "RjIsa.Logic.Examples.Machine.Saxpy.saxpy_machine", None, SAXPY_TITLE, SAXPY, [],
+           "machine", V5 + "SaxpyInsts.lean",
+           LIFT + ("two-dword", "branch-taken", "branch-not-taken", "global-load",
+                   "global-store", "waitcnt-satisfied"), loop="kernel_saxpy")]
 )
 
 
@@ -194,9 +256,11 @@ def o1_status(classes, form):
 
 # ---- shadow snapshot ----
 
-def refresh_snapshot(root, ffi_root):
+def refresh_snapshot(root, runs_roots):
     classes, reports = {}, []
-    for d in sorted(glob.glob(os.path.join(ffi_root, "ffi-runs*", ""))):
+    for d in runs_roots:
+        d = os.path.abspath(os.path.expanduser(d))
+        found = 0
         for n in PRODUCTION:
             p = os.path.join(d, "runs", n + ".report.json")
             if not os.path.exists(p):
@@ -206,7 +270,8 @@ def refresh_snapshot(root, ffi_root):
             r = json.loads(raw)
             if "shadow" not in r.get("modes", []):
                 continue
-            reports.append({"path": os.path.relpath(p, ffi_root), "sha256": sha256(raw),
+            found += 1
+            reports.append({"path": os.path.relpath(p, os.path.dirname(d)), "sha256": sha256(raw),
                             "schema": r.get("schema")})
             for row in r.get("per_class", []):
                 t = classes.setdefault(str(row["class_id"]), {
@@ -218,8 +283,12 @@ def refresh_snapshot(root, ffi_root):
                 t["compared"][E] += comp - dpp - sdwa
                 t["compared"][DPP] += dpp
                 t["compared"][SDWA] += sdwa
+        if not found:
+            sys.exit(f"v6_report: no production shadow report under {d}/runs; snapshot not "
+                     "written")
+    tilde = lambda d: os.path.abspath(os.path.expanduser(d)).replace(os.path.expanduser("~"), "~")
     head = {"schema": 1, "generated_by": "tools/v6_report.py --refresh-snapshot",
-            "ffi_root": ffi_root.replace(os.path.expanduser("~"), "~"),
+            "runs_roots": [tilde(d) for d in runs_roots],
             "production": PRODUCTION, "reports": reports}
     text = json.dumps(head, indent=1, sort_keys=True)
     rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, sort_keys=True)}"
@@ -361,10 +430,23 @@ def o2_coverage(root, passing):
                 hit.add("alu-issue")
             if k + 1 < len(ex):
                 d = int(ex[k + 1][1], 16) - int(pc, 16)
+                nxt = ex[k + 1][0] == _step + 1
                 if mn.startswith("s_cbranch_"):
                     hit.add("branch-not-taken" if d == 4 else "branch-taken")
                 elif alu and d == 8:
                     hit.add("two-dword")
+                if nxt and d == 8 and mn == "global_load_dword":
+                    hit.add("global-load")
+                if nxt and d == 8 and mn == "global_store_dword":
+                    hit.add("global-store")
+                if nxt and d == 4 and mn == "s_waitcnt":
+                    hit.add("waitcnt-satisfied")
+        steps = r.get("steps") or []
+        issued = {e[0] for e in ex}
+        for rel in r.get("releases") or []:
+            n = rel.get("step", -1)
+            if 0 < n <= len(steps) and steps[n - 1].get("run") == "running" and n in issued:
+                hit.add("release-running")
         for h in hit:
             cov[h].append(r["control"])
         for c in seen:
@@ -445,7 +527,13 @@ def evaluate(root, o2_results):
 def render(res, info):
     snap = info["snapshot"] or {}
     reports = snap.get("reports", [])
-    dirs = sorted({r["path"].split("/")[0] for r in reports})
+    if "runs_roots" in snap:
+        roots = ", ".join(f"`{d}`" for d in snap["runs_roots"])
+    else:
+        # A snapshot written before `--runs-root`: every ffi-runs* directory under `ffi_root`.
+        base = snap.get("ffi_root", "?")
+        roots = ", ".join(f"`{base}/{d}`"
+                          for d in sorted({r["path"].split("/")[0] for r in reports}))
     o2 = info["o2"]
     o1 = info["o1"]
     lines = [
@@ -458,7 +546,7 @@ def render(res, info):
         f"* O1: `tools/isa_status.py` path status; {o1['rows']} evidence rows of the pin, "
         f"{o1['stale']} stale.",
         f"* Shadow counters: the snapshot `{SNAPSHOT}` ({len(reports)} production shadow reports "
-        f"under `{snap.get('ffi_root', '?')}`: {', '.join(dirs)}), summed per class.",
+        f"from the run roots {roots}), summed per class.",
         f"* O2: the region fixtures (`oracle/region/fixtures`, corpus `{o2['corpus']}`, "
         f"{o2['records']} records) replayed by `isatest_o2`: {len(o2['passing'])} passing"
         + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", "",
@@ -556,11 +644,14 @@ def main():
     ap.add_argument("--o2-results", default=None)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--refresh-snapshot", action="store_true")
-    ap.add_argument("--ffi-root", default=os.path.expanduser("~/rjisa-builds"))
+    ap.add_argument("--runs-root", action="append", default=None,
+                    help="an FFI run root (RJISA_FFI_OUT of scripts/run_ffi_rocjitsu.sh) whose "
+                    "runs/ hold production shadow reports; repeatable; default "
+                    "~/rjisa-builds/ffi-runs only")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     if a.refresh_snapshot:
-        refresh_snapshot(root, a.ffi_root)
+        refresh_snapshot(root, a.runs_root or [os.path.expanduser("~/rjisa-builds/ffi-runs")])
         return
     res, info = evaluate(root, a.o2_results)
     for t in res:

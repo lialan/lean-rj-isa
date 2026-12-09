@@ -91,6 +91,9 @@ import RjIsa.Logic.Examples.V5.InstsDiv
 import RjIsa.Logic.Examples.V5.Pr230701Div
 import RjIsa.Logic.Examples.V5.Pr243196Div
 import RjIsa.Logic.Examples.V5.LoopCount
+import RjIsa.Verify.VfpPairMove
+import RjIsa.Logic.Examples.V5.Pr237629
+import RjIsa.Logic.Examples.V5.SaxpyInsts
 import RjIsa.Machine.State
 import RjIsa.Machine.Fetch
 import RjIsa.Machine.Issue
@@ -99,8 +102,12 @@ import RjIsa.Verify.Machine
 import RjIsa.Logic.MachineWave
 import RjIsa.Logic.WaveAlu
 import RjIsa.Logic.MachineLift
+import RjIsa.Logic.MachineMemAlu
+import RjIsa.Verify.MachineMem
 import RjIsa.Logic.Examples.Machine.V5
+import RjIsa.Logic.Examples.Machine.V5Rel
 import RjIsa.Logic.Examples.Machine.LoopCount
+import RjIsa.Logic.Examples.Machine.Saxpy
 import RjIsa.Launch
 import RjIsa.Verify.Launch
 import RjIsa.Machine.Workgroup
