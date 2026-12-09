@@ -491,7 +491,8 @@ theorem step_wait (hr : Ready s) (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6))
         .ok (applyWrites (issuePre s) waitRes.writes, waitRes) := by
       simp only [runBody, readLoc_issuePre, hb]
     rw [hrun] at h
-    rw [finish_clockReads h]
+    obtain ⟨fx', h', hev'⟩ := withStatic_done_events h
+    rw [hev', clockReads_staticUb, finish_clockReads h']
     rfl
   obtain ⟨fx, al, hi, -, -⟩ := issueStep_next hn
   have hm : RjIsa.Machine.isMemClass iWait.cls = false := rfl

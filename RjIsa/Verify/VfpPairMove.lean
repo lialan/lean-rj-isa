@@ -332,11 +332,17 @@ def pkMovVal (s : WaveState cfg) (mods : BitVec 64) (ra rb : Nat) (r l : Nat) : 
   else
     s.readCell (.vgpr (if mods &&& RjArith.pkLoBHigh != 0 then rb + 1 else rb) l)
 
+/-- VGPR-pair sources have no 64-bit source diagnostics: `Glue.Diag.lane64` reports only a scalar
+pair that crosses a register region. -/
+theorem vin64Ub_vsrc {a b : Opnd} {ra rb : Nat} (ha : VSrc64 a ra) (hb : VSrc64 b rb)
+    (m : BitVec 64) : Glue.Vfp.vin64Ub cfg [a, b] m = [] := by
+  simp [Glue.Vfp.vin64Ub, Glue.Diag.vector64, Glue.Diag.lane64, ha.off, hb.off]
+
 /-- **The functional spec of `execute_pair_move<true>`** (`Glue.Vfp.pairMove`, `V_PK_MOV_B32`)
 on gfx950 with GPR indexing off, VGPR-pair operands and controls among `PK_LO_A_HIGH`,
-`PK_LO_B_HIGH`: the body succeeds without FP status or events, and its writes are the whole-word
-stores of `pkMovVal` to `v[d]`, `v[d+1]` on the lanes of `EXEC & vgpr_write_mask` (none for an
-empty EXEC). -/
+`PK_LO_B_HIGH`: the body succeeds without FP status or events (VGPR pairs have no 64-bit source
+diagnostics, `vin64Ub_vsrc`), and its writes are the whole-word stores of `pkMovVal` to `v[d]`,
+`v[d+1]` on the lanes of `EXEC & vgpr_write_mask` (none for an empty EXEC). -/
 theorem pairMove_spec {s : WaveState cfg} (hg : s.gprIdxEn = false) (mods : BitVec 64)
     (hm : mods &&& ~~~(RjArith.pkLoAHigh ||| RjArith.pkLoBHigh) = 0) {dst a b : Opnd}
     {d ra rb : Nat} (hd : VDst64 dst d) (ha : VSrc64 a ra) (hb : VSrc64 b rb) :
@@ -412,6 +418,7 @@ theorem pairMove_spec {s : WaveState cfg} (hg : s.gprIdxEn = false) (mods : BitV
     ?_, rfl, rfl, ?_⟩
   · simp only [Glue.Vfp.pairMove, run_bindX, run_liftRd, Examples.Pilot.execMaskP_run_state, he',
       Bool.false_eq_true, ↓reduceIte, hva, hvb, vgprWriteMaskP_run_state, Glue.Vfp.runCall,
+      Glue.Diag.addEvents, Option.toList_some, vin64Ub_vsrc ha hb,
       failed, List.append_nil, List.any_nil, Glue.Vfp.publish, directBaseP_pair hg hd,
       readRegsP_two, hM, hM', invoke, Call.initD, Call.frame, List.nil_append,
       List.cons_append, callMirror, hv, run_pureX, Bool.false_and, beq_self_eq_true, ws]
