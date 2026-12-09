@@ -42,6 +42,7 @@ import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
 import RjIsa.Verify.MemAddr
 import RjIsa.Verify.MemPilot
+import RjIsa.Verify.MemSmem
 import RjIsa.Logic.Machine
 import RjIsa.Logic.Hoare
 import RjIsa.Logic.Equiv
