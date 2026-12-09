@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.VintCore
+import RjIsa.Glue.Diag
 import RjArith.Api.CompareInt
 import RjArith.Api.CompareFp
 import RjArith.Api.CompareFpArch

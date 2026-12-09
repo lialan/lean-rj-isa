@@ -6,12 +6,14 @@
 // row_mirror, row_bcast:15, wave_shr, quad_perm; bound_ctrl on and off; full, partial and zero
 // row masks and a zero bank mask; SDWA byte and word source selects, sext, dst_sel byte/word/dword
 // and dst_unused UNUSED_PAD, UNUSED_SEXT and UNUSED_PRESERVE, on VOP1, VOP2 and VOPC. The float
-// multiply's DPP row writes every lane of EXEC (full masks, bound_ctrl): a v_mul_f32 whose write
-// mask differs from EXEC in compatibility semantics is a model gap (mul_f32_compatibility_staged,
-// P7).
+// multiply runs once writing every lane of EXEC and once with a partial row mask and no
+// bound_ctrl, whose write mask differs from EXEC: in compatibility semantics (the default) that
+// is mul_f32_compatibility_staged.
 // Part 2, the before/after windows of docs/v5.md with their exact encodings and registers
-// (#243196, #230701, #243098 test_126 and test_12, #241946, #248230), each on two values of the
-// uniform condition registers. Both parts run with a full and with a partial EXEC.
+// (#243196, #230701, #243098 test_126 and test_12, #241946, #248230; the divergent variants of
+// #243196 and #230701, whose v_cmp results differ across lanes; #237629, v_pk_mov_b32), each on
+// two values of the uniform condition registers, and the O2 loop loop_count (three trips) with
+// its unrolled result. Both parts run with a full and with a partial EXEC.
 //
 // Kernel arguments: in (u64), out (u64). in: a[64] at 0, b[64] at 256, c[64] (floats) at 512,
 // scalars at 768: s24..s27 (partial EXEC mask lo/hi, two condition values). Every result row is
@@ -57,6 +59,9 @@
     row v4
     v_mov_b32_e32 v4, v2
     v_mul_f32_dpp v4, v3, v1 row_mirror row_mask:0xf bank_mask:0xf bound_ctrl:1
+    row v4
+    v_mov_b32_e32 v4, v2
+    v_mul_f32_dpp v4, v3, v1 row_shr:1 row_mask:0x5 bank_mask:0xf
     row v4
     v_mov_b32_e32 v4, v2
     v_xor_b32_dpp v4, v1, v2 row_shl:2 row_mask:0xf bank_mask:0x0
@@ -167,6 +172,70 @@
     row v0
     v5_in \cond
     row v0
+    // #243196 divergent before, after (v0 = a & 3, 0 in some lanes)
+    v5_in \cond
+    v_and_b32_e32 v0, 3, v0
+    v_cmp_eq_u32_e32 vcc, 0, v0
+    s_nop 1
+    v_cndmask_b32_e64 v0, 0, -1, vcc
+    v_or_b32_e32 v0, v0, v1
+    row v0
+    v5_in \cond
+    v_and_b32_e32 v0, 3, v0
+    v_cmp_ne_u32_e32 vcc, 0, v0
+    s_nop 1
+    v_cndmask_b32_e32 v0, -1, v1, vcc
+    row v0
+    // #230701 divergent before, after
+    v5_in \cond
+    v_and_b32_e32 v0, 3, v0
+    v_cmp_eq_u32_e32 vcc, 0, v0
+    v_lshrrev_b32_e32 v1, 31, v1
+    s_nop 0
+    v_cndmask_b32_e64 v0, 0, 1, vcc
+    v_and_b32_e32 v0, v0, v1
+    row v0
+    v5_in \cond
+    v_and_b32_e32 v0, 3, v0
+    v_lshrrev_b32_e32 v1, 31, v1
+    v_cmp_eq_u32_e32 vcc, 0, v0
+    s_nop 1
+    v_cndmask_b32_e32 v0, 0, v1, vcc
+    row v0
+    // #237629 before, after (v3 = b; live-out v0 and v1)
+    v5_in \cond
+    v_mov_b32_e32 v3, v31
+    v_mov_b32_e32 v0, v3
+    v_mov_b32_e32 v1, v2
+    row v0
+    row v1
+    v5_in \cond
+    v_mov_b32_e32 v3, v31
+    v_pk_mov_b32 v[0:1], v[2:3], v[2:3] op_sel:[1,0]
+    row v0
+    row v1
+    // loop_count with s4 = 3, then the same unrolled (live-out v1 and s3)
+    v5_in \cond
+    s_mov_b32 s4, 3
+    s_mov_b32 s3, 0
+  .Lloop_count\@:
+    v_add_u32_e32 v1, v1, v2
+    s_add_u32 s3, s3, s2
+    s_sub_u32 s4, s4, 1
+    s_cmp_lg_u32 s4, 0
+    s_cbranch_scc1 .Lloop_count\@
+    row v1
+    v_mov_b32_e32 v5, s3
+    row v5
+    v5_in \cond
+    v_add_u32_e32 v1, v1, v2
+    v_add_u32_e32 v1, v1, v2
+    v_add_u32_e32 v1, v1, v2
+    s_add_u32 s3, s2, s2
+    s_add_u32 s3, s3, s2
+    row v1
+    v_mov_b32_e32 v5, s3
+    row v5
   .endm
 
   .text

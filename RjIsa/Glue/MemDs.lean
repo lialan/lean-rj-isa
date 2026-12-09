@@ -77,11 +77,43 @@ def dsAddresses (i : DsFields) (inp : DsInputs) (d : VectorReq) : VectorReq :=
 
 /-- `ds_calculate_addresses` (cdna4, a request without `gds`). The cdna4 wrapper's LDS transpose
 checks (`transpose` 3, 5, 8, 9: a partial EXEC, or a misaligned B64 address) only report
-undefined behavior (a log line and a diagnostic count) and leave the request as it is.
+undefined behavior and leave the request as it is (`dsTransposeUbP`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:39-74 @ e74d2436 -/
 def dsCalculateAddressesP (c : WaveConfig) (i : DsFields) (d : VectorReq) : Rd VectorReq :=
   (dsAddresses i · d) <$> dsInputsP c i
+
+/-- `std::format("{:#x}", n)`, as in the transpose alignment reason.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:69-71 @ e74d2436 -/
+def hexString (n : Nat) : String := "0x" ++ String.ofList (Nat.toDigits 16 n)
+
+/-- The reason of the transpose EXEC check.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:54 @ e74d2436 -/
+def dsTransposeExec : String := "LDS transpose load requires a full or empty EXEC mask"
+
+/-- The diagnostics of the cdna4 `ds_calculate_addresses` on the request `d` it computed: for the
+B64 transposes (`CDNA4_TR_B4` 8, `B64_TR_B8` 3, `B64_TR_B16` 5) and `CDNA4_TR_B6` (9) with a
+non-empty EXEC, one report for an EXEC other than the full wave; for the B64 forms, one more for
+the first EXEC lane whose address, less the LDS base, is not 8-byte aligned.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:39-74 @ e74d2436 -/
+def dsTransposeUbP (c : WaveConfig) (d : VectorReq) : Rd (List Exec.Event) := do
+  let b64 := d.transpose == 8 || d.transpose == 3 || d.transpose == 5
+  if (!b64 && d.transpose != 9) || d.execMask == 0 then return []
+  let full : BitVec 64 := BitVec.allOnes 64 >>> (64 - c.lanes)
+  let e1 : List Exec.Event :=
+    if d.execMask != full then [.undefinedBehavior dsTransposeExec] else []
+  if !b64 then return e1
+  let lds ← get64 .ldsBase
+  let rel (l : Nat) : BitVec 64 := d.perLaneAddr.toArray.getD l 0 - lds
+  pure (match (List.range c.lanes).find? (fun l => d.execMask.getLsbD l && rel l &&& 7 != 0) with
+    | none => e1
+    | some l =>
+      let a := hexString (rel l).toNat
+      e1 ++ [.undefinedBehavior
+        s!"LDS transpose load requires an 8-byte-aligned address (lane {l} address={a})"])
 
 /-! ## Payloads -/
 

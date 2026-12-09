@@ -12,7 +12,9 @@ pass the dword count, and for atomics the operation and the data width:
 * `smemAtomic op n w` (`s_atomic_*`, `s_buffer_atomic_*`; `w = 2 n` for CMPSWAP).
 
 The opcode selects the addressing inside `smemCalculateAddressP`: `s_scratch_*` scale the register
-offset by 64, and `s_buffer_*` go through `scalarBufferAddressP` (record bound, dword mask).
+offset by 64, and `s_buffer_*` go through `scalarBufferAddressP` (record bound, dword mask). A
+request carries the negative-offset diagnostic of its address (`smemNegativeOffsetUbP`; only a
+non-buffer address, which always resolves when its reads do, can report it).
 
 | class | form | body |
 |---|---|---|
@@ -109,9 +111,10 @@ def smemLoad (c : WaveConfig) (n : Nat) (i : SmemFields) : Body := do
       dstRegister := dst, numDwords := n, elemSize := 4, signExtend := false, isLoad := true,
       waitCounterType := .lgkmcnt, mtype := mtypeFromFlagsGfx9 (i.glc != 0) }
     let (a?, d) ← liftRd (smemCalculateAddressP c i d)
+    let ub ← liftRd (smemNegativeOffsetUbP c i)
     match a? with
     | none => done []
-    | some a => pure { writes := [], mem := some (.scalar { d with addr := a }) }
+    | some a => pure { writes := [], mem := some (.scalar { d with addr := a }), events := ub }
 
 /-- The SMEM store body: `n` dwords, LGKMCNT, the GFX9 `glc` Mtype; the `n`-dword SDATA range
 (`resolve_scalar_register_range`; none: no request) supplies the store data; then the address
@@ -127,9 +130,10 @@ def smemStore (c : WaveConfig) (n : Nat) (i : SmemFields) : Body := do
       numDwords := n, isLoad := false, waitCounterType := .lgkmcnt,
       mtype := mtypeFromFlagsGfx9 (i.glc != 0), storeData := data }
     let (a?, d) ← liftRd (smemCalculateAddressP c i d)
+    let ub ← liftRd (smemNegativeOffsetUbP c i)
     match a? with
     | none => done []
-    | some a => pure { writes := [], mem := some (.scalar { d with addr := a }) }
+    | some a => pure { writes := [], mem := some (.scalar { d with addr := a }), events := ub }
 
 /-- The SMEM atomic body: the `w`-dword SDATA range (`resolve_scalar_register_range`; none: no
 request) supplies the data (CMPSWAP: `w = 2 n`, the source then the compare value) and, through
@@ -149,9 +153,10 @@ def smemAtomic (c : WaveConfig) (op : AtomicOp) (n w : Nat) (i : SmemFields) : B
       dstRegister := { dst with width := n }, numDwords := n, elemSize := 4 * n, atomicOp := op,
       isLoad := i.glc != 0, mtype := .uc, storeData := data, waitCounterType := .lgkmcnt }
     let (a?, d) ← liftRd (smemCalculateAddressP c i d)
+    let ub ← liftRd (smemNegativeOffsetUbP c i)
     match a? with
     | none => done []
-    | some a => pure { writes := [], mem := some (.scalar { d with addr := a }) }
+    | some a => pure { writes := [], mem := some (.scalar { d with addr := a }), events := ub }
 
 /-- `SLoadDwordSmem::execute_impl`.
 
