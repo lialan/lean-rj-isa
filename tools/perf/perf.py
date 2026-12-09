@@ -33,6 +33,7 @@ PERF_MD = "reports/perf.md"
 SCHEMA = "lean-rj-isa/perf/v1"
 WAVE = 64
 TOP = 100
+COLD = 100
 
 # gfx950 kernel fixtures: the eligible tests/kernels launches of rocjitsu_tests
 # (oracle/baseline/gfx950_launches.json, one engine thread each) and the project's FFI kernels.
@@ -356,15 +357,23 @@ def cmd_report(a):
         else:
             status = "met" if f["ratio"] is not None and f["ratio"] <= 20 else "not met"
         gate.append({"class_id": f["class_id"], "class": f["class"], "status": status})
-    # FFI crossing + gather/scatter, per served call, weighted by dynamic count.
-    wsum = wtot = 0.0
+    # FFI crossing + gather/scatter per served call: the in-situ gather and reply times weighted by
+    # dynamic count, plus the bare C ABI round trip. (`crossing_ns` per form, the C ABI replay
+    # minus the Lean replay, is a difference of two separately measured medians and only
+    # meaningful for the cheap classes.)
+    bare = ffib.get("bare_call_ns")
+    wg = wr = wtot = 0.0
     for f in forms:
-        if f["gather_ns"] is None or f["crossing_ns"] is None:
+        if f["gather_ns"] is None:
             continue
-        v = f["gather_ns"] + max(0, f["crossing_ns"]) + f["reply_ns"]
-        wsum += v * f["dynamic"]
+        wg += f["gather_ns"] * f["dynamic"]
+        wr += f["reply_ns"] * f["dynamic"]
         wtot += f["dynamic"]
-    marshal = round(wsum / wtot, 1) if wtot else None
+    gather_w = round(wg / wtot, 1) if wtot else None
+    reply_w = round(wr / wtot, 1) if wtot else None
+    marshal = round(gather_w + reply_w + bare, 1) if wtot and bare is not None else None
+    cold = [g["class"] for g in gate if g["status"] == "met"
+            and next(f for f in forms if f["class_id"] == g["class_id"])["dynamic"] < COLD]
     strict = next((r for r in vadd["rows"] if r["semantics"] == "strict"), None)
     fixtures = []
     for fx in FIXTURES:
@@ -421,7 +430,11 @@ def cmd_report(a):
                       "rjisa_bench (Lean stages) and ffi_replay (C ABI) on the pinned CPU: per "
                       "record the median of `reps` timed calls, per class the median over its "
                       "records",
-            "e2e": "wall time process start to exit, no profiling or capture",
+            "e2e": "wall time process start to exit, no profiling or capture; every measured "
+                   "time lies on a 50 ms grid (0.014 s + k x 0.05 s), so the sub-second "
+                   "fixtures' ratios are coarse",
+            "cold": f"a form with fewer than {COLD} dynamic calls has its native mean dominated "
+                    "by first-call (cold cache) cost, so its ratio is not meaningful",
             "host": host_info(),
         },
         "targets": {
@@ -429,10 +442,13 @@ def cmd_report(a):
                                    "typed_ns": strict["typed_ns"] if strict else None,
                                    "limit": 1500,
                                    "met": bool(strict and strict["mirror_ns"] <= 1500)},
-            "ffi_crossing_gather_scatter_ns": {"value": marshal, "limit": 500,
+            "ffi_crossing_gather_scatter_ns": {"value": marshal, "gather_ns": gather_w,
+                                               "reply_ns": reply_w, "bare_crossing_ns": bare,
+                                               "limit": 500,
                                                "met": marshal is not None and marshal <= 500},
             "top100_le_20x": {"forms": len(gate),
                               "met": sum(1 for g in gate if g["status"] == "met"),
+                              "met_cold": cold,
                               "not_met": sum(1 for g in gate if g["status"] == "not met"),
                               "fallback": sum(1 for g in gate if g["status"] == "fallback")},
             "e2e_le_10x": {"native_total_s": tot_n, "lean_total_s": tot_l,
@@ -484,10 +500,13 @@ def render(d):
              f"{'met' if v['met'] else 'not met'} |")
     v = t["ffi_crossing_gather_scatter_ns"]
     L.append(f"| FFI crossing + slice gather/scatter, per served call (dynamic-weighted) | "
-             f"{fmt(v['value'])} ns | 500 ns | {'met' if v['met'] else 'not met'} |")
+             f"{fmt(v['value'])} ns (gather {fmt(v['gather_ns'])} + reply {fmt(v['reply_ns'])} "
+             f"+ bare C ABI round trip {fmt(v['bare_crossing_ns'])}) | 500 ns | "
+             f"{'met' if v['met'] else 'not met'} |")
     v = t["top100_le_20x"]
+    cold = f" ({len(v['met_cold'])} of them cold, under {COLD} calls)" if v["met_cold"] else ""
     L.append(f"| top-{TOP} dynamic forms ≤ 20× native ({v['forms']} distinct forms) | "
-             f"{v['met']} met, {v['not_met']} not met, {v['fallback']} fall back | 20× | "
+             f"{v['met']} met{cold}, {v['not_met']} not met, {v['fallback']} fall back | 20× | "
              f"{'met' if v['not_met'] == 0 and v['fallback'] == 0 and v['forms'] else 'not met'} |")
     v = t["e2e_le_10x"]
     gate = "met" if v["met"] else ("not met" if v["gate_applicable"] else
@@ -503,7 +522,7 @@ def render(d):
     L.append("## Methodology")
     L.append("")
     for k in ("target", "build", "cpu_tier", "threads", "warmup", "order", "native_timing",
-              "lean_timing", "replay", "e2e"):
+              "lean_timing", "replay", "e2e", "cold"):
         L.append(f"- **{k}**: {m[k]}")
     h = m["host"]
     L.append(f"- **host**: {h['cpu_model']}, Linux {h['kernel']}")

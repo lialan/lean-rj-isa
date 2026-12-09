@@ -51,9 +51,13 @@ with the completion signal's timestamps masked. Native and lean runs of a fixtur
   of the per-record median. The timed Lean expressions depend on the repetition through an opaque
   call (`RjIsaBench.pick`), so the compiler cannot share them with the warm-up or hoist them out
   of the loop. The replies' FNV-1a digests are recorded per class.
-- **FFI crossing.** Per class, the C ABI call time minus the Lean `exec` time is the crossing
-  (copies and the call); with the in-situ gather and reply times it gives the marshalling cost per
-  served call, weighted by dynamic count.
+- **FFI crossing.** The marshalling cost per served call is the in-situ gather and reply times
+  (weighted by dynamic count) plus the bare C ABI round trip (`ffi_replay`: a 1-byte request
+  rejected before any Lean decoding, median of 2001 calls). Per class, `crossing_ns` (the C ABI
+  replay minus the Lean replay) is also recorded; it is a difference of two separately measured
+  medians, so it only means something for the cheap classes.
+- **Cold forms.** A form with fewer than 100 dynamic calls has its native mean dominated by
+  first-call cost; its ratio is reported but not meaningful.
 - **Microbenchmark.** `rjisa_bench vadd` calls `rj_arith_v_add_f32_w64` (the mirror, on a
   complete frame, as the glue calls it) and its typed kernel on 64 active lanes of normal binary32
   inputs, in strict, Compatibility and loose semantics.
