@@ -4,7 +4,7 @@
    "class": "*",
    "reason": "model_gap",
    "detail": "wave configuration: gfx950 does not support wave32",
-   "why": "out of the model's scope by design: gfx950 waves are wave64 (RjIsa/State/Config.lean:178, checked per request by RjIsaFfi/Exec.lean:118); the upstream test dispatches a cdna4 wave with 32 lanes (vop3p_fma_mix_simd_correctness_test.cpp:441 Fixture<32, ArchTag>, :480-481 ArchTag 1 = cdna4), a configuration gfx950 hardware does not have"
+   "why": "out of the model's scope by design: gfx950 waves are wave64 (RjIsa/State/Config.lean:178, checked per request by RjIsaFfi/Exec.lean:130 WaveConfig.validate); the upstream test dispatches a cdna4 wave with 32 lanes (vop3p_fma_mix_simd_correctness_test.cpp:441 Fixture<32, ArchTag>, :480-481 ArchTag 1 = cdna4), a configuration gfx950 hardware does not have"
   },
   {
    "class": "*",
