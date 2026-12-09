@@ -114,4 +114,87 @@ theorem fmaValueU_eq (a b c : UInt32) (g : GuestFp) (t : Fp32Target) :
     fmaFiniteU_eq]
   rfl
 
+/-! ## Instruction lanes -/
+
+/-- `aluInputBits` on words with the operand's ABS and NEG decoded. -/
+@[inline] def inputU (abs neg flush : Bool) (x : UInt32) : UInt32 :=
+  let x := if abs then x &&& 0x7fffffff else x
+  let x := if neg then x ^^^ 0x80000000 else x
+  if flush && x &&& 0x7f800000 == 0 then x &&& 0x80000000 else x
+
+theorem inputU_eq (x : UInt32) (m : BitVec 64) (flush : Bool) :
+    (inputU (m &&& aluAbsA != 0) (m &&& aluNegA != 0) flush x).toBitVec =
+      aluInputBits x.toBitVec m flush := by
+  unfold inputU aluInputBits
+  cases (m &&& aluAbsA != 0) <;> cases (m &&& aluNegA != 0) <;>
+    simp only [Bool.false_eq_true, ↓reduceIte] <;>
+    exact ite_toBitVec Iff.rfl (fun _ => rfl) (fun _ => rfl)
+
+/-- The controls of one exact FP32 FMA instruction lane (`fmaInstructionValue` without DX9),
+decoded once per call. `plain` is no OMOD and no CLAMP; otherwise `g` and `inst` finish the lane
+through the specification's output modifiers. -/
+structure FmaCtl where
+  absA : Bool
+  negA : Bool
+  absB : Bool
+  negB : Bool
+  absC : Bool
+  negC : Bool
+  flushIn : Bool
+  rm : RoundingMode
+  flushOut : Bool
+  quiet : Bool
+  plain : Bool
+  g : GuestFp
+  inst : BitVec 64
+
+/-- The controls of `fmaInstructionValue · · · g inst t false`. -/
+def FmaCtl.of (g : GuestFp) (inst : BitVec 64) (t : Fp32Target) : FmaCtl :=
+  { absA := inst &&& aluAbsA != 0, negA := inst &&& aluNegA != 0,
+    absB := (inst >>> 1) &&& aluAbsA != 0, negB := (inst >>> 1) &&& aluNegA != 0,
+    absC := (inst >>> 2) &&& aluAbsA != 0, negC := (inst >>> 2) &&& aluNegA != 0,
+    flushIn := g.flushIn, rm := g.rounding,
+    flushOut := g.flushOut || decide (omodField inst ≠ 0),
+    quiet := (fmaNaN t g).quiet,
+    plain := omodField inst == 0 && inst &&& aluClamp == 0,
+    g := g, inst := inst }
+
+/-- OMOD and CLAMP of `fmaInstructionValue`. -/
+def fmaPost (value : BitVec 32) (g : GuestFp) (inst : BitVec 64) : BitVec 32 :=
+  let value := scaleOmodF32Bits value (omodField inst) g.rounding
+  if inst &&& aluClamp != 0 then fmaClampF32 value g else value
+
+/-- One exact FP32 FMA instruction lane on words. -/
+@[inline] def fmaLaneU (k : FmaCtl) (a b c : UInt32) : UInt32 :=
+  let v := fmaValueU (inputU k.absA k.negA k.flushIn a) (inputU k.absB k.negB k.flushIn b)
+    (inputU k.absC k.negC k.flushIn c) k.rm k.flushOut k.quiet
+  if k.plain then v else UInt32.ofBitVec (fmaPost v.toBitVec k.g k.inst)
+
+theorem fmaLaneU_eq (g : GuestFp) (inst : BitVec 64) (t : Fp32Target) (a b c : UInt32) :
+    (fmaLaneU (FmaCtl.of g inst t) a b c).toBitVec =
+      fmaInstructionValue a.toBitVec b.toBitVec c.toBitVec g inst t false := by
+  have hv := fmaValueU_eq
+    (inputU (inst &&& aluAbsA != 0) (inst &&& aluNegA != 0) g.flushIn a)
+    (inputU ((inst >>> 1) &&& aluAbsA != 0) ((inst >>> 1) &&& aluNegA != 0) g.flushIn b)
+    (inputU ((inst >>> 2) &&& aluAbsA != 0) ((inst >>> 2) &&& aluNegA != 0) g.flushIn c)
+    { g with flushOut := g.flushOut || decide (omodField inst ≠ 0) } t
+  rw [inputU_eq, inputU_eq, inputU_eq] at hv
+  unfold fmaLaneU fmaInstructionValue FmaCtl.of
+  simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  have hq : (fmaNaN t { g with flushOut := g.flushOut || decide (omodField inst ≠ 0) }).quiet =
+      (fmaNaN t g).quiet := rfl
+  rw [hq] at hv
+  by_cases hp : (omodField inst == 0 && inst &&& aluClamp == 0) = true
+  · rw [ite_pos hp]
+    simp only [Bool.and_eq_true, beq_iff_eq] at hp
+    rw [hv, hp.1]
+    have hc : (inst &&& aluClamp != 0) = false := by simp [hp.2]
+    simp only [hc, Bool.false_eq_true, ↓reduceIte]
+    unfold scaleOmodF32Bits
+    simp
+  · rw [ite_neg hp]
+    show (fmaPost _ g inst) = _
+    rw [hv]
+    rfl
+
 end RjIsa.Perf.Fp32
