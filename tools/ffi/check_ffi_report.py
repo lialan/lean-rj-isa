@@ -10,9 +10,9 @@ EXPR compares one value of the report's `totals` with a number: `name==N`, `name
 `name>N`. --all-not-covered requires every executed class to have been answered "not covered"
 or run natively by a guard (Level B). --class NAME:EXPR compares one counter of the per-class
 row of class NAME (a class the run did not execute has every counter 0). --modes requires the
-report's mode list. Prints the totals, a Level B summary (served, with memory requests, fallbacks
-by reason, compared, allowed differences, mismatches) and the rows of the --class classes; exit status 1 when a check
-fails.
+report's mode list. Prints the totals, a Level B summary (served, with memory requests, events,
+DPP and SDWA words, fallbacks by reason, compared, allowed differences, mismatches, diagnostics)
+and the rows of the --class classes; exit status 1 when a check fails.
 """
 
 import argparse
@@ -20,25 +20,28 @@ import json
 import re
 import sys
 
-# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v3).
+# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v4).
 LEVEL_B = ["calls", "guard", "not_covered", "model_gap", "served", "effect_unsupported",
-           "effect_event", "effect_memory", "served_allowance", "served_memory",
-           "shadow_compared", "shadow_mismatched", "shadow_allowed", "shadow_allowed_words",
-           "shadow_events_uncompared"]
+           "effect_memory", "served_allowance", "served_memory", "served_events", "served_dpp",
+           "served_sdwa", "shadow_compared", "shadow_mismatched", "shadow_allowed",
+           "shadow_allowed_words", "shadow_events_uncompared", "ub_lean", "shadow_ub_native",
+           "shadow_ub_differ"]
 
 
 def summary(t):
-    """served, fallback by reason, compared, allowed, mismatched (Level B totals)."""
+    """served, fallback by reason, compared, allowed, mismatched, diagnostics (Level B totals)."""
     if "served" not in t:
         return None
-    fb = {k: t.get(k, 0) for k in ("guard", "not_covered", "model_gap", "effect_event",
+    fb = {k: t.get(k, 0) for k in ("guard", "not_covered", "model_gap", "effect_unsupported",
                                    "effect_memory")}
     return (f"served {t['served']} (with allowance {t.get('served_allowance', 0)}, with memory "
-            f"request {t.get('served_memory', 0)}); fallback "
+            f"request {t.get('served_memory', 0)}, with events {t.get('served_events', 0)}, DPP "
+            f"{t.get('served_dpp', 0)}, SDWA {t.get('served_sdwa', 0)}); fallback "
             + ", ".join(f"{k} {v}" for k, v in fb.items())
             + f"; compared {t.get('shadow_compared', 0)}, allowed {t.get('shadow_allowed', 0)} "
             f"({t.get('shadow_allowed_words', 0)} words), mismatched "
-            f"{t.get('shadow_mismatched', 0)}")
+            f"{t.get('shadow_mismatched', 0)}; diagnostics: Lean {t.get('ub_lean', 0)}, native "
+            f"{t.get('shadow_ub_native', 0)}, calls differing {t.get('shadow_ub_differ', 0)}")
 
 
 def main():

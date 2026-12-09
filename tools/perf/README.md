@@ -115,3 +115,8 @@ A capture file is a sequence of records, all integers little-endian:
 | request size `s` | 4 |
 | encoding words | `4 n` |
 | request (`docs/ffi.md` Level B request) | `s` |
+
+The request is in the wire version of the adapter that captured it (3 since the events wire);
+a capture of another wire version is rejected at replay (`rjisa_bench replay` reports
+`parse error: byte 6: request wire version 2, expected 3`), so recapture after a wire version
+change.

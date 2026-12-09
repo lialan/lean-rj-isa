@@ -18,6 +18,9 @@ Apply with `git apply` in a rocm-systems checkout at e74d2436 (ffi/build_rocjits
   RJ_HAVE_LEAN_BACKEND and links the dl library.
 - vm/amdgpu/wavefront.h: friend rjisa::LeanBackendAccess, which reads raw register storage
   (no observation callbacks) for the request gather and the shadow snapshots.
+- vm/amdgpu/compute_unit.h: friend rjisa::LeanBackendAccess, which captures the CU-side
+  events of a native callback in shadow mode (the sendmsg and trap-completion handlers, the
+  functional-yield request).
 
 diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp
 index cb5c50a6..9c574dc4 100644
@@ -194,7 +197,7 @@ index e6e7d00c..f2feb887 100644
               ? Decoder::create(config.arch)
               : Decoder::create(default_isa_target_registry(), config.target);
 diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h
-index 32d29d25..cfdc2398 100644
+index 32d29d25..2471e056 100644
 --- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h
 +++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h
 @@ -175,6 +175,10 @@ public:
@@ -208,6 +211,16 @@ index 32d29d25..cfdc2398 100644
      /// @brief Whether gfx1250 replay-source diagnostics are enabled.
      bool xcnt_checks_enabled() const {
        return arch == rocjitsu::IsaFamily::Cdna5 && xcnt_diagnostics != MemoryWaitDiagnostics::Off;
+@@ -2266,6 +2270,9 @@ protected:
+   friend class GwsDevice; // Shared GWS store polls only this CU's waiters.
+   friend class ::rocjitsu::test::ComputeUnitTestAccess;
+   friend class ::rocjitsu::test::KfdCuAtomicTestAccess;
++  // The lean-rj-isa execution backend captures the CU-side events of a native callback in
++  // shadow mode (messages, yield requests, trap completions).
++  friend struct ::rjisa::LeanBackendAccess;
+ };
+ 
+ // Keep LDS selection available to self-contained execution plugin modules.
 diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h
 index 34c84299..7c55ff0b 100644
 --- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h

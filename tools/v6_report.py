@@ -12,9 +12,11 @@ For every V5 theorem (`THEOREMS`) the report lists the instruction forms its two
   `inventory/isa/cdna4/o1_mem_verdicts.json` for a memory class;
 * its shadow comparisons: the per-class `shadow_compared` / `shadow_mismatched` counters of the
   production shadow reports (`PRODUCTION`, the runs of `scripts/run_ffi_rocjitsu.sh` on the
-  production library) under `FFI_ROOT/ffi-runs*/runs/`. The counters are per class; a modifier
-  path (DPP, SDWA) is not attributable and counts as not compared: the DPP/SDWA FFI run served no
-  modifier call (issue P67).
+  production library, including the events and DPP/SDWA kernels of tools/ffi/ffi_kernels.py)
+  under `FFI_ROOT/ffi-runs*/runs/`. The counters are per class (report schema v4): a DPP path
+  counts the class's `served_dpp` calls (served calls with a DPP word, each compared in shadow
+  mode), `execute_impl` the compared calls without a DPP or SDWA word; mismatches are the
+  class's (not attributable to a path).
 
 A theorem applies to rocjitsu when every form it uses is O1-passing and shadow-compared with
 zero mismatches; otherwise it is Lean-only and the report names the missing pieces.
@@ -59,9 +61,8 @@ THEOREMS = [
 
 # The production shadow runs of scripts/run_ffi_rocjitsu.sh (production library, no
 # RJISA_STUB_INJECT); the other shadow reports seed differences on the test library.
-PRODUCTION = ["shadow-pilot", "config-shadow", "pilot-shadow", "loose-shadow", "mem_pair/shadow"]
-
-P67 = "modifier path: the DPP/SDWA FFI run served no modifier call (P67), no shadow comparison"
+PRODUCTION = ["shadow-pilot", "config-shadow", "pilot-shadow", "loose-shadow", "mem_pair/shadow",
+              "kernels/ffi_events-shadow", "kernels/ffi_modifiers-shadow"]
 
 
 def load_forms(root):
@@ -108,7 +109,8 @@ def o1_status(ev, mem, form):
 
 
 def load_shadow(ffi_root):
-    """class id -> [compared, mismatched, reports]; the list of reports read."""
+    """class id -> [compared, mismatched, reports, DPP calls, SDWA calls]; the list of reports
+    read."""
     tot, used = {}, []
     for d in sorted(glob.glob(os.path.join(ffi_root, "ffi-runs*", ""))):
         for n in PRODUCTION:
@@ -121,10 +123,12 @@ def load_shadow(ffi_root):
                 continue
             used.append(os.path.relpath(p, ffi_root))
             for row in r.get("per_class", []):
-                t = tot.setdefault(row["class_id"], [0, 0, 0])
+                t = tot.setdefault(row["class_id"], [0, 0, 0, 0, 0])
                 t[0] += row.get("shadow_compared", 0)
                 t[1] += row.get("shadow_mismatched", 0)
                 t[2] += 1
+                t[3] += row.get("served_dpp", 0)
+                t[4] += row.get("served_sdwa", 0)
     return tot, used
 
 
@@ -142,17 +146,21 @@ def evaluate(root, ffi_root):
         for fm in forms:
             cls, p = fm
             ok, o1 = o1_status(ev, mem, fm)
-            if p != E:
-                comp, mis, note = 0, 0, P67
+            comp, mis, n, dpp, sdwa = shadow.get(cls, [0, 0, 0, 0, 0])
+            note = f"{n} reports" if n else "class in no production shadow report"
+            if p == E:
+                comp -= dpp + sdwa
+            elif p == DPP:
+                comp = dpp
+                note += "; DPP calls (served_dpp), mismatches of the class"
             else:
-                comp, mis, n = shadow.get(cls, [0, 0, 0])
-                note = f"{n} reports" if n else "class in no production shadow report"
+                comp = 0
+                note += f"; path {p} not attributable"
             name = names.get(cls, "?")
             if not ok:
                 missing.append(f"class {cls} {name} ({p}) not O1-passing")
             if comp == 0:
-                missing.append(f"class {cls} {name} ({p}) never shadow-compared"
-                               + (" (P67)" if p != E else ""))
+                missing.append(f"class {cls} {name} ({p}) never shadow-compared")
             if mis:
                 missing.append(f"class {cls} {name} ({p}) has {mis} shadow mismatches")
             rows.append((cls, name, p, o1, comp, mis, note))

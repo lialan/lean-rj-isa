@@ -147,8 +147,8 @@ there is no tick, and the value is the restored counter. The harness clock is mo
 
 ## Wire encoding
 
-Wire v2 reserves an event record (`docs/ffi.md`): a u16 kind (never 0), a u16 0, a u32 word
-count (at most 64), then the payload words. `Event.wireKind` and `Event.wirePayload` are that
+Wire v3 carries an event record (`docs/ffi.md`, "Events"): a u16 kind (never 0), a u16 0, a
+u32 word count (at most 64), then the payload words. `Event.wireKind` and `Event.wirePayload` are that
 encoding; `wireKind_ne_zero` and `wirePayload_length_le` prove the two record constraints.
 
 | Kind | Event | Payload words |
@@ -177,15 +177,32 @@ encoding; `wireKind_ne_zero` and `wirePayload_length_le` prove the two record co
 | 22 | `shaderCycles` | none |
 | 23 | `realtimeClock` | none |
 
-## FFI (wire v2)
+## FFI (wire v3)
 
-Wire v2 applies storage writes, PC writes, FLAT_SCRATCH writes, pending ALU causes and memory
-request records (`RjIsaFfi.Mem`). It does not serialize events yet. Until it does,
-`RjIsaFfi/Cdna4.lean` (`ofExec`) returns a model gap ("events are not serialized") for a result
-with events, so rocjitsu runs that instruction. That covers `s_endpgm*`, `s_waitcnt`, `s_sleep`,
-`s_wakeup`, `s_barrier`, `s_sendmsg*`, `s_sethalt` (when it halts), the trap returns, the
-branch-stack forms with a diagnostic, cache maintenance and the clock reads. A body that reads
-wave state the request does not carry (the trap and CU fields, the HWREG view: `s_getreg_b32`,
-`s_setreg_b32`, `s_setreg_imm32_b32`) is also a model gap: `RjIsaFfi/Exec.lean` (`loc?`) maps
-such a location to `none`. Branches, `s_setpc_b64`/`s_swappc_b64`/`s_call_b64`, GPR indexing,
-`s_setvskip`, `s_setprio` and the no-op classes run in the model.
+Wire v3 (`docs/ffi.md`) serializes a result's events as these records, in order, after its
+writes (`RjIsaFfi.Exec.eventRecord`; `RjIsaFfi/Cdna4.lean` `ofExec` answers a model gap only for
+more than 64 events). The request carries what the event bodies read: the run state, the wait
+counters, the trap fields (saved STATUS and EXEC, the resume-EXEC-edited, self-halt,
+debug-halt and interrupt-sent flags), the register block bases, and the CU view (shader engine
+and array ids, CUs per array and per engine, the XCC id, the multi-wave workgroup flag, the trap
+handler's TBA, TMA and debug flag, and both clocks as rocjitsu returns them at the call), so the
+HWREG view (`s_getreg_b32`, `s_setreg_b32`, `s_setreg_imm32_b32`) and the clock reads run in the
+model; `RjIsaFfi/Exec.lean` (`loc?`) maps every location.
+
+In `lean` mode the adapter applies the writes, then each event through the rocjitsu call the
+native body makes (`apply_events` in `ffi/rocjitsu/lean_backend_cdna4.cpp`: `Wavefront::end`,
+`wait_for`, `set_sleep_cycles`, `request_functional_yield`, `set_state`,
+`wake_sleeping_workgroup`, `deliver_sendmsg`, the trap flag setters, `set_in_trap_handler`,
+`notify_trap_complete`, the instruction, scalar, vector and L2 cache calls,
+`report_undefined_behavior`; a clock read changes nothing, its value is in the written
+registers). In `shadow` mode the native callback runs once and the events are compared through
+what they change: run state, end reason, wait target, sleep count, trap flags, the instruction
+cache epoch, and the messages, trap completions and yield request the CU saw (captured around the
+callback). Wakeups and the scalar, vector and L2 cache calls leave no state the adapter can read;
+they are counted (`shadow_events_uncompared`). `undefinedBehavior` events are counted against
+the native `report_undefined_behavior` calls of the same callback (`ub_lean`,
+`shadow_ub_native`, `shadow_ub_differ`), not compared as a mismatch.
+
+Ordering caveat: `s_sendmsghalt` delivers its message natively before it sets STATUS.HALT; Lean's
+result writes STATUS first and the adapter applies events after the writes, so in `lean` mode a
+message handler sees HALT already set.
