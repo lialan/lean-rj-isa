@@ -31,8 +31,9 @@ writes, pending ALU causes, NaN allowances, memory request (`RjIsaFfi.Mem.record
 (`RjIsa.Exec.Event`, as `eventRecord`s) go into the reply (wire version 4), its gaps stay model
 gaps. The request carries every location a body reads (`RjIsaFfi.Exec.loc?`), the HWREG view
 and the clocks included; a register outside the batch is a batch miss. The production answers run
-a callback's read program on the batch directly (`execExec`, equal to `execute` on `ofExec`). The request is the callback's, before
-`qualify_cdna4_memory_destination`, which rocjitsu's compute unit applies after the callback.
+a callback's read program on the batch directly (`execExec`, equal to `execute` on `ofExec`).
+The request is the callback's, before `qualify_cdna4_memory_destination`, which rocjitsu's
+compute unit applies after the callback.
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna4
 decoder (`RjIsa.Decode.decodeWindow`). The request is rejected (a malformed request, which fails
@@ -116,18 +117,9 @@ def handlerAnswer (h : Handler) (detail : String := "") : Answer := fun req d =>
 /-! ## The production path
 
 A form callback is a read program that ends in a result (`RjIsa.Exec.Body`): every read sees the
-pre-state and the writes come last. `execExec` runs it on the batch directly (`walk`, no
+pre-state and the writes come last. `execExec` runs it on the batch directly (`runExecRd`, no
 conversion of the read tree into a `Body`), folds the result's writes (`putAll`) and builds the
 reply; `RjIsaFfi.BatchSpec.execExec_eq` proves it equal to `execute` on `ofExec`. -/
-
-/-- Run a read program on a batch (every read sees the request): its value, or the location
-the batch does not answer. -/
-def walk {α : Type} (b : Batch) (r : Request) (c : WaveConfig) : Rd α → Except Loc α
-  | .pure a => .ok a
-  | .get x k =>
-    match b.read r c x with
-    | some v => walk b r c (k v)
-    | none => .error x
 
 /-- Fold writes into a batch in native order. -/
 def putAll : Batch → List Operand.Write → Except String Batch
@@ -147,19 +139,27 @@ def fxOf (r : RjIsa.Exec.Result) : Except String Fx :=
                      events := (r.events.map eventRecord).toArray }
   | .error why => .error why
 
-/-- A form callback's run on a batch: reads, then the result's writes. -/
-def runExec (r : Request) (c : WaveConfig) (body : RjIsa.Exec.Body) (b : Batch) :
-    Except Stop (Batch × Fx) :=
-  match walk b r c (ExceptT.run body) with
-  | .error x => .error (.miss (readMiss x))
-  | .ok (.error g) => .error (.gap g.reason)
-  | .ok (.ok res) =>
+/-- Run a callback's read program on a batch: its reads (each sees the request), then the
+result's writes. -/
+def runExecRd (r : Request) (c : WaveConfig) :
+    Rd (Except RjIsa.Exec.Gap RjIsa.Exec.Result) → Batch → Except Stop (Batch × Fx)
+  | .pure (.error g), _ => .error (.gap g.reason)
+  | .pure (.ok res), b =>
     match fxOf res with
     | .error why => .error (.gap why)
     | .ok fx =>
       match putAll b res.writes with
       | .ok b => .ok (b, fx)
       | .error why => .error (.miss why)
+  | .get x k, b =>
+    match b.read r c x with
+    | some v => runExecRd r c (k v) b
+    | none => .error (.miss (readMiss x))
+
+/-- A form callback's run on a batch. -/
+def runExec (r : Request) (c : WaveConfig) (body : RjIsa.Exec.Body) (b : Batch) :
+    Except Stop (Batch × Fx) :=
+  runExecRd r c (ExceptT.run body) b
 
 /-- Execute a form callback on a request (the production path of `execute` on `ofExec`). -/
 def execExec (r : Request) (c : WaveConfig) (body : RjIsa.Exec.Body) (detail : String := "") :

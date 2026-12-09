@@ -363,7 +363,8 @@ batch; `none` when neither the request nor an earlier write holds it. -/
   { b with sfile := b.sfile.set! s v, sflag := b.sflag.set! s 1 }.touch f u
 
 /-- The message of a masked write to a register cell the batch does not hold. -/
-def maskedMiss (y : Cell) : String := s!"a masked write of {repr y}, which the request does not hold"
+def maskedMiss (y : Cell) : String :=
+  s!"a masked write of {repr y}, which the request does not hold"
 
 /-- A write of a register cell outside the batch. -/
 def putOver (y : Cell) (mask v : BitVec 32) : Except String Batch :=
@@ -517,6 +518,10 @@ def allowances (written : Cell → Option (BitVec 32)) (allow : List RjIsa.Exec.
                         reps := s.reps.map (·.toNat.toUInt32) }
   return out
 
+/-- Why a reply cannot carry a VGPR write: a lane at or above the wave size (wave32 lanes 32-63,
+inside `vgprLanes`). -/
+def laneMiss (lanes : Nat) : String := s!"a write of a lane outside a wave{lanes}"
+
 /-- A wire word of a bit vector. -/
 @[inline] def w32 (v : BitVec 32) : UInt32 := v.toNat.toUInt32
 
@@ -572,7 +577,7 @@ def overWrite : Cell → Except String Slice.Write
     let mut vals : Array UInt32 := Array.replicate b.lanes 0
     for (x, _) in b.over do
       if let .vgpr u' l := x then
-        if u' == u && l ≥ b.lanes then throw s!"a write of lane {l} in a wave{b.lanes}"
+        if u' == u && l ≥ b.lanes then throw (laneMiss b.lanes)
     for l in [0:b.lanes] do
       if let some v := b.over.lookup (.vgpr u l) then
         mask := mask ||| ((1 : UInt64) <<< l.toUInt64)
