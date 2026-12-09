@@ -20,6 +20,7 @@ report.py build attaches these files to campaign.json's unserved and mismatch en
 import argparse
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -157,6 +158,8 @@ def repro(ctx, suite, uid, cls, cap_max, want=4):
 
 def cmd_all(ctx, cap_max, want):
     import report
+    # Every reproducer is remade from the current runs.
+    shutil.rmtree(os.path.join(ctx["out"], "triage"), ignore_errors=True)
     doc = report.build(ctx["out"])
     seen = set()
     todo = []

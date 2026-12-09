@@ -148,7 +148,11 @@ and was compared in shadow mode, and per class/modifier path (`execute_impl`, `m
 `report.py` computes each item from the counts (`campaign.json` `done_when`; `verify` checks that
 it follows):
 
-- **shadow, zero mismatch**: compared > 0, zero mismatched calls, and every class row partitions;
+- **shadow, zero semantic mismatch**: compared > 0, every class row partitions, and every
+  mismatched call is non-semantic: a run's mismatching calls of a class count as non-semantic only
+  when every one was logged and each logged record matches a triage entry with
+  `"semantic": false` (an input the two sides sample separately, such as a wall clock); they stay
+  listed with their classification;
 - **shadow, supported subset**: no unapproved fallback in shadow mode and every executed class
   compared at least once;
 - **lean passes**: every lean run passes its output check and no unapproved fallback occurs in
@@ -158,8 +162,11 @@ it follows):
 - **runs clean**: no failing run in any mode (missing library, disabled or skipped gfx950 fixture,
   time-out outside the CTS time box, failed output check).
 
-An unserved path is approved when `tools/campaign/approved.json` has its class (or `*`), reason
-and detail prefix, with the reason it is out of scope.
+An unserved path is approved when `tools/campaign/approved.json` has its class (or `*`), its reason
+and a substring of its detail, with the reason it is out of scope. Two approvals exist: wave32
+requests (gfx950 waves are wave64; one upstream test dispatches a 32-lane cdna4 wave) and
+lean-rj-arith's declared gap G3 (`Loose` transcendentals evaluated with the host's libm, which the
+fuzz harness selects).
 
 ## Triage
 
@@ -169,9 +176,14 @@ with request capture (`RJISA_FFI_CAPTURE`), the records of the class (encoding w
 request bytes: the registers, lanes and memory replies the instruction reads), each replayed alone
 through Lean (`rjisa_bench replay`) for Lean's status, the shadow-log records of the class (native
 vs Lean per location) and the adapter report's row. `report.py build` attaches them
-(`OUT/triage/<suite>/<class>/<unit>/repro.json`). Classifications (Lean model bug, rocjitsu bug
-upstream, harness bug) are `tools/campaign/triage.json` entries with path:line evidence; an
-unserved path with neither a triage entry nor an approval is `unclassified`.
+(`OUT/triage/<suite>/<class>/<unit>/repro.json`). Lean's status per record comes from replaying
+chunks of the class's captured requests and bisecting the chunks with a non-served status; the
+reproducer keeps up to 4 records Lean does not serve and the first served one. Classifications
+(Lean model bug, rocjitsu bug upstream, harness bug) are `tools/campaign/triage.json` entries
+(classes, a substring of `reason: detail` or of the mismatch kinds, the classification and
+path:line evidence); an unserved path with neither a triage entry nor an approval is
+`unclassified`. A triaged path stays unapproved: it counts against the "done when" items until it
+is fixed.
 
 ## Adapter completeness
 

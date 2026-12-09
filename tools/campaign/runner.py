@@ -135,6 +135,9 @@ def run_one(unit, mode, mode_dir, lib, leanshared, cpu):
 def run_units(units, mode, mode_dir, lib, leanshared, cpu, jobs, progress=None, merge=False):
     """Run `units`; `merge` keeps the other units' entries of an existing runs.json (a rerun of
     some units), which must have the same CPU tier."""
+    if not merge:
+        # A full run of the mode replaces every earlier run directory.
+        shutil.rmtree(mode_dir, ignore_errors=True)
     os.makedirs(mode_dir, exist_ok=True)
     old = read_json(os.path.join(mode_dir, "runs.json")) if merge else None
     if old is not None and old["cpu"] != cpu:
