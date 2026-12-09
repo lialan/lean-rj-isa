@@ -1,0 +1,3589 @@
+{
+ "schema": "lean-rj-isa/perf/v1",
+ "generated_by": "tools/perf/perf.py report",
+ "commit": "3151152",
+ "methodology": {
+  "target": "gfx950 (cdna4), wave64",
+  "build": "rocjitsu e74d2436 Release (gcc-13, -O2 via CMAKE_BUILD_TYPE=Release) with ffi/patches, libRjIsaFfi.so from `lake build RjIsaFfi:shared` (Lean 4.36.0)",
+  "cpu_tier": "harness fixtures --cpu-limit baseline; rocjitsu_tests fixtures at the detected tier (no CPU-limit hook in the gtests)",
+  "threads": "1 engine thread; whole process pinned with taskset -c 6",
+  "warmup": "e2e: one native and one lean run per fixture before timing; replay: every record once",
+  "order": "e2e runs alternate native/lean order per repetition",
+  "native_timing": "adapter in lean mode with RJISA_FFI_NATIVE_ONLY=1 (every call native), steady_clock around each native callback minus the median timer pair overhead",
+  "lean_timing": "adapter RJISA_FFI_PROFILE in lean mode: whole callback of served calls (gather, C ABI call, reply parse/check/apply)",
+  "replay": "requests captured in situ (the first N per class per fixture) replayed by rjisa_bench (Lean stages) and ffi_replay (C ABI) on the pinned CPU: per record the median of `reps` timed calls, per class the median over its records",
+  "e2e": "wall time process start to exit, no profiling or capture; every measured time lies on a 50 ms grid (0.014 s + k x 0.05 s), so the sub-second fixtures' ratios are coarse",
+  "cold": "a form with fewer than 100 dynamic calls has its native mean dominated by first-call (cold cache) cost, so its ratio is not meaningful",
+  "host": {
+   "cpu_model": "AMD Ryzen Threadripper PRO 7975WX 32-Cores",
+   "kernel": "6.8.0-149-generic",
+   "python": "3.10.12"
+  }
+ },
+ "targets": {
+  "vadd_microbench_ns": {
+   "value": 21592,
+   "typed_ns": 19800,
+   "limit": 1500,
+   "met": false
+  },
+  "ffi_crossing_gather_scatter_ns": {
+   "value": 2416.2,
+   "gather_ns": 1325.0,
+   "reply_ns": 830.2,
+   "bare_crossing_ns": 261,
+   "limit": 500,
+   "met": false
+  },
+  "top100_le_20x": {
+   "forms": 74,
+   "met": 4,
+   "met_cold": [
+    "SAddU32Sop2",
+    "SXorB64Sop2",
+    "SAndB32Sop2",
+    "DsWriteB32Ds"
+   ],
+   "not_met": 65,
+   "fallback": 5
+  },
+  "e2e_le_10x": {
+   "native_total_s": 0.9481253270059824,
+   "lean_total_s": 88.01849499499076,
+   "ratio": 92.83,
+   "gate_applicable": false,
+   "met": false
+  }
+ },
+ "vadd": {
+  "schema": "lean-rj-isa/bench-vadd/v1",
+  "entry": "rj_arith_v_add_f32_w64",
+  "lanes": 64,
+  "mode_reg": "0x2f0",
+  "rows": [
+   {
+    "semantics": "strict",
+    "flags": 12713984,
+    "reps": 2000,
+    "mirror_ns": 21592,
+    "typed_ns": 19800,
+    "warm": 1127800323
+   },
+   {
+    "semantics": "compatibility",
+    "flags": 13041664,
+    "reps": 2000,
+    "mirror_ns": 21703,
+    "typed_ns": 19839,
+    "warm": 1127800323
+   },
+   {
+    "semantics": "loose",
+    "flags": 12582912,
+    "reps": 2000,
+    "mirror_ns": 30967,
+    "typed_ns": 30366,
+    "warm": 1127800323
+   }
+  ]
+ },
+ "distinct_dynamic_forms": 74,
+ "top100": [
+  {
+   "class_id": 922,
+   "class": "VLshlAddU64Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 86,
+   "class": "SWaitcntSopp",
+   "status": "fallback"
+  },
+  {
+   "class_id": 602,
+   "class": "VAddU32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 1448,
+   "class": "FlatLoadDwordFlat",
+   "status": "not met"
+  },
+  {
+   "class_id": 265,
+   "class": "VMovB32Vop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 129,
+   "class": "SAddI32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 60,
+   "class": "SCmpEqU32Sopc",
+   "status": "not met"
+  },
+  {
+   "class_id": 78,
+   "class": "SCbranchScc0Sopp",
+   "status": "not met"
+  },
+  {
+   "class_id": 609,
+   "class": "VFmacF32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 663,
+   "class": "VMfmaF324x4x116bF32Vop3pMfma",
+   "status": "not met"
+  },
+  {
+   "class_id": 1456,
+   "class": "FlatStoreDwordFlat",
+   "status": "not met"
+  },
+  {
+   "class_id": 163,
+   "class": "SMulI32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 74,
+   "class": "SNopSopp",
+   "status": "not met"
+  },
+  {
+   "class_id": 130,
+   "class": "SSubI32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 75,
+   "class": "SEndpgmSopp",
+   "status": "fallback"
+  },
+  {
+   "class_id": 180,
+   "class": "SLoadDwordSmem",
+   "status": "not met"
+  },
+  {
+   "class_id": 181,
+   "class": "SLoadDwordx2Smem",
+   "status": "not met"
+  },
+  {
+   "class_id": 182,
+   "class": "SLoadDwordx4Smem",
+   "status": "not met"
+  },
+  {
+   "class_id": 63,
+   "class": "SCmpGeU32Sopc",
+   "status": "not met"
+  },
+  {
+   "class_id": 137,
+   "class": "SCselectB32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 983,
+   "class": "VMulLoU32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 604,
+   "class": "VSubrevU32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 569,
+   "class": "VAndB32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 570,
+   "class": "VOrB32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 82,
+   "class": "SCbranchExeczSopp",
+   "status": "not met"
+  },
+  {
+   "class_id": 32,
+   "class": "SAndSaveexecB64Sop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 498,
+   "class": "VCmpGtU32Vopc",
+   "status": "not met"
+  },
+  {
+   "class_id": 911,
+   "class": "VLshlAddU32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 79,
+   "class": "SCbranchScc1Sopp",
+   "status": "not met"
+  },
+  {
+   "class_id": 568,
+   "class": "VLshlrevB32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 0,
+   "class": "SMovB32Sop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 497,
+   "class": "VCmpLeU32Vopc",
+   "status": "not met"
+  },
+  {
+   "class_id": 550,
+   "class": "VCndmaskB32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 603,
+   "class": "VSubU32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 984,
+   "class": "VMulHiU32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 270,
+   "class": "VCvtF32U32Vop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 271,
+   "class": "VCvtU32F32Vop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 298,
+   "class": "VRcpIflagF32Vop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 555,
+   "class": "VMulF32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 155,
+   "class": "SLshlB32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 171,
+   "class": "SMulHiU32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 914,
+   "class": "VLshlOrB32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 551,
+   "class": "VAddF32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 992,
+   "class": "VLshlrevB64Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 157,
+   "class": "SLshrB32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 76,
+   "class": "SBranchSopp",
+   "status": "not met"
+  },
+  {
+   "class_id": 266,
+   "class": "VReadfirstlaneB32Vop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 913,
+   "class": "VAdd3U32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 1459,
+   "class": "FlatStoreDwordx4Flat",
+   "status": "not met"
+  },
+  {
+   "class_id": 805,
+   "class": "VAddF32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 127,
+   "class": "SAddU32Sop2",
+   "status": "met"
+  },
+  {
+   "class_id": 123,
+   "class": "SGetregB32Sopk",
+   "status": "fallback"
+  },
+  {
+   "class_id": 124,
+   "class": "SSetregB32Sopk",
+   "status": "fallback"
+  },
+  {
+   "class_id": 125,
+   "class": "SSetregImm32B32Sopk",
+   "status": "fallback"
+  },
+  {
+   "class_id": 1458,
+   "class": "FlatStoreDwordx3Flat",
+   "status": "not met"
+  },
+  {
+   "class_id": 924,
+   "class": "VBitop3B32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 1457,
+   "class": "FlatStoreDwordx2Flat",
+   "status": "not met"
+  },
+  {
+   "class_id": 1,
+   "class": "SMovB64Sop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 565,
+   "class": "VMaxU32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 28,
+   "class": "SGetpcB64Sop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 35,
+   "class": "SAndn2SaveexecB64Sop1",
+   "status": "not met"
+  },
+  {
+   "class_id": 106,
+   "class": "SMovkI32Sopk",
+   "status": "not met"
+  },
+  {
+   "class_id": 131,
+   "class": "SAddcU32Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 142,
+   "class": "SOrB64Sop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 144,
+   "class": "SXorB64Sop2",
+   "status": "met"
+  },
+  {
+   "class_id": 499,
+   "class": "VCmpNeU32Vopc",
+   "status": "not met"
+  },
+  {
+   "class_id": 566,
+   "class": "VLshrrevB32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 862,
+   "class": "VBfeU32Vop3",
+   "status": "not met"
+  },
+  {
+   "class_id": 139,
+   "class": "SAndB32Sop2",
+   "status": "met"
+  },
+  {
+   "class_id": 575,
+   "class": "VAddCoU32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 578,
+   "class": "VAddcCoU32Vop2",
+   "status": "not met"
+  },
+  {
+   "class_id": 1241,
+   "class": "DsWriteB32Ds",
+   "status": "met"
+  },
+  {
+   "class_id": 1277,
+   "class": "DsReadB32Ds",
+   "status": "not met"
+  },
+  {
+   "class_id": 1374,
+   "class": "BufferLoadDwordMubuf",
+   "status": "not met"
+  }
+ ],
+ "fixtures": [
+  {
+   "id": "baseline_matmul_tiled",
+   "kind": "harness",
+   "source": "oracle/baseline (matmul_tiled n=12, 4 waves)",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.11385300901019946,
+     "digest": "memory:cdd23d95da130252"
+    },
+    "lean": {
+     "seconds": 0.16404449701076373,
+     "digest": "memory:cdd23d95da130252"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 584,
+    "served": 504,
+    "not_covered": 0,
+    "model_gap": 80,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 80,
+   "fallback_by_class": {
+    "SWaitcntSopp": 76,
+    "SEndpgmSopp": 4
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.06388855099794455,
+     0.06391318800160661,
+     0.06387011401238851
+    ],
+    "lean_s": [
+     0.16414703099871986,
+     0.16412072200910188,
+     0.16408367597614415
+    ],
+    "native_median_s": 0.06388855099794455,
+    "lean_median_s": 0.16412072200910188,
+    "native_spread_s": [
+     0.06387011401238851,
+     0.06391318800160661
+    ],
+    "lean_spread_s": [
+     0.16408367597614415,
+     0.16414703099871986
+    ],
+    "ratio": 2.57,
+    "native_digests": [
+     "memory:cdd23d95da130252"
+    ],
+    "lean_digests": [
+     "memory:cdd23d95da130252"
+    ]
+   }
+  },
+  {
+   "id": "pilot_alu",
+   "kind": "harness",
+   "source": "oracle/pilot",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.06389172599301673,
+     "digest": "memory:4ef94362924d98df"
+    },
+    "lean": {
+     "seconds": 0.11467888799961656,
+     "digest": "memory:4ef94362924d98df"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 532,
+    "served": 460,
+    "not_covered": 0,
+    "model_gap": 72,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 72,
+   "fallback_by_class": {
+    "SGetregB32Sopk": 18,
+    "SSetregB32Sopk": 18,
+    "SSetregImm32B32Sopk": 18,
+    "SWaitcntSopp": 15,
+    "SEndpgmSopp": 3
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.06391109598916955,
+     0.06396964300074615,
+     0.06394107101368718
+    ],
+    "lean_s": [
+     0.11400526799843647,
+     0.1643809720117133,
+     0.11396178198629059
+    ],
+    "native_median_s": 0.06394107101368718,
+    "lean_median_s": 0.11400526799843647,
+    "native_spread_s": [
+     0.06391109598916955,
+     0.06396964300074615
+    ],
+    "lean_spread_s": [
+     0.11396178198629059,
+     0.1643809720117133
+    ],
+    "ratio": 1.78,
+    "native_digests": [
+     "memory:4ef94362924d98df"
+    ],
+    "lean_digests": [
+     "memory:4ef94362924d98df"
+    ]
+   }
+  },
+  {
+   "id": "mem_pair",
+   "kind": "mem_pair",
+   "source": "ffi/test/mem_pair.s",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.06386048899730667,
+     "digest": "pages:550ceeff848c129e"
+    },
+    "lean": {
+     "seconds": 0.06380033801542595,
+     "digest": "pages:550ceeff848c129e"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 33,
+    "served": 25,
+    "not_covered": 0,
+    "model_gap": 8,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 8,
+   "fallback_by_class": {
+    "SWaitcntSopp": 7,
+    "SEndpgmSopp": 1
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.06380906098638661,
+     0.06380639801500365,
+     0.06388753902865574
+    ],
+    "lean_s": [
+     0.11382628901628777,
+     0.06382540601771325,
+     0.06386968298465945
+    ],
+    "native_median_s": 0.06380906098638661,
+    "lean_median_s": 0.06386968298465945,
+    "native_spread_s": [
+     0.06380639801500365,
+     0.06388753902865574
+    ],
+    "lean_spread_s": [
+     0.06382540601771325,
+     0.11382628901628777
+    ],
+    "ratio": 1.0,
+    "native_digests": [
+     "pages:550ceeff848c129e"
+    ],
+    "lean_digests": [
+     "pages:550ceeff848c129e"
+    ]
+   }
+  },
+  {
+   "id": "vector_add",
+   "kind": "gtest",
+   "source": "$RJ/tests/kernels/vector_add.hip",
+   "gtest": "VectorAddStressTest.AllCUsGoldenReference",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.11385261701070704,
+     "digest": "gtest:PASSED"
+    },
+    "lean": {
+     "seconds": 0.7650990520196501,
+     "digest": "gtest:PASSED"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 5760,
+    "served": 4608,
+    "not_covered": 0,
+    "model_gap": 1152,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 1152,
+   "fallback_by_class": {
+    "SWaitcntSopp": 864,
+    "SEndpgmSopp": 288
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.11407189699821174,
+     0.11398437598836608,
+     0.11400360500556417
+    ],
+    "lean_s": [
+     0.7653273990144953,
+     0.7651734490063973,
+     0.7650488819926977
+    ],
+    "native_median_s": 0.11400360500556417,
+    "lean_median_s": 0.7651734490063973,
+    "native_spread_s": [
+     0.11398437598836608,
+     0.11407189699821174
+    ],
+    "lean_spread_s": [
+     0.7650488819926977,
+     0.7653273990144953
+    ],
+    "ratio": 6.71,
+    "native_digests": [
+     "gtest:PASSED"
+    ],
+    "lean_digests": [
+     "gtest:PASSED"
+    ]
+   }
+  },
+  {
+   "id": "matmul_tiled",
+   "kind": "gtest",
+   "source": "$RJ/tests/kernels/matmul_tiled.hip",
+   "gtest": "MatmulStressTest.TiledAllCUs",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.3142737740126904,
+     "digest": "gtest:PASSED"
+    },
+    "lean": {
+     "seconds": 56.08157435400062,
+     "digest": "gtest:PASSED"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 435456,
+    "served": 369344,
+    "not_covered": 0,
+    "model_gap": 66112,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 66112,
+   "fallback_by_class": {
+    "SWaitcntSopp": 65824,
+    "SEndpgmSopp": 288
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.31431764300214127,
+     0.3145406900148373,
+     0.26436212900443934
+    ],
+    "lean_s": [
+     57.879766864993144,
+     56.2741592139937,
+     55.378220182989025
+    ],
+    "native_median_s": 0.31431764300214127,
+    "lean_median_s": 56.2741592139937,
+    "native_spread_s": [
+     0.26436212900443934,
+     0.3145406900148373
+    ],
+    "lean_spread_s": [
+     55.378220182989025,
+     57.879766864993144
+    ],
+    "ratio": 179.04,
+    "native_digests": [
+     "gtest:PASSED"
+    ],
+    "lean_digests": [
+     "gtest:PASSED"
+    ]
+   }
+  },
+  {
+   "id": "matmul_mfma",
+   "kind": "gtest",
+   "source": "$RJ/tests/kernels/matmul_mfma.hip",
+   "gtest": "MatmulStressTest.MfmaAllCUs",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.26434522098861635,
+     "digest": "gtest:PASSED"
+    },
+    "lean": {
+     "seconds": 30.580768880987307,
+     "digest": "gtest:PASSED"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 229856,
+    "served": 196256,
+    "not_covered": 0,
+    "model_gap": 33600,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 33600,
+   "fallback_by_class": {
+    "SWaitcntSopp": 33312,
+    "SEndpgmSopp": 288
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.21414529398316517,
+     0.21414292001281865,
+     0.21414470300078392
+    ],
+    "lean_s": [
+     29.871914760995423,
+     30.07125303900102,
+     29.22340354399057
+    ],
+    "native_median_s": 0.21414470300078392,
+    "lean_median_s": 29.871914760995423,
+    "native_spread_s": [
+     0.21414292001281865,
+     0.21414529398316517
+    ],
+    "lean_spread_s": [
+     29.22340354399057,
+     30.07125303900102
+    ],
+    "ratio": 139.49,
+    "native_digests": [
+     "gtest:PASSED"
+    ],
+    "lean_digests": [
+     "gtest:PASSED"
+    ]
+   }
+  },
+  {
+   "id": "scratch_spill_probe",
+   "kind": "gtest",
+   "source": "$RJ/tests/kernels/scratch_spill_probe.hip",
+   "gtest": "XcdFanoutKfdTest.FanoutRunsAPrivateMemoryKernelAcrossEveryXcd",
+   "profile_runs": {
+    "native": {
+     "seconds": 0.1641262900084257,
+     "digest": "gtest:PASSED"
+    },
+    "lean": {
+     "seconds": 0.7652093619981315,
+     "digest": "gtest:PASSED"
+    }
+   },
+   "lean_mode_counts": {
+    "calls": 3688,
+    "served": 3600,
+    "not_covered": 0,
+    "model_gap": 88,
+    "effect_unsupported": 0,
+    "guard": 0
+   },
+   "fallback": 88,
+   "fallback_by_class": {
+    "SWaitcntSopp": 80,
+    "SEndpgmSopp": 8
+   },
+   "e2e": {
+    "reps": 3,
+    "native_s": [
+     0.1140206929994747,
+     0.1138575469958596,
+     0.1639744960120879
+    ],
+    "lean_s": [
+     0.7651437759923283,
+     0.7652518980030436,
+     0.7658178089768626
+    ],
+    "native_median_s": 0.1140206929994747,
+    "lean_median_s": 0.7652518980030436,
+    "native_spread_s": [
+     0.1138575469958596,
+     0.1639744960120879
+    ],
+    "lean_spread_s": [
+     0.7651437759923283,
+     0.7658178089768626
+    ],
+    "ratio": 6.71,
+    "native_digests": [
+     "gtest:PASSED"
+    ],
+    "lean_digests": [
+     "gtest:PASSED"
+    ]
+   }
+  }
+ ],
+ "forms": [
+  {
+   "class_id": 0,
+   "class": "SMovB32Sop1",
+   "covered": true,
+   "dynamic": 518,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair"
+   ],
+   "native_ns": 50.8,
+   "lean_ns": 8510.0,
+   "ratio": 167.5,
+   "lean_ns_per_lane": 133.0,
+   "native_ns_per_lane": 0.79,
+   "gather_ns": 460.9,
+   "call_ns": 7887.1,
+   "reply_ns": 162.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 5899,
+    "full_ns_min": 5368,
+    "full_ns_max": 6419,
+    "parse_ns": 1582,
+    "decode_ns": 1052,
+    "execute_ns": 2483,
+    "encode_ns": 180,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "d37a1b1f1ece0a98"
+   },
+   "ffi_call_ns": 5659,
+   "crossing_ns": -240
+  },
+  {
+   "class_id": 1,
+   "class": "SMovB64Sop1",
+   "covered": true,
+   "dynamic": 6,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 141.7,
+   "lean_ns": 9606.2,
+   "ratio": 67.8,
+   "lean_ns_per_lane": 150.1,
+   "native_ns_per_lane": 2.21,
+   "gather_ns": 527.5,
+   "call_ns": 8854.8,
+   "reply_ns": 223.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 6,
+    "full_ns": 6540,
+    "full_ns_min": 6190,
+    "full_ns_max": 7140,
+    "parse_ns": 1612,
+    "decode_ns": 1062,
+    "execute_ns": 3014,
+    "encode_ns": 190,
+    "lanes": 16,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "1c9f0cc4dd114ae1"
+   },
+   "ffi_call_ns": 6169,
+   "crossing_ns": -371
+  },
+  {
+   "class_id": 28,
+   "class": "SGetpcB64Sop1",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 305.5,
+   "lean_ns": 13860.5,
+   "ratio": 45.4,
+   "lean_ns_per_lane": 216.6,
+   "native_ns_per_lane": 4.77,
+   "gather_ns": 621.0,
+   "call_ns": 12919.5,
+   "reply_ns": 320.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 6430,
+    "full_ns_min": 6310,
+    "full_ns_max": 6430,
+    "parse_ns": 1572,
+    "decode_ns": 871,
+    "execute_ns": 2895,
+    "encode_ns": 221,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "c25c9158047c5e8d"
+   },
+   "ffi_call_ns": 5949,
+   "crossing_ns": -481
+  },
+  {
+   "class_id": 32,
+   "class": "SAndSaveexecB64Sop1",
+   "covered": true,
+   "dynamic": 593,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 101.8,
+   "lean_ns": 15616.5,
+   "ratio": 153.4,
+   "lean_ns_per_lane": 244.0,
+   "native_ns_per_lane": 1.59,
+   "gather_ns": 713.0,
+   "call_ns": 14543.6,
+   "reply_ns": 359.9,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 10936,
+    "full_ns_min": 9804,
+    "full_ns_max": 11116,
+    "parse_ns": 2414,
+    "decode_ns": 1402,
+    "execute_ns": 5979,
+    "encode_ns": 331,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "dd8a897f2f84c33d"
+   },
+   "ffi_call_ns": 10286,
+   "crossing_ns": -650
+  },
+  {
+   "class_id": 35,
+   "class": "SAndn2SaveexecB64Sop1",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 450.5,
+   "lean_ns": 19734.5,
+   "ratio": 43.8,
+   "lean_ns_per_lane": 308.4,
+   "native_ns_per_lane": 7.04,
+   "gather_ns": 1097.0,
+   "call_ns": 18192.0,
+   "reply_ns": 445.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 9524,
+    "full_ns_min": 9134,
+    "full_ns_max": 9524,
+    "parse_ns": 2183,
+    "decode_ns": 1252,
+    "execute_ns": 5078,
+    "encode_ns": 300,
+    "lanes": 48,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "fc243f122a781543"
+   },
+   "ffi_call_ns": 11077,
+   "crossing_ns": 1553
+  },
+  {
+   "class_id": 60,
+   "class": "SCmpEqU32Sopc",
+   "covered": true,
+   "dynamic": 49444,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 19.6,
+   "lean_ns": 10075.1,
+   "ratio": 514.6,
+   "lean_ns_per_lane": 157.4,
+   "native_ns_per_lane": 0.31,
+   "gather_ns": 439.0,
+   "call_ns": 9484.0,
+   "reply_ns": 152.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 7220,
+    "full_ns_min": 6890,
+    "full_ns_max": 7762,
+    "parse_ns": 1793,
+    "decode_ns": 1422,
+    "execute_ns": 3165,
+    "encode_ns": 170,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "c6d0267ed5af4c45"
+   },
+   "ffi_call_ns": 7271,
+   "crossing_ns": 51
+  },
+  {
+   "class_id": 63,
+   "class": "SCmpGeU32Sopc",
+   "covered": true,
+   "dynamic": 800,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 36.5,
+   "lean_ns": 9713.2,
+   "ratio": 265.8,
+   "lean_ns_per_lane": 151.8,
+   "native_ns_per_lane": 0.57,
+   "gather_ns": 437.9,
+   "call_ns": 9132.1,
+   "reply_ns": 143.2,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 7001,
+    "full_ns_min": 6910,
+    "full_ns_max": 7802,
+    "parse_ns": 1702,
+    "decode_ns": 1372,
+    "execute_ns": 3105,
+    "encode_ns": 160,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "370d04473291a225"
+   },
+   "ffi_call_ns": 7351,
+   "crossing_ns": 350
+  },
+  {
+   "class_id": 74,
+   "class": "SNopSopp",
+   "covered": true,
+   "dynamic": 1410,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 10.5,
+   "lean_ns": 6148.3,
+   "ratio": 587.9,
+   "lean_ns_per_lane": 96.1,
+   "native_ns_per_lane": 0.16,
+   "gather_ns": 531.8,
+   "call_ns": 5514.9,
+   "reply_ns": 101.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 2844,
+    "full_ns_min": 2814,
+    "full_ns_max": 2904,
+    "parse_ns": 1172,
+    "decode_ns": 511,
+    "execute_ns": 791,
+    "encode_ns": 110,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "dea3ecb3b906cf25"
+   },
+   "ffi_call_ns": 2994,
+   "crossing_ns": 150
+  },
+  {
+   "class_id": 75,
+   "class": "SEndpgmSopp",
+   "covered": true,
+   "dynamic": 880,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 511.2,
+   "lean_ns": null,
+   "ratio": null,
+   "lean_ns_per_lane": null,
+   "native_ns_per_lane": 7.99,
+   "gather_ns": null,
+   "call_ns": null,
+   "reply_ns": null,
+   "fallback_calls": 880,
+   "replay": {
+    "records": 32,
+    "full_ns": 2174,
+    "full_ns_min": 2153,
+    "full_ns_max": 2223,
+    "parse_ns": 822,
+    "decode_ns": 380,
+    "execute_ns": 611,
+    "encode_ns": 121,
+    "lanes": 64,
+    "status": [
+     "model_gap"
+    ],
+    "reply_digest": "9fb37d98a19a8ae5"
+   },
+   "ffi_call_ns": 2284,
+   "crossing_ns": 110
+  },
+  {
+   "class_id": 76,
+   "class": "SBranchSopp",
+   "covered": true,
+   "dynamic": 256,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 8.0,
+   "lean_ns": 7009.0,
+   "ratio": 881.3,
+   "lean_ns_per_lane": 109.5,
+   "native_ns_per_lane": 0.12,
+   "gather_ns": 422.9,
+   "call_ns": 6426.9,
+   "reply_ns": 159.3,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 4647,
+    "full_ns_min": 4246,
+    "full_ns_max": 4727,
+    "parse_ns": 1272,
+    "decode_ns": 561,
+    "execute_ns": 2153,
+    "encode_ns": 181,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "d87adc2d4f4d825"
+   },
+   "ffi_call_ns": 4907,
+   "crossing_ns": 260
+  },
+  {
+   "class_id": 78,
+   "class": "SCbranchScc0Sopp",
+   "covered": true,
+   "dynamic": 49190,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "pilot_alu"
+   ],
+   "native_ns": 2.8,
+   "lean_ns": 8687.2,
+   "ratio": 3109.9,
+   "lean_ns_per_lane": 135.7,
+   "native_ns_per_lane": 0.04,
+   "gather_ns": 446.1,
+   "call_ns": 8074.0,
+   "reply_ns": 167.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 5739,
+    "full_ns_min": 4277,
+    "full_ns_max": 5829,
+    "parse_ns": 1592,
+    "decode_ns": 691,
+    "execute_ns": 2824,
+    "encode_ns": 180,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "55409159cc6a78f9"
+   },
+   "ffi_call_ns": 6239,
+   "crossing_ns": 500
+  },
+  {
+   "class_id": 79,
+   "class": "SCbranchScc1Sopp",
+   "covered": true,
+   "dynamic": 544,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 4.2,
+   "lean_ns": 6286.2,
+   "ratio": 1494.0,
+   "lean_ns_per_lane": 98.2,
+   "native_ns_per_lane": 0.07,
+   "gather_ns": 378.3,
+   "call_ns": 5807.4,
+   "reply_ns": 100.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 4286,
+    "full_ns_min": 4237,
+    "full_ns_max": 4327,
+    "parse_ns": 1582,
+    "decode_ns": 691,
+    "execute_ns": 1572,
+    "encode_ns": 120,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "f6b23021f8c10a65"
+   },
+   "ffi_call_ns": 4587,
+   "crossing_ns": 301
+  },
+  {
+   "class_id": 82,
+   "class": "SCbranchExeczSopp",
+   "covered": true,
+   "dynamic": 595,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 8.3,
+   "lean_ns": 6717.5,
+   "ratio": 812.9,
+   "lean_ns_per_lane": 105.0,
+   "native_ns_per_lane": 0.13,
+   "gather_ns": 423.0,
+   "call_ns": 6193.0,
+   "reply_ns": 101.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 4576,
+    "full_ns_min": 4286,
+    "full_ns_max": 5648,
+    "parse_ns": 1552,
+    "decode_ns": 681,
+    "execute_ns": 1833,
+    "encode_ns": 120,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "23ccd9dd49e58370"
+   },
+   "ffi_call_ns": 5167,
+   "crossing_ns": 591
+  },
+  {
+   "class_id": 86,
+   "class": "SWaitcntSopp",
+   "covered": true,
+   "dynamic": 100178,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 4.2,
+   "lean_ns": null,
+   "ratio": null,
+   "lean_ns_per_lane": null,
+   "native_ns_per_lane": 0.07,
+   "gather_ns": null,
+   "call_ns": null,
+   "reply_ns": null,
+   "fallback_calls": 100178,
+   "replay": {
+    "records": 32,
+    "full_ns": 3335,
+    "full_ns_min": 3054,
+    "full_ns_max": 3395,
+    "parse_ns": 1282,
+    "decode_ns": 561,
+    "execute_ns": 1081,
+    "encode_ns": 130,
+    "lanes": 64,
+    "status": [
+     "model_gap"
+    ],
+    "reply_digest": "8aee5e6568e38e85"
+   },
+   "ffi_call_ns": 3585,
+   "crossing_ns": 250
+  },
+  {
+   "class_id": 106,
+   "class": "SMovkI32Sopk",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 300.5,
+   "lean_ns": 12579.0,
+   "ratio": 41.9,
+   "lean_ns_per_lane": 196.5,
+   "native_ns_per_lane": 4.7,
+   "gather_ns": 716.5,
+   "call_ns": 11612.5,
+   "reply_ns": 250.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 5479,
+    "full_ns_min": 4957,
+    "full_ns_max": 5479,
+    "parse_ns": 1593,
+    "decode_ns": 782,
+    "execute_ns": 2364,
+    "encode_ns": 180,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "fd37b724f071c2a1"
+   },
+   "ffi_call_ns": 5779,
+   "crossing_ns": 300
+  },
+  {
+   "class_id": 123,
+   "class": "SGetregB32Sopk",
+   "covered": true,
+   "dynamic": 18,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 101.8,
+   "lean_ns": null,
+   "ratio": null,
+   "lean_ns_per_lane": null,
+   "native_ns_per_lane": 1.59,
+   "gather_ns": null,
+   "call_ns": null,
+   "reply_ns": null,
+   "fallback_calls": 18,
+   "replay": {
+    "records": 18,
+    "full_ns": 5738,
+    "full_ns_min": 5688,
+    "full_ns_max": 5829,
+    "parse_ns": 1562,
+    "decode_ns": 782,
+    "execute_ns": 2765,
+    "encode_ns": 140,
+    "lanes": 64,
+    "status": [
+     "model_gap"
+    ],
+    "reply_digest": "277568aa21d68a7d"
+   },
+   "ffi_call_ns": 5989,
+   "crossing_ns": 251
+  },
+  {
+   "class_id": 124,
+   "class": "SSetregB32Sopk",
+   "covered": true,
+   "dynamic": 18,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 30.6,
+   "lean_ns": null,
+   "ratio": null,
+   "lean_ns_per_lane": null,
+   "native_ns_per_lane": 0.48,
+   "gather_ns": null,
+   "call_ns": null,
+   "reply_ns": null,
+   "fallback_calls": 18,
+   "replay": {
+    "records": 18,
+    "full_ns": 5999,
+    "full_ns_min": 5929,
+    "full_ns_max": 6079,
+    "parse_ns": 1572,
+    "decode_ns": 781,
+    "execute_ns": 2975,
+    "encode_ns": 140,
+    "lanes": 64,
+    "status": [
+     "model_gap"
+    ],
+    "reply_digest": "c9b98b182867180b"
+   },
+   "ffi_call_ns": 6269,
+   "crossing_ns": 270
+  },
+  {
+   "class_id": 125,
+   "class": "SSetregImm32B32Sopk",
+   "covered": true,
+   "dynamic": 18,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 51.8,
+   "lean_ns": null,
+   "ratio": null,
+   "lean_ns_per_lane": null,
+   "native_ns_per_lane": 0.81,
+   "gather_ns": null,
+   "call_ns": null,
+   "reply_ns": null,
+   "fallback_calls": 18,
+   "replay": {
+    "records": 18,
+    "full_ns": 6209,
+    "full_ns_min": 6149,
+    "full_ns_max": 6289,
+    "parse_ns": 1572,
+    "decode_ns": 911,
+    "execute_ns": 3064,
+    "encode_ns": 140,
+    "lanes": 64,
+    "status": [
+     "model_gap"
+    ],
+    "reply_digest": "68aa43a450b7d39d"
+   },
+   "ffi_call_ns": 6490,
+   "crossing_ns": 281
+  },
+  {
+   "class_id": 127,
+   "class": "SAddU32Sop2",
+   "covered": true,
+   "dynamic": 20,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 1015.0,
+   "lean_ns": 13364.1,
+   "ratio": 13.2,
+   "lean_ns_per_lane": 208.8,
+   "native_ns_per_lane": 15.86,
+   "gather_ns": 596.0,
+   "call_ns": 12471.2,
+   "reply_ns": 297.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 20,
+    "full_ns": 7982,
+    "full_ns_min": 7752,
+    "full_ns_max": 11687,
+    "parse_ns": 2144,
+    "decode_ns": 1472,
+    "execute_ns": 3435,
+    "encode_ns": 221,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "4d820e34bcc79985"
+   },
+   "ffi_call_ns": 8203,
+   "crossing_ns": 221
+  },
+  {
+   "class_id": 129,
+   "class": "SAddI32Sop2",
+   "covered": true,
+   "dynamic": 49956,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 28.7,
+   "lean_ns": 12742.4,
+   "ratio": 444.5,
+   "lean_ns_per_lane": 199.1,
+   "native_ns_per_lane": 0.45,
+   "gather_ns": 555.4,
+   "call_ns": 11917.8,
+   "reply_ns": 269.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 8312,
+    "full_ns_min": 7421,
+    "full_ns_max": 8363,
+    "parse_ns": 2113,
+    "decode_ns": 1433,
+    "execute_ns": 3896,
+    "encode_ns": 220,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "6cdd85bca4054e95"
+   },
+   "ffi_call_ns": 8713,
+   "crossing_ns": 401
+  },
+  {
+   "class_id": 130,
+   "class": "SSubI32Sop2",
+   "covered": true,
+   "dynamic": 1283,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 36.2,
+   "lean_ns": 11139.4,
+   "ratio": 307.5,
+   "lean_ns_per_lane": 174.1,
+   "native_ns_per_lane": 0.57,
+   "gather_ns": 504.8,
+   "call_ns": 10430.5,
+   "reply_ns": 204.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 8372,
+    "full_ns_min": 8292,
+    "full_ns_max": 8442,
+    "parse_ns": 2133,
+    "decode_ns": 1443,
+    "execute_ns": 3946,
+    "encode_ns": 220,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "3dd556d1f279479"
+   },
+   "ffi_call_ns": 8783,
+   "crossing_ns": 411
+  },
+  {
+   "class_id": 131,
+   "class": "SAddcU32Sop2",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 625.5,
+   "lean_ns": 18017.0,
+   "ratio": 28.8,
+   "lean_ns_per_lane": 281.5,
+   "native_ns_per_lane": 9.77,
+   "gather_ns": 520.5,
+   "call_ns": 17251.0,
+   "reply_ns": 245.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 12449,
+    "full_ns_min": 12409,
+    "full_ns_max": 12449,
+    "parse_ns": 2474,
+    "decode_ns": 2854,
+    "execute_ns": 6169,
+    "encode_ns": 340,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "74635ff716882535"
+   },
+   "ffi_call_ns": 12850,
+   "crossing_ns": 401
+  },
+  {
+   "class_id": 137,
+   "class": "SCselectB32Sop2",
+   "covered": true,
+   "dynamic": 779,
+   "fixtures": [
+    "matmul_mfma",
+    "pilot_alu"
+   ],
+   "native_ns": 22.0,
+   "lean_ns": 10780.4,
+   "ratio": 490.3,
+   "lean_ns_per_lane": 168.4,
+   "native_ns_per_lane": 0.34,
+   "gather_ns": 458.9,
+   "call_ns": 10182.6,
+   "reply_ns": 138.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 8392,
+    "full_ns_min": 7581,
+    "full_ns_max": 8593,
+    "parse_ns": 2113,
+    "decode_ns": 1472,
+    "execute_ns": 3946,
+    "encode_ns": 180,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "1a27bba87fa29336"
+   },
+   "ffi_call_ns": 8903,
+   "crossing_ns": 511
+  },
+  {
+   "class_id": 139,
+   "class": "SAndB32Sop2",
+   "covered": true,
+   "dynamic": 1,
+   "fixtures": [
+    "mem_pair"
+   ],
+   "native_ns": 4667.0,
+   "lean_ns": 19790.0,
+   "ratio": 4.2,
+   "lean_ns_per_lane": 309.2,
+   "native_ns_per_lane": 72.92,
+   "gather_ns": 941.0,
+   "call_ns": 18148.0,
+   "reply_ns": 701.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 1,
+    "full_ns": 7992,
+    "full_ns_min": 7992,
+    "full_ns_max": 7992,
+    "parse_ns": 1983,
+    "decode_ns": 1492,
+    "execute_ns": 3956,
+    "encode_ns": 210,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "8527fe20958730ee"
+   },
+   "ffi_call_ns": 9294,
+   "crossing_ns": 1302
+  },
+  {
+   "class_id": 142,
+   "class": "SOrB64Sop2",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 431.0,
+   "lean_ns": 14847.0,
+   "ratio": 34.4,
+   "lean_ns_per_lane": 232.0,
+   "native_ns_per_lane": 6.73,
+   "gather_ns": 716.0,
+   "call_ns": 13806.0,
+   "reply_ns": 325.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 9013,
+    "full_ns_min": 8392,
+    "full_ns_max": 9013,
+    "parse_ns": 1993,
+    "decode_ns": 1382,
+    "execute_ns": 4787,
+    "encode_ns": 220,
+    "lanes": 16,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "eb95f0887246e537"
+   },
+   "ffi_call_ns": 10205,
+   "crossing_ns": 1192
+  },
+  {
+   "class_id": 144,
+   "class": "SXorB64Sop2",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 3375.0,
+   "lean_ns": 17997.0,
+   "ratio": 5.3,
+   "lean_ns_per_lane": 281.2,
+   "native_ns_per_lane": 52.73,
+   "gather_ns": 821.5,
+   "call_ns": 16840.0,
+   "reply_ns": 335.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 9334,
+    "full_ns_min": 8663,
+    "full_ns_max": 9334,
+    "parse_ns": 2003,
+    "decode_ns": 1372,
+    "execute_ns": 4918,
+    "encode_ns": 271,
+    "lanes": 48,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "8cd4e64eb233494d"
+   },
+   "ffi_call_ns": 10236,
+   "crossing_ns": 902
+  },
+  {
+   "class_id": 155,
+   "class": "SLshlB32Sop2",
+   "covered": true,
+   "dynamic": 512,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 42.9,
+   "lean_ns": 11736.4,
+   "ratio": 273.5,
+   "lean_ns_per_lane": 183.4,
+   "native_ns_per_lane": 0.67,
+   "gather_ns": 514.0,
+   "call_ns": 10995.8,
+   "reply_ns": 226.6,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 7812,
+    "full_ns_min": 7721,
+    "full_ns_max": 8633,
+    "parse_ns": 1973,
+    "decode_ns": 1332,
+    "execute_ns": 3676,
+    "encode_ns": 201,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "fe73878c3000305"
+   },
+   "ffi_call_ns": 8883,
+   "crossing_ns": 1071
+  },
+  {
+   "class_id": 157,
+   "class": "SLshrB32Sop2",
+   "covered": true,
+   "dynamic": 288,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 118.8,
+   "lean_ns": 13610.4,
+   "ratio": 114.6,
+   "lean_ns_per_lane": 212.7,
+   "native_ns_per_lane": 1.86,
+   "gather_ns": 571.6,
+   "call_ns": 12728.3,
+   "reply_ns": 310.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 8432,
+    "full_ns_min": 7652,
+    "full_ns_max": 8653,
+    "parse_ns": 2083,
+    "decode_ns": 1432,
+    "execute_ns": 3976,
+    "encode_ns": 220,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "34fb1ef5bf5fbe65"
+   },
+   "ffi_call_ns": 8263,
+   "crossing_ns": -169
+  },
+  {
+   "class_id": 163,
+   "class": "SMulI32Sop2",
+   "covered": true,
+   "dynamic": 1612,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 66.5,
+   "lean_ns": 10225.3,
+   "ratio": 153.8,
+   "lean_ns_per_lane": 159.8,
+   "native_ns_per_lane": 1.04,
+   "gather_ns": 431.5,
+   "call_ns": 9637.2,
+   "reply_ns": 156.5,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 6961,
+    "full_ns_min": 6870,
+    "full_ns_max": 7651,
+    "parse_ns": 1722,
+    "decode_ns": 1222,
+    "execute_ns": 3285,
+    "encode_ns": 161,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "1f3e7d34ad9b825"
+   },
+   "ffi_call_ns": 7271,
+   "crossing_ns": 310
+  },
+  {
+   "class_id": 171,
+   "class": "SMulHiU32Sop2",
+   "covered": true,
+   "dynamic": 512,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 29.6,
+   "lean_ns": 9428.1,
+   "ratio": 318.8,
+   "lean_ns_per_lane": 147.3,
+   "native_ns_per_lane": 0.46,
+   "gather_ns": 403.4,
+   "call_ns": 8888.6,
+   "reply_ns": 136.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 7631,
+    "full_ns_min": 6921,
+    "full_ns_max": 7712,
+    "parse_ns": 1863,
+    "decode_ns": 1332,
+    "execute_ns": 3615,
+    "encode_ns": 180,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "395ce08c184015"
+   },
+   "ffi_call_ns": 7331,
+   "crossing_ns": -300
+  },
+  {
+   "class_id": 180,
+   "class": "SLoadDwordSmem",
+   "covered": true,
+   "dynamic": 872,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "vector_add"
+   ],
+   "native_ns": 171.7,
+   "lean_ns": 23804.5,
+   "ratio": 138.7,
+   "lean_ns_per_lane": 371.9,
+   "native_ns_per_lane": 2.68,
+   "gather_ns": 780.8,
+   "call_ns": 22195.0,
+   "reply_ns": 828.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 17215,
+    "full_ns_min": 15533,
+    "full_ns_max": 17526,
+    "parse_ns": 2144,
+    "decode_ns": 1102,
+    "execute_ns": 12759,
+    "encode_ns": 521,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "16f15a4fd75f33ef"
+   },
+   "ffi_call_ns": 16795,
+   "crossing_ns": -420
+  },
+  {
+   "class_id": 181,
+   "class": "SLoadDwordx2Smem",
+   "covered": true,
+   "dynamic": 824,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 84.6,
+   "lean_ns": 20506.5,
+   "ratio": 242.3,
+   "lean_ns_per_lane": 320.4,
+   "native_ns_per_lane": 1.32,
+   "gather_ns": 515.9,
+   "call_ns": 19362.7,
+   "reply_ns": 627.9,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 17166,
+    "full_ns_min": 15543,
+    "full_ns_max": 17777,
+    "parse_ns": 2144,
+    "decode_ns": 1101,
+    "execute_ns": 12759,
+    "encode_ns": 521,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "4fd9e87134a56681"
+   },
+   "ffi_call_ns": 16566,
+   "crossing_ns": -600
+  },
+  {
+   "class_id": 182,
+   "class": "SLoadDwordx4Smem",
+   "covered": true,
+   "dynamic": 805,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "pilot_alu",
+    "vector_add"
+   ],
+   "native_ns": 54.0,
+   "lean_ns": 21543.0,
+   "ratio": 399.1,
+   "lean_ns_per_lane": 336.6,
+   "native_ns_per_lane": 0.84,
+   "gather_ns": 607.3,
+   "call_ns": 20168.7,
+   "reply_ns": 767.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 17085,
+    "full_ns_min": 15484,
+    "full_ns_max": 17276,
+    "parse_ns": 2153,
+    "decode_ns": 1092,
+    "execute_ns": 12659,
+    "encode_ns": 521,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "31262b2bf2ee3a75"
+   },
+   "ffi_call_ns": 18238,
+   "crossing_ns": 1153
+  },
+  {
+   "class_id": 265,
+   "class": "VMovB32Vop1",
+   "covered": true,
+   "dynamic": 52101,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 41.9,
+   "lean_ns": 189750.4,
+   "ratio": 4533.1,
+   "lean_ns_per_lane": 2964.8,
+   "native_ns_per_lane": 0.65,
+   "gather_ns": 1071.2,
+   "call_ns": 188285.0,
+   "reply_ns": 394.2,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 170926,
+    "full_ns_min": 43345,
+    "full_ns_max": 179369,
+    "parse_ns": 2033,
+    "decode_ns": 2704,
+    "execute_ns": 164527,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "b9f252984f5590d9"
+   },
+   "ffi_call_ns": 184477,
+   "crossing_ns": 13551
+  },
+  {
+   "class_id": 266,
+   "class": "VReadfirstlaneB32Vop1",
+   "covered": true,
+   "dynamic": 256,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 65.7,
+   "lean_ns": 14158.3,
+   "ratio": 215.6,
+   "lean_ns_per_lane": 221.2,
+   "native_ns_per_lane": 1.03,
+   "gather_ns": 769.9,
+   "call_ns": 13235.1,
+   "reply_ns": 153.3,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 8443,
+    "full_ns_min": 8352,
+    "full_ns_max": 9274,
+    "parse_ns": 1723,
+    "decode_ns": 1202,
+    "execute_ns": 4727,
+    "encode_ns": 161,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "dd4a80e4bbbc3e5"
+   },
+   "ffi_call_ns": 9735,
+   "crossing_ns": 1292
+  },
+  {
+   "class_id": 270,
+   "class": "VCvtF32U32Vop1",
+   "covered": true,
+   "dynamic": 515,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 222.8,
+   "lean_ns": 97237.4,
+   "ratio": 436.5,
+   "lean_ns_per_lane": 1519.3,
+   "native_ns_per_lane": 3.48,
+   "gather_ns": 999.7,
+   "call_ns": 95798.0,
+   "reply_ns": 439.6,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 81803,
+    "full_ns_min": 43446,
+    "full_ns_max": 82974,
+    "parse_ns": 1873,
+    "decode_ns": 2734,
+    "execute_ns": 75463,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "8cda59c16f3500eb"
+   },
+   "ffi_call_ns": 84677,
+   "crossing_ns": 2874
+  },
+  {
+   "class_id": 271,
+   "class": "VCvtU32F32Vop1",
+   "covered": true,
+   "dynamic": 515,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 132.0,
+   "lean_ns": 130940.0,
+   "ratio": 991.6,
+   "lean_ns_per_lane": 2045.9,
+   "native_ns_per_lane": 2.06,
+   "gather_ns": 1156.6,
+   "call_ns": 129383.5,
+   "reply_ns": 399.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 114693,
+    "full_ns_min": 51688,
+    "full_ns_max": 116495,
+    "parse_ns": 2173,
+    "decode_ns": 2754,
+    "execute_ns": 108503,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "9f4ed11cf0cf5c27"
+   },
+   "ffi_call_ns": 119770,
+   "crossing_ns": 5077
+  },
+  {
+   "class_id": 298,
+   "class": "VRcpIflagF32Vop1",
+   "covered": true,
+   "dynamic": 515,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 478.3,
+   "lean_ns": 151287.8,
+   "ratio": 316.3,
+   "lean_ns_per_lane": 2363.9,
+   "native_ns_per_lane": 7.47,
+   "gather_ns": 1170.8,
+   "call_ns": 149704.4,
+   "reply_ns": 412.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 135844,
+    "full_ns_min": 52819,
+    "full_ns_max": 144006,
+    "parse_ns": 2173,
+    "decode_ns": 2754,
+    "execute_ns": 128993,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "e51c30c3a37effab"
+   },
+   "ffi_call_ns": 139559,
+   "crossing_ns": 3715
+  },
+  {
+   "class_id": 497,
+   "class": "VCmpLeU32Vopc",
+   "covered": true,
+   "dynamic": 518,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled"
+   ],
+   "native_ns": 59.1,
+   "lean_ns": 129526.4,
+   "ratio": 2193.1,
+   "lean_ns_per_lane": 2023.8,
+   "native_ns_per_lane": 0.92,
+   "gather_ns": 829.4,
+   "call_ns": 128482.3,
+   "reply_ns": 214.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 116765,
+    "full_ns_min": 48663,
+    "full_ns_max": 117737,
+    "parse_ns": 2143,
+    "decode_ns": 2664,
+    "execute_ns": 110736,
+    "encode_ns": 180,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "5fb3c27dcd04cb8e"
+   },
+   "ffi_call_ns": 124997,
+   "crossing_ns": 8232
+  },
+  {
+   "class_id": 498,
+   "class": "VCmpGtU32Vopc",
+   "covered": true,
+   "dynamic": 591,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 292.0,
+   "lean_ns": 130598.2,
+   "ratio": 447.3,
+   "lean_ns_per_lane": 2040.6,
+   "native_ns_per_lane": 4.56,
+   "gather_ns": 840.8,
+   "call_ns": 129522.6,
+   "reply_ns": 234.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 108833,
+    "full_ns_min": 104498,
+    "full_ns_max": 116896,
+    "parse_ns": 2013,
+    "decode_ns": 2473,
+    "execute_ns": 108093,
+    "encode_ns": 170,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "31c25bedd93b0c3d"
+   },
+   "ffi_call_ns": 126140,
+   "crossing_ns": 17307
+  },
+  {
+   "class_id": 499,
+   "class": "VCmpNeU32Vopc",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 475.5,
+   "lean_ns": 89239.0,
+   "ratio": 187.7,
+   "lean_ns_per_lane": 1394.4,
+   "native_ns_per_lane": 7.43,
+   "gather_ns": 1011.0,
+   "call_ns": 87953.0,
+   "reply_ns": 275.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 97086,
+    "full_ns_min": 44987,
+    "full_ns_max": 97086,
+    "parse_ns": 2193,
+    "decode_ns": 2714,
+    "execute_ns": 99680,
+    "encode_ns": 181,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "34a1dad6f33cd3bf"
+   },
+   "ffi_call_ns": 112899,
+   "crossing_ns": 15813
+  },
+  {
+   "class_id": 550,
+   "class": "VCndmaskB32Vop2",
+   "covered": true,
+   "dynamic": 518,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled"
+   ],
+   "native_ns": 70.3,
+   "lean_ns": 196597.9,
+   "ratio": 2798.0,
+   "lean_ns_per_lane": 3071.8,
+   "native_ns_per_lane": 1.1,
+   "gather_ns": 1694.6,
+   "call_ns": 194477.0,
+   "reply_ns": 426.2,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 176485,
+    "full_ns_min": 60681,
+    "full_ns_max": 184647,
+    "parse_ns": 3015,
+    "decode_ns": 3295,
+    "execute_ns": 169254,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "dda861071753d58b"
+   },
+   "ffi_call_ns": 188282,
+   "crossing_ns": 11797
+  },
+  {
+   "class_id": 551,
+   "class": "VAddF32Vop2",
+   "covered": true,
+   "dynamic": 340,
+   "fixtures": [
+    "pilot_alu",
+    "vector_add"
+   ],
+   "native_ns": 349.7,
+   "lean_ns": 257077.6,
+   "ratio": 735.2,
+   "lean_ns_per_lane": 4016.8,
+   "native_ns_per_lane": 5.46,
+   "gather_ns": 1408.8,
+   "call_ns": 255201.8,
+   "reply_ns": 467.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 229284,
+    "full_ns_min": 12439,
+    "full_ns_max": 252759,
+    "parse_ns": 2674,
+    "decode_ns": 3175,
+    "execute_ns": 229365,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "f462c9ab0bf6788c"
+   },
+   "ffi_call_ns": 259900,
+   "crossing_ns": 30616
+  },
+  {
+   "class_id": 555,
+   "class": "VMulF32Vop2",
+   "covered": true,
+   "dynamic": 515,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 544.4,
+   "lean_ns": 412126.5,
+   "ratio": 757.0,
+   "lean_ns_per_lane": 6439.5,
+   "native_ns_per_lane": 8.51,
+   "gather_ns": 1355.9,
+   "call_ns": 410206.9,
+   "reply_ns": 563.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 357857,
+    "full_ns_min": 124537,
+    "full_ns_max": 386651,
+    "parse_ns": 2323,
+    "decode_ns": 2984,
+    "execute_ns": 360040,
+    "encode_ns": 551,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "65c06971b5ae47fd"
+   },
+   "ffi_call_ns": 395404,
+   "crossing_ns": 37547
+  },
+  {
+   "class_id": 565,
+   "class": "VMaxU32Vop2",
+   "covered": true,
+   "dynamic": 3,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 6259.7,
+   "lean_ns": 218270.7,
+   "ratio": 34.9,
+   "lean_ns_per_lane": 3410.5,
+   "native_ns_per_lane": 97.81,
+   "gather_ns": 1598.7,
+   "call_ns": 216121.0,
+   "reply_ns": 551.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 3,
+    "full_ns": 181882,
+    "full_ns_min": 171167,
+    "full_ns_max": 184016,
+    "parse_ns": 2313,
+    "decode_ns": 2994,
+    "execute_ns": 175623,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "576f485ef767005d"
+   },
+   "ffi_call_ns": 194502,
+   "crossing_ns": 12620
+  },
+  {
+   "class_id": 566,
+   "class": "VLshrrevB32Vop2",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 591.0,
+   "lean_ns": 143515.5,
+   "ratio": 242.8,
+   "lean_ns_per_lane": 2242.4,
+   "native_ns_per_lane": 9.23,
+   "gather_ns": 1387.0,
+   "call_ns": 141617.5,
+   "reply_ns": 511.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 181252,
+    "full_ns_min": 64427,
+    "full_ns_max": 181252,
+    "parse_ns": 2474,
+    "decode_ns": 3175,
+    "execute_ns": 174993,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "d43fcdea1d3d4663"
+   },
+   "ffi_call_ns": 195133,
+   "crossing_ns": 13881
+  },
+  {
+   "class_id": 568,
+   "class": "VLshlrevB32Vop2",
+   "covered": true,
+   "dynamic": 531,
+   "fixtures": [
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 180.9,
+   "lean_ns": 215193.6,
+   "ratio": 1189.8,
+   "lean_ns_per_lane": 3362.4,
+   "native_ns_per_lane": 2.83,
+   "gather_ns": 1272.6,
+   "call_ns": 213337.9,
+   "reply_ns": 583.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 175123,
+    "full_ns_min": 59460,
+    "full_ns_max": 187322,
+    "parse_ns": 2323,
+    "decode_ns": 2955,
+    "execute_ns": 171498,
+    "encode_ns": 571,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "89aab027b9eeb83a"
+   },
+   "ffi_call_ns": 196575,
+   "crossing_ns": 21452
+  },
+  {
+   "class_id": 569,
+   "class": "VAndB32Vop2",
+   "covered": true,
+   "dynamic": 768,
+   "fixtures": [
+    "matmul_mfma",
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 182.8,
+   "lean_ns": 211815.0,
+   "ratio": 1158.8,
+   "lean_ns_per_lane": 3309.6,
+   "native_ns_per_lane": 2.86,
+   "gather_ns": 1466.0,
+   "call_ns": 209895.1,
+   "reply_ns": 453.9,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 180821,
+    "full_ns_min": 59590,
+    "full_ns_max": 187241,
+    "parse_ns": 2454,
+    "decode_ns": 3145,
+    "execute_ns": 169865,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "dcdee903a684ac5"
+   },
+   "ffi_call_ns": 194743,
+   "crossing_ns": 13922
+  },
+  {
+   "class_id": 570,
+   "class": "VOrB32Vop2",
+   "covered": true,
+   "dynamic": 760,
+   "fixtures": [
+    "matmul_mfma",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 98.6,
+   "lean_ns": 217863.6,
+   "ratio": 2208.9,
+   "lean_ns_per_lane": 3404.1,
+   "native_ns_per_lane": 1.54,
+   "gather_ns": 1388.3,
+   "call_ns": 215980.9,
+   "reply_ns": 494.4,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 192809,
+    "full_ns_min": 179621,
+    "full_ns_max": 201833,
+    "parse_ns": 2494,
+    "decode_ns": 3165,
+    "execute_ns": 186730,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "9efd678abfaa0e25"
+   },
+   "ffi_call_ns": 207201,
+   "crossing_ns": 14392
+  },
+  {
+   "class_id": 575,
+   "class": "VAddCoU32Vop2",
+   "covered": true,
+   "dynamic": 1,
+   "fixtures": [
+    "mem_pair"
+   ],
+   "native_ns": 5949.0,
+   "lean_ns": 261562.0,
+   "ratio": 44.0,
+   "lean_ns_per_lane": 4086.9,
+   "native_ns_per_lane": 92.95,
+   "gather_ns": 2173.0,
+   "call_ns": 257617.0,
+   "reply_ns": 1772.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 1,
+    "full_ns": 207462,
+    "full_ns_min": 207462,
+    "full_ns_max": 207462,
+    "parse_ns": 2804,
+    "decode_ns": 3275,
+    "execute_ns": 199189,
+    "encode_ns": 631,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "55bd95875939e9e4"
+   },
+   "ffi_call_ns": 224076,
+   "crossing_ns": 16614
+  },
+  {
+   "class_id": 578,
+   "class": "VAddcCoU32Vop2",
+   "covered": true,
+   "dynamic": 1,
+   "fixtures": [
+    "mem_pair"
+   ],
+   "native_ns": 1362.0,
+   "lean_ns": 233431.0,
+   "ratio": 171.4,
+   "lean_ns_per_lane": 3647.4,
+   "native_ns_per_lane": 21.28,
+   "gather_ns": 1763.0,
+   "call_ns": 230486.0,
+   "reply_ns": 1182.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 1,
+    "full_ns": 199089,
+    "full_ns_min": 199089,
+    "full_ns_max": 199089,
+    "parse_ns": 3064,
+    "decode_ns": 3386,
+    "execute_ns": 187752,
+    "encode_ns": 631,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "eb4fb000a1b4fa04"
+   },
+   "ffi_call_ns": 212740,
+   "crossing_ns": 13651
+  },
+  {
+   "class_id": 602,
+   "class": "VAddU32Vop2",
+   "covered": true,
+   "dynamic": 100176,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 69.1,
+   "lean_ns": 215051.3,
+   "ratio": 3110.1,
+   "lean_ns_per_lane": 3360.2,
+   "native_ns_per_lane": 1.08,
+   "gather_ns": 1130.6,
+   "call_ns": 213494.1,
+   "reply_ns": 426.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 182915,
+    "full_ns_min": 174802,
+    "full_ns_max": 230026,
+    "parse_ns": 2314,
+    "decode_ns": 2924,
+    "execute_ns": 177847,
+    "encode_ns": 540,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "541921362fab7e93"
+   },
+   "ffi_call_ns": 208443,
+   "crossing_ns": 25528
+  },
+  {
+   "class_id": 603,
+   "class": "VSubU32Vop2",
+   "covered": true,
+   "dynamic": 518,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled"
+   ],
+   "native_ns": 73.3,
+   "lean_ns": 261855.9,
+   "ratio": 3572.2,
+   "lean_ns_per_lane": 4091.5,
+   "native_ns_per_lane": 1.15,
+   "gather_ns": 1316.3,
+   "call_ns": 260133.2,
+   "reply_ns": 406.4,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 229154,
+    "full_ns_min": 79820,
+    "full_ns_max": 247913,
+    "parse_ns": 2614,
+    "decode_ns": 2955,
+    "execute_ns": 227422,
+    "encode_ns": 540,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "436839a7757d0a19"
+   },
+   "ffi_call_ns": 262724,
+   "crossing_ns": 33570
+  },
+  {
+   "class_id": 604,
+   "class": "VSubrevU32Vop2",
+   "covered": true,
+   "dynamic": 774,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled"
+   ],
+   "native_ns": 99.5,
+   "lean_ns": 225895.6,
+   "ratio": 2269.3,
+   "lean_ns_per_lane": 3529.6,
+   "native_ns_per_lane": 1.56,
+   "gather_ns": 1116.3,
+   "call_ns": 224366.5,
+   "reply_ns": 412.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 207692,
+    "full_ns_min": 66369,
+    "full_ns_max": 215904,
+    "parse_ns": 2394,
+    "decode_ns": 2975,
+    "execute_ns": 201352,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "b07ddb09714ddd72"
+   },
+   "ffi_call_ns": 224048,
+   "crossing_ns": 16356
+  },
+  {
+   "class_id": 609,
+   "class": "VFmacF32Vop2",
+   "covered": true,
+   "dynamic": 32804,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled"
+   ],
+   "native_ns": 97.5,
+   "lean_ns": 270988.3,
+   "ratio": 2779.3,
+   "lean_ns_per_lane": 4234.2,
+   "native_ns_per_lane": 1.52,
+   "gather_ns": 1991.6,
+   "call_ns": 268538.7,
+   "reply_ns": 458.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 228042,
+    "full_ns_min": 80190,
+    "full_ns_max": 258267,
+    "parse_ns": 3325,
+    "decode_ns": 2064,
+    "execute_ns": 220461,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "a87367e1ba46a262"
+   },
+   "ffi_call_ns": 252859,
+   "crossing_ns": 24817
+  },
+  {
+   "class_id": 663,
+   "class": "VMfmaF324x4x116bF32Vop3pMfma",
+   "covered": true,
+   "dynamic": 16384,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 100.0,
+   "lean_ns": 328586.3,
+   "ratio": 3285.0,
+   "lean_ns_per_lane": 5134.2,
+   "native_ns_per_lane": 1.56,
+   "gather_ns": 3898.9,
+   "call_ns": 323464.0,
+   "reply_ns": 1223.3,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 282905,
+    "full_ns_min": 266300,
+    "full_ns_max": 301442,
+    "parse_ns": 4787,
+    "decode_ns": 1432,
+    "execute_ns": 275904,
+    "encode_ns": 1762,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "157da96b88a30205"
+   },
+   "ffi_call_ns": 314261,
+   "crossing_ns": 31356
+  },
+  {
+   "class_id": 805,
+   "class": "VAddF32Vop3",
+   "covered": true,
+   "dynamic": 71,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 771.7,
+   "lean_ns": 173842.8,
+   "ratio": 225.3,
+   "lean_ns_per_lane": 2716.3,
+   "native_ns_per_lane": 12.06,
+   "gather_ns": 1469.0,
+   "call_ns": 171891.0,
+   "reply_ns": 482.9,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 245519,
+    "full_ns_min": 194452,
+    "full_ns_max": 255263,
+    "parse_ns": 2784,
+    "decode_ns": 992,
+    "execute_ns": 241883,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "71358826b5c4dbf4"
+   },
+   "ffi_call_ns": 269344,
+   "crossing_ns": 23825
+  },
+  {
+   "class_id": 862,
+   "class": "VBfeU32Vop3",
+   "covered": true,
+   "dynamic": 2,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 2479.0,
+   "lean_ns": 165539.0,
+   "ratio": 66.8,
+   "lean_ns_per_lane": 2586.5,
+   "native_ns_per_lane": 38.73,
+   "gather_ns": 1557.5,
+   "call_ns": 163435.5,
+   "reply_ns": 546.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 2,
+    "full_ns": 198959,
+    "full_ns_min": 67132,
+    "full_ns_max": 198959,
+    "parse_ns": 2804,
+    "decode_ns": 1162,
+    "execute_ns": 186901,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "8cb9ed13a5bc4f33"
+   },
+   "ffi_call_ns": 214091,
+   "crossing_ns": 15132
+  },
+  {
+   "class_id": 911,
+   "class": "VLshlAddU32Vop3",
+   "covered": true,
+   "dynamic": 583,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled",
+    "pilot_alu",
+    "vector_add"
+   ],
+   "native_ns": 376.3,
+   "lean_ns": 218937.5,
+   "ratio": 581.8,
+   "lean_ns_per_lane": 3420.9,
+   "native_ns_per_lane": 5.88,
+   "gather_ns": 1341.9,
+   "call_ns": 217127.7,
+   "reply_ns": 468.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 195473,
+    "full_ns_min": 180752,
+    "full_ns_max": 207101,
+    "parse_ns": 2744,
+    "decode_ns": 1142,
+    "execute_ns": 191518,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "1e3deebc26c92eb1"
+   },
+   "ffi_call_ns": 216855,
+   "crossing_ns": 21382
+  },
+  {
+   "class_id": 913,
+   "class": "VAdd3U32Vop3",
+   "covered": true,
+   "dynamic": 248,
+   "fixtures": [
+    "scratch_spill_probe"
+   ],
+   "native_ns": 133.6,
+   "lean_ns": 342096.0,
+   "ratio": 2560.0,
+   "lean_ns_per_lane": 5345.2,
+   "native_ns_per_lane": 2.09,
+   "gather_ns": 2092.0,
+   "call_ns": 339432.9,
+   "reply_ns": 571.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 288022,
+    "full_ns_min": 268713,
+    "full_ns_max": 297206,
+    "parse_ns": 3375,
+    "decode_ns": 1182,
+    "execute_ns": 281743,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "1fdaaa81a226ba96"
+   },
+   "ffi_call_ns": 297917,
+   "crossing_ns": 9895
+  },
+  {
+   "class_id": 914,
+   "class": "VLshlOrB32Vop3",
+   "covered": true,
+   "dynamic": 512,
+   "fixtures": [
+    "matmul_mfma"
+   ],
+   "native_ns": 116.2,
+   "lean_ns": 220001.1,
+   "ratio": 1893.8,
+   "lean_ns_per_lane": 3437.5,
+   "native_ns_per_lane": 1.82,
+   "gather_ns": 1373.5,
+   "call_ns": 218231.8,
+   "reply_ns": 395.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 198578,
+    "full_ns_min": 182374,
+    "full_ns_max": 202014,
+    "parse_ns": 2764,
+    "decode_ns": 1142,
+    "execute_ns": 193090,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "b0795d190e9411e5"
+   },
+   "ffi_call_ns": 213180,
+   "crossing_ns": 14602
+  },
+  {
+   "class_id": 922,
+   "class": "VLshlAddU64Vop3",
+   "covered": true,
+   "dynamic": 100537,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 145.3,
+   "lean_ns": 282211.5,
+   "ratio": 1942.4,
+   "lean_ns_per_lane": 4409.6,
+   "native_ns_per_lane": 2.27,
+   "gather_ns": 1934.0,
+   "call_ns": 279587.8,
+   "reply_ns": 689.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 261783,
+    "full_ns_min": 237306,
+    "full_ns_max": 268333,
+    "parse_ns": 3405,
+    "decode_ns": 1152,
+    "execute_ns": 255323,
+    "encode_ns": 1022,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "ce6b7e961b523075"
+   },
+   "ffi_call_ns": 280211,
+   "crossing_ns": 18428
+  },
+  {
+   "class_id": 924,
+   "class": "VBitop3B32Vop3",
+   "covered": true,
+   "dynamic": 10,
+   "fixtures": [
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 440.9,
+   "lean_ns": 225259.0,
+   "ratio": 510.9,
+   "lean_ns_per_lane": 3519.7,
+   "native_ns_per_lane": 6.89,
+   "gather_ns": 1451.1,
+   "call_ns": 223251.1,
+   "reply_ns": 556.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 10,
+    "full_ns": 198237,
+    "full_ns_min": 70777,
+    "full_ns_max": 201893,
+    "parse_ns": 2754,
+    "decode_ns": 1803,
+    "execute_ns": 190075,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "bc17fdaa1f576093"
+   },
+   "ffi_call_ns": 197236,
+   "crossing_ns": -1001
+  },
+  {
+   "class_id": 983,
+   "class": "VMulLoU32Vop3",
+   "covered": true,
+   "dynamic": 777,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu"
+   ],
+   "native_ns": 180.3,
+   "lean_ns": 205453.3,
+   "ratio": 1139.6,
+   "lean_ns_per_lane": 3210.2,
+   "native_ns_per_lane": 2.82,
+   "gather_ns": 1222.2,
+   "call_ns": 203829.5,
+   "reply_ns": 401.6,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 178308,
+    "full_ns_min": 56825,
+    "full_ns_max": 213331,
+    "parse_ns": 2304,
+    "decode_ns": 892,
+    "execute_ns": 172889,
+    "encode_ns": 531,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "d95995d494446c95"
+   },
+   "ffi_call_ns": 202765,
+   "crossing_ns": 24457
+  },
+  {
+   "class_id": 984,
+   "class": "VMulHiU32Vop3",
+   "covered": true,
+   "dynamic": 518,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_tiled"
+   ],
+   "native_ns": 61.3,
+   "lean_ns": 243685.9,
+   "ratio": 3973.3,
+   "lean_ns_per_lane": 3807.6,
+   "native_ns_per_lane": 0.96,
+   "gather_ns": 1284.5,
+   "call_ns": 242034.1,
+   "reply_ns": 367.4,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 230586,
+    "full_ns_min": 70606,
+    "full_ns_max": 236725,
+    "parse_ns": 2764,
+    "decode_ns": 992,
+    "execute_ns": 223876,
+    "encode_ns": 581,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "484687bcda9f1d89"
+   },
+   "ffi_call_ns": 246960,
+   "crossing_ns": 16374
+  },
+  {
+   "class_id": 992,
+   "class": "VLshlrevB64Vop3",
+   "covered": true,
+   "dynamic": 290,
+   "fixtures": [
+    "pilot_alu",
+    "vector_add"
+   ],
+   "native_ns": 228.5,
+   "lean_ns": 238900.5,
+   "ratio": 1045.5,
+   "lean_ns_per_lane": 3732.8,
+   "native_ns_per_lane": 3.57,
+   "gather_ns": 1835.9,
+   "call_ns": 236394.3,
+   "reply_ns": 670.4,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 227682,
+    "full_ns_min": 66610,
+    "full_ns_max": 236185,
+    "parse_ns": 3055,
+    "decode_ns": 981,
+    "execute_ns": 220400,
+    "encode_ns": 1022,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "55d5b2d69fe08ba9"
+   },
+   "ffi_call_ns": 240751,
+   "crossing_ns": 13069
+  },
+  {
+   "class_id": 1241,
+   "class": "DsWriteB32Ds",
+   "covered": true,
+   "dynamic": 1,
+   "fixtures": [
+    "mem_pair"
+   ],
+   "native_ns": 5548.0,
+   "lean_ns": 85088.0,
+   "ratio": 15.3,
+   "lean_ns_per_lane": 1329.5,
+   "native_ns_per_lane": 86.69,
+   "gather_ns": 1482.0,
+   "call_ns": 79700.0,
+   "reply_ns": 3906.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 1,
+    "full_ns": 57897,
+    "full_ns_min": 57897,
+    "full_ns_max": 57897,
+    "parse_ns": 2273,
+    "decode_ns": 832,
+    "execute_ns": 52339,
+    "encode_ns": 1512,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "6bf2f839c6d091ae"
+   },
+   "ffi_call_ns": 65869,
+   "crossing_ns": 7972
+  },
+  {
+   "class_id": 1277,
+   "class": "DsReadB32Ds",
+   "covered": true,
+   "dynamic": 1,
+   "fixtures": [
+    "mem_pair"
+   ],
+   "native_ns": 651.0,
+   "lean_ns": 51858.0,
+   "ratio": 79.7,
+   "lean_ns_per_lane": 810.3,
+   "native_ns_per_lane": 10.17,
+   "gather_ns": 1142.0,
+   "call_ns": 47221.0,
+   "reply_ns": 3495.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 1,
+    "full_ns": 36064,
+    "full_ns_min": 36064,
+    "full_ns_max": 36064,
+    "parse_ns": 2344,
+    "decode_ns": 871,
+    "execute_ns": 31337,
+    "encode_ns": 1452,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "876ff1016cb4cbb0"
+   },
+   "ffi_call_ns": 40851,
+   "crossing_ns": 4787
+  },
+  {
+   "class_id": 1374,
+   "class": "BufferLoadDwordMubuf",
+   "covered": true,
+   "dynamic": 1,
+   "fixtures": [
+    "mem_pair"
+   ],
+   "native_ns": 2484.0,
+   "lean_ns": 161171.0,
+   "ratio": 64.9,
+   "lean_ns_per_lane": 2518.3,
+   "native_ns_per_lane": 38.81,
+   "gather_ns": 1983.0,
+   "call_ns": 154602.0,
+   "reply_ns": 4586.0,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 1,
+    "full_ns": 126901,
+    "full_ns_min": 126901,
+    "full_ns_max": 126901,
+    "parse_ns": 3084,
+    "decode_ns": 2454,
+    "execute_ns": 118008,
+    "encode_ns": 1402,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "3f300ceca4d3ce67"
+   },
+   "ffi_call_ns": 124497,
+   "crossing_ns": -2404
+  },
+  {
+   "class_id": 1448,
+   "class": "FlatLoadDwordFlat",
+   "covered": true,
+   "dynamic": 99480,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 363.4,
+   "lean_ns": 84015.3,
+   "ratio": 231.2,
+   "lean_ns_per_lane": 1312.7,
+   "native_ns_per_lane": 5.68,
+   "gather_ns": 1749.0,
+   "call_ns": 79586.7,
+   "reply_ns": 2679.6,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 66740,
+    "full_ns_min": 64887,
+    "full_ns_max": 72629,
+    "parse_ns": 2845,
+    "decode_ns": 2083,
+    "execute_ns": 59429,
+    "encode_ns": 1423,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "5e03a8080ef02a85"
+   },
+   "ffi_call_ns": 73811,
+   "crossing_ns": 7071
+  },
+  {
+   "class_id": 1456,
+   "class": "FlatStoreDwordFlat",
+   "covered": true,
+   "dynamic": 1670,
+   "fixtures": [
+    "baseline_matmul_tiled",
+    "matmul_mfma",
+    "matmul_tiled",
+    "mem_pair",
+    "pilot_alu",
+    "scratch_spill_probe",
+    "vector_add"
+   ],
+   "native_ns": 466.3,
+   "lean_ns": 112093.4,
+   "ratio": 240.4,
+   "lean_ns_per_lane": 1751.5,
+   "native_ns_per_lane": 7.29,
+   "gather_ns": 1976.3,
+   "call_ns": 106997.1,
+   "reply_ns": 3120.1,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 91027,
+    "full_ns_min": 79279,
+    "full_ns_max": 97406,
+    "parse_ns": 2854,
+    "decode_ns": 2084,
+    "execute_ns": 87531,
+    "encode_ns": 1412,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "20320702baf5563d"
+   },
+   "ffi_call_ns": 98758,
+   "crossing_ns": 7731
+  },
+  {
+   "class_id": 1457,
+   "class": "FlatStoreDwordx2Flat",
+   "covered": true,
+   "dynamic": 10,
+   "fixtures": [
+    "pilot_alu"
+   ],
+   "native_ns": 474.8,
+   "lean_ns": 124679.5,
+   "ratio": 262.6,
+   "lean_ns_per_lane": 1948.1,
+   "native_ns_per_lane": 7.42,
+   "gather_ns": 1967.0,
+   "call_ns": 119681.8,
+   "reply_ns": 3030.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 10,
+    "full_ns": 110846,
+    "full_ns_min": 89855,
+    "full_ns_max": 121573,
+    "parse_ns": 3155,
+    "decode_ns": 2123,
+    "execute_ns": 102844,
+    "encode_ns": 1442,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "95184c111c14909b"
+   },
+   "ffi_call_ns": 123095,
+   "crossing_ns": 12249
+  },
+  {
+   "class_id": 1458,
+   "class": "FlatStoreDwordx3Flat",
+   "covered": true,
+   "dynamic": 18,
+   "fixtures": [
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 467.4,
+   "lean_ns": 154261.1,
+   "ratio": 330.0,
+   "lean_ns_per_lane": 2410.3,
+   "native_ns_per_lane": 7.3,
+   "gather_ns": 2167.7,
+   "call_ns": 148641.6,
+   "reply_ns": 3451.8,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 18,
+    "full_ns": 114683,
+    "full_ns_min": 103735,
+    "full_ns_max": 134101,
+    "parse_ns": 3305,
+    "decode_ns": 2064,
+    "execute_ns": 105038,
+    "encode_ns": 1432,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "276d28f38738b41f"
+   },
+   "ffi_call_ns": 148162,
+   "crossing_ns": 33479
+  },
+  {
+   "class_id": 1459,
+   "class": "FlatStoreDwordx4Flat",
+   "covered": true,
+   "dynamic": 128,
+   "fixtures": [
+    "pilot_alu",
+    "scratch_spill_probe"
+   ],
+   "native_ns": 326.3,
+   "lean_ns": 175123.7,
+   "ratio": 536.8,
+   "lean_ns_per_lane": 2736.3,
+   "native_ns_per_lane": 5.1,
+   "gather_ns": 2282.3,
+   "call_ns": 169310.7,
+   "reply_ns": 3530.7,
+   "fallback_calls": 0,
+   "replay": {
+    "records": 32,
+    "full_ns": 136575,
+    "full_ns_min": 120802,
+    "full_ns_max": 164158,
+    "parse_ns": 3335,
+    "decode_ns": 2243,
+    "execute_ns": 128603,
+    "encode_ns": 1433,
+    "lanes": 64,
+    "status": [
+     "served"
+    ],
+    "reply_digest": "3a928b57a12b077d"
+   },
+   "ffi_call_ns": 160952,
+   "crossing_ns": 24377
+  }
+ ]
+}
