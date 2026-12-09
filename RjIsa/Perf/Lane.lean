@@ -48,6 +48,32 @@ theorem lift_execMaskP (c : WaveConfig) : RdC.lift (execMaskP c) = execMaskC c :
 theorem lift_vgprWriteMaskP (c : WaveConfig) : RdC.lift (vgprWriteMaskP c) = vgprWriteMaskC c :=
   rfl
 
+/-- Bit `l` of `c.laneMask`. -/
+@[inline] def laneOn (c : WaveConfig) (l : Nat) : Bool :=
+  match c.waveSize with
+  | .w32 => decide (l < 32)
+  | .w64 => decide (l < 64)
+
+theorem getLsbD_laneMask (c : WaveConfig) (l : Nat) : c.laneMask.getLsbD l = laneOn c l := by
+  unfold laneOn WaveConfig.laneMask WaveSize.laneMask
+  cases c.waveSize
+  · rw [BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes]
+    by_cases h : l < 32
+    · simp [h, show l < 64 by omega]
+    · simp [h]
+  · exact BitVec.getLsbD_allOnes
+
+/-- Bit `l` of the effective VGPR write mask `w &&& c.laneMask`, without forming the mask. -/
+@[inline] def wmBit (c : WaveConfig) (w : BitVec 64) (l : Nat) : Bool := w.getLsbD l && laneOn c l
+
+theorem getLsbD_wm (c : WaveConfig) (w : BitVec 64) (l : Nat) :
+    (w &&& c.laneMask).getLsbD l = wmBit c w l := by
+  rw [BitVec.getLsbD_and, getLsbD_laneMask]
+  rfl
+
+theorem vgprWriteMaskC_bind (c : WaveConfig) (f : BitVec 64 → RdC α) :
+    vgprWriteMaskC c >>= f = RdC.get .vgprWriteMask >>= fun w => f (w &&& c.laneMask) := rfl
+
 /-! ## GPR indexing -/
 
 /-- The index `applyGprIdxP` returns once MODE and M0 are read. -/
@@ -227,20 +253,32 @@ theorem lift_readLane64P (c : WaveConfig) (o : Opnd) (lane : Nat) :
 
 @[inline] def writeVgprC (c : WaveConfig) (reg lane : Nat) (v : BitVec 32) : RdC (List Write) :=
   ⟨fun _ K => .get .vgprWriteMask fun w =>
-    K (if (w &&& c.laneMask).getLsbD lane && ownsVgpr c reg 1 then [.word (.vgpr reg lane) v]
-      else [])⟩
+    K (if wmBit c w lane && ownsVgpr c reg 1 then [.word (.vgpr reg lane) v] else [])⟩
 
 theorem lift_writeVgprP (c : WaveConfig) (reg lane : Nat) (v : BitVec 32) :
-    RdC.lift (writeVgprP c reg lane v) = writeVgprC c reg lane v := rfl
+    RdC.lift (writeVgprP c reg lane v) = writeVgprC c reg lane v := by
+  have h : RdC.lift (writeVgprP c reg lane v) = ⟨fun _ K => .get .vgprWriteMask fun w =>
+      K (if (w &&& c.laneMask).getLsbD lane && ownsVgpr c reg 1 then [.word (.vgpr reg lane) v]
+        else [])⟩ := rfl
+  rw [h]
+  simp only [getLsbD_wm]
+  rfl
 
 @[inline] def writeVgpr64C (c : WaveConfig) (reg lane : Nat) (v : BitVec 64) :
     RdC (List Write) :=
   ⟨fun _ K => .get .vgprWriteMask fun w =>
-    K (if (w &&& c.laneMask).getLsbD lane && ownsVgpr c reg 2
+    K (if wmBit c w lane && ownsVgpr c reg 2
       then [.word (.vgpr reg lane) (lo32 v), .word (.vgpr (reg + 1) lane) (hi32 v)] else [])⟩
 
 theorem lift_writeVgpr64P (c : WaveConfig) (reg lane : Nat) (v : BitVec 64) :
-    RdC.lift (writeVgpr64P c reg lane v) = writeVgpr64C c reg lane v := rfl
+    RdC.lift (writeVgpr64P c reg lane v) = writeVgpr64C c reg lane v := by
+  have h : RdC.lift (writeVgpr64P c reg lane v) = ⟨fun _ K => .get .vgprWriteMask fun w =>
+      K (if (w &&& c.laneMask).getLsbD lane && ownsVgpr c reg 2
+        then [.word (.vgpr reg lane) (lo32 v), .word (.vgpr (reg + 1) lane) (hi32 v)]
+        else [])⟩ := rfl
+  rw [h]
+  simp only [getLsbD_wm]
+  rfl
 
 def writeLaneExecC (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 32) : RdC (List Write) :=
   if !o.writable then pure []
@@ -253,7 +291,7 @@ theorem lift_writeLaneExecP (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec
     RdC.lift (writeLaneExecP c o lane v) = writeLaneExecC c o lane v := by
   unfold writeLaneExecP writeLaneExecC
   cases (!o.writable) <;> cases resolvedVgprOffset o.type o.ev <;> try rfl
-  simp only [Bool.false_eq_true, ↓reduceIte, RdC.lift_bind, lift_applyGprIdxP]
+  simp only [Bool.false_eq_true, ↓reduceIte, RdC.lift_bind, lift_applyGprIdxP, lift_writeVgprP]
   rfl
 
 def writeLane64ExecC (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 64) :
@@ -268,7 +306,7 @@ theorem lift_writeLane64ExecP (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitV
     RdC.lift (writeLane64ExecP c o lane v) = writeLane64ExecC c o lane v := by
   unfold writeLane64ExecP writeLane64ExecC
   cases (!o.writable) <;> cases resolvedVgprOffset o.type o.ev <;> try rfl
-  simp only [Bool.false_eq_true, ↓reduceIte, RdC.lift_bind, lift_applyGprIdxP]
+  simp only [Bool.false_eq_true, ↓reduceIte, RdC.lift_bind, lift_applyGprIdxP, lift_writeVgpr64P]
   rfl
 
 def writeLaneMaskedC (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 32) (bm : BitVec 4) :
@@ -279,8 +317,8 @@ def writeLaneMaskedC (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 32) (b
   | some b =>
     if !validOperandVgprRange c b 1 then pure []
     else do
-      let wm ← vgprWriteMaskC c
-      pure (if wm.getLsbD lane then [.bits (.vgpr b lane) (byteBitMask bm) v] else [])
+      let w ← RdC.get .vgprWriteMask
+      pure (if wmBit c w lane then [.bits (.vgpr b lane) (byteBitMask bm) v] else [])
 
 theorem lift_writeLaneMaskedP (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 32)
     (bm : BitVec 4) :
@@ -295,6 +333,10 @@ theorem lift_writeLaneMaskedP (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitV
     dsimp only
     cases (!validOperandVgprRange c b 1)
     · simp only [Bool.false_eq_true, ↓reduceIte, RdC.lift_bind, lift_vgprWriteMaskP]
+      rw [vgprWriteMaskC_bind]
+      apply RdC.bind_congr
+      intro w
+      rw [getLsbD_wm]
       rfl
     · rfl
 
@@ -307,8 +349,8 @@ def writeLane32C (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 32) : RdC 
     | some b =>
       if !validOperandVgprRange c b 1 then pure []
       else do
-        let wm ← vgprWriteMaskC c
-        if !wm.getLsbD lane then pure [] else writeLaneExecC c o lane v
+        let w ← RdC.get .vgprWriteMask
+        if !wmBit c w lane then pure [] else writeLaneExecC c o lane v
     | none => writeLaneExecC c o lane v
 
 theorem lift_writeLane32P (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 32) :
@@ -327,9 +369,11 @@ theorem lift_writeLane32P (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 3
       cases (!validOperandVgprRange c b 1)
       · simp only [Bool.false_eq_true, ↓reduceIte]
         rw [RdC.lift_bind, lift_vgprWriteMaskP]
+        rw [vgprWriteMaskC_bind]
         apply RdC.bind_congr
-        intro wm
-        cases (!wm.getLsbD lane)
+        intro w
+        rw [getLsbD_wm]
+        cases (!wmBit c w lane)
         · simp only [Bool.false_eq_true, ↓reduceIte]
           exact lift_writeLaneExecP c o lane v
         · rfl
@@ -342,8 +386,8 @@ def writeLane64C (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 64) : RdC 
   | some b =>
     if !validOperandVgprRange c b 2 then pure []
     else do
-      let wm ← vgprWriteMaskC c
-      if !wm.getLsbD lane then pure [] else writeLane64ExecC c o lane v
+      let w ← RdC.get .vgprWriteMask
+      if !wmBit c w lane then pure [] else writeLane64ExecC c o lane v
   | none => writeLane64ExecC c o lane v
 
 theorem lift_writeLane64P (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 64) :
@@ -359,9 +403,11 @@ theorem lift_writeLane64P (c : WaveConfig) (o : Opnd) (lane : Nat) (v : BitVec 6
     cases (!validOperandVgprRange c b 2)
     · simp only [Bool.false_eq_true, ↓reduceIte]
       rw [RdC.lift_bind, lift_vgprWriteMaskP]
+      rw [vgprWriteMaskC_bind]
       apply RdC.bind_congr
-      intro wm
-      cases (!wm.getLsbD lane)
+      intro w
+      rw [getLsbD_wm]
+      cases (!wmBit c w lane)
       · simp only [Bool.false_eq_true, ↓reduceIte]
         exact lift_writeLane64ExecP c o lane v
       · rfl
