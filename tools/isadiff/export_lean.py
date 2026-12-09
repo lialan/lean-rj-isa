@@ -22,8 +22,9 @@ Commands (run on nod, from the repository root):
         refused, as a Markdown table.
     gen [--check]
         regenerate the modules listed in oracle/isadiff/manifest.json from the committed
-        fixtures (RjIsa/Logic/Export/Gen/*.lean and the RjIsa/Logic/Export/Gen.lean index), and
-        check every listed refusal; --check compares byte for byte and writes nothing.
+        fixtures (RjIsa/Logic/Export/Gen/*.lean, the RjIsa/Logic/Export/Gen.lean index and the
+        export block of RjIsa.lean's imports), check the fixtures' hashes and every listed
+        refusal; --check compares byte for byte and writes nothing.
     add CASE_DIR --name DIR [--region ID] (--module NAME [--title T] | --refused PREFIX)
             [--provenance LINE]...
         copy CASE_DIR's case.json and results.json to oracle/isadiff/DIR and list them in the
@@ -42,6 +43,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "oracle/isadiff/manifest.json"
 GEN_DIR = ROOT / "RjIsa/Logic/Export/Gen"
 GEN_INDEX = ROOT / "RjIsa/Logic/Export/Gen.lean"
+ROOT_MODULE = ROOT / "RjIsa.lean"
+BLOCK_BEGIN = "-- export:begin (tools/isadiff/export_lean.py gen writes this block)"
+BLOCK_END = "-- export:end"
 FULL = 0xFFFFFFFF
 
 # Contract fields the exporter reads, and those it knows to carry no obligation of the goal
@@ -530,6 +534,14 @@ def cmd_gen(a):
              + "\n/-! The exported rj_isa_diff goals (`tools/isadiff/export_lean.py gen`); do "
              "not edit. -/\n")
     want[GEN_INDEX] = index
+    # RjIsa.lean imports every module (isalint and scripts/ci_logic.sh cover them through it).
+    block = (f"{BLOCK_BEGIN}\nimport RjIsa.Logic.Export.Gen\n"
+             + "".join(f"import RjIsa.Logic.Export.Gen.{m}\n" for m in sorted(modules))
+             + f"{BLOCK_END}\n")
+    top = ROOT_MODULE.read_text()
+    m = re.search(rf"^{re.escape(BLOCK_BEGIN)}\n.*?^{re.escape(BLOCK_END)}\n", top, re.S | re.M)
+    want[ROOT_MODULE] = (top[:m.start()] + block + top[m.end():] if m
+                         else top + ("" if top.endswith("\n") else "\n") + block)
     stale = sorted(p for p in GEN_DIR.glob("*.lean") if p not in want)
     for p in stale:
         bad.append(f"{p.relative_to(ROOT)}: not in the manifest")
