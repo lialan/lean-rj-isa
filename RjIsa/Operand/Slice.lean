@@ -32,6 +32,40 @@ open WaveState
 
 /-! ## Locations -/
 
+/-- Trap-handler state an instruction body reads (`trap_saved_status_`, `trap_saved_exec_`,
+`trap_resume_exec_edited_`, `self_halted_`, `debug_halted_`, `trap_interrupt_sent_`). -/
+inductive TrapField where
+  | savedStatus | savedExec | resumeExecEdited | selfHalted | debugHalted | interruptSent
+  deriving DecidableEq, Repr
+
+/-- A value the CU supplies to the wave (`CuView`): topology, the trap handler of the wave's
+process, the multiwave flag and the clocks. `xccPresent` is 1 when the CU reports an XCC id. -/
+inductive CuField where
+  | shaderEngineId | shaderArrayCuId | cusPerShaderArray | shaderEngineCuCount
+  | xccPresent | xccId | tba | tma | multiwaveWorkgroup | trapDebugEnabled
+  | shaderCycles | realtime
+  deriving DecidableEq, Repr
+
+/-- The code of a run state in a location value (`WfState` order). -/
+def _root_.RjIsa.RunState.code : RunState → Nat
+  | .halted => 0 | .running => 1 | .waitcnt => 2 | .vmRetry => 3 | .barrier => 4
+  | .gwsWait => 5 | .ending => 6 | .exportWait => 7 | .paramWait => 8 | .memoryTrap => 9
+
+/-- The run state of a code (`running` for codes outside the enumeration). -/
+def _root_.RjIsa.RunState.ofCode : Nat → RunState
+  | 0 => .halted | 2 => .waitcnt | 3 => .vmRetry | 4 => .barrier | 5 => .gwsWait
+  | 6 => .ending | 7 => .exportWait | 8 => .paramWait | 9 => .memoryTrap | _ => .running
+
+theorem _root_.RjIsa.RunState.ofCode_code (r : RunState) : RunState.ofCode r.code = r := by
+  cases r <;> rfl
+
+/-- Wait counter `i` in record order (vmcnt, lgkmcnt, expcnt, vscnt, dscnt, kmcnt, tensorcnt,
+asynccnt, samplecnt, bvhcnt; 0 past the end). -/
+def _root_.RjIsa.WaitCounters.get (w : WaitCounters) : Nat → BitVec 8
+  | 0 => w.vmcnt | 1 => w.lgkmcnt | 2 => w.expcnt | 3 => w.vscnt | 4 => w.dscnt
+  | 5 => w.kmcnt | 6 => w.tensorcnt | 7 => w.asynccnt | 8 => w.samplecnt | 9 => w.bvhcnt
+  | _ => 0
+
 /-- A readable piece of wave state. -/
 inductive Loc where
   /-- A 32-bit storage word (SGPR, VGPR lane, EXEC, VCC, FLAT_SCRATCH, M0, STATUS, MODE, ...). -/
@@ -47,6 +81,16 @@ inductive Loc where
   /-- Identity values instruction bodies read (`code_load_bias`, `process_id`, `wg_id`,
   `wf_id`). -/
   | codeLoadBias | processId | wgId | waveSlot
+  /-- The run state (`RunState.code`). -/
+  | run
+  /-- Wait counter `i` (`WaitCounters.get`). -/
+  | waitCounter (i : Nat)
+  /-- Trap-handler state. -/
+  | trapField (f : TrapField)
+  /-- A CU-supplied value. -/
+  | cu (f : CuField)
+  /-- Physical bases of the wave's register blocks (`sgpr_alloc_.base`, `vgpr_alloc_.base`). -/
+  | sgprBase | vgprBase
   deriving DecidableEq, Repr
 
 variable {c : WaveConfig}
@@ -66,6 +110,30 @@ def readLoc (s : WaveState c) : Loc → BitVec 64
   | .processId => s.ident.processId.setWidth 64
   | .wgId => s.ident.wgId.setWidth 64
   | .waveSlot => BitVec.ofNat 64 s.ident.slot
+  | .run => BitVec.ofNat 64 s.run.code
+  | .waitCounter i => (s.wait.get i).setWidth 64
+  | .trapField f => match f with
+    | .savedStatus => s.trap.savedStatus.setWidth 64
+    | .savedExec => s.trap.savedExec
+    | .resumeExecEdited => if s.trap.resumeExecEdited then 1 else 0
+    | .selfHalted => if s.trap.selfHalted then 1 else 0
+    | .debugHalted => if s.trap.debugHalted then 1 else 0
+    | .interruptSent => if s.trap.interruptSent then 1 else 0
+  | .cu f => match f with
+    | .shaderEngineId => BitVec.ofNat 64 s.cu.shaderEngineId
+    | .shaderArrayCuId => BitVec.ofNat 64 s.cu.shaderArrayCuId
+    | .cusPerShaderArray => BitVec.ofNat 64 s.cu.cusPerShaderArray
+    | .shaderEngineCuCount => BitVec.ofNat 64 s.cu.shaderEngineCuCount
+    | .xccPresent => if s.cu.xccId.isSome then 1 else 0
+    | .xccId => BitVec.ofNat 64 (s.cu.xccId.getD 0)
+    | .tba => s.cu.tba
+    | .tma => s.cu.tma
+    | .multiwaveWorkgroup => if s.cu.multiwaveWorkgroup then 1 else 0
+    | .trapDebugEnabled => if s.cu.trapDebugEnabled then 1 else 0
+    | .shaderCycles => s.cu.shaderCycles
+    | .realtime => s.cu.realtime
+  | .sgprBase => BitVec.ofNat 64 s.ident.sgprBase
+  | .vgprBase => BitVec.ofNat 64 s.ident.vgprBase
 
 /-! ## Read programs -/
 

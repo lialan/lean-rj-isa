@@ -49,6 +49,16 @@ struct Control {
   bool m0_rel = false;   ///< M0 = m0 - the OPR_SREG operand's selector (S_MOVREL), wrapping
   int sreg_sel = -1;     ///< the selector of the OPR_SREG operands (-1: a free SGPR)
   unsigned src_role = 0; ///< the source a non-default source kind applies to
+  // U-SCTRL budgets (gen.cpp add_sctrl_budget, Builder::sctrl_frame):
+  int64_t imm = -1; ///< the 16-bit / SIMM4 / SIMM8 immediate (-1: generated)
+  /// PC at the callback boundary (the issue boundary fetches at kCodePc).
+  std::optional<uint64_t> pc = std::nullopt;
+  std::optional<uint64_t> vcc = std::nullopt;
+  /// The value of the first SGPR source (both words of a pair).
+  std::optional<uint64_t> sval = std::nullopt;
+  uint32_t status_set = 0;  ///< STATUS bits forced on
+  bool self_halted = false; ///< the self-halt latch set
+  bool trap_saved = false;  ///< random trap-handler saved STATUS and EXEC
   /// DPP/SDWA budget (gen.cpp add_dppsdwa_budget): the modifier-path dword above its src0 byte,
   /// replacing the drawn one (-1: drawn). SDWA S0 [23] and S1 [31] and VOPC SD [15] take SGPRs.
   int64_t mod_word = -1;

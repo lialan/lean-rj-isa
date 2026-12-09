@@ -543,7 +543,23 @@ void test_uncovered_classes() {
                   r.detail + why;
     }
   }
-  check(probed > 0, "at least one uncovered class is probed");
+  size_t uncovered = 0;
+  for (uint8_t c : coverage) {
+    uncovered += !c;
+  }
+  if (uncovered == 0) {
+    // Every class is covered: probe the first id outside the table. Lean checks the id before the
+    // coverage lookup (RjIsaFfi.Cdna4.execWith), so the reply is "rejected", not "not covered".
+    const uint32_t cls = RJISA_CDNA4_CLASS_COUNT;
+    Reply r;
+    check(exec_call(cls, kVMovWord, vmov_request(cls, ~0ull), rep) &&
+              wire::parse_reply(rep.data(), rep.size(), cls, 64, r, why) &&
+              r.status == wire::kRejected &&
+              r.detail.find("outside the cdna4 table") != std::string::npos,
+          "a class id outside the table is rejected: " + r.detail + why);
+    std::printf("level B: no uncovered class; class %u: %s\n", cls, r.detail.c_str());
+  }
+  check(uncovered == 0 || probed > 0, "at least one uncovered class is probed");
   check(not_covered == probed, "every uncovered class answers not covered (" +
                                    std::to_string(not_covered) + " of " + std::to_string(probed) +
                                    "; " + first_bad + ")");

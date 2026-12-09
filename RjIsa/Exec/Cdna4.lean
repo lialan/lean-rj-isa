@@ -31,6 +31,12 @@ structure Form where
   vskip : Bool
   /-- The body on the decoded instruction, its sources and its destinations. -/
   body : (c : WaveConfig) → Decode.DecodedInst → List Opnd → List Opnd → Body
+  /-- `SOFTWARE_TRAP` (`s_trap`): the issue loop enters the trap handler instead of running the
+  body (`RjIsa.Step.issue`). -/
+  softwareTrap : Bool := false
+  /-- An indirect PC write (`s_setpc_b64`, `s_swappc_b64`): at issue a null target (source 0)
+  ends the program instead of running the body. -/
+  indirectPc : Bool := false
 
 /-- An encoding field of a decoded instruction (0 when the encoding has none). -/
 def fieldOf (i : Decode.DecodedInst) (name : String) : Nat := (i.fields.lookup name).getD 0

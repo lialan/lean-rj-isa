@@ -6,19 +6,19 @@ Evidence is keyed by (pin, arch, class_id, path, mode, control_case, oracle_boun
 
 ## cdna4
 
-1510 classes, 1882 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 11181, decided gaps: 0.
+1510 classes, 1882 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 11594, decided gaps: 0.
 
 | status | classes |
 |---|---|
-| not-started | 409 |
+| not-started | 350 |
 | partial | 0 |
-| passing | 1101 |
+| passing | 1160 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
 |---|---|---|---|---|---|---|---|---|
 | U-SALU | scalar ALU reaching rj-arith | 134 | 134 | 0 | 0 | 134 | 0 | passing |
-| U-SCTRL | control, program state, cache and no-op bodies | 59 | 59 | 59 | 0 | 0 | 0 | not-started |
+| U-SCTRL | control, program state, cache and no-op bodies | 59 | 59 | 0 | 0 | 59 | 0 | passing |
 | U-VINT | VALU integer/bit/move/lane and compares | 572 | 572 | 0 | 0 | 572 | 0 | passing |
 | U-VFP | VALU floating point | 327 | 327 | 0 | 0 | 327 | 0 | passing |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 68 | 68 | 0 | 0 | 68 | 0 | passing |
@@ -30,19 +30,19 @@ Evidence is keyed by (pin, arch, class_id, path, mode, control_case, oracle_boun
 
 | encoding | not-started | partial | passing | gap |
 |---|---|---|---|---|
-| SOP1 | 5 | 0 | 49 | 0 |
-| SOPC | 2 | 0 | 18 | 0 |
-| SOPP | 32 | 0 | 0 | 0 |
-| SOPK | 5 | 0 | 16 | 0 |
-| SOP2 | 2 | 0 | 51 | 0 |
-| SMEM | 84 | 0 | 0 | 0 |
+| SOP1 | 0 | 0 | 54 | 0 |
+| SOPC | 0 | 0 | 20 | 0 |
+| SOPP | 0 | 0 | 32 | 0 |
+| SOPK | 0 | 0 | 21 | 0 |
+| SOP2 | 0 | 0 | 53 | 0 |
+| SMEM | 74 | 0 | 10 | 0 |
 | VOP1 | 0 | 0 | 88 | 0 |
 | VOPC | 0 | 0 | 198 | 0 |
 | VOP2 | 0 | 0 | 62 | 0 |
 | VOP3P | 0 | 0 | 106 | 0 |
 | VOP3 | 0 | 0 | 510 | 0 |
-| DS | 123 | 0 | 3 | 0 |
-| MUBUF | 74 | 0 | 0 | 0 |
+| DS | 122 | 0 | 4 | 0 |
+| MUBUF | 72 | 0 | 2 | 0 |
 | MTBUF | 16 | 0 | 0 | 0 |
 | FLAT | 66 | 0 | 0 | 0 |
 
@@ -50,11 +50,11 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8373 records):
 
 | encoding | classes | records | callback pass | callback gap | callback fail | callback not-started | issue pass | issue gap | issue fail | issue not-started |
 |---|---|---|---|---|---|---|---|---|---|---|
-| SMEM | 74 | 1076 | 74 | 0 | 0 | 0 | 0 | 74 | 0 | 0 |
+| SMEM | 74 | 1076 | 74 | 0 | 0 | 0 | 74 | 0 | 0 | 0 |
 | DS | 122 | 2128 | 122 | 0 | 0 | 0 | 122 | 0 | 0 | 0 |
-| MUBUF | 72 | 2575 | 72 | 0 | 0 | 0 | 0 | 72 | 0 | 0 |
-| MTBUF | 16 | 720 | 16 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
-| FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 5 | 61 | 0 | 0 |
+| MUBUF | 72 | 2575 | 72 | 0 | 0 | 0 | 72 | 0 | 0 | 0 |
+| MTBUF | 16 | 720 | 16 | 0 | 0 | 0 | 16 | 0 | 0 | 0 |
+| FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 66 | 0 | 0 | 0 |
 
 ### cdna4 U-SALU classes
 
@@ -194,6 +194,70 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8373 records):
 | 177 | S_PACK_LL_B32_B16 | SOP2 | passing | 0 | 141 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 178 | S_PACK_LH_B32_B16 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 179 | S_PACK_HH_B32_B16 | SOP2 | passing | 0 | 123 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+
+### cdna4 U-SCTRL classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 29 | S_SETPC_B64 | SOP1 | passing | 0 | 157 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 30 | S_SWAPPC_B64 | SOP1 | passing | 0 | 157 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 31 | S_RFE_B64 | SOP1 | passing | 0 | 237 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 46 | S_CBRANCH_JOIN | SOP1 | passing | 0 | 285 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 48 | S_SET_GPR_IDX_IDX | SOP1 | passing | 0 | 151 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 70 | S_SETVSKIP | SOPC | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 71 | S_SET_GPR_IDX_ON | SOPC | passing | 0 | 475 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 74 | S_NOP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 75 | S_ENDPGM | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 76 | S_BRANCH | SOPP | passing | 0 | 88 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 77 | S_WAKEUP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 78 | S_CBRANCH_SCC0 | SOPP | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 79 | S_CBRANCH_SCC1 | SOPP | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 80 | S_CBRANCH_VCCZ | SOPP | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 81 | S_CBRANCH_VCCNZ | SOPP | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 82 | S_CBRANCH_EXECZ | SOPP | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 83 | S_CBRANCH_EXECNZ | SOPP | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 84 | S_BARRIER | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 85 | S_SETKILL | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 86 | S_WAITCNT | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 87 | S_SETHALT | SOPP | passing | 0 | 146 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 88 | S_SLEEP | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 89 | S_SETPRIO | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 90 | S_SENDMSG | SOPP | passing | 0 | 146 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 91 | S_SENDMSGHALT | SOPP | passing | 0 | 146 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 92 | S_TRAP | SOPP | passing | 0 | 110 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 93 | S_ICACHE_INV | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 94 | S_INCPERFLEVEL | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 95 | S_DECPERFLEVEL | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 96 | S_TTRACEDATA | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 97 | S_CBRANCH_CDBGSYS | SOPP | passing | 0 | 166 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 98 | S_CBRANCH_CDBGUSER | SOPP | passing | 0 | 166 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 99 | S_CBRANCH_CDBGSYS_OR_USER | SOPP | passing | 0 | 166 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 100 | S_CBRANCH_CDBGSYS_AND_USER | SOPP | passing | 0 | 166 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 101 | S_ENDPGM_SAVED | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 102 | S_SET_GPR_IDX_OFF | SOPP | passing | 0 | 66 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 103 | S_SET_GPR_IDX_MODE | SOPP | passing | 0 | 138 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 104 | S_ENDPGM_ORDERED_PS_DONE | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 105 | S_SET_VALU_COEXEC_MODE | SOPP | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 122 | S_CBRANCH_I_FORK | SOPK | passing | 0 | 213 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 123 | S_GETREG_B32 | SOPK | passing | 0 | 461 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 124 | S_SETREG_B32 | SOPK | passing | 0 | 473 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 125 | S_SETREG_IMM32_B32 | SOPK | passing | 0 | 473 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 126 | S_CALL_B64 | SOPK | passing | 0 | 117 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 168 | S_CBRANCH_G_FORK | SOP2 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 170 | S_RFE_RESTORE_B64 | SOP2 | passing | 0 | 291 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 202 | S_DCACHE_INV | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 203 | S_DCACHE_WB | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 204 | S_DCACHE_INV_VOL | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 205 | S_DCACHE_WB_VOL | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 206 | S_MEMTIME | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 207 | S_MEMREALTIME | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 208 | S_ATC_PROBE | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 209 | S_ATC_PROBE_BUFFER | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 210 | S_DCACHE_DISCARD | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 211 | S_DCACHE_DISCARD_X2 | SMEM | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1248 | DS_NOP | DS | passing | 0 | 53 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1394 | BUFFER_WBL2 | MUBUF | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1395 | BUFFER_INV | MUBUF | passing | 0 | 62 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 
 ### cdna4 U-VINT classes
 

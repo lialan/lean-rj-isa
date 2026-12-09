@@ -121,7 +121,10 @@ def miscFields (s : WaveState c) : List (String × Json) :=
    ("trap_saved_status", .str (hex32 s.trap.savedStatus)),
    ("trap_saved_exec", .str (hex64 s.trap.savedExec)),
    ("pending_alu", .str (hex32 s.trap.pendingAluCauses)),
-   ("end_reason", .str (endName s.endReason)), ("self_halted", .bool s.trap.selfHalted)]
+   ("end_reason", .str (endName s.endReason)), ("self_halted", .bool s.trap.selfHalted),
+   ("debug_halted", .bool s.trap.debugHalted),
+   ("trap_interrupt_sent", .bool s.trap.interruptSent),
+   ("debug_single_step", .bool s.trap.singleStep)]
 
 /-- Set one frame or misc field from its record value. -/
 def setField (s : WaveState c) (k : String) (v : Json) : Except String (WaveState c) := do
@@ -154,6 +157,9 @@ def setMiscNonString (s : WaveState c) (k : String) (v : Json) : Except String (
   | "wait_target" => pure { s with waitTarget := ← targetsOf (← fromJson? v) }
   | "in_trap_handler" => pure { s with trap := { s.trap with inTrapHandler := ← fromJson? v } }
   | "self_halted" => pure { s with trap := { s.trap with selfHalted := ← fromJson? v } }
+  | "debug_halted" => pure { s with trap := { s.trap with debugHalted := ← fromJson? v } }
+  | "trap_interrupt_sent" => pure { s with trap := { s.trap with interruptSent := ← fromJson? v } }
+  | "debug_single_step" => pure { s with trap := { s.trap with singleStep := ← fromJson? v } }
   | _ => setField s k v
 
 def frameKeys : List String :=
@@ -161,6 +167,9 @@ def frameKeys : List String :=
 def miscKeys : List String :=
   ["run", "sleep_cycles", "wait", "wait_target", "in_trap_handler", "trap_id",
    "trap_saved_status", "trap_saved_exec", "pending_alu", "end_reason", "self_halted"]
+/-- Misc keys added with the U-SCTRL budgets; a record without them (the memory recorder's)
+keeps the default `false`. -/
+def optionalMiscKeys : List String := ["debug_halted", "trap_interrupt_sent", "debug_single_step"]
 
 /-- Apply the frame and misc objects; with `onlyPresent`, absent keys keep their value. -/
 def applyFields (s : WaveState c) (frame misc : Json) (onlyPresent : Bool) :
@@ -174,12 +183,30 @@ def applyFields (s : WaveState c) (frame misc : Json) (onlyPresent : Bool) :
     match misc.getObjVal? k with
     | .ok v => s ← setMiscNonString s k v
     | .error _ => if !onlyPresent then throw s!"misc lacks {k}"
+  for k in optionalMiscKeys do
+    if let .ok v := misc.getObjVal? k then s ← setMiscNonString s k v
   pure s
 
 def slot (j : Json) (k : String) (i : Nat) : Option Json :=
   match j.getObjVal? k with
   | .ok o => (o.getObjVal? (toString i)).toOption
   | .error _ => none
+
+/-- The recorder's trap handler (`TrapHandlerConfig{kTba, kTma, false}` when `trap_handler`). -/
+def recTba : BitVec 64 := 0x200000
+def recTma : BitVec 64 := 0x300000
+
+/-- What the CU supplies to the recorded wave: the trap handler addresses and the clocks the
+instruction read (`env`; 0 when the record has none). -/
+def cuOf (r : Rec) : Except String CuView := do
+  let th := (r.json.getObjValAs? Bool "trap_handler").toOption.getD false
+  let env := r.json.getObjValD "env"
+  let clock (k : String) : Except String (BitVec 64) :=
+    match env.getObjVal? k with
+    | .ok v => do hexBV 64 (← v.getStr?)
+    | .error _ => pure 0
+  pure { tba := if th then recTba else 0, tma := if th then recTma else 0,
+         shaderCycles := ← clock "shader_cycles", realtime := ← clock "realtime" }
 
 /-- The full pre-state of a record. -/
 def preState (c : WaveConfig) (r : Rec) : Except String (WaveState c) := do
@@ -208,7 +235,7 @@ def preState (c : WaveConfig) (r : Rec) : Except String (WaveState c) := do
     match vg.getD reg.val none with
     | some lanes => Vector.ofFn fun l => lanes.getD l.val 0
     | none => Vector.ofFn fun l => background seed (keyVgpr reg.val l.val)
-  let base := WaveState.dispatchRaw c {} 0
+  let base := { WaveState.dispatchRaw c {} 0 with cu := ← cuOf r }
   applyFields { base with sgpr, ttmp, vgpr } (← pre.getObjVal? "frame") (← pre.getObjVal? "misc")
     false
 
@@ -230,13 +257,22 @@ def postState (c : WaveConfig) (r : Rec) (pre : WaveState c) : Except String (Wa
 def vgprLanesOf (s : WaveState c) (reg : Nat) : Array (BitVec 32) :=
   (List.range c.vgprLanes).toArray.map fun l => s.readCell (.vgpr reg l)
 
+/-- The misc fields of a record side: the optional keys only when the record's pre side has them
+(the memory recorder's records have none). -/
+def recMiscFields (r : Rec) (s : WaveState c) : List (String × Json) :=
+  let has (k : String) : Bool :=
+    match r.json.getObjVal? "pre" >>= (·.getObjVal? "misc") >>= (·.getObjVal? k) with
+    | .ok _ => true
+    | .error _ => false
+  (miscFields s).filter fun (k, _) => !optionalMiscKeys.contains k || has k
+
 /-- A record side (`pre`/`post`) rendered from a state over the record's locations. -/
 def renderSide (r : Rec) (s : WaveState c) : Json :=
   let pick (k : Char) := (r.locs.filter (·.cls == k)).map (·.idx)
   let sObj := (pick 's').toList.map fun i => (toString i, Json.str (hex32 (s.readCell (.sgpr i))))
   let tObj := (pick 't').toList.map fun i => (toString i, Json.str (hex32 (s.readCell (.ttmp i))))
   let vObj := (pick 'v').toList.map fun i => (toString i, Json.str (renderLanes (vgprLanesOf s i)))
-  Json.mkObj [("frame", Json.mkObj (frameFields s)), ("misc", Json.mkObj (miscFields s)),
+  Json.mkObj [("frame", Json.mkObj (frameFields s)), ("misc", Json.mkObj (recMiscFields r s)),
     ("s", Json.mkObj sObj), ("t", Json.mkObj tObj), ("v", Json.mkObj vObj)]
 
 /-- The full-state diff of two states (changed cells, post values). -/

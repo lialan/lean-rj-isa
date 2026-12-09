@@ -49,6 +49,9 @@ struct RunResult {
   Effects fx;
   uint64_t arith_flags = 0;
   std::string load_mismatch; ///< non-empty when the read-back pre-state differs from the case
+  /// The CU clocks after the boundary: the values an S_MEMTIME / S_MEMREALTIME of the
+  /// recorded instruction read (`shader_cycles()`, `realtime_clock()`).
+  uint64_t shader_cycles = 0, realtime = 0;
 };
 
 class Harness {
