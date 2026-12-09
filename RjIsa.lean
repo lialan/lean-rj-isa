@@ -73,3 +73,4 @@ import RjIsa.Logic.WaveSctrl
 import RjIsa.Logic.Examples.CountedLoop
 import RjIsa.Verify.MemSmem
 import RjIsa.Launch
+import RjIsa.Verify.Launch

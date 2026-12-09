@@ -24,7 +24,8 @@ import RjIsaTest.Launch.Fixture
   dispatched before any instruction ran;
 * a launch Lean stops at a workgroup that does not fit (rocjitsu waits for a CU: multi-round
   residency, not modelled) is compared up to that workgroup: the resident waves are the native
-  waves dispatched before the first instruction.
+  waves dispatched before the first instruction, and rocjitsu dispatches every wave of the grid
+  eventually.
 -/
 
 namespace RjIsaTest.Launch
@@ -373,6 +374,7 @@ def checkRecord (f : Fixture) (obj : ByteArray) (rec : Json) : CheckM Verdict :=
         return { kind := "launched", waves := lw.size }
       | some (.placement wg) =>
         expectEq "resident waves" early.size lw.size
+        expectEq "waves (all eventually dispatched)" waves.size (e.totalWgs * e.wfsPerWg)
         expectEq "stop" reason "all waves dispatched after execution began"
         checkWaves i.device lw early
         return { kind := "partial", waves := lw.size,

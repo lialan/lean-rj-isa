@@ -6,7 +6,7 @@
 
 KIND: sgpr (flip bit 0 of SGPR 0 of the last wave), vgpr (flip bit 0 of v0 lane 63 of the last
 wave), exec, memory (flip bit 0 of the last byte of the last recorded page), kernarg (flip bit 0
-of the last kernarg byte), wave (drop the last wave), outcome (report an invalid executable).
+of the last kernarg byte), wave (drop the last wave), outcome (report another load outcome).
 Every kind must make isatest_launch report a mismatch.
 """
 
@@ -48,7 +48,9 @@ def main():
     elif kind == "wave":
         waves.pop()
     elif kind == "outcome":
-        launch["load"]["outcome"] = "invalid executable"
+        ld = launch["load"]
+        invalid = ld["outcome"] == "invalid executable"
+        ld["outcome"] = "no gfx950 code object" if invalid else "invalid executable"
     else:
         sys.exit(f"tamper: unknown kind {kind}")
     with open(dst, "w") as f:

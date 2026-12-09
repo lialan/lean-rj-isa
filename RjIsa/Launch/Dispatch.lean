@@ -99,7 +99,7 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_process
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:4776-4904 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:4915-4929 @ e74d2436 -/
 def admit (dev : DeviceConfig) (pkt : AqlPacket) (kd : KernelDescriptor) :
-    Except AdmissionError DispatchEntry := do
+    Except AdmissionError DispatchEntry :=
   let waveSize := kd.waveSize
   let vgprs := kd.vgprs
   let sgprs := kd.sgprs
@@ -116,8 +116,8 @@ def admit (dev : DeviceConfig) (pkt : AqlPacket) (kd : KernelDescriptor) :
   let required := max (if sgprs > 0 then sgprs else dev.sgprsPerWf) 34
   let capacity := dev.ldsSizeKb * 1024
   let aligned := ldsAllocationBytes .cdna4 group
-  if aligned > capacity then throw (.ldsCapacityExceeded aligned capacity)
-  return {
+  if aligned > capacity then .error (.ldsCapacityExceeded aligned capacity) else
+  .ok {
     dispatchId := dev.dispatchId,
     kernelObject := pkt.kernelObject,
     kd := kd, entryPc := entryPc, waveSize := waveSize, wfsPerWg := wfsPerWg,
@@ -240,25 +240,39 @@ def packWorkitemId (id : Nat × Nat × Nat) (components : Nat) : BitVec 32 :=
   BitVec.ofNat 32 (x % 1024 ||| (if components ≥ 1 then (y % 1024) <<< 10 else 0) |||
     (if components ≥ 2 then (z % 1024) <<< 20 else 0))
 
-/-- `initial_exec_mask_for_wave`: all lanes when the workgroup lies inside the grid and the wave
-is complete; otherwise the lanes whose work-item lies inside the workgroup and the grid.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/dispatch_entry.h:703-746 @ e74d2436 -/
-def DispatchEntry.initialExec (e : DispatchEntry) (wg w : Nat) : BitVec 64 :=
+/-- The workgroup lies inside the grid and wave `w` is complete (every lane holds a work-item). -/
+def DispatchEntry.waveComplete (e : DispatchEntry) (wg w : Nat) : Bool :=
   let (wx, wy, wz) := e.wgCoord wg
   let s := e.workgroupSize
   let sx := if s.x == 0 then 1 else s.x
   let sy := if s.y == 0 then 1 else s.y
   let sz := if s.z == 0 then 1 else s.z
+  (wx + 1) * sx ≤ e.gridSize.x && (wy + 1) * sy ≤ e.gridSize.y && (wz + 1) * sz ≤ e.gridSize.z &&
+    (w + 1) * e.waveSize ≤ sx * sy * sz
+
+/-- The lane `lane` of wave `w` of workgroup `wg` holds a work-item inside the workgroup and the
+grid. -/
+def DispatchEntry.laneActive (e : DispatchEntry) (wg w lane : Nat) : Bool :=
+  let (wx, wy, wz) := e.wgCoord wg
+  let s := e.workgroupSize
+  let sx := if s.x == 0 then 1 else s.x
+  let sy := if s.y == 0 then 1 else s.y
+  let sz := if s.z == 0 then 1 else s.z
+  let (x, y, z) := e.workitem w lane
+  z < sz && wx * sx + x < e.gridSize.x && wy * sy + y < e.gridSize.y && wz * sz + z < e.gridSize.z
+
+/-- The lanes of `l` that satisfy `p`, as a mask (bit `lane` set), ORed into `m`. -/
+def laneMaskOf (p : Nat → Bool) (l : List Nat) (m : Nat) : Nat :=
+  l.foldl (fun m lane => if p lane then m ||| 2 ^ lane else m) m
+
+/-- `initial_exec_mask_for_wave`: all lanes when the workgroup lies inside the grid and the wave
+is complete; otherwise the lanes whose work-item lies inside the workgroup and the grid.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/dispatch_entry.h:703-746 @ e74d2436 -/
+def DispatchEntry.initialExec (e : DispatchEntry) (wg w : Nat) : BitVec 64 :=
   let lanes := min e.waveSize 64
-  if (wx + 1) * sx ≤ e.gridSize.x && (wy + 1) * sy ≤ e.gridSize.y && (wz + 1) * sz ≤ e.gridSize.z &&
-      (w + 1) * e.waveSize ≤ sx * sy * sz then
-    BitVec.ofNat 64 (2 ^ lanes - 1)
-  else
-    BitVec.ofNat 64 ((List.range lanes).foldl (fun m lane =>
-      let (x, y, z) := e.workitem w lane
-      if z < sz && wx * sx + x < e.gridSize.x && wy * sy + y < e.gridSize.y &&
-          wz * sz + z < e.gridSize.z then m ||| 2 ^ lane else m) 0)
+  if e.waveComplete wg w then BitVec.ofNat 64 (2 ^ lanes - 1)
+  else BitVec.ofNat 64 (laneMaskOf (e.laneActive wg w) (List.range lanes) 0)
 
 /-- `ShaderProcessorInput::workgroup_info` on CDNA4: the wave count, bit 31 on the first wave and
 the wave index in bits 20 and up (no ordered-append term).
