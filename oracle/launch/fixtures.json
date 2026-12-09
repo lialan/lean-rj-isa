@@ -1,0 +1,2097 @@
+{
+ "config": "configs/gfx950_mi350x.json",
+ "device": "mi350x",
+ "fixtures": [
+  {
+   "buffers": [
+    {
+     "address": "0x100000",
+     "ramp32": [
+      1065353216,
+      1
+     ],
+     "size": 520
+    },
+    {
+     "address": "0x200000",
+     "ramp32": [
+      1073741824,
+      3
+     ],
+     "size": 520
+    }
+   ],
+   "code_base": "0x10000",
+   "code_object": "vector_add.o",
+   "dims": 1,
+   "grid": [
+    130,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 130
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "vector_add",
+   "name": "vector_add_partial",
+   "note": "3 workgroups, the last wave with 2 lanes",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "vector_add.o",
+   "dims": 1,
+   "grid": [
+    10240,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 10240
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "vector_add",
+   "name": "vector_add_40wg",
+   "note": "40 workgroups of 4 waves: shader engine 0, round robin over its CUs, second slots",
+   "private_segment_size": 0,
+   "workgroup": [
+    256,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x1230000",
+   "code_object": "vector_add.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 64
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x7fff0000",
+   "kernel": "vector_add",
+   "name": "vector_add_bases",
+   "note": "non-default code base and kernarg address",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "vector_add_probe_gfx950.o",
+   "dims": 1,
+   "grid": [
+    256,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 256
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "vector_add",
+   "name": "vector_add_probe",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    128,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "virtual_lds_smoke.o",
+   "dims": 1,
+   "grid": [
+    3840,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 3840
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "virtual_lds_smoke",
+   "name": "virtual_lds_smoke_30wg",
+   "note": "108288 bytes of LDS: one workgroup per CU, shader engines 0-3 in order",
+   "private_segment_size": 0,
+   "workgroup": [
+    128,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "scratch_spill_probe.o",
+   "dims": 1,
+   "grid": [
+    256,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u32": 7
+     },
+     {
+      "index": 2,
+      "u32": 9
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "scratch_spill_probe",
+   "name": "scratch_spill_probe",
+   "note": "272-byte private segment",
+   "private_segment_size": 0,
+   "workgroup": [
+    128,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "matmul_naive.o",
+   "dims": 2,
+   "grid": [
+    50,
+    30,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 50
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "matmul_naive",
+   "name": "matmul_naive_2d",
+   "note": "2D, 30 workgroups of one 50-lane wave",
+   "private_segment_size": 0,
+   "workgroup": [
+    10,
+    5,
+    1
+   ]
+  },
+  {
+   "buffers": [
+    {
+     "address": "0x100000",
+     "ramp32": [
+      1065353216,
+      4096
+     ],
+     "size": 576
+    },
+    {
+     "address": "0x200000",
+     "ramp32": [
+      1073741824,
+      2048
+     ],
+     "size": 576
+    }
+   ],
+   "code_base": "0x10000",
+   "code_object": "matmul_tiled.o",
+   "dims": 1,
+   "grid": [
+    256,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000100000000000000020000000000000003000000000000c00000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "matmul_tiled",
+   "name": "matmul_tiled_baseline",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "matmul_mfma.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 16
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "matmul_mfma",
+   "name": "matmul_mfma",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "matmul_mfma_16x16.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "matmul_mfma_16x16",
+   "name": "matmul_mfma_16x16",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 3,
+   "grid": [
+    130,
+    3,
+    2
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 130
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_a",
+   "name": "multikernel_a_3d",
+   "note": "3D hidden block counts, group sizes and remainders",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    2
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 128
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_b",
+   "name": "multikernel_b",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 128
+     }
+    ],
+    "hidden": "zero"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_c",
+   "name": "multikernel_c_zero_hidden",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 1,
+   "grid": [
+    192,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 192
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_d",
+   "name": "multikernel_d",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 64
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_e",
+   "name": "multikernel_e",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    32,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 128
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_scall",
+   "name": "multikernel_scall",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    128,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch.o",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 128
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_setpc",
+   "name": "multikernel_setpc",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch_part0.o",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 128
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_b",
+   "name": "multikernel_part0_b",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "multikernel_indirect_branch_part1.o",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 128
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multikernel_indirect_branch_setpc",
+   "name": "multikernel_part1_setpc",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [
+    {
+     "address": "0x100000",
+     "ramp32": [
+      1065353216,
+      65537
+     ],
+     "size": 512
+    }
+   ],
+   "code_base": "0x10000",
+   "code_object": "cvt_pk_bf16_f32.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "cvt_pk_bf16_f32_kernel",
+   "name": "cvt_pk_bf16_f32",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "dynamic_copy_loop.o",
+   "dims": 1,
+   "grid": [
+    1000,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u32": 1000
+     },
+     {
+      "index": 3,
+      "u32": 3
+     },
+     {
+      "index": 4,
+      "u32": 5
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "dynamic_copy_loop",
+   "name": "dynamic_copy_loop",
+   "note": "10 workgroups of a full and a 36-lane wave",
+   "private_segment_size": 0,
+   "workgroup": [
+    100,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+   "dims": 1,
+   "grid": [
+    1024,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u32": 64
+     },
+     {
+      "index": 4,
+      "u32": 64
+     },
+     {
+      "index": 5,
+      "u32": 64
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "triton_cdna4_matmul_kernel",
+   "name": "triton_matmul_dynamic",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    256,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_matmul_buffer_async_1024.hsaco",
+   "dims": 1,
+   "grid": [
+    512,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "matmul_async_buffer_load_lds",
+   "name": "triton_matmul_async",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    256,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+   "dims": 2,
+   "grid": [
+    512,
+    3,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u64": "0x400000000"
+     },
+     {
+      "index": 4,
+      "u32": 1040187392
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "flash_attention_fwd_async_buffer_kernel",
+   "name": "triton_fa_async_2d",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    256,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_flash_attention_no_async_1024.hsaco",
+   "dims": 3,
+   "grid": [
+    256,
+    2,
+    2
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     },
+     {
+      "index": 1,
+      "u64": "0x200000"
+     },
+     {
+      "index": 2,
+      "u64": "0x300000"
+     },
+     {
+      "index": 3,
+      "u64": "0x400000000"
+     },
+     {
+      "index": 4,
+      "u32": 1040187392
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "flash_attention_fwd_no_async_kernel",
+   "name": "triton_fa_no_async_3d",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    256,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco",
+   "dims": 1,
+   "grid": [
+    1024,
+    1,
+    1
+   ],
+   "group_segment_size": 65536,
+   "kernarg": {
+    "args": [
+     {
+      "hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8",
+      "index": 0
+     },
+     {
+      "index": 1,
+      "u32": 256
+     },
+     {
+      "index": 2,
+      "u32": 256
+     },
+     {
+      "index": 3,
+      "u32": 64
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "_Z8micro_tk13micro_globalsiii",
+   "name": "hipkittens_16x32",
+   "note": "2 workgroups of 8 waves, 64 KiB dynamic LDS",
+   "private_segment_size": 0,
+   "workgroup": [
+    512,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco",
+   "dims": 2,
+   "grid": [
+    512,
+    2,
+    1
+   ],
+   "group_segment_size": 32768,
+   "kernarg": {
+    "args": [
+     {
+      "hex": "0708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+      "index": 0
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "_Z8micro_tk13micro_globals",
+   "name": "hipkittens_32x16_2d",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    512,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "callable_sgpr_probe_gfx950.hsaco",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "kernel_calls_s40",
+   "name": "callable_sgpr_probe",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "fault_injection_pc_global.hsaco",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "selected",
+   "name": "fault_injection_selected",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "fault_injection_pc_global.hsaco",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [
+     {
+      "index": 0,
+      "u64": "0x100000"
+     }
+    ],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "sibling",
+   "name": "fault_injection_sibling",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [
+    {
+     "address": "0x100000",
+     "ramp32": [
+      1065353216,
+      16777216
+     ],
+     "size": 320
+    },
+    {
+     "address": "0x200000",
+     "ramp32": [
+      3221225472,
+      1048576
+     ],
+     "size": 320
+    }
+   ],
+   "code_base": "0x10000",
+   "code_object": "pilot_alu.elf",
+   "dims": 1,
+   "grid": [
+    192,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000100000000000000020000000000000003000000000005000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "pilot_alu",
+   "name": "pilot_alu",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [
+    {
+     "address": "0x300000",
+     "size": 4096,
+     "word": 2964369584
+    },
+    {
+     "address": "0x310000",
+     "size": 4096,
+     "word": 2779096485
+    },
+    {
+     "address": "0x320000",
+     "ramp32": [
+      1589641216,
+      7
+     ],
+     "size": 4096
+    }
+   ],
+   "code_base": "0x10000",
+   "code_object": "mem_pair.co",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 256,
+   "kernarg": {
+    "hex": "0000300000000000000031000000000000003200000000001100000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "mem_pair",
+   "name": "mem_pair",
+   "note": "no metadata note: the descriptor's kernarg_size",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 3,
+   "grid": [
+    20,
+    6,
+    3
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0101010102020202030303030404040405050505060606060707070708080808"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "enables_all",
+   "name": "enables_all_3d",
+   "note": "every assembler user SGPR, preload, ids x/y/z, info, 3 TID components, scratch, partial workgroups in x, y and z",
+   "private_segment_size": 0,
+   "workgroup": [
+    8,
+    4,
+    2
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 8192,
+   "kernarg": {
+    "hex": "0101010102020202030303030404040405050505060606060707070708080808"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "enables_all",
+   "name": "enables_all_packet_segments",
+   "note": "packet group and private sizes above the descriptor's",
+   "private_segment_size": 100,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    600,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "00000000000000000000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "multiwave",
+   "name": "multiwave",
+   "note": "3 workgroups of 4 waves, the last with 8 lanes",
+   "private_segment_size": 0,
+   "workgroup": [
+    200,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    128,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "lds_full",
+   "name": "lds_full",
+   "note": "the whole 160 KiB LDS: one workgroup per CU",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 2,
+   "grid": [
+    128,
+    3,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "wgid_x_only",
+   "name": "wgid_x_only_2d",
+   "note": "workgroup id x without y/z: the flat id",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    256,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "wgid_x_only",
+   "name": "wgid_x_only_wg_y2",
+   "note": "1D grid with a 2D workgroup: packed y ids",
+   "private_segment_size": 0,
+   "workgroup": [
+    32,
+    2,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    128,
+    3,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "wgid_x_only",
+   "name": "dims1_grid_y3",
+   "note": "one dimension with a packet grid y of 3: 6 workgroups along x, the last 4 outside the grid (EXEC 0)",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 2,
+   "grid": [
+    64,
+    4,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0100aaaa0200aaaa0300aaaa0400aaaa"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "raw_psb",
+   "name": "raw_psb_2d",
+   "note": "private segment buffer, queue ptr, FLAT_SCRATCH_INIT, segment size",
+   "private_segment_size": 0,
+   "workgroup": [
+    32,
+    2,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "ffffffffffffffff"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "raw_legacy",
+   "name": "raw_legacy",
+   "note": "KERNEL_CODE_PROPERTIES 0: kernarg pointer in s[0:1]",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "ffffffffffffffff"
+   },
+   "kernarg_address": "0x0",
+   "kernel": "raw_legacy",
+   "name": "raw_legacy_kernarg0",
+   "note": "kernarg address 0: s[0:1] stays 0",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "lds_over",
+   "name": "lds_over",
+   "note": "admission: LDS capacity exceeded",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "raw_preload_bad",
+   "name": "raw_preload_bad",
+   "note": "init_wavefront_regs: preload past the user SGPRs",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "enables.co",
+   "dims": 1,
+   "grid": [
+    2368,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "hex": "0000000000000000"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "lds_full",
+   "name": "lds_full_37wg",
+   "note": "unsupported: workgroup 36 waits for a CU (multi-round residency)",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "rj_nop_probe_gfx950.hsaco",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "rj_nop_probe",
+   "name": "rj_nop_probe",
+   "note": "no kernel in the object",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "vector_add.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "no_such_kernel",
+   "name": "missing_kernel",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_matmul_dynamic_32x32x64.asm.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "triton_cdna4_matmul_kernel",
+   "name": "rel_triton_matmul",
+   "note": "relocatable ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_matmul_buffer_async_1024.asm.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "matmul_async_buffer_load_lds",
+   "name": "rel_triton_matmul_async",
+   "note": "relocatable ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_flash_attention_buffer_async_1024.asm.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "flash_attention_fwd_async_buffer_kernel",
+   "name": "rel_triton_fa_async",
+   "note": "relocatable ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna4_flash_attention_no_async_1024.asm.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "flash_attention_fwd_no_async_kernel",
+   "name": "rel_triton_fa_no_async",
+   "note": "relocatable ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "hipkittens_bf16fp32_256_256_64_32_with16x32.asm.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "_Z8micro_tk13micro_globalsiii",
+   "name": "rel_hipkittens_16x32",
+   "note": "relocatable ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "hipkittens_bf16fp32_256_256_64_32_with32x16.asm.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "_Z8micro_tk13micro_globals",
+   "name": "rel_hipkittens_32x16",
+   "note": "relocatable ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "vector_add_gfx90a.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "vector_add",
+   "name": "gfx90a_fatbin",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "vector_add_gfx1201.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "vector_add",
+   "name": "gfx1201_fatbin",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "relocation_function_table_dispatch.o",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "main_kernel",
+   "name": "gfx1250_fatbin",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "relocation_function_table_dispatch_gfx1250.hsaco",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "main_kernel",
+   "name": "gfx1250_device",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "triton_cdna3_matmul_dynamic_32x32x64.hsaco",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "triton_cdna3_matmul_kernel",
+   "name": "gfx942_device",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "rj_nop_probe_gfx950.bundle",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "rj_nop_probe",
+   "name": "raw_bundle",
+   "note": "an offload bundle is not an ELF",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "truncated.co",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "enables_all",
+   "name": "truncated",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  },
+  {
+   "buffers": [],
+   "code_base": "0x10000",
+   "code_object": "empty.bin",
+   "dims": 1,
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "group_segment_size": 0,
+   "kernarg": {
+    "args": [],
+    "hidden": "clr"
+   },
+   "kernarg_address": "0x400000",
+   "kernel": "enables_all",
+   "name": "empty",
+   "note": "",
+   "private_segment_size": 0,
+   "workgroup": [
+    64,
+    1,
+    1
+   ]
+  }
+ ],
+ "objects": {
+  "callable_sgpr_probe_gfx950.hsaco": "$RJB/kernels/callable_sgpr_probe_gfx950.hsaco",
+  "cvt_pk_bf16_f32.o": "$RJB/kernels/cvt_pk_bf16_f32.o",
+  "dynamic_copy_loop.o": "$RJB/kernels/dynamic_copy_loop.o",
+  "empty.bin": "an empty file",
+  "enables.co": "oracle/launch/src/enables.s",
+  "fault_injection_pc_global.hsaco": "$RJB/kernels/fault_injection_pc_global.hsaco",
+  "hipkittens_bf16fp32_256_256_64_32_with16x32.asm.o": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.asm.o",
+  "hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with16x32.hsaco",
+  "hipkittens_bf16fp32_256_256_64_32_with32x16.asm.o": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.asm.o",
+  "hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco": "$RJB/kernels/hipkittens_bf16fp32_256_256_64_32_with32x16.hsaco",
+  "matmul_mfma.o": "$RJB/kernels/matmul_mfma.o",
+  "matmul_mfma_16x16.o": "$RJB/kernels/matmul_mfma_16x16.o",
+  "matmul_naive.o": "$RJB/kernels/matmul_naive.o",
+  "matmul_tiled.o": "$RJB/kernels/matmul_tiled.o",
+  "mem_pair.co": "ffi/test/mem_pair.s",
+  "multikernel_indirect_branch.o": "$RJB/kernels/multikernel_indirect_branch.o",
+  "multikernel_indirect_branch_part0.o": "$RJB/kernels/multikernel_indirect_branch_part0.o",
+  "multikernel_indirect_branch_part1.o": "$RJB/kernels/multikernel_indirect_branch_part1.o",
+  "pilot_alu.elf": "oracle/pilot/gfx950/pilot_alu/code_object.gfx950.elf",
+  "relocation_function_table_dispatch.o": "$RJB/kernels/relocation_function_table_dispatch.o",
+  "relocation_function_table_dispatch_gfx1250.hsaco": "$RJB/kernels/relocation_function_table_dispatch_gfx1250.hsaco",
+  "rj_nop_probe_gfx950.bundle": "$RJB/kernels/rj_nop_probe_gfx950.bundle",
+  "rj_nop_probe_gfx950.hsaco": "$RJB/kernels/rj_nop_probe_gfx950.hsaco",
+  "scratch_spill_probe.o": "$RJB/kernels/scratch_spill_probe.o",
+  "triton_cdna3_matmul_dynamic_32x32x64.hsaco": "$RJB/kernels/triton_cdna3_matmul_dynamic_32x32x64.hsaco",
+  "triton_cdna4_flash_attention_buffer_async_1024.asm.o": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.asm.o",
+  "triton_cdna4_flash_attention_buffer_async_1024.hsaco": "$RJB/kernels/triton_cdna4_flash_attention_buffer_async_1024.hsaco",
+  "triton_cdna4_flash_attention_no_async_1024.asm.o": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.asm.o",
+  "triton_cdna4_flash_attention_no_async_1024.hsaco": "$RJB/kernels/triton_cdna4_flash_attention_no_async_1024.hsaco",
+  "triton_cdna4_matmul_buffer_async_1024.asm.o": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.asm.o",
+  "triton_cdna4_matmul_buffer_async_1024.hsaco": "$RJB/kernels/triton_cdna4_matmul_buffer_async_1024.hsaco",
+  "triton_cdna4_matmul_dynamic_32x32x64.asm.o": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.asm.o",
+  "triton_cdna4_matmul_dynamic_32x32x64.hsaco": "$RJB/kernels/triton_cdna4_matmul_dynamic_32x32x64.hsaco",
+  "truncated.co": "the first 0x200 bytes of enables.co",
+  "vector_add.o": "$RJB/kernels/vector_add.o",
+  "vector_add_gfx1201.o": "$RJB/kernels/vector_add_gfx1201.o",
+  "vector_add_gfx90a.o": "$RJB/kernels/vector_add_gfx90a.o",
+  "vector_add_probe_gfx950.o": "$RJB/kernels/vector_add_probe_gfx950.o",
+  "virtual_lds_smoke.o": "$RJB/kernels/virtual_lds_smoke.o"
+ },
+ "schema": "rjisa-launch-inputs/1"
+}
