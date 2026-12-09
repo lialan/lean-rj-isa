@@ -79,6 +79,15 @@ MPATHS = collections.OrderedDict([
     ("branch-taken", "a conditional SOPP branch taken (`s_cbranch_*` not followed by PC + 4)"),
     ("branch-not-taken", "a conditional SOPP branch not taken (`s_cbranch_*` followed by "
                          "PC + 4)"),
+    ("release-running", "a wait-counter completion of the inputs on a step that starts with the "
+                        "wave RUNNING and issues (a case release at step n, the step record "
+                        "n - 1 RUNNING, an instruction executed at step n)"),
+    ("global-load", "a GLOBAL load that completes in its issue step (`global_load_dword` "
+                    "followed at the next step by PC + 8)"),
+    ("global-store", "a GLOBAL store that completes in its issue step (`global_store_dword` "
+                     "followed at the next step by PC + 8)"),
+    ("waitcnt-satisfied", "an `s_waitcnt` whose counters are already satisfied (followed at the "
+                          "next step by PC + 4)"),
 ])
 LIFT = ("fetch", "alu-issue")
 ARITH = ("rj_arith_direct", "rj_arith_helper")
@@ -126,6 +135,16 @@ ISSUE = [
      "`or_sext_bool` (divergent): VOPC compare, `s_nop`, VOP3 `V_CNDMASK` to VOP2",
      [(496, E), (74, E), (804, E), (570, E)], [(499, E), (74, E), (550, E)], ("two-dword",),
      "equiv243196Div"),
+    ("Pr237629", "equiv", 237629,
+     "64-bit shuffle: two `v_mov_b32` as one `v_pk_mov_b32 op_sel:[1,0]`",
+     [(265, E)], [(647, E)], ("two-dword",), "equiv237629"),
+]
+
+# Machine-level theorems for inputs that complete wait counters (`MachineLift.Equiv.liftRel`).
+REL = [
+    ("Pr237629", 237629, "64-bit shuffle: two `v_mov_b32` as one `v_pk_mov_b32 op_sel:[1,0]`, "
+     "any inputs (wait-counter completions)", [(265, E)], [(647, E)], ("two-dword",),
+     "equiv237629Rel"),
 ]
 
 # The O2 region `loop_count`: s_mov_b32, v_add_u32_e32, s_add_u32, s_sub_u32, s_cmp_lg_u32,
@@ -139,6 +158,9 @@ THEOREMS = (
     + [thm(MV5, f"RjIsa.Logic.Examples.Machine.V5.{mn}", pr, title, b, a, "machine",
            V5 + m + ".lean", LIFT + extra)
        for (m, _, pr, title, b, a, extra, mn) in ISSUE]
+    + [thm("RjIsa/Logic/Examples/Machine/V5Rel.lean", f"RjIsa.Logic.Examples.Machine.V5.{mn}",
+           pr, title, b, a, "machine", V5 + m + ".lean", LIFT + extra + ("release-running",))
+       for (m, pr, title, b, a, extra, mn) in REL]
     + [thm(V5 + "LoopCount.lean", "RjIsa.Logic.Examples.V5.LoopCount.loop_spec", None,
            LOOP_TITLE, LOOP, [], loop="loop_count"),
        thm("RjIsa/Logic/Examples/Machine/LoopCount.lean",
@@ -369,10 +391,23 @@ def o2_coverage(root, passing):
                 hit.add("alu-issue")
             if k + 1 < len(ex):
                 d = int(ex[k + 1][1], 16) - int(pc, 16)
+                nxt = ex[k + 1][0] == _step + 1
                 if mn.startswith("s_cbranch_"):
                     hit.add("branch-not-taken" if d == 4 else "branch-taken")
                 elif alu and d == 8:
                     hit.add("two-dword")
+                if nxt and d == 8 and mn == "global_load_dword":
+                    hit.add("global-load")
+                if nxt and d == 8 and mn == "global_store_dword":
+                    hit.add("global-store")
+                if nxt and d == 4 and mn == "s_waitcnt":
+                    hit.add("waitcnt-satisfied")
+        steps = r.get("steps") or []
+        issued = {e[0] for e in ex}
+        for rel in r.get("releases") or []:
+            n = rel.get("step", -1)
+            if 0 < n <= len(steps) and steps[n - 1].get("run") == "running" and n in issued:
+                hit.add("release-running")
         for h in hit:
             cov[h].append(r["control"])
         for c in seen:
