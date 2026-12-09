@@ -46,6 +46,8 @@ import RjIsa.Step
 import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.ExecMfma
 import RjIsa.Verify.ExecSalu
+import RjIsa.Verify.VintMask
+import RjIsa.Verify.ExecVint
 import RjIsa.Verify.MemAddr
 import RjIsa.Verify.MemPilot
 import RjIsa.Logic.Machine
