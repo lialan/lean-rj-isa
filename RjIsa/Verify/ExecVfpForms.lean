@@ -15,9 +15,9 @@ import RjIsa.Exec.Families.Vfp
 /-!
 # Frames of the U-VFP family (V1)
 
-`formList_frame`: every form of `Families.Vfp.formList` is non-SALU, and its class callback writes
+`buckets_frame`: every form of `Families.Vfp.buckets` is non-SALU, and its class callback writes
 only VGPR words of lanes of `EXEC & vgpr_write_mask`, TRAPSTS and the declared scalar
-destination of DIV_SCALE (`scalarDst`), by the per-form lemmas of `RjIsa.Verify.ExecVfpGen*`.
+destination of DIV_SCALE (`scalarDst`), by the per-form lemmas of `RjIsa.Verify.ExecVfpGen*`; `bucket_frame` and `formList_frame` follow.
 
 At the callback boundary of an execution table that runs the family's form (as `Table.forms` does
 for every VFP class):
@@ -38,334 +38,376 @@ def scalarDst : Nat → List Opnd → Option Opnd
   | _, _ => none
 
 /-- Every form of the family writes within `VfpFrame` with its declared scalar destination. -/
-theorem formList_frame : FormsFrame scalarDst formList := by
-  unfold formList
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64I32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32I32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32U32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtRpiI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtFlrI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtOffF32I4Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte0Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte1Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte2Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte3Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64U32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpIflagF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16U16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16I16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormI16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormU16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Fp8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Fp8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Bf8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpLegacyF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogLegacyF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF64Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32Bf16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmamkF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaakF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAddF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMacF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadmkF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadakF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32F16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cI32I16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4cI32I8Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8cI32I4Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmacF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMadI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMulLoU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkSubI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkLshlrevB16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkLshrrevB16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAshrrevI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaxI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMadU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkSubU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaxU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmaF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMulF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaxF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2F32Bf16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinimum3F16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaximum3F16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadMixF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadMixloF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadMixhiF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2F32F16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2I32I16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2U32U16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4I32I8Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4U32U8Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8I32I4Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8U32U4Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmaF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMulF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMovB32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAccvgprReadVop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAccvgprWriteVop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64I32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32I32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32U32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtRpiI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtFlrI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtOffF32I4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte0Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte1Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte2Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte3Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64U32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpIflagF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16U16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16I16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormU16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAddF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMacF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cI32I16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4cI32I8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8cI32I4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmacF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubeidF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubescF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubetcF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubemaF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMin3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMax3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMed3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkU8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFmasF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFmasF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadLegacyF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaLegacyF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupLegacyF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkaccumU8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMin3F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMax3F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMed3F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp4F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPkFp4F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF32Fp4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrFp8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrBf8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrFp8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrBf8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF16Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF16Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F16Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F16Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp4F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp4Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPkFp4F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPkFp4Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF16Fp4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf16Fp4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef322xpk16Fp6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef322xpk16Bf6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Fp6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Bf6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F32Fp6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F32Bf6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Fp6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Fp6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Fp6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Fp6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Bf6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Bf6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F16Fp6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf16Fp6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F16Bf6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf16Bf6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkBf16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf16Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf16Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAddF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTrigPreopF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormI16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormU16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkrtzF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormU16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPackB32F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulLegacyF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrBf16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinimum3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaximum3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpLegacyF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogLegacyF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivScaleF32Vop3SdstEnc_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
-  refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivScaleF64Vop3SdstEnc_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+theorem buckets_frame : BucketsFrame scalarDst buckets := by
+  unfold buckets
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64I32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32I32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32U32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtRpiI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtFlrI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtOffF32I4Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte0Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte1Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte2Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte3Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64U32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpIflagF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF64Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16U16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16I16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormI16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormU16F16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Fp8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Fp8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Bf8Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf16Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpLegacyF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogLegacyF32Vop1_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF64Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32Bf16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmamkF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaakF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAddF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMacF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadmkF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadakF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32F16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cI32I16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4cI32I8Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8cI32I4Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF32Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmacF16Vop2_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMadI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMulLoU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkSubI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkLshlrevB16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkLshrrevB16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAshrrevI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaxI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinI16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMadU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkSubU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaxU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinU16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmaF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMulF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaxF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2F32Bf16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMinimum3F16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMaximum3F16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadMixF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadMixloF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadMixhiF16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2F32F16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2I32I16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2U32U16Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4I32I8Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4U32U8Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8I32I4Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8U32U4Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmaF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMulF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkAddF32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkMovB32Vop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAccvgprReadVop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAccvgprWriteVop3p_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64I32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32I32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32U32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtRpiI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtFlrI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtOffF32I4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte0Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte1Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte2Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Ubyte3Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF64U32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpIflagF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI32F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16U16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF16I16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtU16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRcpF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSqrtF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRsqF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpMantF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFrexpExpI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFloorF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCeilF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTruncF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vRndneF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFractF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSinF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCosF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtNormU16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtF32Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAddF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vSubrevF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMacF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cF32F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot2cI32I16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot4cI32I8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDot8cI32I4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmacF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPkFmacF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubeidF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubescF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubetcF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCubemaF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMin3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMax3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMed3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkU8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFmasF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFmasF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadLegacyF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaLegacyF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupLegacyF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkaccumU8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMin3F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMax3F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMed3F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMadF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vFmaF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivFixupF16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F32Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F32Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp4F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPkFp4F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF32Fp4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrFp8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrBf8F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrFp8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrBf8Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF16Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF16Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F16Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32F16Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp4F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkFp4Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPkFp4F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPkFp4Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkF16Fp4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf16Fp4Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef322xpk16Fp6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef322xpk16Bf6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Fp6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Bf6F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F32Fp6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F32Bf6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Fp6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Fp6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Fp6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Fp6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Bf6F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32SrPk32Bf6Bf16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F16Fp6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf16Fp6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32F16Bf6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32Pk32Bf16Bf6Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkBf16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf16Fp8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtScalef32PkBf16Bf8Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vAddF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaxF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLdexpF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vTrigPreopF64Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormI16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormU16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkrtzF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormI16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPknormU16F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vPackB32F16Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMulLegacyF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtPkBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrFp8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrBf8F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrF16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vCvtSrBf16F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMinimum3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vMaximum3F32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
+  refine .cons ?_ ?_
+  · refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vExpLegacyF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vLogLegacyF32Vop3_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivScaleF32Vop3SdstEnc_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    refine .cons rfl (fun c i g => Gen.Cdna4.Vfp.vDivScaleF64Vop3SdstEnc_frame c i (srcOperandsMeta i) (dstOperandsMeta i) g) ?_
+    exact .nil
   exact .nil
+
+/-- The forms of every bucket of the family. -/
+theorem bucket_frame (b : Nat) : FormsFrame scalarDst (bucket b) := buckets_frame.lookup b
+
+/-- Every form of the family. -/
+theorem formList_frame : FormsFrame scalarDst formList := buckets_frame.flatMap
 
 variable {c : WaveConfig} {tbl : Nat → Option Cdna4.Form} {i : Decode.DecodedInst}
   {s t : WaveState c} {e : Effects} {al : List Allow} {f : Cdna4.Form}
@@ -376,7 +418,7 @@ theorem vfp_inactive (ht : tbl i.cls = some f) (hv : Vfp.table i.cls = some f)
     (h : Step.executeInstruction c i s tbl = .done t e al) {lane : Nat}
     (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).getLsbD lane = false)
     (reg : Nat) : t.readCell (.vgpr reg lane) = s.readCell (.vgpr reg lane) :=
-  formList_frame.inactive ht hv h hl reg
+  (bucket_frame (i.cls / 32)).inactive ht hv h hl reg
 
 /-- A VFP class without a declared scalar destination at the callback boundary: SCC (STATUS),
 VCC and EXEC are unchanged. -/
@@ -387,7 +429,7 @@ theorem vfp_scalar_unchanged (ht : tbl i.cls = some f) (hv : Vfp.table i.cls = s
       t.readCell (c.vccCell false) = s.readCell (c.vccCell false) ∧
       t.readCell (c.vccCell true) = s.readCell (c.vccCell true) ∧
       t.readCell .execLo = s.readCell .execLo ∧ t.readCell .execHi = s.readCell .execHi :=
-  formList_frame.scalar_unchanged ht hv hsd h
+  (bucket_frame (i.cls / 32)).scalar_unchanged ht hv hsd h
 
 /-- A VFP class at the callback boundary: the post-state is the slice execution of the family's
 locked body, with the reported ALU causes raised. -/

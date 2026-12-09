@@ -14,7 +14,7 @@ Outputs:
 * `RjIsa/Exec/Gen/Cdna4/Vfp<k>.lean`: one Lean body per class, a direct translation of the
   ExecSpec parts (modifier dispatch, guards, flag and modifier computations, the helper call);
 * `RjIsa/Verify/ExecVfpGen<k>.lean`: the per-form frame lemmas;
-* `RjIsa/Verify/ExecVfpForms.lean`: the family frame (`formList_frame`) and its callback-boundary
+* `RjIsa/Verify/ExecVfpForms.lean`: the family frame (`buckets_frame`) and its callback-boundary
   consequences;
 * `RjIsa/Exec/Families/Vfp.lean`: the family table.
 
@@ -1165,18 +1165,18 @@ def verify_text(k, defs):
     return '\n'.join(lines) + '\n'
 
 
-def forms_text(chunks, frames, sds):
-    """The family frame over `formList` (`frames`: the frame lemma of each entry, in order) and
-    the callback-boundary theorems. `sds`: class id -> destination index of the declared scalar
-    destination."""
+def forms_text(chunks, groups, frames, sds):
+    """The family frame over `buckets` (`groups`: the registry's buckets; `frames`: the frame
+    lemma of each entry, in order) and the callback-boundary theorems. `sds`: class id ->
+    destination index of the declared scalar destination."""
     out = [HEADER.rstrip('\n')]
     out += ['import RjIsa.Verify.ExecVfpGen%d' % k for k in range(chunks)]
     out += ['import RjIsa.Exec.Families.Vfp', '', '/-!', '# Frames of the U-VFP family (V1)', '',
-            '`formList_frame`: every form of `Families.Vfp.formList` is non-SALU, and its class '
+            '`buckets_frame`: every form of `Families.Vfp.buckets` is non-SALU, and its class '
             'callback writes',
             'only VGPR words of lanes of `EXEC & vgpr_write_mask`, TRAPSTS and the declared scalar',
             'destination of DIV_SCALE (`scalarDst`), by the per-form lemmas of '
-            '`RjIsa.Verify.ExecVfpGen*`.', '',
+            '`RjIsa.Verify.ExecVfpGen*`; `bucket_frame` and `formList_frame` follow.', '',
             'At the callback boundary of an execution table that runs the family\'s form (as '
             '`Table.forms` does',
             'for every VFP class):', '',
@@ -1195,12 +1195,21 @@ def forms_text(chunks, frames, sds):
     out += ['  | _, _ => none', '',
             '/-- Every form of the family writes within `VfpFrame` with its declared scalar '
             'destination. -/',
-            'theorem formList_frame : FormsFrame scalarDst formList := by',
-            '  unfold formList']
-    for fr in frames:
-        out.append('  refine .cons rfl (fun c i g => %s c i (srcOperandsMeta i) '
-                   '(dstOperandsMeta i) g) ?_' % fr)
+            'theorem buckets_frame : BucketsFrame scalarDst buckets := by',
+            '  unfold buckets']
+    it = iter(frames)
+    for _, es in groups:
+        out.append('  refine .cons ?_ ?_')
+        for j in range(len(es)):
+            out.append(('  · ' if j == 0 else '    ') + 'refine .cons rfl (fun c i g => %s c i '
+                       '(srcOperandsMeta i) (dstOperandsMeta i) g) ?_' % next(it))
+        out.append('    exact .nil')
     out += ['  exact .nil', '',
+            '/-- The forms of every bucket of the family. -/',
+            'theorem bucket_frame (b : Nat) : FormsFrame scalarDst (bucket b) := '
+            'buckets_frame.lookup b', '',
+            '/-- Every form of the family. -/',
+            'theorem formList_frame : FormsFrame scalarDst formList := buckets_frame.flatMap', '',
             'variable {c : WaveConfig} {tbl : Nat → Option Cdna4.Form} {i : Decode.DecodedInst}',
             '  {s t : WaveState c} {e : Effects} {al : List Allow} {f : Cdna4.Form}', '',
             '/-- A VFP class at the callback boundary: a lane outside `EXEC & vgpr_write_mask` '
@@ -1211,7 +1220,7 @@ def forms_text(chunks, frames, sds):
             '    (hl : ((execMaskP c).run (readLoc s) &&& (vgprWriteMaskP c).run (readLoc s)).'
             'getLsbD lane = false)',
             '    (reg : Nat) : t.readCell (.vgpr reg lane) = s.readCell (.vgpr reg lane) :=',
-            '  formList_frame.inactive ht hv h hl reg', '',
+            '  (bucket_frame (i.cls / 32)).inactive ht hv h hl reg', '',
             '/-- A VFP class without a declared scalar destination at the callback boundary: '
             'SCC (STATUS),',
             'VCC and EXEC are unchanged. -/',
@@ -1224,7 +1233,7 @@ def forms_text(chunks, frames, sds):
             '      t.readCell (c.vccCell true) = s.readCell (c.vccCell true) ∧',
             '      t.readCell .execLo = s.readCell .execLo ∧ t.readCell .execHi = s.readCell '
             '.execHi :=',
-            '  formList_frame.scalar_unchanged ht hv hsd h', '',
+            '  (bucket_frame (i.cls / 32)).scalar_unchanged ht hv hsd h', '',
             '/-- A VFP class at the callback boundary: the post-state is the slice execution of '
             'the family\'s',
             'locked body, with the reported ALU causes raised. -/',
@@ -1239,6 +1248,17 @@ def forms_text(chunks, frames, sds):
             '  exact ⟨r, rfl⟩', '',
             'end RjIsa.Exec.Families.Vfp']
     return '\n'.join(out) + '\n'
+
+
+def bucket_groups(entries):
+    """`entries` (sorted by class id) grouped by `class id // 32`: [(bucket, entries)]."""
+    groups = []
+    for e in entries:
+        if groups and groups[-1][0] == e[0] // 32:
+            groups[-1][1].append(e)
+        else:
+            groups.append((e[0] // 32, [e]))
+    return groups
 
 
 def registry_text(entries, chunks):
@@ -1265,15 +1285,28 @@ def registry_text(entries, chunks):
            'List Opnd → Body) :',
            '    Cdna4.Form :=',
            '  { name, isValu := true, isSalu := false, vskip := true, body }', '',
-           '/-- The forms of this family, by class id. -/',
-           'def formList : List (Nat × Cdna4.Form) := [']
-    for j, (cls, name, qual) in enumerate(entries):
-        sep = ',' if j + 1 < len(entries) else ']'
-        out.append('  (%d, valu "%s" %s)%s' % (cls, name, qual, sep))
-    out += ['', '/-- The forms of this family. -/',
-            'def table (cls : Nat) : Option Cdna4.Form := formList.lookup cls', '',
+           '/-- The forms of this family grouped by `class id / 32` (key, forms by class id), '
+           'so that a table',
+           'lookup walks one bucket: proofs that evaluate `RjIsa.Exec.Table.forms` (`rfl`, '
+           '`decide`) pass',
+           'through this family for every class after it. -/',
+           'def buckets : List (Nat × List (Nat × Cdna4.Form)) := [']
+    groups = bucket_groups(entries)
+    for g, (b, es) in enumerate(groups):
+        out.append('  (%d, [' % b)
+        for j, (cls, name, qual) in enumerate(es):
+            sep = ',' if j + 1 < len(es) else '])' + (',' if g + 1 < len(groups) else ']')
+            out.append('    (%d, valu "%s" %s)%s' % (cls, name, qual, sep))
+    out += ['', '/-- The forms of bucket `b` (`class id / 32`). -/',
+            'def bucket (b : Nat) : List (Nat × Cdna4.Form) := (buckets.lookup b).getD []', '',
+            '/-- The forms of this family, by class id. -/',
+            'def formList : List (Nat × Cdna4.Form) := buckets.flatMap (·.2)', '',
+            '/-- The forms of this family: the form in the class\'s bucket. -/',
+            'def table (cls : Nat) : Option Cdna4.Form := (bucket (cls / 32)).lookup cls', '',
             '/-- The class ids `table` covers. -/',
             'def classes : List Nat := formList.map (·.1)', '',
+            '-- Every form sits in the bucket of its class id.',
+            '#guard buckets.all fun (b, l) => l.all fun (k, _) => k / 32 == b', '',
             'end RjIsa.Exec.Families.Vfp']
     return '\n'.join(out) + '\n'
 
@@ -1314,7 +1347,7 @@ def generate(root, rj):
         raise SystemExit('hand bodies need frame lemmas in RjIsa/Verify/ExecVfpForms.lean')
     sds = {cls: int(sd.split()[-1].rstrip('))')) for cls, _, _, _, sd in gen if sd != 'none'}
     frames = ['Gen.Cdna4.Vfp.%s_frame' % d for _, d, _, _, _ in gen]
-    outputs[FORMS] = forms_text(len(chunks), frames, sds)
+    outputs[FORMS] = forms_text(len(chunks), bucket_groups(entries), frames, sds)
     return outputs, len(gen), len(HAND)
 
 

@@ -16,7 +16,7 @@ only
 
 (`VfpFrame`, as `FrameOK`), and gives the combinators (`FrameOKW.bind`, `FrameOKW.ite`, ...) and
 the `vfp_form` tactic that instantiate the frame for every generated form
-(`RjIsa.Verify.ExecVfpGen*`, generated with the forms). `FormsFrame` collects the per-form frames
+(`RjIsa.Verify.ExecVfpGen*`, generated with the forms). `FormsFrame` (and, per bucket of a bucketed table, `BucketsFrame`) collects the per-form frames
 of a form list; at the callback boundary of any execution table (`RjIsa.Verify.ExecVfpForms`
 instantiates these for the family):
 
@@ -958,6 +958,41 @@ theorem FormsFrame.lookup {sdOf : Nat → List Opnd → Option Opnd} :
       subst hk
       exact hl _ (List.mem_cons_self ..)
     · exact FormsFrame.lookup (fun p hp => hl p (List.mem_cons_of_mem _ hp)) h
+
+/-- The frames of a bucketed table (bucket key, forms by class id): every bucket's forms. -/
+def BucketsFrame (sdOf : Nat → List Opnd → Option Opnd)
+    (bs : List (Nat × List (Nat × Cdna4.Form))) : Prop :=
+  ∀ p ∈ bs, FormsFrame sdOf p.2
+
+theorem BucketsFrame.nil {sdOf : Nat → List Opnd → Option Opnd} : BucketsFrame sdOf [] := by
+  intro p hp; cases hp
+
+theorem BucketsFrame.cons {sdOf : Nat → List Opnd → Option Opnd}
+    {bs : List (Nat × List (Nat × Cdna4.Form))} {b : Nat} {l : List (Nat × Cdna4.Form)}
+    (h : FormsFrame sdOf l) (hs : BucketsFrame sdOf bs) : BucketsFrame sdOf ((b, l) :: bs) := by
+  intro p hp
+  rcases List.mem_cons.1 hp with rfl | hp
+  · exact h
+  · exact hs p hp
+
+/-- The forms of the bucket a key looks up (none: no forms). -/
+theorem BucketsFrame.lookup {sdOf : Nat → List Opnd → Option Opnd} :
+    ∀ {bs : List (Nat × List (Nat × Cdna4.Form))}, BucketsFrame sdOf bs → ∀ b : Nat,
+      FormsFrame sdOf ((bs.lookup b).getD [])
+  | [], _, _ => FormsFrame.nil
+  | (k, l) :: bs, hs, b => by
+    simp only [List.lookup]
+    split
+    · exact hs _ (List.mem_cons_self ..)
+    · exact BucketsFrame.lookup (fun p hp => hs p (List.mem_cons_of_mem _ hp)) b
+
+/-- The forms of all buckets. -/
+theorem BucketsFrame.flatMap {sdOf : Nat → List Opnd → Option Opnd}
+    {bs : List (Nat × List (Nat × Cdna4.Form))} (hs : BucketsFrame sdOf bs) :
+    FormsFrame sdOf (bs.flatMap (·.2)) := by
+  intro p hp
+  obtain ⟨q, hq, hp⟩ := List.mem_flatMap.1 hp
+  exact hs q hq p hp
 
 section Boundary
 
