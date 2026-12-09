@@ -5,6 +5,8 @@
 # against the committed manifest, one class at a time for the per-class replay time, and checks
 # the results with tools/exec_gen/check_o1_mfma.py --full --table.
 #   MFMA_FULL_OUT   output directory (default: a temporary one, removed on exit)
+#   MFMA_EVIDENCE   when set, also write the tools/isa_status.py evidence rows to this file
+#                   (committed: inventory/isa/cdna4/evidence/mfma.jsonl; then run tools/isa_status.py)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
@@ -43,4 +45,8 @@ for c in $(ls "$out" | grep -E '^[0-9]+$' | sort -n); do
   echo "$c $(cat "$d"/*.jsonl | wc -l) records $(( (t1 - t0) / 1000000 )) ms" >> "$out/times"
 done
 sort -n "$out/times"
-python3 -I tools/exec_gen/check_o1_mfma.py --full --table "$out"/*.results.json
+ev=()
+if [ -n "${MFMA_EVIDENCE:-}" ]; then
+  ev=(--records "$rec" --evidence "$MFMA_EVIDENCE")
+fi
+python3 -I tools/exec_gen/check_o1_mfma.py --full --table "${ev[@]}" "$out"/*.results.json
