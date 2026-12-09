@@ -459,6 +459,7 @@ Request gather(size_t id, const rj::Instruction &inst, const Wave &wf) {
   h.num_sgprs = static_cast<uint16_t>(wf.num_sgprs());
   h.num_vgprs = static_cast<uint16_t>(wf.num_vgprs());
   h.accum_offset = static_cast<uint16_t>(wf.accum_vgpr_base());
+  h.sgprs_per_wf = static_cast<uint16_t>(wf.cu().sgprs_per_wf());
   h.shared_aperture_base = wf.shared_aperture_base();
   h.shared_aperture_limit = wf.shared_aperture_limit();
   h.private_aperture_base = wf.private_aperture_base();

@@ -272,7 +272,7 @@ word (VOP1, VOP2, VOPC with src0 249 or 250).
 | 88 | u16 | `num_sgprs()` |
 | 90 | u16 | `num_vgprs()` (ordinary plus AccVGPRs) |
 | 92 | u16 | `accum_vgpr_base()` |
-| 94 | u16 | 0 (reserved; a request with another value is rejected) |
+| 94 | u16 | the CU's `sgprs_per_wf()`, the wave's SGPR block (0: not given, the family's block) |
 | 96 | u64 | `shared_aperture_base()` |
 | 104 | u64 | `shared_aperture_limit()` |
 | 112 | u64 | `private_aperture_base()` |
@@ -309,7 +309,8 @@ Version 1 ended the header at offset 96 (header bytes 96); version 2 appends the
 code load bias, the LDS window and the wave identity (offsets 96..159); version 3 the run state,
 wait counters, trap fields, register block bases and CU view (offsets 160..247). Lean rejects a
 run state above 9, trap flags above 15, CU flags above 7, an XCC id without its flag and non-zero
-reserved bytes.
+reserved bytes. Offset 94 was reserved (0) until it carried `sgprs_per_wf`; the version did not
+change: an adapter that writes 0 there gets the family's SGPR block.
 
 One record per decoded source, then per decoded destination (`Instruction::src_operand(i)`,
 `dst_operand(i)`), unchanged from version 1:
@@ -353,7 +354,8 @@ from the header, so every location is mapped;
 `Cell.sgpr i`, `Cell.ttmp i` and `Cell.vgpr u lane` (unified index: `u < 256` is `v[u]`,
 `u ≥ 256` is `a[u - 256]`) from the resolved records; 0 for a cell outside the wave's storage
 (`Cell.InBounds`, as `WaveState.readCell`). The wave configuration is `RjIsaFfi.Exec.config`:
-gfx950, the wave size, `num_sgprs`, `num_vgprs`, `accum_vgpr_base`, and the semantics (bits
+gfx950, the wave size, `num_sgprs`, `num_vgprs`, `accum_vgpr_base`, the SGPR block
+`sgprs_per_wf` (`WaveConfig.sgprsPerWf`; 104 on mi350x, not the family's 112), and the semantics (bits
 18:16) and host CPU bits (15:0) of the arithmetic flags; a configuration `WaveConfig` cannot
 express (other flag bits, a reserved semantics) or that `WaveConfig.validate` rejects is a model
 gap.
@@ -833,8 +835,9 @@ the production library's lack of an injection path, and builds `ffi/test/ffi_con
   the missing cell; a reserved semantics a configuration model gap; s_mov_b32 words under the
   v_mov_b32 class id a class mismatch; a request in the wire version 1 layout rejected as a
   version mismatch, versions 2 and 4 rejected, a truncated request, non-zero reserved header
-  fields (bytes 94, 156, 163, 174, 175) and out-of-range version 3 fields (run state 10, trap
+  fields (bytes 156, 163, 174, 175) and out-of-range version 3 fields (run state 10, trap
   flags 16, CU flags 8, an XCC id without its flag) rejected, the same fields in range accepted;
+  an SGPR block (`sgprs_per_wf`) below `num_sgprs` a configuration model gap;
 - every class the library reports uncovered answering "not covered" for a valid encoding of it
   (the probe table: one encoding per class from the O0 decode corpus, `oracle/o0/corpus`, with
   the literal the adapter would derive);
