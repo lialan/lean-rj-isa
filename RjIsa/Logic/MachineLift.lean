@@ -608,6 +608,308 @@ theorem Equiv.lift {Ω : Type} {pre : WaveState c → Prop} {obs : WaveState c �
   rw [← hobs u₁.cu.cursor u₁.slot.wave ω, e₁, ← hobs u₂.cu.cursor u₂.slot.wave ω, e₂]
   exact ho ω
 
+/-! ## Wait-counter releases
+
+Inputs that complete wait counters (`inp.releases k ≠ []`: memory operations outside the machine
+finishing) are allowed by `Equiv.liftRel`, the variant of `Equiv.lift` for any inputs (issue log
+P112). `step()` folds the step's completions over the wave first (`releaseCounter`). A RUNNING
+wave does not stall on them: a completion only decrements a counter (`releaseCounter_running`;
+at zero the byte wraps to 255, `WaitCounters.decrement`), and the wave issues in the same step
+(`step_issue_rel`). The step is then the step without completions from the wave with the
+decremented counters (`machine_step_rel`). The machine stutters (steps without an issue) only
+when the wave waits: in WAITCNT, `vmRetry` with a retained request, or asleep. A region of plain
+ALU issues entered `Idle` with a RUNNING wave never reaches any of these. So the lift needs only
+that the region's issue-level steps do not depend on the wait counters (`WaitBlind`): on the
+states of an invariant `I`, closed under the steps and under a change of the counters, a step
+from the state with other counters is the step with those counters. The relation of a lifted
+run is the issue-level state up to the wait counters (`lift_run_rel`). The observation and the
+precondition must not read the counters either.
+
+Each step of a lifted region run is still exactly one machine step, so the machine run has as
+many steps as the issue-level run whatever the inputs complete. -/
+
+/-- The inputs without wait-counter completions. -/
+def quiet (inp : Inputs) : Inputs := { inp with releases := fun _ => [] }
+
+/-- The wave after the inputs' completions of `st`'s step. -/
+def relWave (inp : Inputs) (st : State c) : WaveState c :=
+  (inp.releases st.cu.steps).foldl releaseCounter st.slot.wave
+
+/-- `st` with the wave after the completions of its step. -/
+def relState (inp : Inputs) (st : State c) : State c :=
+  { st with slot := { st.slot with wave := relWave inp st } }
+
+/-- A completion on a RUNNING wave only decrements its counter. -/
+theorem releaseCounter_running {s : WaveState c} (h : s.run = .running) (t : WaitCounterType) :
+    releaseCounter s t = { s with wait := s.wait.decrement t } := by
+  have h1 : (s.run == RunState.waitcnt) = false := by rw [h]; rfl
+  have h2 : (s.run == RunState.ending) = false := by rw [h]; rfl
+  simp only [releaseCounter, h1, h2, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+
+theorem foldl_releaseCounter {s : WaveState c} (h : s.run = .running) (L : List WaitCounterType) :
+    L.foldl releaseCounter s = { s with wait := L.foldl WaitCounters.decrement s.wait } := by
+  induction L generalizing s with
+  | nil => rfl
+  | cons t L ih =>
+    rw [List.foldl_cons, releaseCounter_running h, ih (s := { s with wait := s.wait.decrement t }) h]
+    rfl
+
+theorem relWave_eq {st : State c} (h : st.slot.wave.run = .running) :
+    relWave inp st = { st.slot.wave with
+      wait := (inp.releases st.cu.steps).foldl WaitCounters.decrement st.slot.wave.wait } :=
+  foldl_releaseCounter h _
+
+/-- The step of a wave that can issue, whatever the inputs complete: the issue on the wave after
+the completions. -/
+theorem step_issue_rel {st : State c} (hh : st.slot.wave.isHalted = false)
+    (hret : st.slot.retained = none) (hrun : st.slot.wave.run = .running)
+    (hp : st.slot.wave.debugPaused = false) (hsl : st.slot.wave.sleep.cycles = 0) :
+    step table inp st =
+      match issue table inp st.cu.steps (relState inp st).slot
+          { st.cu with steps := st.cu.steps + 1, cycle := st.cu.cycle + 1 } with
+      | .error g => (st, .gap g)
+      | .ok (sl, cu, s) => ({ slot := sl, cu }, s) := by
+  have e := relWave_eq (inp := inp) hrun
+  obtain ⟨⟨w, r, can, obs⟩, cu⟩ := st
+  dsimp only at hh hret hrun hp hsl e
+  subst hret
+  generalize (inp.releases cu.steps).foldl WaitCounters.decrement w.wait = x at e
+  have hh' : ({ w with wait := x } : WaveState c).isHalted = false := hh
+  have hp' : ({ w with wait := x } : WaveState c).debugPaused = false := hp
+  have hsl' : ({ w with wait := x } : WaveState c).sleep.cycles = 0 := hsl
+  have hrun' : ({ w with wait := x } : WaveState c).run = .running := hrun
+  have hu : updateWave (inp.barrier cu.steps) { w with wait := x } = { w with wait := x } := by
+    simp [updateWave, hrun]
+  have hf : (inp.releases cu.steps).foldl releaseCounter w = { w with wait := x } := e
+  generalize ({ w with wait := x } : WaveState c) = W at hh' hp' hsl' hrun' hu hf
+  simp only [step, relState, relWave, hh, hf, hh', Bool.false_eq_true, ↓reduceIte, tick,
+    Status.isLive, Bool.not_true, hu, hrun', hp', hsl', beq_self_eq_true,
+    Bool.not_false, Bool.and_self, bne_self_eq_false]
+  rfl
+
+/-- The issue reads the inputs' clock streams only. -/
+theorem issue_quiet (n : Nat) (sl : Slot c) (cu : Cu) :
+    issue table (quiet inp) n sl cu = issue table inp n sl cu := rfl
+
+/-- `toLogic` reads the state a step started from only for a gap and the trap-entry count. -/
+theorem toLogic_next_congr {st st' u : State c} (ho : st'.slot.obs = st.slot.obs)
+    {r : State c × Status} (h : MachineWave.toLogic st' r = .next u) :
+    MachineWave.toLogic st r = .next u := by
+  obtain ⟨v, s⟩ := r
+  rcases s with _ | _ | f | g
+  · simp only [MachineWave.toLogic, ho] at h ⊢
+    exact h
+  · cases h
+  · cases f <;> cases h
+  · cases h
+
+/-- A machine step of a wave that can issue, with completions: the step without completions from
+the wave with the decremented counters. -/
+theorem machine_step_rel {st u : State c} {b : BitVec 64} (hh : st.slot.wave.isHalted = false)
+    (hret : st.slot.retained = none) (hrun : st.slot.wave.run = .running)
+    (hp : st.slot.wave.debugPaused = false) (hsl : st.slot.wave.sleep.cycles = 0)
+    (h : (MachineWave.machine c table (quiet inp)).step b () (relState inp st) = .next u) :
+    (MachineWave.machine c table inp).step b () st = .next u := by
+  have e := relWave_eq (inp := inp) hrun
+  have hh' : (relState inp st).slot.wave.isHalted = false := by
+    show (relWave inp st).isHalted = false; rw [e]; exact hh
+  have hrun' : (relState inp st).slot.wave.run = .running := by
+    show (relWave inp st).run = .running; rw [e]; exact hrun
+  have hp' : (relState inp st).slot.wave.debugPaused = false := by
+    show (relWave inp st).debugPaused = false; rw [e]; exact hp
+  have hsl' : (relState inp st).slot.wave.sleep.cycles = 0 := by
+    show (relWave inp st).sleep.cycles = 0; rw [e]; exact hsl
+  rw [MachineWave.machine_step] at h ⊢
+  rw [step_issue_rel hh hret hrun hp hsl]
+  rw [step_issue (inp := quiet inp) (st := relState inp st) hh' rfl hret hrun' hp' hsl',
+    issue_quiet] at h
+  split at h
+  · cases h
+  · rename_i sl cu s heq
+    have heq' : issue table inp st.cu.steps (relState inp st).slot
+        { st.cu with steps := st.cu.steps + 1, cycle := st.cu.cycle + 1 } = .ok (sl, cu, s) := heq
+    rw [heq']
+    show MachineWave.toLogic st ({ slot := sl, cu := cu }, s) = _
+    exact toLogic_next_congr (st := st) (st' := relState inp st) rfl h
+
+/-- The issue-level steps of the region `code` at `b` do not depend on the wait counters on the
+states of `I`: `I` is closed under a change of the counters and under the steps, and a step from
+a state of `I` with other counters is the step with those counters. -/
+structure WaitBlind (table : Nat → Option Cdna4.Form) (b : BitVec 64) (code : Array (BitVec 32))
+    (I : WaveState c → Prop) : Prop where
+  wait : ∀ s x, I s → I { s with wait := x }
+  step : ∀ s t, I s → (aluMachine c table).step b code s = .next t → I t
+  comm : ∀ s t x, I s → (aluMachine c table).step b code s = .next t →
+    (aluMachine c table).step b code { s with wait := x } = .next { t with wait := x }
+
+theorem applyWrite_wait (s : WaveState c) (x : WaitCounters) (w : Write) :
+    applyWrite { s with wait := x } w = { applyWrite s w with wait := x } := by
+  cases w with
+  | bits y m v => cases y <;> rfl
+  | error e => rfl
+  | clearError => rfl
+
+theorem applyWrites_wait (s : WaveState c) (x : WaitCounters) (ws : List Write) :
+    applyWrites { s with wait := x } ws = { applyWrites s ws with wait := x } := by
+  induction ws generalizing s with
+  | nil => rfl
+  | cons w ws ih =>
+    show applyWrites (applyWrite { s with wait := x } w) ws =
+      { applyWrites (applyWrite s w) ws with wait := x }
+    rw [applyWrite_wait]
+    exact ih _
+
+/-- A plain ALU issue's post-state does not read the wait counters. -/
+theorem issuePost_wait (s : WaveState c) (x : WaitCounters) (ws : List Write) (n : Nat) :
+    issuePost { s with wait := x } ws n = { issuePost s ws n with wait := x } := by
+  have h : issuePre { s with wait := x } = { issuePre s with wait := x } := rfl
+  unfold issuePost
+  rw [h, applyWrites_wait]
+  rfl
+
+/-- The issue-level fetch of a region returns a suffix of its code. -/
+theorem fetch_extract {b pc : BitVec 64} {code w : Array (BitVec 32)}
+    (h : Wave.fetch b code pc = some w) : ∃ k, k < code.size ∧ w = code.extract k code.size := by
+  unfold Wave.fetch at h
+  dsimp only at h
+  split at h
+  · rename_i hc
+    cases h
+    exact ⟨_, hc.2, rfl⟩
+  · cases h
+
+/-- The issue-level step of a region at a state whose fetch fails is a gap. -/
+theorem aluStep_fetch {b : BitVec 64} {code : Array (BitVec 32)} {s t : WaveState c}
+    (h : (aluMachine c table).step b code s = .next t) :
+    ∃ w, Wave.fetch b code s.pc = some w ∧ aluStep c table w s = .next t := by
+  change (match Wave.fetch b code s.pc with
+    | some w => aluStep c table w s
+    | none => .gap s) = _ at h
+  split at h
+  · rename_i w hw
+    exact ⟨w, hw, h⟩
+  · cases h
+
+/-- One issue-level step of a loaded region is one machine step whatever the inputs complete, up
+to the wait counters. -/
+theorem machine_step_region_rel {b : BitVec 64} {code : Array (BitVec 32)} {s t : WaveState c}
+    {st : State c} (hst : ∀ x, (aluMachine c table).step b code { s with wait := x } =
+      .next { t with wait := x })
+    (hs : withClocks inp st.cu.cursor st.slot.wave = { s with wait := st.slot.wave.wait })
+    (hiss : RjIsa.Step.issuable s = true) (hidle : Idle st) (hl : Loaded b code st) :
+    ∃ u, (MachineWave.machine c table inp).step b () st = .next u ∧
+      withClocks inp u.cu.cursor u.slot.wave = { t with wait := u.slot.wave.wait } ∧ Idle u ∧
+      Loaded b code u ∧ RjIsa.Step.issuable t = true := by
+  have hiss0 : RjIsa.Step.issuable st.slot.wave = true := by
+    rw [← issuable_withClocks (inp := inp) st.cu.cursor, hs]; exact hiss
+  have hrun : st.slot.wave.run = .running := by
+    simp only [RjIsa.Step.issuable, Bool.and_eq_true, beq_iff_eq] at hiss0; exact hiss0.1
+  have hp : st.slot.wave.debugPaused = false := by
+    simp only [RjIsa.Step.issuable, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_eq_eq_not,
+      Bool.not_true] at hiss0
+    exact hiss0.2
+  have hh : st.slot.wave.isHalted = false := isHalted_of_issuable hiss0
+  have e := relWave_eq (inp := inp) hrun
+  generalize hx : (inp.releases st.cu.steps).foldl WaitCounters.decrement st.slot.wave.wait = x
+    at e
+  have hs' : withClocks (quiet inp) (relState inp st).cu.cursor (relState inp st).slot.wave =
+      { s with wait := x } := by
+    show withClocks inp st.cu.cursor (relWave inp st) = _
+    rw [e]
+    exact congrArg (fun w : WaveState c => { w with wait := x }) hs
+  have hidle' : Idle (relState inp st) :=
+    ⟨hidle.1, by show (relWave inp st).sleep.cycles = 0; rw [e]; exact hidle.2⟩
+  obtain ⟨u, h1, h2, h3, h4, h5, -, -⟩ :=
+    machine_step_region (inp := quiet inp) (fun _ => rfl) (hst x) hs' hiss hidle'
+      ⟨hl.fit, hl.words, hl.lines⟩
+  refine ⟨u, machine_step_rel hh hidle.1 hrun hp hidle.2 h1, ?_, h3, h4, h5⟩
+  have hw : u.slot.wave.wait = x := congrArg WaveState.wait h2
+  rw [hw]
+  exact h2
+
+/-- **Lifting a region run, with completions.** `lift_run` for any inputs: an issue-level run of
+a loaded `WaitBlind` region to its exit is a machine run of the region to an exit whose wave,
+with the inputs' clocks, is the issue-level exit state up to the wait counters. -/
+theorem lift_run_rel {pre : WaveState c → Prop} {P : State c → Prop} {b : BitVec 64}
+    {code : Array (BitVec 32)} {I : WaveState c → Prop} (hI : WaitBlind table b code I) :
+    ∀ (fuel : Nat) {s t : WaveState c} {st : State c},
+      run ((Wave.Region.ofRange b code pre).sys (aluMachine c table))
+        ((Wave.Region.ofRange b code pre).exitTest (aluMachine c table)) fuel s = .exit t →
+      I s → withClocks inp st.cu.cursor st.slot.wave = { s with wait := st.slot.wave.wait } →
+      RjIsa.Step.issuable s = true → Idle st → Loaded b code st →
+      ∃ u, Reach ((mregion b code.size P).sys (MachineWave.machine c table inp))
+          ((mregion b code.size P).exitTest (MachineWave.machine c table inp)) st (.exit u) ∧
+        withClocks inp u.cu.cursor u.slot.wave = { t with wait := u.slot.wave.wait } := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro s t st h _ hs _ _ _
+    have hex : (mregion b code.size P).exitTest (MachineWave.machine c table inp) st =
+        (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s := by
+      have h0 : (mregion b code.size P).exitTest (MachineWave.machine c table inp) st =
+          (Wave.Region.ofRange b code pre).exitTest (aluMachine c table)
+            (withClocks inp st.cu.cursor st.slot.wave) := rfl
+      rw [h0, hs]
+      rfl
+    cases he : (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s
+    · simp [run, he] at h
+    · rw [run_of_ex he] at h
+      cases h
+      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs⟩
+  | succ fuel ih =>
+    intro s t st h hIs hs hiss hidle hl
+    have hex : (mregion b code.size P).exitTest (MachineWave.machine c table inp) st =
+        (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s := by
+      have h0 : (mregion b code.size P).exitTest (MachineWave.machine c table inp) st =
+          (Wave.Region.ofRange b code pre).exitTest (aluMachine c table)
+            (withClocks inp st.cu.cursor st.slot.wave) := rfl
+      rw [h0, hs]
+      rfl
+    cases he : (Wave.Region.ofRange b code pre).exitTest (aluMachine c table) s
+    · rw [run_of_not_ex he, runPlus_succ] at h
+      obtain ⟨s', hst, hr⟩ := Logic.Step.then_exit h
+      obtain ⟨u, h1, h2, h3, h4, h5⟩ :=
+        machine_step_region_rel (fun x => hI.comm s s' x hIs hst) hs hiss hidle hl
+      obtain ⟨v, hv, hvt⟩ := ih hr (hI.step s s' hIs hst) h2 h5 h3 h4
+      exact ⟨v, Reach.next (by rw [hex, he]) h1 hv, hvt⟩
+    · rw [run_of_ex he] at h
+      cases h
+      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs⟩
+
+/-- **Lifting an equivalence, with completions.** `Equiv.lift` for any inputs: the inputs may
+complete wait counters at any step. The two regions must be `WaitBlind` on invariants that hold
+at their entries, and the issue-level precondition and observation must read neither the CU
+clock view the inputs set nor the wait counters. -/
+theorem Equiv.liftRel {Ω : Type} {pre : WaveState c → Prop} {obs : WaveState c → Ω → Prop}
+    {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)} {I₁ I₂ : WaveState c → Prop}
+    (hw₁ : WaitBlind table b₁ c₁ I₁) (hw₂ : WaitBlind table b₂ c₂ I₂)
+    (hI₁ : ∀ w, pre w → I₁ { w with pc := b₁ }) (hI₂ : ∀ w, pre w → I₂ { w with pc := b₂ })
+    (hpre : ∀ k w, pre w → pre (withClocks inp k w))
+    (hiss : ∀ w, pre w → RjIsa.Step.issuable w = true)
+    (hobs : ∀ k w ω, obs (withClocks inp k w) ω ↔ obs w ω)
+    (hobsw : ∀ w x ω, obs { w with wait := x } ω ↔ obs w ω)
+    (hsat : ∃ st, MPre pre b₁ c₁ b₂ c₂ st)
+    (h : Equiv (aluMachine c table) pre obs (Wave.Region.ofRange b₁ c₁ pre)
+      (Wave.Region.ofRange b₂ c₂ pre)) :
+    Equiv (MachineWave.machine c table inp) (MPre pre b₁ c₁ b₂ c₂) (mobs obs)
+      (mregion b₁ c₁.size (MPre pre b₁ c₁ b₂ c₂)) (mregion b₂ c₂.size (MPre pre b₁ c₁ b₂ c₂)) := by
+  refine ⟨hsat, fun st hst => ?_⟩
+  obtain ⟨hp, hidle, hl₁, hl₂⟩ := hst
+  have hw := hpre st.cu.cursor _ hp
+  obtain ⟨t₁, t₂, ⟨n₁, h₁⟩, ⟨n₂, h₂⟩, ho⟩ := h.2 _ hw
+  obtain ⟨u₁, r₁, e₁⟩ := lift_run_rel (P := MPre pre b₁ c₁ b₂ c₂) hw₁ n₁ h₁ (hI₁ _ hw)
+    (init_withClocks b₁ c₁.size _ st) (by have h := hiss _ hw; exact h) ⟨hidle.1, hidle.2⟩
+    (hl₁.of_vm rfl rfl)
+  obtain ⟨u₂, r₂, e₂⟩ := lift_run_rel (P := MPre pre b₁ c₁ b₂ c₂) hw₂ n₂ h₂ (hI₂ _ hw)
+    (init_withClocks b₂ c₂.size _ st) (by have h := hiss _ hw; exact h) ⟨hidle.1, hidle.2⟩
+    (hl₂.of_vm rfl rfl)
+  refine ⟨u₁, u₂, r₁, r₂, fun ω => ?_⟩
+  have k₁ : obs u₁.slot.wave ω ↔ obs t₁ ω := by
+    rw [← hobs u₁.cu.cursor u₁.slot.wave ω, e₁]; exact hobsw t₁ _ ω
+  have k₂ : obs u₂.slot.wave ω ↔ obs t₂ ω := by
+    rw [← hobs u₂.cu.cursor u₂.slot.wave ω, e₂]; exact hobsw t₂ _ ω
+  exact k₁.trans ((ho ω).trans k₂.symm)
+
 /-! ## Satisfiability: a memory image with both codes -/
 
 /-- Byte `o` of a code image (little-endian words). -/

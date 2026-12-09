@@ -100,6 +100,7 @@ import RjIsa.Logic.MachineWave
 import RjIsa.Logic.WaveAlu
 import RjIsa.Logic.MachineLift
 import RjIsa.Logic.Examples.Machine.V5
+import RjIsa.Logic.Examples.Machine.V5Rel
 import RjIsa.Logic.Examples.Machine.LoopCount
 import RjIsa.Launch
 import RjIsa.Verify.Launch
