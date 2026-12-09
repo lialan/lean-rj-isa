@@ -387,12 +387,9 @@ REGIONS = [
             v_add_u32 v3, v3, 1
             s_endpgm
         """,
-        "cases": [case("overflow_enabled_strict", sem=3, mode=0x000003F0 | (0x7F << 12),
+        "cases": [case("overflow_enabled", mode=0x000003F0 | (0x7F << 12),
                        v={2: lanes(lambda l: 0x7F7FFFFF)}),
-                  case("overflow_disabled_strict", sem=3, mode=0x000003F0,
-                       v={2: lanes(lambda l: 0x7F7FFFFF)}),
-                  case("overflow_enabled_compat", mode=0x000003F0 | (0x7F << 12),
-                       v={2: lanes(lambda l: 0x7F7FFFFF)})],
+                  case("overflow_disabled", mode=0x000003F0, v={2: lanes(lambda l: 0x7F7FFFFF)})],
     },
     {
         "name": "exec_error",

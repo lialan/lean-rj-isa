@@ -92,8 +92,8 @@ def withClocks (inp : Inputs) (k : EnvCursor) (s : WaveState c) : WaveState c :=
   { s with cu := { s.cu with shaderCycles := inp.env.shaderCycles k.shaderCycles,
                              realtime := inp.env.realtime k.realtime } }
 
-/-- `issue_instruction` for the slot's wave (step 3 of the module docstring). -/
-def issue (table : Nat → Option Form) (inp : Inputs) (sl : Slot c) (cu : Cu) :
+/-- `issue_instruction` for the slot's wave at step `n` (step 3 of the module docstring). -/
+def issue (table : Nat → Option Form) (inp : Inputs) (n : Nat) (sl : Slot c) (cu : Cu) :
     Except Gap (Slot c × Cu × Status) :=
   let s := sl.wave
   match fetch cu.icache cu.mem.vm s.pc.toNat with
@@ -109,7 +109,7 @@ def issue (table : Nat → Option Form) (inp : Inputs) (sl : Slot c) (cu : Cu) :
         .cancelled false)
     | .ok (i, _) =>
       let o := match reachesExecute w s table with
-        | some i => { sl.obs with executed := sl.obs.executed.push (cu.steps, s.pc, i.mnemonic) }
+        | some i => { sl.obs with executed := sl.obs.executed.push (n, s.pc, i.mnemonic) }
         | none => sl.obs
       let sl := { sl with obs := o }
       if isMemClass i.cls then
@@ -160,7 +160,7 @@ def step (table : Nat → Option Form) (inp : Inputs) (st : State c) : State c �
     else if sl.wave.run == .running && !sl.wave.debugPaused then
       if sl.wave.sleep.cycles != 0 then ({ slot := { sl with wave := tickSleep sl.wave }, cu }, .live)
       else
-        match issue table inp sl cu with
+        match issue table inp n sl cu with
         | .error g => (st, .gap g)
         | .ok (sl, cu, s) => ({ slot := sl, cu }, s)
     else ({ slot := sl, cu }, .live)
