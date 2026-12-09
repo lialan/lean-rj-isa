@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Glue.Vector
 import RjIsa.Perf.Rd
+import RjIsa.Glue.Diag
 
 /-!
 # VALU floating-point glue: operands, destinations and the entry call (U-VFP)
@@ -459,6 +460,35 @@ def vinPair32 (c : WaveConfig) (o : Opnd) (mask : BitVec 64) (preserve : Bool) :
     Rd ((Nat → BitVec 64) × List Write) :=
   if mask == 0 then pure (fun _ => 0, [])
   else readLanes64With (readLanePair32P c o preserve) mask (List.range 64)
+
+/-- The diagnostics of `vin64` on the sources `srcs` (`Glue.Diag.vector64`), in source order.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:230-319 @ e74d2436 -/
+def vin64Ub (c : WaveConfig) (srcs : List Opnd) (mask : BitVec 64) : List Event :=
+  srcs.flatMap fun o => Diag.vector64 c o mask
+
+/-- The diagnostics of one `read_lane_pair32` (`readLanePair32P`): a 64-bit operand classified
+as a scalar register pair (`Preserve`) reads it with `read_lane64`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1352-1374 @ e74d2436 -/
+def pair32Ub (c : WaveConfig) (o : Opnd) (preserve : Bool) : List Event :=
+  if (constValue o).isNone && 64 ≤ o.size && preserve && isSrcScalarRegisterPair o.ev
+  then Diag.lane64 c o else []
+
+/-- The diagnostics of `vinPair32` on the sources `srcs`: `VectorInput64` with `packed_words`
+reads a constant, or a non-delegated SGPR operand, once (the first lane of the mask), every
+other operand once per lane of the mask. The CU observes no register access (a register
+observer would make an SGPR operand read per lane).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:254-280 @ e74d2436 -/
+def vinPair32Ub (c : WaveConfig) (srcs : List Opnd) (mask : BitVec 64) (preserve : Bool) :
+    List Event :=
+  if mask == 0 then [] else
+  srcs.flatMap fun o =>
+    let once := (constValue o).isSome ||
+      (o.delegate.isNone && (o.toRegisterRef.map (·.cls == .sgpr)).getD false)
+    if once then pair32Ub c o preserve
+    else (List.replicate (Diag.maskLanes c mask) (pair32Ub c o preserve)).flatten
 
 /-- `util::f32_to_f16`: round an FP32 encoding to FP16 (nearest-even), keeping the retained NaN
 payload (bit 0 when truncation would drop it all). Integer code; no host floating point.

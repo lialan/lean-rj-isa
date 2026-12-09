@@ -38,7 +38,7 @@ def floatConversion (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst s
     else do
       let r ← liftRd (vin32 c src exec srcBytes)
       pure (v1 r.1, r.2)
-  runCall c ra
+  Diag.addEvents (if fromDouble then vin64Ub c [src] exec else []) <| runCall c ra
     { entry := e, flags, mods, inputs := [("a", a)],
       dst := if toDouble then .w64 dst true else .w32 dst (dstBytes == 0xF) dstBytes false,
       mask := exec &&& wm }
@@ -189,7 +189,7 @@ def floatUnary64 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst src 
   let flags := float16F64Flags mode flags rdna3
   let flags := if integerResult then flags &&& ~~~(fpRoundMask ||| fpDx10ClampOff) else flags
   let (a, ra) ← liftRd (vin64 c src exec)
-  runCall c ra
+  Diag.addEvents (vin64Ub c [src] exec) <| runCall c ra
     { entry := e, flags, mods, inputs := [("a", pairOf a)],
       dst := if integerResult then .w32 dst true 0xF false else .w64 dst true, mask := exec &&& wm }
 
@@ -206,7 +206,7 @@ def floatBinary64 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b
   let flags := float16F64Flags mode flags rdna3
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin64 c b exec)
-  runCall c (ra ++ rb)
+  Diag.addEvents (vin64Ub c [a, b] exec) <| runCall c (ra ++ rb)
     { entry := e, flags, mods, inputs := [("a", pairOf va), ("b", pairOf vb)],
       dst := .w64 dst true, mask := exec &&& wm }
 
@@ -225,7 +225,7 @@ def float64Word (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b :
     else flags
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin32 c b exec)
-  runCall c (ra ++ rb)
+  Diag.addEvents (vin64Ub c [a] exec) <| runCall c (ra ++ rb)
     { entry := e, flags, mods, inputs := [("a", pairOf va), ("b", v1 vb)],
       dst := .w64 dst true, mask := exec &&& wm }
 
@@ -246,10 +246,43 @@ def floatPack (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b : O
     { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
       dst := .w32 dst true 0xF false, mask := exec &&& wm }
 
+/-- The low 32 lanes of a Wave64 VGPR (the Wave32 arrays of `mul_f32_compatibility_staged`).
+
+Upstream: emulation/rocjitsu/lib/arith/src/fp/binary.cpp:1052-1075 @ e74d2436 -/
+def low32 (v : Vgpr 64) : Vgpr 32 := Vector.ofFn fun i => v[i.val]'(by have := i.isLt; omega)
+
+/-- `rocjitsu::arith::mul_f32_compatibility_staged`: the Compatibility FP32 MUL of VM-routed
+operands with separate participating (`exec`) and written (`writeMask`) lanes: gfx1250 runs
+`binary_policy<Mul, false, true>`, otherwise `binary_policy<Mul, rdna3>`, on 32 or 64 lanes
+(`binaryPolicy`, `binaryPolicyWave64`) with `writeMask` as the allowed writes, so the range and
+status classification observes every lane of `exec` and the result and the gfx12 INVALID
+classifier only the written lanes. The modifiers are the call's low 32 bits (no DPP control:
+the sources are already routed). The causes are added to `trapsts` as the entries do. As a
+`Mirror` it ignores the frame's EXEC (the store mask the publication hands it).
+
+Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/internal/compatibility.h:12-21 @ e74d2436
+Upstream: emulation/rocjitsu/lib/arith/src/fp/binary.cpp:1052-1075 @ e74d2436 -/
+def mulF32CompatibilityStaged (exec writeMask : BitVec 64) (lanes : Nat) (rdna3 gfx1250 : Bool) :
+    Mirror := fun f => do
+  let status ← f.word "trapsts" 32
+  let mods := (← f.instructionFlags) &&& 0xFFFFFFFF
+  let t : Amdgpu.Fp32Target := if gfx1250 then .gfx1250 else ⟨rdna3, false⟩
+  let d ← f.vgpr "d" 64
+  let a ← f.vgpr "a" 64
+  let b ← f.vgpr "b" 64
+  if lanes == 32 then
+    let r ← Amdgpu.Fp.binaryPolicy .mul t f.flags (exec.setWidth 32) mods (low32 d) (low32 a)
+      (low32 b) (writeMask.setWidth 32)
+    return Api.fpBinaryOut f.flags "trapsts" status r
+  else
+    let r ← Amdgpu.Fp.binaryPolicyWave64 .mul t f.flags exec mods d a b writeMask
+    return Api.fpBinaryOut f.flags "trapsts" status r
+
 /-- `execute_float_binary32` (`execute_float_binary32_with_writer` and its default writer): an
 empty EXEC does nothing; FP32 guest controls; both sources read on EXEC; stop after a failed
-read; the Compatibility MUL status staging (`mul_f32_compatibility_staged`, a write mask that
-differs from EXEC) is a model gap; an empty write mask only validates (a call with no
+read; the Compatibility MUL whose write mask differs from EXEC (a DPP row or bank mask) runs
+`mulF32CompatibilityStaged` on EXEC and the write mask and publishes its results on the write
+mask (an error is `UnsupportedOperandValue`); an empty write mask only validates (a call with no
 destination); otherwise the result is published on `EXEC & vgpr_write_mask`; TRAPSTS gains the
 causes on success.
 
@@ -267,11 +300,16 @@ def floatBinary32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b
   let (vb, rb) ← liftRd (vin32 c b exec)
   if failed (ra ++ rb) then return { writes := ra ++ rb }
   if statusUsesExec && writeMask != exec then
-    gap "mul_f32_compatibility_staged (P7) is not modeled"
-  let k : Call :=
-    { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
-      dst := if writeMask == 0 then .none else .w32 dst true 0xF false, mask := writeMask }
-  runCall c (ra ++ rb) k
+    let staged : Entry := ⟨"mul_f32_compatibility_staged",
+      mulF32CompatibilityStaged exec writeMask c.lanes rdna3 (c.family == .cdna5)⟩
+    runCall c (ra ++ rb)
+      { entry := staged, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
+        dst := .w32 dst true 0xF false, mask := writeMask }
+  else
+    let k : Call :=
+      { entry := e, flags, mods, inputs := [("a", v1 va), ("b", v1 vb)],
+        dst := if writeMask == 0 then .none else .w32 dst true 0xF false, mask := writeMask }
+    runCall c (ra ++ rb) k
 
 /-- `execute_float_fma32<Dx9>`: FP32 guest controls; A, B and the addend read on EXEC; a
 whole-word result on `EXEC & vgpr_write_mask`; TRAPSTS gains the causes on success (the DX9
@@ -434,7 +472,7 @@ def floatTernary64 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a 
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin64 c b exec)
   let (vc, rc) ← liftRd (vin64 c cc exec)
-  runCall c (ra ++ rb ++ rc)
+  Diag.addEvents (vin64Ub c [a, b, cc] exec) <| runCall c (ra ++ rb ++ rc)
     { entry := e, flags, mods,
       inputs := [("a", pairOf va), ("b", pairOf vb), ("c", pairOf vc)],
       dst := .w64 dst true, mask := exec &&& wm }
@@ -532,7 +570,7 @@ def packedFma32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a b c
   let (vb, rb) ← liftRd (vinPair32 c b exec oldCdna)
   let (vc, rc) ← liftRd (vinPair32 c cc exec oldCdna)
   let wm ← liftRd (vgprWriteMaskP c)
-  runCall c (ra ++ rb ++ rc)
+  Diag.addEvents (vinPair32Ub c [a, b, cc] exec oldCdna) <| runCall c (ra ++ rb ++ rc)
     { entry := e, flags, mods,
       inputs := [("a", pairOf va), ("b", pairOf vb), ("c", pairOf vc)],
       dst := .w64 dst true, mask := exec &&& wm }
@@ -549,7 +587,7 @@ def packedBinary32 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst a 
   let (va, ra) ← liftRd (vinPair32 c a exec oldCdna)
   let (vb, rb) ← liftRd (vinPair32 c b exec oldCdna)
   let wm ← liftRd (vgprWriteMaskP c)
-  runCall c (ra ++ rb)
+  Diag.addEvents (vinPair32Ub c [a, b] exec oldCdna) <| runCall c (ra ++ rb)
     { entry := e, flags, mods, inputs := [("a", pairOf va), ("b", pairOf vb)],
       dst := .w64 dst true, mask := exec &&& wm }
 
@@ -567,7 +605,7 @@ def fmac64 (c : WaveConfig) (oldCdna : Bool) (mods : BitVec 64) (dst a b : Opnd)
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin64 c b exec)
   let (vc, rc) ← liftRd (vin64 c dst exec)
-  runCall c (ra ++ rb ++ rc)
+  Diag.addEvents (vin64Ub c [a, b, dst] exec) <| runCall c (ra ++ rb ++ rc)
     { entry := ⟨"rj_arith_v_fmac_f64_w64_gfx950", RjArith.Api.rj_arith_v_fmac_f64_w64_gfx950⟩,
       flags, mods, inputs := [("a", pairOf va), ("b", pairOf vb)],
       dst := .w64 dst true, mask := exec &&& wm,
@@ -589,7 +627,7 @@ def pairMove (c : WaveConfig) (packed : Bool) (mods : BitVec 64) (dst a : Opnd) 
   let wm ← liftRd (vgprWriteMaskP c)
   let e : Entry := if packed then ⟨"rj_arith_v_pk_mov_b32_w64", RjArith.Api.rj_arith_v_pk_mov_b32_w64⟩
     else ⟨"rj_arith_v_mov_b64_w64", RjArith.Api.rj_arith_v_mov_b64_w64⟩
-  runCall c (ra ++ rb)
+  Diag.addEvents (vin64Ub c (a :: b.toList) exec) <| runCall c (ra ++ rb)
     { entry := e, flags := c.arithmeticFlags, mods,
       inputs := [("a", pairOf va)] ++ (if packed then [("b", pairOf vb)] else []),
       dst := .w64 dst true, mask := exec &&& wm, causes := false }

@@ -100,7 +100,8 @@ def semanticsOf : Nat → Option RjArith.Semantics
   | _ => none
 
 /-- The wave configuration of a gfx950 request, if `WaveConfig` can express it and it is valid
-(`WaveConfig.validate`). `WaveConfig.arithmeticFlags` gives back the request's flags. -/
+(`WaveConfig.validate`). `WaveConfig.arithmeticFlags` gives back the request's flags. The SGPR
+block is the request's `sgprs_per_wf` (the family's when the request gives 0). -/
 def config (r : Request) : Except String WaveConfig := do
   let waveSize ← match r.waveSize with
     | 32 => pure WaveSize.w32
@@ -112,7 +113,8 @@ def config (r : Request) : Except String WaveConfig := do
     | throw s!"arithmetic flags {f}: reserved semantics {(f >>> 16) &&& 7}"
   let c : WaveConfig := {
     arch := .gfx950, waveSize, numSgprs := r.numSgprs, numVgprs := r.numVgprs,
-    accumOffset := r.accumOffset, semantics, hostFlags := BitVec.ofNat 16 (f &&& 0xffff).toNat }
+    accumOffset := r.accumOffset, semantics, hostFlags := BitVec.ofNat 16 (f &&& 0xffff).toNat,
+    sgprsPerWf := if r.sgprsPerWf == 0 then none else some r.sgprsPerWf }
   match c.validate with
   | .ok _ => pure c
   | .error e => throw e

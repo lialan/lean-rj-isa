@@ -59,11 +59,17 @@ writes in the body's `writes`; only the flag is an event.
 | `sendmsg` | The `sendmsg` events, as `(message, M0)` | The same |
 | `alu_exceptions` | `[]` | `[]` (delivery is a model gap) |
 | `step` | `false` | `has_runnable_wfs` after the issue: not halted and not debug-paused (`Step.runnable`) |
+| `isa_diagnostics` | The `undefinedBehavior` events: the static diagnostics (`Step.withStatic`), then the body's | The same, plus an indirect PC write's target read (`Step.indirect`) |
+| `slot_released` | `false` | `false` (a boundary never resets a wave without a halt or cancel snapshot) |
+
+The recorder's `detail` (native failure-detail text) and `load_mismatch` (its own pre-state
+read-back check) have no model counterpart: the O1 comparator requires `detail` empty when the
+replay has no execution error, `load_mismatch` always empty, and fails a record with any other
+effect key (`RjIsaTest.O1.excludedEffects`).
 
 Every other event is visible only in `Effects.events`; the recorder has no field for it. That
-covers waits, sleeps, run-state changes, cache requests, diagnostics and clock reads. Their
-effects on the wave (run state, wait target, sleep count, trap flags) are compared through the
-post-state.
+covers waits, sleeps, run-state changes, cache requests and clock reads. Their effects on the
+wave (run state, wait target, sleep count, trap flags) are compared through the post-state.
 
 ## PC writes
 
@@ -201,7 +207,7 @@ cache epoch, and the messages, trap completions and yield request the CU saw (ca
 callback). Wakeups and the scalar, vector and L2 cache calls leave no state the adapter can read;
 they are counted (`shadow_events_uncompared`). `undefinedBehavior` events are counted against
 the native `report_undefined_behavior` calls of the same callback (`ub_lean`,
-`shadow_ub_native`, `shadow_ub_differ`), not compared as a mismatch.
+`shadow_ub_native`, `shadow_ub_differ`); a differing count is a mismatch.
 
 Ordering caveat: `s_sendmsghalt` delivers its message natively before it sets STATUS.HALT; Lean's
 result writes STATUS first and the adapter applies events after the writes, so in `lean` mode a

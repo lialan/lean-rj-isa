@@ -52,7 +52,7 @@ Upstream: emulation/rocjitsu/lib/python/amdisa/codegen/execute/rj_arith_scalar.p
 def movrels (c : WaveConfig) (sp : Spec) (width : Nat) (ssrc0 sdst : Opnd) : Body := do
   let m0 ← liftRd (getCell .m0)
   let sel := (relativeScalarSelector c ssrc0.ev m0 width false false).getD 0
-  run c sp [Opnd.reg .ssrc (32 * width) sel, sdst]
+  runForm c sp [Opnd.reg .ssrc (32 * width) sel, sdst]
 
 /-- `S_MOVRELD*` (`width` 1 or 2): an M0-relative destination that does not resolve suppresses
 the instruction; otherwise the ordinary move of `ssrc0` into it as an `OPR_SDST` operand.
@@ -62,7 +62,7 @@ def movreld (c : WaveConfig) (sp : Spec) (width : Nat) (sdst ssrc0 : Opnd) : Bod
   let m0 ← liftRd (getCell .m0)
   match relativeScalarSelector c sdst.ev m0 width true false with
   | none => return { writes := [] }
-  | some sel => run c sp [ssrc0, Opnd.reg .sdst (32 * width) sel]
+  | some sel => runForm c sp [ssrc0, Opnd.reg .sdst (32 * width) sel]
 
 /-- `SMovrelsB32Sop1::execute_impl`.
 

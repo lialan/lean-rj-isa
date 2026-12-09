@@ -15,8 +15,24 @@ NaN allowances of the words it wrote, or a model gap.
 `RjIsa.Step.executeInstruction`, the issue boundary `RjIsa.Step.issue` on the record's words.
 
 Comparison: the full post-state (frame, wave fields, execution error, every SGPR, TTMP and VGPR
-word) and the effects (`result`, `exec_error`, `halted`, `cancelled`, `trap_entries`,
-`sendmsg`, `alu_exceptions`, `step`). Exact in the comparator's exact modes (2 and 3); in its
+word) and every recorded effect key (`compareEffects`). Compared with the replay: `result`,
+`exec_error`, `halted`, `cancelled`, `slot_released` (the recorder's "the wave was reset without
+a halt or cancel snapshot"; a boundary of the model never resets a wave, so `false`),
+`trap_entries`, `sendmsg`, `alu_exceptions`, `isa_diagnostics` (the CU's
+`isa_diagnostic_count` delta: the number of `Event.undefinedBehavior` the replay reports,
+`RjIsa.Glue.Diag`) and `step`. Excluded (`excludedEffects`), and why:
+
+* `detail`: the native failure-detail text (`execute_instruction`'s detail out-parameter, else
+  `Wavefront::instruction_execution_error_detail()`). The model's execution error is a kind
+  (compared as `exec_error`) with no text, so only its absence is compared: `detail` must be empty
+  when the replay succeeds without an execution error. The memory issue comparator compares the
+  issue pipeline's own detail, which its trace carries (`RjIsaTest.O1.Mem.compareExtraEffects`);
+* `load_mismatch`: the recorder's check that the pre-state it read back from the CU equals the
+  case (`harness.cpp`, `diff_states`). It describes the recording, not the instruction, so no
+  Lean state corresponds; it must be empty, else the record's pre-state is not the case and the
+  record fails.
+
+Any other recorded key fails the record. Exact in the comparator's exact modes (2 and 3); in its
 NaN-allowance modes a differing VGPR word may still match when the `NanHook` accepts it. The
 generic hook (`mirrorAllowance`) accepts the recorded word when the replay's arithmetic mirror
 result allows it at that cell (`RjIsa.Exec.Allow`, from `RjArith.MirrorOut`); exact outputs
@@ -95,22 +111,45 @@ def compareStates (cmp : Comparator) (hook : NanHook) (r : Rec) (allow : List Ex
         return some s!"v{reg} lane {l}: want {hex32 w} got {hex32 g}"
   return none
 
+/-- The number of `report_undefined_behavior` calls among the events (the CU's
+`isa_diagnostic_count` delta). -/
+def ubCount (es : List Exec.Event) : Nat :=
+  es.countP fun | .undefinedBehavior _ => true | _ => false
+
 /-- The replay's effects in record form. -/
 def effectsJson (fx : Exec.Effects) (s : WaveState c) : List (String × Json) :=
   [("result", .str (if fx.result then "ok" else "failed")),
    ("exec_error", .str (execErrorName s.execError)), ("halted", .bool fx.halted),
-   ("cancelled", .bool fx.cancelled), ("trap_entries", toJson fx.trapEntries),
+   ("cancelled", .bool fx.cancelled), ("slot_released", .bool false),
+   ("trap_entries", toJson fx.trapEntries),
    ("sendmsg", toJson (fx.sendmsg.map fun (m, m0) =>
       [hex32 (BitVec.ofNat 32 m), hex32 (BitVec.ofNat 32 m0)])),
    ("alu_exceptions", toJson (fx.aluExceptions.map fun e => hex32 (BitVec.ofNat 32 e))),
-   ("step", .bool fx.step)]
+   ("isa_diagnostics", toJson (ubCount fx.events)), ("step", .bool fx.step)]
 
-/-- First difference between the recorded and the replayed effects, if any. -/
+/-- The recorded effect keys the replay does not produce, with the reason (module docstring). -/
+def excludedEffects : List (String × String) :=
+  [("detail", "native failure-detail text; the model's execution error carries only its kind"),
+   ("load_mismatch", "the recorder's read-back check of the pre-state; must be empty")]
+
+/-- First difference between the recorded and the replayed effects, if any: every key of
+`effectsJson`, then every other recorded key, which must be excluded (`excludedEffects`): an
+unknown key fails, `load_mismatch` must be empty and `detail` must be empty when the replay
+succeeds without an execution error. -/
 def compareEffects (r : Rec) (fx : Exec.Effects) (got : WaveState c) : Option String := Id.run do
   let rec_ := r.json.getObjValD "effects"
-  for (k, v) in effectsJson fx got do
+  let mine := effectsJson fx got
+  for (k, v) in mine do
     let w := rec_.getObjValD k
     if !jeq w v then return some s!"effects.{k}: want {w.compress} got {v.compress}"
+  let .ok kv := rec_.getObj? | return some "effects: not an object"
+  for (k, w) in kv.toList do
+    if mine.any (·.1 == k) then continue
+    if !excludedEffects.any (·.1 == k) then return some s!"effects.{k}: unknown effect key"
+    if k == "load_mismatch" && !jeq w (.str "") then
+      return some s!"effects.load_mismatch: {w.compress}"
+    if k == "detail" && got.execError.isNone && fx.result && !jeq w (.str "") then
+      return some s!"effects.detail: want {w.compress} got \"\""
   return none
 
 def verdict (cmp : Comparator) (hook : NanHook) (exec? : Option ExecFn) (r : Rec)
