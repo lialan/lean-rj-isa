@@ -240,6 +240,118 @@ leaves at `b + 8`.
    untouched state with `total_frame`, whose footprint comes from the per-form frame lemmas (V1)
    through `issue_next_agree` (as in `addMov_modifies` and `addMov_frame`).
 
+## rj_isa_diff export
+
+`tools/isadiff/export_lean.py` (run on nod) reads rj_isa_diff's `case.json` (each region's
+words, PCs and contract) and `results.json` (each region's test result). For each region pair it
+writes a module under `RjIsa/Logic/Export/Gen/`, or it refuses the pair with a reason. The
+vocabulary is in `RjIsa/Logic/Export.lean`. A module defines `oldCode`, `newCode`, `oldBase`,
+`newBase`, `contract : Contract`, the regions
+`rOld := Wave.Region.ofRange oldBase oldCode contract.Pre` and `rNew`, and states:
+
+- `goal := Equiv (WavePilot.machine cfg) contract.Pre contract.Obs rOld rNew`, with
+  `cfg = WaveConfig.gfx950Full`;
+- `inputs := InputsOnly (WavePilot.machine cfg) contract rOld`. rj_isa_diff starts the two sides
+  equal on `entry_equal` only and gives every canary an independent value per side. `Equiv`
+  runs both sides from one state, so the old side's observation must not depend on the
+  canaries. `relational` turns `goal` and `inputs` into the two-state claim;
+- `frame`: each side keeps the `frame_preserved` items (`Preserves`). An `Equiv` observation sees
+  only the exit state, so it cannot state this;
+- `full := goal ∧ inputs ∧ frame`, the whole contract.
+
+The contract's fields map to the goal as follows (`case.json` → `regions[]`; R1 to R6 are
+refusal reasons, listed below):
+
+| rj_isa_diff field | Lean |
+|---|---|
+| `old`/`new` `.insts[].words`, `.pc` | `oldCode`/`newCode` (words in order), `oldBase`/`newBase` (first PC). One contiguous range per side, otherwise R6 |
+| region `status` `READY`, not `synthetic` | otherwise R6 |
+| `contract.target` `gfx950`, `wave` `wave64`, `arithmetic` `default` | `WavePilot.machine cfg` over the CDNA4 table. Otherwise R1 |
+| `mapping` `identity_at_common_cutpoint`, no `entry_map`/`exit_map` | one location set observed on both sides. Otherwise R5 |
+| `mode_old` (equal to `mode_new`) | `Contract.Pre.mode`. Different MODEs: R5 |
+| `pending_effects` `NONE` | `Contract.Pre.idle`: every wait counter 0. Otherwise R2 |
+| (the wave issues) | `Contract.Pre.issuable` |
+| `exec_nonzero` | `Contract.Pre.exec` |
+| `constraints[]`: `known_zero`/`known_one`, `umin`/`umax`, `equal_to` | `Constraint.bits`, `.range`, `.eq` (`Contract.Pre.cons`) |
+| `vgpr_input_masks` | `Contract.Pre.masks`: every lane within the mask |
+| `entry_equal`, `vgpr_entry_equal` | the shared start state of `Equiv` |
+| `canary`; VGPRs below `vgpr_count` outside `vgpr_entry_equal` | `Contract.canary`, `Contract.vgprCanary`, `InputsOnly`. SGPRs past the target's count (s102-s105 on gfx9) are 0 on both sides in rj_isa_diff and are not canaries |
+| `observable` with `exit_masks` | `Item.key` (`.cell`, `.scc`) and its mask (`Contract.Obs`) |
+| `vgpr_observable`, `vgpr_exit_masks`, `vgpr_active_lanes_only` | `Item.lanes r mask active` |
+| `exits[]`: one fall-through exit with the region's live-outs | both regions exit at the end of their range. Otherwise R3 |
+| `frame_preserved` | `frameItems : List FrameItem`, `Preserves` |
+| `status` `ESTABLISHED`/`ASSUMED` | ASSUMED is noted in the module docstring. `UNRESOLVED`: R5 |
+| `undef_old`/`undef_new`, `vgpr_undef_old`/`vgpr_undef_new` | compared exactly (docstring note); see R4 |
+| `memory_reads`, `memory_writes`, `memory_dead_at_exit`, `inline_asm` | R2 |
+| `results.json`: `test_status`, `counts.nan_tolerated`, `counts.dont_care_masked` | `NO_MISMATCH_FOUND`, 0, 0, otherwise R4 |
+| `declared_writes_*`, `vgpr_writes_*`, `wide_reads`, `downstream_*`, `composition`, `depends_on`, `sources`, `exit_mapping` | the tester's own checks and provenance; no obligation of the goal |
+
+Every location the contract does not constrain is arbitrary in `Contract.Pre`, so a goal is
+never weaker than the contract. It can be stronger: the VGPR write mask, VGPRs at or above
+`vgpr_count` and s102-s105 are arbitrary in Lean but fixed by rj_isa_diff. Refusals:
+
+- **R1** target or wave size other than gfx950 wave64. The Lean table is CDNA4 only.
+- **R2** memory, inline-asm def blocks, or pending effects. The contract's input domain excludes
+  inputs on which the old side faults, and it compares stored bytes over the accessed addresses.
+  The JSON gives neither the address set nor the memory window. Inline-asm blocks write per-case
+  values that the machine has no input for.
+- **R3** control flow: several exits or branch targets. The paired-exit observation is not
+  exported yet.
+- **R4** no test result (rj_isa_diff tests `f0` only when the regions leave the verdict open), a
+  test status other than `NO_MISMATCH_FOUND`, NaN-tolerant cases (they need each output's FP
+  format, which the JSON does not carry), or don't-care-masked cases (a refinement over refills
+  of undefined inputs, which an observation of the exit state cannot state). Without
+  don't-care cases, undefined inputs are compared exactly. rj_isa_diff accepts any new value
+  where old passes an undefined input through (`counts.undef_masked`, e.g. M0 in every
+  #237629 case); the goal compares those exactly too, which is stronger.
+- **R5** a register map, different entry MODEs, or an `UNRESOLVED` contract.
+- **R6** an unknown contract field, frame item or location (AGPRs included), a region that is
+  not `READY`, a synthetic side, or a side that is not one contiguous range.
+
+On the reruns for #237629, #230701 and #243196 (586 regions, at gfx950 and at the test files'
+own RUN-line targets), 11 regions export. Of the 575 refused, 510 are R1 (gfx908, gfx90a,
+gfx942, gfx1030), 61 are R2 (the shufflevector tests store their result) and 4 are R4 (`f0`
+without a test result).
+
+Fixtures and CI: `oracle/isadiff/<pr>/<function>/` holds the committed `case.json` and
+`results.json`. `oracle/isadiff/manifest.json` lists each with its sha256, its provenance (the
+rj_isa_diff build, the llc pair and the corpus) and either the module to generate or the
+expected refusal. `export_lean.py add` copies a case into it. `scripts/ci_export.sh` runs
+`export_lean.py gen --check`, which checks the hashes and the refusals, regenerates every module,
+the `Gen.lean` index and the export block of `RjIsa.lean`, and compares them byte for byte. It
+then builds the modules and their proofs. `export_lean.py scan DIR…` tabulates every region of
+`rj_isa_diff_pr` output directories.
+
+Exported goals (fixtures from `rj_isa_diff_pr` reruns of each PR's llc pair, `--corpus-mcpu
+gfx950`):
+
+| Module (`RjIsa.Logic.Export.Gen.`) | Window | `goal` |
+|---|---|---|
+| `Pr230701_and_anyext_bool` | `combine-and-sext-bool.ll` `and_anyext_bool`, 0x1304 | proved: `Proofs.Pr230701_and_anyext_bool.goal_holds` from `V5.Pr230701Div.equivAt` |
+| `Pr243196_or_sext_bool` | `or.ll` `or_sext_bool`, 0x1304 | proved: `Proofs.Pr243196_or_sext_bool.goal_holds` from `V5.Pr243196Div.equivAt` |
+| `Pr243196_or_sext_bool_uniform_cond` | `or.ll` `or_sext_bool_uniform_cond`, 0x1304 | proved from `V5.Pr243196.equivAt` |
+| `Pr230701_and_anyext_bool_uniform_cond` | `and_anyext_bool` with an `inreg` operand, 0x1308 | proved directly. The region starts after the common `s_cmp`, so no V5 window matches; `Proofs.Pr230701_and_anyext_bool_uniform_cond.equivAt` runs both sides with the V5 step equations |
+| `Pr230701_setcc_multiple_use_f` | `setcc-multiple-use.ll` `f`, 0x1314 | stated |
+| `Pr237629_v3i32_v2i32_1_0_0` and five more `Pr237629_*` (`v3f32`, `v3i32`, `v3p3`; `1_0_0`, `3_2_2`) | `shufflevector.*.ll`, 0x130c | stated. `v3i32_v2i32_1_0_0` is p7-v5c's `Pr237629` window |
+
+There is no automation tactic for the stated goals. The remaining ones use instruction
+encodings without a step equation yet (`v_mov_b32_e32` and `v_pk_mov_b32` in #237629,
+`v_cndmask_b32_e64 v1, 0, 1, vcc` in `setcc-multiple-use.ll` `f`), and step equations for every
+operand choice need the decoder's field facts ("Status and deferred work").
+
+The proofs use `goal_of_v5` (`RjIsa/Logic/Export/Adapt.lean`). The V5 theorem compares every
+lane of the result VGPR from every `Ready` state, on the plain ALU issue step. The contract's
+precondition implies `Ready` (`ready_of_pre`). A `Prog` per side lists the instruction starts
+and, for each start, the V5 step equation and a write footprint. `Prog.modifies` turns this into
+`Modifies`, so every live-out outside both footprints keeps its entry value on both sides
+(`equiv_of_lanes`, `Item.FrameOk` checked by `decide`). `Equiv.of_alu` lifts the result to
+`WavePilot.machine`.
+
+What the JSON lacks for wider export: each output's FP format (NaN-tolerant comparison); the
+address set and memory window of memory regions; per-exit labels and the branch condition of
+control-flow regions; per-instruction read and write sets (the step footprint has to be
+re-derived); and the values of the frame items (only their names).
+
 ## What a proof means relative to rocjitsu
 
 A proof is a theorem about the Lean model, not about rocjitsu. The differential runs tie each form
@@ -270,4 +382,7 @@ and zero mismatches. The logic itself uses no axioms beyond `propext`, `Classica
   runner is per wave, as plan §2.9 V3 starts.
 - Relocation of wave regions needs, per form, that issue commutes with moving the PC
   (`posIndep_of_issue`). This is a V1-style per-form lemma, not proved yet.
-- rj_isa_diff does not export Lean goals yet (Phase 7 "done when").
+- rj_isa_diff exports Lean goals for straight-line gfx950 wave64 region pairs without memory
+  ("rj_isa_diff export"). Memory, branches, NaN-tolerant and don't-care comparisons, register
+  maps and other targets are refused with a reason; `inputs` and `frame` of the exported modules
+  are stated, not proved.
