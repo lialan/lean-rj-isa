@@ -26,7 +26,15 @@ unsigned 12-bit `OFFSET` for FLAT. A SADDR operand that does not resolve rejects
 
 `check_private_lane` accepts every lane outside CDNA1/2 and RDNA1/2, and `flat_pointer32` is only
 set on RDNA1 (`ComputeUnitCore::set_flat_pointer32`); the bodies are cdna4's, so both are fixed
-here and the FLAT form refuses other families with a model gap.
+here and the FLAT form refuses other families with a model gap. On cdna3/4 the address phase
+therefore does not depend on the element size or count.
+
+The data and LDS pieces of the FLAT bodies:
+* `subDwordStoreDataP`: the payload of `FLAT_STORE_BYTE`/`_SHORT` and their `_D16_HI` forms;
+* `atomicDataP`: the payload of a FLAT atomic, read one register and lane at a time through the
+  compute unit (`RegisterAccess(cu).read_vgpr`, `cuVgprLanesP`), not as a region of the wave;
+* `flatLdsOffset`: the LDS offset `(M0 & 0x3fffc) + sext13(offset)` of the `*_LOAD_LDS` forms;
+* `modeDenormF32`, `modeDenormF16F64`: the MODE denormal fields some FP atomics copy.
 -/
 
 namespace RjIsa.Glue.Mem
@@ -144,5 +152,71 @@ def flatAddresses (i : FlatFields) (inp : FlatInputs) (d : VectorReq) : VectorRe
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:24-27 @ e74d2436 -/
 def flatCalculateAddressesP (c : WaveConfig) (i : FlatFields) (d : VectorReq) : Rd VectorReq :=
   (flatAddresses i · d) <$> flatInputsP c i
+
+/-! ## Store and atomic data, LDS destination -/
+
+/-- The payload of a sub-dword store: the data VGPR read as a one-register region under `exec`
+(`regionLanesP`), then for each EXEC lane the low `bytes` bytes of its value shifted right by
+`shift` (16 for the `_D16_HI` forms) at byte `lane * bytes`, 0 for the other lanes
+(`store_data.resize(wf_size * bytes)`). The region's byte mask (`0x1`, `0x4`, `0x3`, `0xc`) keeps
+exactly the bytes stored, so it does not change the payload.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:154-164,178-189 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:203-213,227-238 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:767-776 @ e74d2436 -/
+def subDwordStoreDataP (c : WaveConfig) (reg bytes shift : Nat) (exec : BitVec 64) :
+    Rd (Array (BitVec 8)) := do
+  let v ← regionLanesP c reg 1 exec 0
+  pure ((List.range c.lanes).flatMap fun l =>
+    if exec.getLsbD l then (le32 (v l >>> shift)).take bytes
+    else List.replicate bytes 0).toArray
+
+/-- Every lane of `reg` as `RegisterAccess(cu).read_vgpr(reg, lane)` reads it: a one-register
+region with a one-lane mask (always observed) through the compute unit, valid when the register
+lies in its owner's block (`ComputeUnitCore::vgpr_owner_for_range`). The register indices of a
+body are within the wave's own block (`vgpr_alloc().base` plus at most 511), so the owner is the
+wave and the check is `ownsVgpr` per register, not per tuple.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1940-1943 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:1995-2009 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:2271-2277 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:2607-2615 @ e74d2436 -/
+def cuVgprLanesP (c : WaveConfig) (reg : Nat) : Rd (Nat → BitVec 32) :=
+  if ownsVgpr c reg 1 then readVgprLanesP reg (List.range c.lanes) else pure fun _ => 0
+
+/-- The payload of a FLAT atomic: for each EXEC lane its `count` data VGPRs from `reg`, each read
+on its own (`cuVgprLanesP`), little-endian at byte `(lane * count + k) * 4`; 0 for the other
+lanes (`store_data.resize(wf_size * count * 4)`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:426-436 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:974-990 @ e74d2436 -/
+def atomicDataP (c : WaveConfig) (reg count : Nat) (exec : BitVec 64) : Rd (Array (BitVec 8)) := do
+  let mut regs : List (Nat → BitVec 32) := []
+  for k in List.range count do
+    regs := regs ++ [← cuVgprLanesP c (reg + k)]
+  pure (laneMajorBytes c.lanes count exec fun r l => (regs.getD r fun _ => 0) l)
+
+/-- The signed 13-bit immediate `OFFSET | PAD_12 << 12` as an integer.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:1314 @ e74d2436 -/
+def flatOffset13 (i : FlatFields) : Int :=
+  (BitVec.ofNat 13 (i.offset % 4096 + (i.pad12 % 2) * 4096)).toInt
+
+/-- The LDS offset of a `*_LOAD_LDS` form: `(M0 & 0x3fffc) + sext13(OFFSET | PAD_12 << 12)`,
+relative to the LDS allocation base.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:1314-1316 @ e74d2436 -/
+def flatLdsOffset (i : FlatFields) (m0 : BitVec 32) : Int :=
+  ((m0 &&& 0x3fffc).toNat : Int) + flatOffset13 i
+
+/-- `fp_denorm_mode_f32`: MODE bits 4-5.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:669,713 @ e74d2436 -/
+def modeDenormF32 (mode : BitVec 32) : Nat := ((mode >>> 4) &&& 3).toNat
+
+/-- `fp_denorm_mode_f16_f64`: MODE bits 6-7.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:669,714 @ e74d2436 -/
+def modeDenormF16F64 (mode : BitVec 32) : Nat := ((mode >>> 6) &&& 3).toNat
 
 end RjIsa.Glue.Mem
