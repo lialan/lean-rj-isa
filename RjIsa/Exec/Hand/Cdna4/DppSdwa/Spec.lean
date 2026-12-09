@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Glue.DppSdwa
+import RjIsa.Glue.DppSdwaVfp
 import RjIsa.Exec.Hand.Cdna4.Vint.Spec
+import RjIsa.Exec.Hand.Cdna4.Vfp.Common
 
 /-!
 # U-DPPSDWA modifier descriptors and their interpreter (cdna4)
@@ -13,7 +14,9 @@ source, or the staged SDWA sources; the delegates bound; under DPP the VGPR writ
 reads each body and emits a `ModSpec`: whether DPP is dispatched, the source `apply_dpp` stages,
 the SDWA source formats, the conditional staging lanes of `V_CNDMASK`, and the tail. The tail
 reuses the class's own helper call (its U-VINT descriptor, `RjIsa.Exec.Vint.Spec`) wherever the
-generated body repeats that call; the generator checks the repetition.
+generated body repeats that call; the generator checks the repetition. A VFP class's tail is its
+whole `execute_impl` after the dispatch: on DPP its U-VFP form (`vfpBody`), on SDWA the
+generated SDWA translation of the same statements (`RjIsa.Exec.Gen.Cdna4.DppSdwaVfp`).
 
 `modBody` is the interpreter; `ModifierForm` is what `RjIsa.Exec.Families.DppSdwa.table` holds
 and `compose` joins to the class's form.
@@ -45,6 +48,9 @@ inductive Tail where
   /-- `V_ADD_F32` (VOP2): its ROW_SHARE and SDWA semantics checks, the DPP16 source modifiers and
   `execute_sdwa_binary32`. -/
   | addF32
+  /-- A VFP class: its `execute_impl` after the dispatch (DPP: the U-VFP form; SDWA: the generated
+  SDWA translation, or the U-VFP form when the statements do not depend on SDWA). -/
+  | vfp
   deriving DecidableEq, Repr
 
 /-- A generated modifier-path descriptor. -/
@@ -54,7 +60,7 @@ structure ModSpec where
   dpp : Bool
   /-- `execute_impl` dispatches `SRC_SDWA` (VOP1, VOP2, VOPC). -/
   sdwa : Bool
-  /-- The source position `apply_dpp` stages. -/
+  /-- The staged source `apply_dpp` fills: 0 (`src0`) or 1 (`vsrc1`). -/
   dppSrc : Nat
   /-- The SDWA format of `src0`, and of `vsrc1` when it is staged (`num_src_ > 1`). -/
   fmt0 : Fmt
@@ -62,13 +68,37 @@ structure ModSpec where
   /-- `V_CNDMASK`: the SDWA sources are staged on `~vcc_mask()` and `vcc_mask()`. -/
   cnd : Bool
   tail : Tail
+  /-- A DPP ROW_SHARE control with EXEC reports `UnsupportedOperandValue` in the strict modes
+  before any staging. -/
+  pre : Bool := false
+  /-- `apply_source_modifiers` after the staging: the source position and its sign bit, in
+  order (the DPP16 ABS/NEG bits of that position). -/
+  signs : List (Nat × BitVec 64) := []
+  /-- The SDWA path runs a generated translation (`Gen.Cdna4.DppSdwaVfp.sdwaTail`). -/
+  sdwaGen : Bool := false
+  /-- The positions of `src0` and `vsrc1` in the decoded sources (a tied destination first). -/
+  pos : Nat × Nat := (0, 1)
   deriving Repr
+
+/-- The generated SDWA translation of a VFP class's `execute_impl`. -/
+abbrev SdwaTail :=
+  WaveConfig → Decode.DecodedInst → Decode.Sdwa → List Operand.Opnd → List Operand.Opnd → Body
+
+/-- What a modifier tail reuses: the class's U-VINT descriptor, its U-VFP form, and its generated
+SDWA translation. -/
+structure Bases where
+  vint : Option Vint.Spec := none
+  vfp : Option Cdna4.Form := none
+  sdwa : Option SdwaTail := none
 
 /-- Whether the decoded `src0` field selects the modifier path (`execute_impl`'s dispatch).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2024-2028 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vopc_exec.cpp:1879-1883 @ e74d2436 -/
 def ModSpec.sel (m : ModSpec) (src0 : Nat) : Bool := (m.sdwa && src0 == 249) || (m.dpp && src0 == 250)
+
+/-- The position of staged source `k` (0: `src0`, 1: `vsrc1`) in the decoded sources. -/
+def ModSpec.posOf (m : ModSpec) (k : Nat) : Nat := if k = 0 then m.pos.1 else m.pos.2
 
 /-- A modifier path as the family table holds it: its dispatch and its body. -/
 structure ModifierForm where
@@ -242,23 +272,97 @@ def addF32Body (c : WaveConfig) (i : Decode.DecodedInst) (srcs dsts : List Opnd)
       return { writes := pre ++ [.error .unsupportedOperandValue] }
     sdwaFloatBinary32 c w name mm 0 pre vdst (Cdna4.opnd srcs 0) (Cdna4.opnd srcs 1) true
 
+/-- An instruction with its `src0` field replaced by a VGPR selector (256). A U-VFP form reads
+the decoded `src0` only in its modifier dispatch (`modifierGap`) and, for `V_PK_FMAC_F16`, in the
+inline-constant tests, which agree on 250 and 256 (`RjIsa.Exec.Families.DppSdwa`). -/
+def neutral (i : Decode.DecodedInst) : Decode.DecodedInst :=
+  { i with words := i.words.modify 0 fun w => (w &&& ~~~0x1FF) ||| 0x100 }
+
+/-- A ROW_SHARE DPP control (`ROW_SHARE_BASE` to `ROW_SHARE_MAX`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:471-475 @ e74d2436 -/
+def rowShare (ctrl : Nat) : Bool := 0x150 ≤ ctrl && ctrl ≤ 0x15F
+
+/-- `apply_source_modifiers` for each (position, sign bit) in order: the DPP16 ABS/NEG bits of
+the position applied to its staged values (staged from the source on EXEC when none are).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:691-724 @ e74d2436 -/
+def applySigns (c : WaveConfig) (srcs : List Opnd) (pos : Nat → Nat) (absM negM : Nat) :
+    List (Nat × BitVec 64) → (Nat → Option (Array (BitVec 64))) →
+      Rd ((Nat → Option (Array (BitVec 64))) × List Write)
+  | [], st => pure (st, [])
+  | (k, sign) :: rest, st => do
+    let (s, ws) ← dppSourceModsP c (Cdna4.opnd srcs (pos k)) (st k) sign absM negM k
+    let (st', ws') ← applySigns c srcs pos absM negM rest (fun j => if j = k then s else st j)
+    pure (st', ws ++ ws')
+
+/-- A VFP class's DPP encoding: the ROW_SHARE rejection in the strict modes (`pre`); the plan and
+permuted source; the DPP16 source modifiers (`signs`); then, with the sources delegated and the
+VGPR write mask narrowed, the class's U-VFP form on the instruction with a neutral `src0`. Its
+`execute_impl` statements after the dispatch are those of the modifier body (generator check);
+their `SRC_SDWA` branches are false on DPP, and their `SRC_DPP` ROW_SHARE conjuncts are false
+once the `pre` check passed (generator check), as in the U-VFP form.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:1835-1898 @ e74d2436 -/
+def vfpDppBody (m : ModSpec) (f : Cdna4.Form) (c : WaveConfig) (i : Decode.DecodedInst)
+    (srcs dsts : List Opnd) : Body := do
+  let some d := i.dpp | gap s!"{m.name}: DPP encoding without DPP controls"
+  let exec ← liftRd (execMaskP c)
+  let sem := c.arithmeticFlags &&& semanticsMask
+  if m.pre && rowShare d.ctrl && exec != 0 && (sem == semStrict || sem == semStrictWithFpStatus) then
+    return { writes := [.error .unsupportedOperandValue] }
+  let plan := makeDppPlan c.lanes d.ctrl d.rowMask d.bankMask d.boundCtrl d.fi exec true
+  let (st, w0) ← liftRd (stageDppP c (Cdna4.opnd srcs (m.posOf m.dppSrc)) plan exec)
+  let (sts, w1) ← liftRd (applySigns c srcs m.posOf d.absolute d.negate m.signs
+    (fun k => if k = m.dppSrc then some st else none))
+  let srcs := delegateAt (delegateAt srcs (m.posOf 0) (sts 0)) (m.posOf 1) (sts 1)
+  withPre (w0 ++ w1) (withWm (exec &&& plan.rowBank &&& plan.sw) (f.body c (neutral i) srcs dsts))
+
+/-- A VFP class's SDWA encoding: the sources staged with their formats and delegated, then the
+generated SDWA translation of the class's `execute_impl` statements, or (when they do not depend
+on SDWA) the class's U-VFP form on the instruction with a neutral `src0`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:1858-1868 @ e74d2436 -/
+def vfpSdwaBody (m : ModSpec) (f : Cdna4.Form) (t : Option SdwaTail) (c : WaveConfig)
+    (i : Decode.DecodedInst) (srcs dsts : List Opnd) : Body := do
+  let some w := i.sdwa | gap s!"{m.name}: SDWA encoding without SDWA controls"
+  let (s0, w0) ← liftRd (stageSdwaP c (Cdna4.opnd srcs (m.posOf 0)) w.src0Sel w.src0Sext
+    w.src0Neg w.src0Abs m.fmt0 (BitVec.allOnes 64))
+  let (s1, w1) ← liftRd (match m.fmt1 with
+    | some fm => stageSdwaP c (Cdna4.opnd srcs (m.posOf 1)) w.src1Sel w.src1Sext w.src1Neg
+        w.src1Abs fm (BitVec.allOnes 64)
+    | none => pure (none, []))
+  let srcs := delegateAt (delegateAt srcs (m.posOf 0) s0) (m.posOf 1) s1
+  withPre (w0 ++ w1) (match t with
+    | some t => t c i w srcs dsts
+    | none => f.body c (neutral i) srcs dsts)
+
 /-- The body of a modifier path (called when `ModSpec.sel` holds).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3095-3146 @ e74d2436 -/
-def modBody (m : ModSpec) (base : Option Spec) (c : WaveConfig) (i : Decode.DecodedInst)
+def modBody (m : ModSpec) (b : Bases) (c : WaveConfig) (i : Decode.DecodedInst)
     (srcs dsts : List Opnd) : Body :=
   if m.tail == .addF32 then addF32Body c i srcs dsts
-  else if m.dpp && i.get "src0" == 250 then dppBody m base c i srcs dsts
-  else sdwaBody m base c i srcs dsts
+  else if m.tail == .vfp then
+    match b.vfp with
+    | some f =>
+      if m.dpp && i.get "src0" == 250 then vfpDppBody m f c i srcs dsts
+      else vfpSdwaBody m f b.sdwa c i srcs dsts
+    | none => gap s!"{m.name}: VFP modifier tail without a U-VFP form"
+  else if m.dpp && i.get "src0" == 250 then dppBody m b.vint c i srcs dsts
+  else sdwaBody m b.vint c i srcs dsts
 
-/-- The family-table entry of a descriptor and its class's VINT descriptor. -/
-def modForm (m : ModSpec) (base : Option Spec) : ModifierForm :=
-  { name := m.name, sel := m.sel, body := modBody m base }
+/-- The family-table entry of a descriptor and what its tail reuses. -/
+def modForm (m : ModSpec) (b : Bases) : ModifierForm :=
+  { name := m.name, sel := m.sel, body := modBody m b }
 
 /-- Whether a descriptor's tail matches the class's descriptor (the guard of
 `RjIsa.Exec.Families.DppSdwa`): the reused helper call has the shape the tail expects. -/
-def fits (m : ModSpec) (base : Option Spec) : Bool :=
-  match m.tail, base with
+def fits (m : ModSpec) (b : Bases) : Bool :=
+  if m.tail == .vfp then b.vint.isNone && b.vfp.isSome && m.sdwaGen == b.sdwa.isSome
+  else b.vfp.isNone && b.sdwa.isNone && !m.pre && m.signs.isEmpty && !m.sdwaGen &&
+    m.pos == (0, 1) &&
+  match m.tail, b.vint with
   | .addF32, none => true
   | .move32, _ => true
   | .base, some sp => match sp.shape with

@@ -26,7 +26,7 @@ O1 memory replay compares at the callback boundary (`RjIsaTest.O1.Mem.verdictMem
 backend serves both (`RjIsaFfi.Cdna4.servedClasses`).
 
 The DPP/SDWA modifier paths (`Families.DppSdwa`) are not classes: they are joined to the forms of
-their classes (`Families.DppSdwa.compose`), the pilot forms and the VINT table
+their classes (`Families.DppSdwa.compose`), the pilot forms and the VINT and VFP tables
 (`Families.DppSdwa.withModifiers`).
 -/
 
@@ -39,7 +39,7 @@ def families : List ((Nat → Option Cdna4.Form) × List Nat) :=
   [(Families.Salu.table, Families.Salu.classes),
    (Families.Sctrl.table, Families.Sctrl.classes),
    (Families.DppSdwa.withModifiers Families.Vint.table, Families.Vint.classes),
-   (Families.Vfp.table, Families.Vfp.classes),
+   (Families.DppSdwa.withModifiers Families.Vfp.table, Families.Vfp.classes),
    (Families.Mfma.table, Families.Mfma.classes)]
 
 /-- The owning unit of each family table, in `families` order (`RjIsa.Exec.FamilyAssign`). -/
@@ -90,11 +90,12 @@ def classCount : Nat := 1510
 -- Exactly the listed classes have a form.
 #guard (List.range classCount).all fun c =>
   (forms c).isSome == (coveredClasses.contains c || memClasses.contains c)
--- Every modifier path joins a covered class: a VINT class (whose table is composed) or a pilot
--- class.
+-- Every modifier path joins a covered class: a VINT or VFP class (whose table is composed) or a
+-- pilot class.
 #guard Families.DppSdwa.classes.all fun c =>
   coveredClasses.contains c &&
-    ((Families.Vint.table c).isSome || (Cdna4.formsWith none c).isSome)
+    ((Families.Vint.table c).isSome || (Families.Vfp.table c).isSome ||
+      (Cdna4.formsWith none c).isSome)
 
 /-- The table holds the pilot form on the pilot's classes, with its modifier path joined. -/
 theorem forms_of_pilot {c : Nat} {f : Cdna4.Form} (h : Cdna4.forms c = some f) :

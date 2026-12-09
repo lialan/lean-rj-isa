@@ -5,7 +5,7 @@ import RjIsa.Exec.Hand.Cdna4.DppSdwa.Spec
 /-!
 # U-DPPSDWA modifier descriptors
 
-180 classes (VINT, PILOT). Each `cN` is the descriptor of the `execute_modifier_impl` of
+256 classes (VINT, PILOT, VFP). Each `cN` is the descriptor of the `execute_modifier_impl` of
 cdna4 class `N` (`RjIsa.Exec.DppSdwa.ModSpec`); `specs` lists them, `bucket` indexes them by
 `N / 32`, and `paths` lists every cdna4 class with a modifier path (`modifier_path` of
 `inventory/isa/cdna4/forms.jsonl`), staged or not, with its owning family and dispatch.
@@ -27,6 +27,404 @@ def c265 : ModSpec where
   fmt1 := none
   cnd := false
   tail := .move32
+
+/-- `VCvtF32I32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:120-154 @ e74d2436 -/
+def c269 : ModSpec where
+  name := "v_cvt_f32_i32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtF32U32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:174-208 @ e74d2436 -/
+def c270 : ModSpec where
+  name := "v_cvt_f32_u32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtU32F32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:229-265 @ e74d2436 -/
+def c271 : ModSpec where
+  name := "v_cvt_u32_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCvtI32F32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:286-322 @ e74d2436 -/
+def c272 : ModSpec where
+  name := "v_cvt_i32_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCvtF16F32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:370-443 @ e74d2436 -/
+def c273 : ModSpec where
+  name := "v_cvt_f16_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCvtF32F16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:488-558 @ e74d2436 -/
+def c274 : ModSpec where
+  name := "v_cvt_f32_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VCvtRpiI32F32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:579-615 @ e74d2436 -/
+def c275 : ModSpec where
+  name := "v_cvt_rpi_i32_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCvtFlrI32F32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:636-672 @ e74d2436 -/
+def c276 : ModSpec where
+  name := "v_cvt_flr_i32_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCvtOffF32I4Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:696-734 @ e74d2436 -/
+def c277 : ModSpec where
+  name := "v_cvt_off_f32_i4_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtF32Ubyte0Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:802-840 @ e74d2436 -/
+def c280 : ModSpec where
+  name := "v_cvt_f32_ubyte0_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtF32Ubyte1Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:864-902 @ e74d2436 -/
+def c281 : ModSpec where
+  name := "v_cvt_f32_ubyte1_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtF32Ubyte2Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:926-964 @ e74d2436 -/
+def c282 : ModSpec where
+  name := "v_cvt_f32_ubyte2_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtF32Ubyte3Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:988-1026 @ e74d2436 -/
+def c283 : ModSpec where
+  name := "v_cvt_f32_ubyte3_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VFractF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1107-1156 @ e74d2436 -/
+def c290 : ModSpec where
+  name := "v_fract_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VTruncF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1180-1229 @ e74d2436 -/
+def c291 : ModSpec where
+  name := "v_trunc_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCeilF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1253-1302 @ e74d2436 -/
+def c292 : ModSpec where
+  name := "v_ceil_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VRndneF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1326-1375 @ e74d2436 -/
+def c293 : ModSpec where
+  name := "v_rndne_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VFloorF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1399-1448 @ e74d2436 -/
+def c294 : ModSpec where
+  name := "v_floor_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VExpF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1470-1517 @ e74d2436 -/
+def c295 : ModSpec where
+  name := "v_exp_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VLogF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1539-1586 @ e74d2436 -/
+def c296 : ModSpec where
+  name := "v_log_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VRcpF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1608-1655 @ e74d2436 -/
+def c297 : ModSpec where
+  name := "v_rcp_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VRcpIflagF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1678-1726 @ e74d2436 -/
+def c298 : ModSpec where
+  name := "v_rcp_iflag_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VRsqF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1748-1795 @ e74d2436 -/
+def c299 : ModSpec where
+  name := "v_rsq_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VSqrtF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1830-1878 @ e74d2436 -/
+def c302 : ModSpec where
+  name := "v_sqrt_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VSinF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1906-1953 @ e74d2436 -/
+def c304 : ModSpec where
+  name := "v_sin_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VCosF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:1975-2022 @ e74d2436 -/
+def c305 : ModSpec where
+  name := "v_cos_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
 
 /-- `VNotB32Vop1::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
@@ -93,6 +491,38 @@ def c310 : ModSpec where
   cnd := false
   tail := .sdwaInt
 
+/-- `VFrexpExpI32F32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2309-2364 @ e74d2436 -/
+def c314 : ModSpec where
+  name := "v_frexp_exp_i32_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VFrexpMantF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2388-2437 @ e74d2436 -/
+def c315 : ModSpec where
+  name := "v_frexp_mant_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
 /-- `VScreenPartition4seB32Vop1::execute_modifier_impl` (dpp+sdwa, tail `screen`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2451-2475 @ e74d2436 -/
@@ -118,6 +548,322 @@ def c318 : ModSpec where
   fmt1 := none
   cnd := false
   tail := .base
+
+/-- `VCvtF16U16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2554-2623 @ e74d2436 -/
+def c319 : ModSpec where
+  name := "v_cvt_f16_u16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  sdwaGen := true
+
+/-- `VCvtF16I16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2668-2737 @ e74d2436 -/
+def c320 : ModSpec where
+  name := "v_cvt_f16_i16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  sdwaGen := true
+
+/-- `VCvtU16F16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2775-2838 @ e74d2436 -/
+def c321 : ModSpec where
+  name := "v_cvt_u16_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VCvtI16F16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2876-2939 @ e74d2436 -/
+def c322 : ModSpec where
+  name := "v_cvt_i16_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VRcpF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:2966-3018 @ e74d2436 -/
+def c323 : ModSpec where
+  name := "v_rcp_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VSqrtF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3045-3097 @ e74d2436 -/
+def c324 : ModSpec where
+  name := "v_sqrt_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VRsqF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3124-3176 @ e74d2436 -/
+def c325 : ModSpec where
+  name := "v_rsq_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VLogF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3203-3255 @ e74d2436 -/
+def c326 : ModSpec where
+  name := "v_log_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VExpF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3282-3334 @ e74d2436 -/
+def c327 : ModSpec where
+  name := "v_exp_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VFrexpMantF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3358-3407 @ e74d2436 -/
+def c328 : ModSpec where
+  name := "v_frexp_mant_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VFrexpExpI16F16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3438-3494 @ e74d2436 -/
+def c329 : ModSpec where
+  name := "v_frexp_exp_i16_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VFloorF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3518-3567 @ e74d2436 -/
+def c330 : ModSpec where
+  name := "v_floor_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VCeilF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3591-3640 @ e74d2436 -/
+def c331 : ModSpec where
+  name := "v_ceil_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VTruncF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3664-3713 @ e74d2436 -/
+def c332 : ModSpec where
+  name := "v_trunc_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VRndneF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3737-3786 @ e74d2436 -/
+def c333 : ModSpec where
+  name := "v_rndne_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VFractF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3810-3859 @ e74d2436 -/
+def c334 : ModSpec where
+  name := "v_fract_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VSinF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3886-3938 @ e74d2436 -/
+def c335 : ModSpec where
+  name := "v_sin_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VCosF16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:3965-4017 @ e74d2436 -/
+def c336 : ModSpec where
+  name := "v_cos_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VCvtNormI16F16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4042-4082 @ e74d2436 -/
+def c337 : ModSpec where
+  name := "v_cvt_norm_i16_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VCvtNormU16F16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4107-4147 @ e74d2436 -/
+def c338 : ModSpec where
+  name := "v_cvt_norm_u16_f16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x8000)]
+  sdwaGen := true
 
 /-- `VSatPkU8I16Vop1::execute_modifier_impl` (dpp+sdwa, tail `satPack`).
 
@@ -145,6 +891,60 @@ def c341 : ModSpec where
   cnd := false
   tail := .move32
 
+/-- `VCvtF32Fp8Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4258-4293 @ e74d2436 -/
+def c342 : ModSpec where
+  name := "v_cvt_f32_fp8_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtF32Bf8Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4314-4349 @ e74d2436 -/
+def c343 : ModSpec where
+  name := "v_cvt_f32_bf8_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  sdwaGen := true
+
+/-- `VCvtPkF32Fp8Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4364-4393 @ e74d2436 -/
+def c344 : ModSpec where
+  name := "v_cvt_pk_f32_fp8_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
+/-- `VCvtPkF32Bf8Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4408-4437 @ e74d2436 -/
+def c345 : ModSpec where
+  name := "v_cvt_pk_f32_bf8_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
 /-- `VPrngB32Vop1::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4453-4483 @ e74d2436 -/
@@ -157,6 +957,52 @@ def c346 : ModSpec where
   fmt1 := none
   cnd := false
   tail := .sdwaInt
+
+/-- `VCvtF32Bf16Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4523-4580 @ e74d2436 -/
+def c349 : ModSpec where
+  name := "v_cvt_f32_bf16_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .bf16
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
+/-- `VExpLegacyF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4592-4619 @ e74d2436 -/
+def c350 : ModSpec where
+  name := "v_exp_legacy_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
+
+/-- `VLogLegacyF32Vop1::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop1_exec.cpp:4631-4658 @ e74d2436 -/
+def c351 : ModSpec where
+  name := "v_log_legacy_f32_vop1"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000)]
+  sdwaGen := true
 
 /-- `VCmpClassF32Vopc::execute_modifier_impl` (sdwa, tail `vopc`).
 
@@ -1900,6 +2746,68 @@ def c551 : ModSpec where
   cnd := false
   tail := .addF32
 
+/-- `VSubF32Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:190-249 @ e74d2436 -/
+def c552 : ModSpec where
+  name := "v_sub_f32_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := some .f32
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000), (1, 0x80000000)]
+  sdwaGen := true
+
+/-- `VSubrevF32Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:276-336 @ e74d2436 -/
+def c553 : ModSpec where
+  name := "v_subrev_f32_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := some .f32
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000), (1, 0x80000000)]
+  sdwaGen := true
+
+/-- `VFmacF64Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:346-371 @ e74d2436 -/
+def c554 : ModSpec where
+  name := "v_fmac_f64_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x8000000000000000), (1, 0x8000000000000000)]
+
+/-- `VMulF32Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:397-456 @ e74d2436 -/
+def c555 : ModSpec where
+  name := "v_mul_f32_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := some .f32
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000), (1, 0x80000000)]
+  sdwaGen := true
+
 /-- `VMulI32I24Vop2::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:472-509 @ e74d2436 -/
@@ -1951,6 +2859,36 @@ def c559 : ModSpec where
   fmt1 := some .none
   cnd := false
   tail := .sdwaInt
+
+/-- `VMinF32Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:681-717 @ e74d2436 -/
+def c560 : ModSpec where
+  name := "v_min_f32_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := some .f32
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000), (1, 0x80000000)]
+  sdwaGen := true
+
+/-- `VMaxF32Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:730-766 @ e74d2436 -/
+def c561 : ModSpec where
+  name := "v_max_f32_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f32
+  fmt1 := some .f32
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x80000000), (1, 0x80000000)]
+  sdwaGen := true
 
 /-- `VMinI32Vop2::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
@@ -2082,6 +3020,19 @@ def c571 : ModSpec where
   cnd := false
   tail := .sdwaInt
 
+/-- `VDot2cF32Bf16Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:1312-1337 @ e74d2436 -/
+def c572 : ModSpec where
+  name := "v_dot2c_f32_bf16_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
 /-- `VAddCoU32Vop2::execute_modifier_impl` (dpp+sdwa, tail `carry`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:1387-1440 @ e74d2436 -/
@@ -2159,6 +3110,85 @@ def c580 : ModSpec where
   fmt1 := some .none
   cnd := false
   tail := .carry
+
+/-- `VAddF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:1835-1898 @ e74d2436 -/
+def c581 : ModSpec where
+  name := "v_add_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .f16
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000), (1, 0x8000)]
+  sdwaGen := true
+
+/-- `VSubF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:1928-1991 @ e74d2436 -/
+def c582 : ModSpec where
+  name := "v_sub_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .f16
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000), (1, 0x8000)]
+  sdwaGen := true
+
+/-- `VSubrevF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:2021-2084 @ e74d2436 -/
+def c583 : ModSpec where
+  name := "v_subrev_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .f16
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000), (1, 0x8000)]
+  sdwaGen := true
+
+/-- `VMulF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:2114-2177 @ e74d2436 -/
+def c584 : ModSpec where
+  name := "v_mul_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .f16
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000), (1, 0x8000)]
+  sdwaGen := true
+
+/-- `VMacF16Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:2201-2248 @ e74d2436 -/
+def c585 : ModSpec where
+  name := "v_mac_f16_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000), (1, 0x8000)]
 
 /-- `VAddU16Vop2::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
@@ -2251,6 +3281,36 @@ def c594 : ModSpec where
   cnd := false
   tail := .sdwaInt
 
+/-- `VMaxF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:2689-2724 @ e74d2436 -/
+def c595 : ModSpec where
+  name := "v_max_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .f16
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x8000), (1, 0x8000)]
+  sdwaGen := true
+
+/-- `VMinF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:2736-2771 @ e74d2436 -/
+def c596 : ModSpec where
+  name := "v_min_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .f16
+  cnd := false
+  tail := .vfp
+  signs := [(0, 0x8000), (1, 0x8000)]
+  sdwaGen := true
+
 /-- `VMaxU16Vop2::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:2789-2828 @ e74d2436 -/
@@ -2303,6 +3363,22 @@ def c600 : ModSpec where
   cnd := false
   tail := .sdwaInt
 
+/-- `VLdexpF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3030-3093 @ e74d2436 -/
+def c601 : ModSpec where
+  name := "v_ldexp_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .f16
+  fmt1 := some .none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x8000)]
+  sdwaGen := true
+
 /-- `VAddU32Vop2::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3109-3146 @ e74d2436 -/
@@ -2342,6 +3418,89 @@ def c604 : ModSpec where
   cnd := false
   tail := .sdwaInt
 
+/-- `VDot2cF32F16Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3268-3293 @ e74d2436 -/
+def c605 : ModSpec where
+  name := "v_dot2c_f32_f16_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
+/-- `VDot2cI32I16Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3304-3324 @ e74d2436 -/
+def c606 : ModSpec where
+  name := "v_dot2c_i32_i16_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
+/-- `VDot4cI32I8Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3335-3355 @ e74d2436 -/
+def c607 : ModSpec where
+  name := "v_dot4c_i32_i8_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
+/-- `VDot8cI32I4Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3366-3386 @ e74d2436 -/
+def c608 : ModSpec where
+  name := "v_dot8c_i32_i4_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+
+/-- `VFmacF32Vop2::execute_modifier_impl` (dpp, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3410-3457 @ e74d2436 -/
+def c609 : ModSpec where
+  name := "v_fmac_f32_vop2"
+  dpp := true
+  sdwa := false
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := none
+  cnd := false
+  tail := .vfp
+  pre := true
+  signs := [(0, 0x80000000), (1, 0x80000000)]
+
+/-- `VPkFmacF16Vop2::execute_modifier_impl` (dpp+sdwa, tail `vfp`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3494-3562 @ e74d2436 -/
+def c610 : ModSpec where
+  name := "v_pk_fmac_f16_vop2"
+  dpp := true
+  sdwa := true
+  dppSrc := 0
+  fmt0 := .none
+  fmt1 := some .none
+  cnd := false
+  tail := .vfp
+  pos := (1, 2)
+  pre := true
+  sdwaGen := true
+
 /-- `VXnorB32Vop2::execute_modifier_impl` (dpp+sdwa, tail `sdwaInt`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/vop2_exec.cpp:3578-3615 @ e74d2436 -/
@@ -2358,16 +3517,71 @@ def c611 : ModSpec where
 /-- The staged descriptors, by class id. -/
 def specs : List (Nat × ModSpec) := [
   (265, c265),
+  (269, c269),
+  (270, c270),
+  (271, c271),
+  (272, c272),
+  (273, c273),
+  (274, c274),
+  (275, c275),
+  (276, c276),
+  (277, c277),
+  (280, c280),
+  (281, c281),
+  (282, c282),
+  (283, c283),
+  (290, c290),
+  (291, c291),
+  (292, c292),
+  (293, c293),
+  (294, c294),
+  (295, c295),
+  (296, c296),
+  (297, c297),
+  (298, c298),
+  (299, c299),
+  (302, c302),
+  (304, c304),
+  (305, c305),
   (306, c306),
   (307, c307),
   (308, c308),
   (309, c309),
   (310, c310),
+  (314, c314),
+  (315, c315),
   (317, c317),
   (318, c318),
+  (319, c319),
+  (320, c320),
+  (321, c321),
+  (322, c322),
+  (323, c323),
+  (324, c324),
+  (325, c325),
+  (326, c326),
+  (327, c327),
+  (328, c328),
+  (329, c329),
+  (330, c330),
+  (331, c331),
+  (332, c332),
+  (333, c333),
+  (334, c334),
+  (335, c335),
+  (336, c336),
+  (337, c337),
+  (338, c338),
   (339, c339),
   (341, c341),
+  (342, c342),
+  (343, c343),
+  (344, c344),
+  (345, c345),
   (346, c346),
+  (349, c349),
+  (350, c350),
+  (351, c351),
   (352, c352),
   (353, c353),
   (356, c356),
@@ -2502,10 +3716,16 @@ def specs : List (Nat × ModSpec) := [
   (517, c517),
   (550, c550),
   (551, c551),
+  (552, c552),
+  (553, c553),
+  (554, c554),
+  (555, c555),
   (556, c556),
   (557, c557),
   (558, c558),
   (559, c559),
+  (560, c560),
+  (561, c561),
   (562, c562),
   (563, c563),
   (564, c564),
@@ -2516,12 +3736,18 @@ def specs : List (Nat × ModSpec) := [
   (569, c569),
   (570, c570),
   (571, c571),
+  (572, c572),
   (575, c575),
   (576, c576),
   (577, c577),
   (578, c578),
   (579, c579),
   (580, c580),
+  (581, c581),
+  (582, c582),
+  (583, c583),
+  (584, c584),
+  (585, c585),
   (588, c588),
   (589, c589),
   (590, c590),
@@ -2529,29 +3755,38 @@ def specs : List (Nat × ModSpec) := [
   (592, c592),
   (593, c593),
   (594, c594),
+  (595, c595),
+  (596, c596),
   (597, c597),
   (598, c598),
   (599, c599),
   (600, c600),
+  (601, c601),
   (602, c602),
   (603, c603),
   (604, c604),
+  (605, c605),
+  (606, c606),
+  (607, c607),
+  (608, c608),
+  (609, c609),
+  (610, c610),
   (611, c611)]
 
 /-- The descriptors of the class ids `32 * k` to `32 * k + 31`. -/
 def bucket : Nat → List (Nat × ModSpec)
-  | 8 => [(265, c265)]
-  | 9 => [(306, c306), (307, c307), (308, c308), (309, c309), (310, c310), (317, c317), (318, c318)]
-  | 10 => [(339, c339), (341, c341), (346, c346)]
+  | 8 => [(265, c265), (269, c269), (270, c270), (271, c271), (272, c272), (273, c273), (274, c274), (275, c275), (276, c276), (277, c277), (280, c280), (281, c281), (282, c282), (283, c283)]
+  | 9 => [(290, c290), (291, c291), (292, c292), (293, c293), (294, c294), (295, c295), (296, c296), (297, c297), (298, c298), (299, c299), (302, c302), (304, c304), (305, c305), (306, c306), (307, c307), (308, c308), (309, c309), (310, c310), (314, c314), (315, c315), (317, c317), (318, c318), (319, c319)]
+  | 10 => [(320, c320), (321, c321), (322, c322), (323, c323), (324, c324), (325, c325), (326, c326), (327, c327), (328, c328), (329, c329), (330, c330), (331, c331), (332, c332), (333, c333), (334, c334), (335, c335), (336, c336), (337, c337), (338, c338), (339, c339), (341, c341), (342, c342), (343, c343), (344, c344), (345, c345), (346, c346), (349, c349), (350, c350), (351, c351)]
   | 11 => [(352, c352), (353, c353), (356, c356), (357, c357), (358, c358), (359, c359), (360, c360), (361, c361), (362, c362), (363, c363), (364, c364), (365, c365), (366, c366), (367, c367), (368, c368), (369, c369), (370, c370), (371, c371), (372, c372), (373, c373), (374, c374), (375, c375), (376, c376), (377, c377), (378, c378), (379, c379), (380, c380), (381, c381), (382, c382), (383, c383)]
   | 12 => [(384, c384), (385, c385), (386, c386), (387, c387), (388, c388), (389, c389), (390, c390), (391, c391), (392, c392), (393, c393), (394, c394), (395, c395), (396, c396), (397, c397), (398, c398), (399, c399), (400, c400), (401, c401), (402, c402), (403, c403), (404, c404), (405, c405), (406, c406), (407, c407), (408, c408), (409, c409), (410, c410), (411, c411), (412, c412), (413, c413), (414, c414), (415, c415)]
   | 13 => [(416, c416), (417, c417), (418, c418), (419, c419), (420, c420), (421, c421)]
   | 14 => [(454, c454), (455, c455), (456, c456), (457, c457), (458, c458), (459, c459), (460, c460), (461, c461), (462, c462), (463, c463), (464, c464), (465, c465), (466, c466), (467, c467), (468, c468), (469, c469), (470, c470), (471, c471), (472, c472), (473, c473), (474, c474), (475, c475), (476, c476), (477, c477), (478, c478), (479, c479)]
   | 15 => [(480, c480), (481, c481), (482, c482), (483, c483), (484, c484), (485, c485), (486, c486), (487, c487), (488, c488), (489, c489), (490, c490), (491, c491), (492, c492), (493, c493), (494, c494), (495, c495), (496, c496), (497, c497), (498, c498), (499, c499), (500, c500), (501, c501), (502, c502), (503, c503), (504, c504), (505, c505), (506, c506), (507, c507), (508, c508), (509, c509), (510, c510), (511, c511)]
   | 16 => [(512, c512), (513, c513), (514, c514), (515, c515), (516, c516), (517, c517)]
-  | 17 => [(550, c550), (551, c551), (556, c556), (557, c557), (558, c558), (559, c559), (562, c562), (563, c563), (564, c564), (565, c565), (566, c566), (567, c567), (568, c568), (569, c569), (570, c570), (571, c571), (575, c575)]
-  | 18 => [(576, c576), (577, c577), (578, c578), (579, c579), (580, c580), (588, c588), (589, c589), (590, c590), (591, c591), (592, c592), (593, c593), (594, c594), (597, c597), (598, c598), (599, c599), (600, c600), (602, c602), (603, c603), (604, c604)]
-  | 19 => [(611, c611)]
+  | 17 => [(550, c550), (551, c551), (552, c552), (553, c553), (554, c554), (555, c555), (556, c556), (557, c557), (558, c558), (559, c559), (560, c560), (561, c561), (562, c562), (563, c563), (564, c564), (565, c565), (566, c566), (567, c567), (568, c568), (569, c569), (570, c570), (571, c571), (572, c572), (575, c575)]
+  | 18 => [(576, c576), (577, c577), (578, c578), (579, c579), (580, c580), (581, c581), (582, c582), (583, c583), (584, c584), (585, c585), (588, c588), (589, c589), (590, c590), (591, c591), (592, c592), (593, c593), (594, c594), (595, c595), (596, c596), (597, c597), (598, c598), (599, c599), (600, c600), (601, c601), (602, c602), (603, c603), (604, c604), (605, c605), (606, c606), (607, c607)]
+  | 19 => [(608, c608), (609, c609), (610, c610), (611, c611)]
   | _ => []
 
 /-- Every cdna4 class with a modifier path: id, owning family, dispatch. -/
