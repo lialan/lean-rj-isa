@@ -16,8 +16,10 @@ def abiVersion : UInt32 := 1
 /-- Level A frame and reply format. -/
 def arithWireVersion : UInt16 := 1
 
-/-- Level B request (slice) and reply format. -/
-def execWireVersion : UInt16 := 1
+/-- Level B request (slice) and reply format. Version 2 adds the aperture, LDS window and wave
+identity fields to the request header, and pending ALU causes, NaN allowances, event records and
+memory request records to the reply (docs/ffi.md, "Wire version 2"). -/
+def execWireVersion : UInt16 := 2
 
 /-- `"RJAF"`: Level A frame. -/
 def arithFrameMagic : UInt32 := 0x46414A52

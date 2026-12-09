@@ -10,14 +10,34 @@ EXPR compares one value of the report's `totals` with a number: `name==N`, `name
 `name>N`. --all-not-covered requires every executed class to have been answered "not covered"
 or run natively by a guard (Level B). --class NAME:EXPR compares one counter of the per-class
 row of class NAME (a class the run did not execute has every counter 0). --modes requires the
-report's mode list. Prints the totals and the rows of the --class classes; exit status 1 when a
-check fails.
+report's mode list. Prints the totals, a Level B summary (served, fallbacks by reason, compared,
+allowed differences, mismatches) and the rows of the --class classes; exit status 1 when a check
+fails.
 """
 
 import argparse
 import json
 import re
 import sys
+
+# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v2).
+LEVEL_B = ["calls", "guard", "not_covered", "model_gap", "served", "effect_unsupported",
+           "effect_event", "effect_memory", "served_allowance", "shadow_compared",
+           "shadow_mismatched", "shadow_allowed", "shadow_allowed_words",
+           "shadow_events_uncompared"]
+
+
+def summary(t):
+    """served, fallback by reason, compared, allowed, mismatched (Level B totals)."""
+    if "served" not in t:
+        return None
+    fb = {k: t.get(k, 0) for k in ("guard", "not_covered", "model_gap", "effect_event",
+                                   "effect_memory")}
+    return (f"served {t['served']} (with allowance {t.get('served_allowance', 0)}); fallback "
+            + ", ".join(f"{k} {v}" for k, v in fb.items())
+            + f"; compared {t.get('shadow_compared', 0)}, allowed {t.get('shadow_allowed', 0)} "
+            f"({t.get('shadow_allowed_words', 0)} words), mismatched "
+            f"{t.get('shadow_mismatched', 0)}")
 
 
 def main():
@@ -53,9 +73,7 @@ def main():
             sys.exit(f"check_ffi_report: cannot parse --class '{ce}'")
         row = rows.get(name)
         if row is None:
-            row = {"class": name, "calls": 0, "guard": 0, "not_covered": 0, "model_gap": 0,
-                   "served": 0, "effect_unsupported": 0, "shadow_compared": 0,
-                   "shadow_mismatched": 0}
+            row = {"class": name, **{k: 0 for k in LEVEL_B}}
         if name not in shown:
             shown.append(name)
         compare(f"class {name}: ", row, e)
@@ -67,6 +85,8 @@ def main():
     if a.modes is not None and r.get("modes") != a.modes.split(","):
         bad.append(f"modes {r.get('modes')}, expected {a.modes.split(',')}")
     print(f"{a.report}: {json.dumps(t)}")
+    if (line := summary(t)) is not None:
+        print(f"  {line}")
     for name in shown:
         row = rows.get(name, {})
         print(f"  {name}: " + json.dumps({k: v for k, v in row.items()

@@ -30,8 +30,10 @@ extern "C" {
 #define RJISA_FFI_ABI_VERSION 1u
 /* Level A frame/reply format (RjIsaFfi.arithWireVersion). */
 #define RJISA_ARITH_WIRE_VERSION 1u
-/* Level B request/reply format (RjIsaFfi.execWireVersion). */
-#define RJISA_EXEC_WIRE_VERSION 1u
+/* Level B request/reply format (RjIsaFfi.execWireVersion). Version 2: apertures, LDS window and
+ * wave identity in the request; pending ALU causes, NaN allowances, event and memory request
+ * records in the reply. */
+#define RJISA_EXEC_WIRE_VERSION 2u
 
 #define RJISA_ARITH_FRAME_MAGIC 0x46414A52u /* "RJAF" */
 #define RJISA_ARITH_REPLY_MAGIC 0x52414A52u /* "RJAR" */
