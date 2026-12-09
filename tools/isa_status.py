@@ -22,7 +22,9 @@ gap` (plan §3 "Status tooling"), derived from its paths:
            `memory.issue`, `pass | gap | fail | not-started` at that O1 boundary
            (docs/memory.md), and `memory.records`; classes without records are not-started.
 
-A path is passing when it has evidence and every row is passing, and gap when decided; a class is
+A row with status `gap` is a decided model gap of its (mode, boundary) cell, named by its `gap`
+field. A path is passing when it has evidence and every other row is passing, and gap when
+decided (or every row is a gap row); a class is
 passing when every required (reachable, undecided) path is passing, gap when all of them are
 decided, partial when some path has evidence, not-started otherwise. A family rolls up to passing
 only when all its rows are passing or decided. status.md lists the classes of each family that
@@ -130,7 +132,21 @@ def path_status(rows, decided, unreachable):
         return 'gap'
     if not rows:
         return 'not-started'
-    return 'passing' if all(e.get('status') == 'passing' for e in rows) else 'partial'
+    live = [e for e in rows if e.get('status') != 'gap']
+    if not live:
+        return 'gap'
+    return 'passing' if all(e.get('status') == 'passing' for e in live) else 'partial'
+
+
+def row_gaps(prow):
+    """The decided gaps of the gap rows: `gap (path, boundary modes)`, or None."""
+    cells = collections.defaultdict(set)
+    for p in prow:
+        for e in p['evidence']:
+            if e.get('status') == 'gap':
+                cells[(e['gap'].split(':')[0], p['path'], e['oracle_boundary'])].add(e['mode'])
+    return '; '.join(f'{k} ({b} m{",".join(map(str, sorted(m)))})'
+                     for (k, _, b), m in sorted(cells.items())) or None
 
 
 def build(arch, lock, src):
@@ -199,7 +215,7 @@ def build(arch, lock, src):
             'units': units(r),
             'status': status,
             'records': {o: records.get(o, 0) for o in ORACLES},
-            'decided_gap': g.get('reason'),
+            'decided_gap': g.get('reason') or row_gaps(prow),
             'paths': prow,
         })
         if r['kind'] == 'memory':
