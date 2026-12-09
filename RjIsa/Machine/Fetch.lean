@@ -45,13 +45,12 @@ def fetchChunk (ic : ICache) (vm : Vm) (a n : Nat) : Except Vm (ICache × Vm) :=
   else
     match vm.layout.translate line .execute with
     | some _ =>
-      let (o, _, _, vm) := vm.transfer .execute line ICache.lineBytes 0 0 (zeros ICache.lineBytes)
-      if o == .complete then .ok (ic.fill line, vm)
-      else .error vm
+      let r := vm.transfer .execute line ICache.lineBytes 0 0 (zeros ICache.lineBytes)
+      if r.1 == .complete then .ok (ic.fill line, r.2.2.2) else .error r.2.2.2
     | none =>
-      let vm := { vm with translationFaults := vm.translationFaults + 1 }
-      let (o, _, _, vm) := vm.transfer .execute a n 0 0 (zeros n)
-      if o == .complete then .ok (ic, vm) else .error vm
+      let r := { vm with translationFaults := vm.translationFaults + 1 }.transfer .execute a n 0 0
+        (zeros n)
+      if r.1 == .complete then .ok (ic, r.2.2.2) else .error r.2.2.2
 
 /-- The window's four words from the backing. -/
 def window (vm : Vm) (pc : Nat) : Array (BitVec 32) :=

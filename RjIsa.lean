@@ -82,3 +82,9 @@ import RjIsa.Logic.Examples.V5.Pr241946
 import RjIsa.Logic.Examples.V5.Pr243098
 import RjIsa.Logic.Examples.V5.Pr243196
 import RjIsa.Logic.Examples.V5.Pr248230
+import RjIsa.Machine.State
+import RjIsa.Machine.Fetch
+import RjIsa.Machine.Issue
+import RjIsa.Machine.Step
+import RjIsa.Verify.Machine
+import RjIsa.Logic.MachineWave
