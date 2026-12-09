@@ -36,6 +36,12 @@ import RjIsa.Mem.Request
 import RjIsa.Mem.Fields
 import RjIsa.Mem.Atomic
 import RjIsa.Verify.Atomic
+import RjIsa.Mem.Meta
+import RjIsa.Mem.Gen.Cdna4Meta
+import RjIsa.Mem.Vm
+import RjIsa.Mem.Lanes
+import RjIsa.Mem.Transpose
+import RjIsa.Mem.Pipeline
 import RjIsa.Step
 import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.ExecMfma
