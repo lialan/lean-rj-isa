@@ -64,3 +64,11 @@ path = "ffi/glue/rjisa_ffi_glue.c"
 [[lean_exe]]
 name = "isatest_atomic"
 root = "RjIsaTest.Atomic.Main"
+
+[[lean_lib]]
+name = "RjIsaTestLaunch"
+globs = ["RjIsaTest.Launch.+"]
+
+[[lean_exe]]
+name = "isatest_launch"
+root = "RjIsaTest.Launch.Main"

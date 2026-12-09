@@ -23,8 +23,8 @@
 // group sizes, remainders, grid dims, dynamic LDS size; all others zero); --kernarg-hex replaces
 // the whole segment. The metadata comes from rocjitsu's own parser (amdhsa::MetadataDocument).
 //
-// Built against the object files of the pinned Release build by tools/launch/build_exporter.py
-// (tools/baseline/build_harness.py); never against a modified tree.
+// Built against the object files of the pinned Release build by tools/baseline/build_harness.py
+// (scripts/launch_full.sh); never against a modified tree.
 
 #include "aql_queue.h"
 

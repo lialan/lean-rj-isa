@@ -56,6 +56,14 @@ def loadToMemory (co : CodeObject) (base : Nat) : Option (Array Segment) :=
         bytes := if p.filesz == 0 then .empty else slice co.image p.offset p.filesz,
         size := p.memsz, perm := { executable := true }, code := p.flags &&& PF_X != 0 })
 
+/-- `CodeObject::mem_size`: the highest `p_vaddr + p_memsz` of the PT_LOADs, the image size when
+that is 0.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/code_object.h:144-156 @ e74d2436 -/
+def CodeObject.memSize (co : CodeObject) : Nat :=
+  let maxVa := co.loads.foldl (fun m p => max m ((p.vaddr + p.memsz) % 2 ^ 64)) 0
+  if maxVa > 0 then maxVa else co.image.size
+
 /-- The initial memory image of a launch: segments in write order. -/
 structure LaunchImage where
   segments : Array Segment

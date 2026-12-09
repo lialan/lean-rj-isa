@@ -450,6 +450,18 @@ structure WaveSlot where
   wave : Nat
   deriving Repr, DecidableEq
 
+/-- STATUS.IN_TG (bit 11).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:676 @ e74d2436 -/
+def statusInTg : BitVec 32 := 1#32 <<< 11
+
+/-- `set_workgroup_dispatch`: STATUS.IN_TG is set exactly when the workgroup has more than one
+wave.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:321-324 @ e74d2436 -/
+def workgroupStatus (status : BitVec 32) (wfsPerWg : Nat) : BitVec 32 :=
+  (status &&& ~~~statusInTg) ||| (if wfsPerWg > 1 then statusInTg else 0)
+
 /-- The initial state of wave `w` of workgroup `wg` placed at `pl` (module docstring).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:658-753 @ e74d2436
@@ -463,6 +475,7 @@ def initWave (dev : DeviceConfig) (e : DispatchEntry) (img : LaunchImage) (pl : 
       shaderEngineId := BitVec.ofNat 32 pl.se }
   let s := WaveState.dispatchRaw c ident e.entryPc scratch
   let s := { s with
+    status := workgroupStatus s.status e.wfsPerWg,
     mode := e.initialMode,
     exec := e.initialExec wg w,
     lds := { base := BitVec.ofNat 32 pl.ldsBase,
@@ -506,17 +519,103 @@ def LaunchError.describe : LaunchError → String
   | .init wg w e => s!"wave {w} of workgroup {wg}: {repr e}"
   | .config why => s!"wave configuration: {why}"
 
-/-- A launch up to its first instruction: the code object, the kernel descriptor at
-`kernelObject`, the metadata and the kernel's entry, the kernarg bytes, the admitted dispatch,
-the wave configuration and its validity, every wave's slot and initial state in dispatch order,
-each workgroup's placement, and the initial memory image. -/
-structure Launch where
+/-- A loaded launch, before admission: the number of gfx950 code objects in the executable, the
+first of them, the kernel descriptor's offset and address (`kernelObject`), its bytes right after
+the code object is loaded (`kdBytes`, what the kernarg layout reads) and as the command processor
+reads it once the kernarg segment and buffers are written (`kd`), the metadata and the kernel's
+entry, the kernarg bytes, the memory image (code object, kernarg segment, buffers) and the AQL
+packet. -/
+structure Loaded where
+  gfx950Objects : Nat
   codeObject : CodeObject
+  kdOffset : Nat
   kernelObject : Nat
+  kdBytes : ByteArray
   kd : KernelDescriptor
   metadata : Except MetadataError MdValue
   kernelEntry : Option MdValue
   kernarg : ByteArray
+  image : LaunchImage
+  packet : AqlPacket
+
+/-- Load a launch (the exporter's steps up to the queue submission): check the inputs, parse the
+executable, take its first gfx950 code object, find the kernel's descriptor, load the code object
+at the code base, parse the metadata, build the kernarg segment (its address aligned as the
+metadata asks), and write the kernarg segment and the buffers. -/
+def loadLaunch (i : LaunchInputs) : Except LaunchError Loaded := do
+  i.check.mapError LaunchError.inputs
+  if i.device.arch != .gfx950 then throw (.inputs "only gfx950 devices are modelled")
+  let cos ← (parseExecutable i.codeObject).mapError LaunchError.invalidExecutable
+  let objs := codeObjectsFor cos .gfx950
+  let some co := objs[0]? | throw .noCodeObject
+  let kdOff := co.kdOffset i.kernel
+  if kdOff == 0 then throw .kernelDescriptorNotFound
+  let some codeSegs := loadToMemory co i.codeBase | throw .loadToMemoryFailed
+  let kernelObject := (i.codeBase + kdOff) % 2 ^ 64
+  let md := parseMetadata co.image
+  let entry := match md with
+    | .ok root => kernelMetadata? root i.kernel
+    | .error _ => none
+  let kdBytes := ({ segments := codeSegs } : LaunchImage).read kernelObject 64
+  let kernarg := buildKernarg i (KernelDescriptor.decode kdBytes) entry
+  if kernarg.size != 0 && i.kernargAddress % kernargAlign entry != 0 then
+    throw (.inputs s!"kernarg address {hexN i.kernargAddress 1} is not {kernargAlign entry}-byte aligned")
+  let kernargSeg : Array Segment :=
+    if kernarg.size == 0 then #[]
+    else #[{ name := "kernarg", base := i.kernargAddress, bytes := kernarg, size := kernarg.size }]
+  let bufSegs : Array Segment := (i.buffers.filter (·.2.size != 0)).toArray.zipIdx.map
+    fun ((a, b), k) => { name := s!"buffer[{k}]", base := a, bytes := b, size := b.size }
+  let img : LaunchImage := { segments := codeSegs ++ kernargSeg ++ bufSegs }
+  let pkt : AqlPacket :=
+    { setup := i.setupDims, workgroupSize := i.workgroup, gridSize := i.grid,
+      privateSegmentSize := i.privateSegmentSize, groupSegmentSize := i.groupSegmentSize,
+      kernelObject := kernelObject, kernargAddress := i.kernargAddress }
+  return { gfx950Objects := objs.size, codeObject := co, kdOffset := kdOff,
+           kernelObject := kernelObject, kdBytes := kdBytes,
+           kd := KernelDescriptor.decode (img.read kernelObject 64),
+           metadata := md, kernelEntry := entry, kernarg := kernarg, image := img, packet := pkt }
+
+/-- Admit the loaded launch's packet; the image gains the scratch pool when the dispatch has a
+private segment. -/
+def Loaded.admit (dev : DeviceConfig) (l : Loaded) :
+    Except LaunchError (DispatchEntry × LaunchImage) := do
+  let e ← (RjIsa.Launch.admit dev l.packet l.kd).mapError LaunchError.admission
+  if e.privateSegmentFixedSize == 0 then return (e, l.image)
+  let scratchSeg : Segment :=
+    { name := "scratch", base := e.scratchPool, bytes := .empty,
+      size := e.scratchPerWave * e.totalWgs * e.scratchWavesPerWg }
+  return (e, { segments := l.image.segments.push scratchSeg })
+
+/-- Place every workgroup in grid order and initialise its waves in wave order. Stops at the
+first workgroup that does not fit while the earlier ones are resident (`.placement`) or whose
+wave initialisation fails (`.init`; the workgroup's reservation is released, none of its waves
+is dispatched), returning the workgroups dispatched before it.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2887-2929 @ e74d2436 -/
+def dispatchWaves (dev : DeviceConfig) (e : DispatchEntry) (img : LaunchImage) :
+    Array WgPlacement × Array (WaveSlot × WaveState (e.waveConfig dev)) × Option LaunchError :=
+  Id.run do
+    let mut st := PlacementState.init dev
+    let mut placements : Array WgPlacement := #[]
+    let mut waves : Array (WaveSlot × WaveState (e.waveConfig dev)) := #[]
+    for wg in [0:e.totalWgs] do
+      let some (pl, st') := st.allocate dev e.wfsPerWg e.groupSegmentFixedSize
+        | return (placements, waves, some (.placement wg))
+      let mut group : Array (WaveSlot × WaveState (e.waveConfig dev)) := #[]
+      for w in [0:e.wfsPerWg] do
+        match initWave dev e img pl wg w with
+        | .ok s => group := group.push ({ se := pl.se, cu := pl.cu, wg := wg, wave := w }, s)
+        | .error err => return (placements, waves, some (.init wg w err))
+      st := st'
+      placements := placements.push pl
+      waves := waves ++ group
+    return (placements, waves, none)
+
+/-- A launch up to its first instruction: the loaded launch, the admitted dispatch, the wave
+configuration and its validity, each workgroup's placement, every wave's slot and initial state
+in dispatch order, and the initial memory image (with the scratch pool). -/
+structure Launch where
+  loaded : Loaded
   entry : DispatchEntry
   config : WaveConfig
   valid : config.Valid
@@ -529,59 +628,15 @@ def Launch.validConfig (l : Launch) : ValidConfig := ⟨l.config, l.valid⟩
 
 /-- Run a launch to the state before its first instruction (`docs/launch.md`). -/
 def launch (i : LaunchInputs) : Except LaunchError Launch := do
-  i.check.mapError LaunchError.inputs
-  let dev := i.device
-  if dev.arch != .gfx950 then throw (.inputs "only gfx950 devices are modelled")
-  let cos ← (parseExecutable i.codeObject).mapError LaunchError.invalidExecutable
-  let some co := (codeObjectsFor cos .gfx950)[0]? | throw .noCodeObject
-  let kdOff := co.kdOffset i.kernel
-  if kdOff == 0 then throw .kernelDescriptorNotFound
-  let some codeSegs := loadToMemory co i.codeBase | throw .loadToMemoryFailed
-  let kernelObject := (i.codeBase + kdOff) % 2 ^ 64
-  let md := parseMetadata co.image
-  let entry := match md with
-    | .ok root => kernelMetadata? root i.kernel
-    | .error _ => none
-  let kd0 := KernelDescriptor.decode (({ segments := codeSegs } : LaunchImage).read kernelObject 64)
-  let kernarg := buildKernarg i kd0 entry
-  if kernarg.size != 0 && i.kernargAddress % kernargAlign entry != 0 then
-    throw (.inputs s!"kernarg address {hexN i.kernargAddress 1} is not {kernargAlign entry}-byte aligned")
-  let kernargSeg : Array Segment :=
-    if kernarg.size == 0 then #[]
-    else #[{ name := "kernarg", base := i.kernargAddress, bytes := kernarg, size := kernarg.size }]
-  let bufSegs : Array Segment := (i.buffers.filter (·.2.size != 0)).toArray.zipIdx.map
-    fun ((a, b), k) => { name := s!"buffer[{k}]", base := a, bytes := b, size := b.size }
-  let img : LaunchImage := { segments := codeSegs ++ kernargSeg ++ bufSegs }
-  let kd := KernelDescriptor.decode (img.read kernelObject 64)
-  let pkt : AqlPacket :=
-    { setup := i.setupDims, workgroupSize := i.workgroup, gridSize := i.grid,
-      privateSegmentSize := i.privateSegmentSize, groupSegmentSize := i.groupSegmentSize,
-      kernelObject := kernelObject, kernargAddress := i.kernargAddress }
-  let e ← (admit dev pkt kd).mapError LaunchError.admission
-  let img : LaunchImage :=
-    if e.privateSegmentFixedSize == 0 then img
-    else
-      let scratchSeg : Segment :=
-        { name := "scratch", base := e.scratchPool, bytes := .empty,
-          size := e.scratchPerWave * e.totalWgs * e.scratchWavesPerWg }
-      { segments := img.segments.push scratchSeg }
-  let cfg := e.waveConfig dev
-  if hv : cfg.Valid then
-    let mut st := PlacementState.init dev
-    let mut placements : Array WgPlacement := #[]
-    let mut waves : Array (WaveSlot × WaveState cfg) := #[]
-    for wg in [0:e.totalWgs] do
-      let some (pl, st') := st.allocate dev e.wfsPerWg e.groupSegmentFixedSize
-        | throw (.placement wg)
-      st := st'
-      placements := placements.push pl
-      for w in [0:e.wfsPerWg] do
-        let s ← (initWave dev e img pl wg w).mapError (LaunchError.init wg w)
-        waves := waves.push ({ se := pl.se, cu := pl.cu, wg := wg, wave := w }, s)
-    return { codeObject := co, kernelObject := kernelObject, kd := kd, metadata := md,
-             kernelEntry := entry, kernarg := kernarg, entry := e, config := cfg, valid := hv,
-             placements := placements, waves := waves, image := img }
+  let l ← loadLaunch i
+  let (e, img) ← l.admit i.device
+  if hv : (e.waveConfig i.device).Valid then
+    let (placements, waves, err) := dispatchWaves i.device e img
+    if let some err := err then throw err
+    return { loaded := l, entry := e, config := e.waveConfig i.device, valid := hv, placements,
+             waves, image := img }
   else
-    throw (.config (match cfg.validate with | .error m => m | .ok _ => "invalid"))
+    throw (.config (match (e.waveConfig i.device).validate with
+      | .error m => m | .ok _ => "invalid"))
 
 end RjIsa.Launch
