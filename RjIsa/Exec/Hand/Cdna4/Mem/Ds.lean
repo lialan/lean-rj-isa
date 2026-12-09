@@ -23,6 +23,7 @@ A body with a `vdst` operand runs under `emptyMaskIfOutOfRange` (the operand's w
 for an atomic, two elements for the two-address forms). The data payloads are read through the
 compute unit; a data register outside the wave's block reads 0, which holds for a single wave
 (`RjIsa.Glue.MemDs`). Misaligned DS atomics are not refused: cdna4 runs them.
+`ds_write_addtid_b32` is not registered yet (`RjIsa.Exec.Families.MemDs`).
 
 | class | form | body |
 |---|---|---|
@@ -49,7 +50,7 @@ compute unit; a data register outside the wave's block reads 0, which holds for 
 | 1249 | `ds_add_f32` | `dsDataReq c false 4 .fadd dsFpAddF32 (dsD0 i 1) i` |
 | 1250 | `ds_pk_add_f16` | `dsDataReq c false 4 .pkAddF16 dsFpPk (dsD0 i 1) i` |
 | 1251 | `ds_pk_add_bf16` | `dsDataReq c false 4 .pkAddBf16 dsFpPk (dsD0 i 1) i` |
-| 1252 | `ds_write_addtid_b32` | `dsWriteAddtidB32` |
+| 1252 | `ds_write_addtid_b32` | `dsWriteAddtidB32` (not registered) |
 | 1253 | `ds_write_b8` | `dsStoreBytes c 1 0 i` |
 | 1254 | `ds_write_b16` | `dsStoreBytes c 2 0 i` |
 | 1255 | `ds_add_rtn_u32` | `dsDataReq c true 4 .add dsFpNone (dsD0 i 1) i` |
