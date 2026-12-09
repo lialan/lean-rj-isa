@@ -114,9 +114,10 @@ U-MEMSYS (completion):
    own the destination range (`owned`). `old` is needed only without SRAM ECC.
 4. Stores write each `lane_mask` lane's `store_data` slice to its byte addresses, in lane order.
 
-`isatest_buffmt --mem` (`RjIsaTest/BufFmt/Mem.lean`) uses exactly this sequence; it models the
-qualification (1) and the byte layout (2) itself, as placeholders until U-ADDR and U-MEMSYS
-provide them.
+`isatest_buffmt --mem` (`RjIsaTest/BufFmt/Mem.lean`) uses exactly this sequence; the byte layout
+(2) is `RjIsa.Mem.Lanes.texelByteAddr`, the qualification (1) is modelled in the test itself (the
+Lean model's is `Glue.Mem.qualifyCdna4MemoryDestination`). The O1 issue boundary
+(`docs/memory.md`, "Completion") checks the whole sequence through the Lean pipelines.
 
 ## Oracle and regeneration
 

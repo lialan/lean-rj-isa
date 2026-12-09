@@ -2,6 +2,7 @@
 import RjIsa.Decode.Core
 import RjIsaTest.BufFmt.Common
 import RjIsaTest.O1.MemImage
+import RjIsa.Mem.Lanes
 
 /-!
 The O1 memory corpus's formatted buffer records (`oracle/isarec/records_mem`, MTBUF and MUBUF
@@ -97,14 +98,10 @@ def LaneLayout.parse (rq : Json) : Except String LaneLayout := do
          swizzleLanes := ← hex64F rq "scratch_lane_mask", stride := ← natF rq "scratch_addr_stride",
          unit, baseOffset := ← natF rq "scratch_addr_base_offset" }
 
-/-- The address of byte `k` of `lane`. -/
+/-- The address of byte `k` of `lane` (`RjIsa.Mem.Lanes.texelByteAddr`). -/
 def LaneLayout.byteAddr (l : LaneLayout) (lane k : Nat) : Nat :=
-  let base := l.addrs[lane]!
-  if l.swizzle && l.swizzleLanes.getLsbD lane then
-    let first := (base - l.baseOffset) % l.unit
-    let logical := first + k
-    base - first + logical / l.unit * l.stride + logical % l.unit
-  else base + k
+  RjIsa.Mem.Lanes.texelByteAddr (l.swizzle && l.swizzleLanes.getLsbD lane) l.unit l.stride
+    l.baseOffset l.addrs[lane]! k
 
 /-- CDNA4's destination qualification before routing (`compute_unit.cpp`
 `qualify_cdna4_memory_destination`, U-MEMSYS): a load whose destination tuple is not inside the

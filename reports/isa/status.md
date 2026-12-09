@@ -50,11 +50,11 @@ Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
 
 | encoding | classes | records | callback pass | callback gap | callback fail | callback not-started | issue pass | issue gap | issue fail | issue not-started |
 |---|---|---|---|---|---|---|---|---|---|---|
-| SMEM | 74 | 1076 | 74 | 0 | 0 | 0 | 0 | 0 | 0 | 74 |
-| DS | 122 | 2129 | 121 | 0 | 0 | 1 | 0 | 0 | 0 | 122 |
-| MUBUF | 72 | 2575 | 72 | 0 | 0 | 0 | 0 | 0 | 0 | 72 |
-| MTBUF | 16 | 720 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 16 |
-| FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 0 | 0 | 0 | 66 |
+| SMEM | 74 | 1076 | 74 | 0 | 0 | 0 | 0 | 74 | 0 | 0 |
+| DS | 122 | 2129 | 121 | 0 | 0 | 1 | 121 | 0 | 0 | 1 |
+| MUBUF | 72 | 2575 | 72 | 0 | 0 | 0 | 0 | 72 | 0 | 0 |
+| MTBUF | 16 | 720 | 16 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
+| FLAT | 66 | 1874 | 66 | 0 | 0 | 0 | 5 | 61 | 0 | 0 |
 
 ### cdna4 U-SALU classes
 
