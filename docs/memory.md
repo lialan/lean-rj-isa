@@ -93,8 +93,10 @@ execution error. Two C++ steps around the class callback, both inside the callba
 - `RjIsa.Exec.Table`:
   - `memFamilies` and `memFamilyNames` list the four tables;
   - `forms` covers ALU and memory classes;
-  - `coveredClasses` stays the ALU list the FFI backend serves (wire v1 cannot carry a request);
-  - `memClasses` lists the memory classes with a form.
+  - `coveredClasses` stays the ALU list;
+  - `memClasses` lists the memory classes with a form;
+  - the FFI backend serves both (`RjIsaFfi.Cdna4.servedClasses`), a memory class with its
+    request as a wire record (docs/ffi.md, "Memory requests").
   - The guards check family assignment, that no class is listed twice, and that exactly the
     listed classes have a form.
 - Address glue (`RjIsa/Glue/Mem*.lean`, `Upstream:` provenance), in two phases: a read program

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Check the memory request record schema of ffi/include/rjisa_wire.hpp (kVectorMemFields,
-kScalarMemFields) against RjIsaTest/O1/MemCompare.lean (vectorFields, scalarFields): same keys in
-the same order, the encoding each field kind maps to, the rule, and object nullability and size
-(docs/ffi.md, "Memory requests")."""
+kScalarMemFields) and of the Lean encoder RjIsaFfi/Mem.lean (vectorSchema, scalarSchema) against
+RjIsaTest/O1/MemCompare.lean (vectorFields, scalarFields): same keys in the same order, the
+encoding each field kind maps to, the rule, and (C++) object nullability and size (docs/ffi.md,
+"Memory requests")."""
 
 import argparse
 import pathlib
@@ -69,19 +70,39 @@ def cpp_fields(text, name):
     return rows
 
 
+def ffi_lean_fields(text, name):
+    m = re.search(r"def " + name + r" : Array \(String × Enc × Bool\) := #\[(.*?)\]\n", text,
+                  re.S)
+    if not m:
+        sys.exit(f"{name} not found in RjIsaFfi/Mem.lean")
+    return [(k, e[0].upper() + e[1:], x == "true")
+            for k, e, x in re.findall(r'\("(\w+)", \.(\w+), (true|false)\)', m.group(1))]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--lean", default=str(ROOT / "RjIsaTest/O1/MemCompare.lean"))
     ap.add_argument("--wire", default=str(ROOT / "ffi/include/rjisa_wire.hpp"))
+    ap.add_argument("--encoder", default=str(ROOT / "RjIsaFfi/Mem.lean"))
     a = ap.parse_args()
     lean = pathlib.Path(a.lean).read_text()
     wire = pathlib.Path(a.wire).read_text()
+    encoder = pathlib.Path(a.encoder).read_text()
     members = lean_members(lean)
     bad = 0
-    for lname, cname, count in (("vectorFields", "kVectorMemFields", 89),
-                                ("scalarFields", "kScalarMemFields", 16)):
+    for lname, cname, ename, count in (("vectorFields", "kVectorMemFields", "vectorSchema", 89),
+                                       ("scalarFields", "kScalarMemFields", "scalarSchema", 16)):
         want = lean_fields(lean, lname, members)
         got = cpp_fields(wire, cname)
+        enc = ffi_lean_fields(encoder, ename)
+        want3 = [w[:3] for w in want]
+        for i in range(max(len(want3), len(enc))):
+            w = want3[i] if i < len(want3) else None
+            g = enc[i] if i < len(enc) else None
+            if w != g:
+                print(f"{ename}[{i}]: MemCompare.lean {w}, RjIsaFfi/Mem.lean {g}")
+                bad += 1
+        print(f"{ename}: {len(enc)} fields")
         if len(want) != count:
             print(f"{lname}: parsed {len(want)} fields, expected {count}")
             bad += 1
@@ -95,7 +116,7 @@ def main():
     if bad:
         print(f"FAIL: {bad} schema differences")
         return 1
-    print("memory request schema matches MemCompare.lean")
+    print("memory request schemas (C++ and Lean encoder) match MemCompare.lean")
     return 0
 
 

@@ -250,8 +250,8 @@ struct Mock {
   bool operator==(const Mock &o) const = default;
 };
 
-// The lean-mode pipeline of the adapter: parse -> check -> fall back on events and memory
-// requests -> apply writes and causes.
+// The lean-mode pipeline of the adapter on a mock wave without a memory pipeline: parse -> check
+// -> fall back on events and memory requests -> apply writes and causes.
 bool commit(Mock &m, const std::vector<uint8_t> &bytes, uint32_t cls, std::string &why) {
   Reply r;
   if (!wire::parse_reply(bytes.data(), bytes.size(), cls, 64, r, why)) {
@@ -610,6 +610,153 @@ void test_v2_effects() {
   std::printf("level B: v_add_f32 sNaN + 2: causes %u (compatibility), %u (loose); %zu NaN "
               "allowances in loose mode\n",
               compat_causes, r.causes, r.allowances.size());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Memory request records from production bodies (docs/ffi.md, "Memory requests").
+
+wire::OperandRecord sgpr_operand(uint8_t dir, uint8_t position, uint16_t index,
+                                 const std::vector<uint32_t> &values) {
+  wire::OperandRecord o;
+  o.dir = dir;
+  o.position = position;
+  o.kind = wire::kSgpr;
+  o.width = static_cast<uint8_t>(values.size());
+  o.size_bits = static_cast<uint16_t>(32 * values.size());
+  o.index = index;
+  o.encoding_value = index;
+  o.physical = index;
+  o.flags = (dir == 0 ? wire::kOperandReads : wire::kOperandWritable) | wire::kOperandResolved;
+  o.values = values;
+  return o;
+}
+
+// A VGPR tuple record: `regs` registers, register-major, value(r, l).
+wire::OperandRecord vgprs_operand(uint8_t dir, uint8_t position, uint16_t index, uint8_t regs,
+                                  const std::function<uint32_t(uint32_t, uint32_t)> &value) {
+  wire::OperandRecord o = vgpr_operand(dir, position, index, {});
+  o.width = regs;
+  o.size_bits = static_cast<uint16_t>(32 * regs);
+  o.values.clear();
+  for (uint32_t r = 0; r < regs; ++r) {
+    for (uint32_t l = 0; l < 64; ++l) {
+      o.values.push_back(value(r, l));
+    }
+  }
+  return o;
+}
+
+// The value of field `key` of record `m` (nullptr when absent).
+const wire::MemField *mem_field(const wire::MemRecord &m, const char *key) {
+  uint32_t n = 0;
+  const wire::MemFieldInfo *schema = wire::mem_schema(m.kind, n);
+  for (const auto &f : m.fields) {
+    if (schema && f.field < n && !std::strcmp(schema[f.field].key, key)) {
+      return &f;
+    }
+  }
+  return nullptr;
+}
+
+uint64_t mem_u(const wire::MemRecord &m, const char *key, size_t off = 0, size_t bytes = 8) {
+  const wire::MemField *f = mem_field(m, key);
+  if (!f || f->value.size() < off + bytes) {
+    return ~0ull;
+  }
+  uint64_t x = 0;
+  for (size_t i = 0; i < bytes; ++i) {
+    x |= uint64_t{f->value[off + i]} << (8 * i);
+  }
+  return x;
+}
+
+// Served memory bodies (pilot memory classes) reply with exactly one record holding the prepared
+// request, no write: global_load_dword v7, v1, s[6:7] (class 1448, SADDR), flat_store_dword
+// v[4:5], v2 (class 1456) and s_load_dword s10, s[0:1], 0x18 (class 180). VGPR bases are relative
+// to the wave's allocation; an unset dst_reg_base is absent.
+void test_memory_requests() {
+  constexpr uint32_t kFlatLoad = 1448, kFlatStore = 1456, kSLoad = 180;
+  constexpr uint64_t kExec = 0xf0f0f0f00f0f0f0full;
+  constexpr uint64_t kBase = 0x0000000000300000ull;
+  std::vector<uint8_t> rep;
+  std::string why;
+  Reply r;
+  auto serve = [&](uint32_t cls, const uint32_t *w, uint32_t nw, wire::RequestHeader h,
+                   const std::vector<wire::OperandRecord> &ops) {
+    h.nwords = static_cast<uint8_t>(nw);
+    h.num_vgprs = 16;
+    return exec_call(cls, w, nw, 0, wire::encode_request(h, ops), rep) &&
+           wire::parse_reply(rep.data(), rep.size(), cls, 64, r, why) &&
+           r.status == wire::kServed && r.writes.empty() && r.mem.size() == 1;
+  };
+  if (!injecting(kFlatLoad)) {
+    const uint32_t w[2] = {0xDC508000u, 0x07060001u};
+    const bool ok = serve(kFlatLoad, w, 2, header(kFlatLoad, kExec, kCompat),
+                          {vgpr_operand(0, 0, 1, lanes_of([](uint32_t l) { return 4 * l; })),
+                           sgpr_operand(0, 1, 6, {static_cast<uint32_t>(kBase), 0}),
+                           vgpr_operand(1, 0, 7, lanes_of([](uint32_t) { return 0u; }))});
+    check(ok, "global_load_dword served with one memory request record: " + why + r.detail);
+    if (ok) {
+      const wire::MemRecord &m = r.mem[0];
+      bool addrs = true;
+      for (uint32_t l = 0; l < 64; ++l) {
+        if (kExec >> l & 1) {
+          addrs &= mem_u(m, "per_lane_addr", 8 * l) == kBase + 4 * l;
+        }
+      }
+      check(m.kind == wire::kMemGlobal && m.schema == wire::kMemSchema &&
+                mem_u(m, "exec_mask") == kExec && mem_u(m, "lane_mask") == kExec &&
+                mem_u(m, "dst_reg_base") == 7 && mem_u(m, "elem_size") == 4 &&
+                mem_u(m, "num_elems") == 1 && mem_u(m, "is_load", 0, 1) == 1 &&
+                mem_u(m, "wait_counter_type") == 0 && mem_u(m, "wf_size") == 64 &&
+                !mem_field(m, "ds2_dst_reg_base") && !mem_field(m, "block_dword_mask") && addrs,
+            "global_load_dword record: kind global, masks, relative dst_reg_base 7, element, "
+            "per-lane addresses SADDR + VADDR");
+      std::printf("level B: global_load_dword: one record, %zu fields, %zu bytes\n",
+                  m.fields.size(), rep.size());
+    }
+  }
+  if (!injecting(kFlatStore)) {
+    const uint32_t w[2] = {0xDC700000u, 0x00000204u};
+    const bool ok =
+        serve(kFlatStore, w, 2, header(kFlatStore, kExec, kCompat),
+              {vgprs_operand(0, 0, 4, 2,
+                             [](uint32_t r, uint32_t l) {
+                               return r ? 0u : static_cast<uint32_t>(kBase) + 8 * l;
+                             }),
+               vgpr_operand(0, 1, 2, lanes_of([](uint32_t l) { return 0xC0DE0000u + l; }))});
+    check(ok, "flat_store_dword served with one memory request record: " + why + r.detail);
+    if (ok) {
+      const wire::MemRecord &m = r.mem[0];
+      const wire::MemField *data = mem_field(m, "store_data");
+      bool bytes = data && data->value.size() == 64 * 4;
+      for (uint32_t l = 0; bytes && l < 64; ++l) {
+        if (kExec >> l & 1) {
+          bytes &= mem_u(m, "store_data", 4 * l, 4) == 0xC0DE0000u + l &&
+                   mem_u(m, "per_lane_addr", 8 * l) == kBase + 8 * l;
+        }
+      }
+      check(m.kind == wire::kMemGlobal && mem_u(m, "is_load", 0, 1) == 0 &&
+                !mem_field(m, "dst_reg_base") && mem_u(m, "exec_mask") == kExec && bytes,
+            "flat_store_dword record: a store, no dst_reg_base, lane-major store data and "
+            "addresses in the active lanes");
+    }
+  }
+  if (!injecting(kSLoad)) {
+    const uint32_t w[2] = {0xC0020280u, 0x00000018u};
+    const bool ok = serve(kSLoad, w, 2, header(kSLoad, kExec, kCompat),
+                          {sgpr_operand(0, 0, 0, {static_cast<uint32_t>(kBase), 0}),
+                           sgpr_operand(1, 0, 10, {0})});
+    check(ok, "s_load_dword served with one memory request record: " + why + r.detail);
+    if (ok) {
+      const wire::MemRecord &m = r.mem[0];
+      check(m.kind == wire::kMemScalar && mem_u(m, "addr") == kBase + 0x18 &&
+                mem_u(m, "dst_register", 0) == 0 && mem_u(m, "dst_register", 8) == 10 &&
+                mem_u(m, "dst_register", 16) == 1 && mem_u(m, "num_dwords") == 1 &&
+                mem_u(m, "wait_counter_type") == 1,
+            "s_load_dword record: kind scalar, address, SGPR destination s10, one dword, lgkmcnt");
+    }
+  }
 }
 
 // wire::allowed: the native word, put in place of the representative's, must keep every element
@@ -1126,6 +1273,7 @@ int main(int argc, char **argv) {
   test_level_b();
   test_uncovered_classes();
   test_v2_effects();
+  test_memory_requests();
   test_allowed();
   test_nanflip();
   test_replies();

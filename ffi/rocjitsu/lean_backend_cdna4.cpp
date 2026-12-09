@@ -6,18 +6,22 @@
 // (encoding, implicit wave state, apertures, LDS window, wave identity, every decoded operand with
 // its register reference and value), calls RjIsaFfi's rjisa_lean_exec_cdna4 and, by mode:
 //   lean    applies a served reply (writes including PC and FLAT_SCRATCH, pending ALU causes,
-//           execution error; the representative of every NaN allowance) or runs the native
-//           callback when Lean does not cover the class (no gather), answers "not covered" or
-//           "model gap", or the reply carries effects this adapter cannot apply yet (events,
-//           memory requests);
+//           execution error; the representative of every NaN allowance; the memory request,
+//           built into the native request state and attached with set_data, so rocjitsu's
+//           pipeline completes it: lean_mem_cdna4.h) or runs the native callback when Lean does
+//           not cover the class (no gather), answers "not covered" or "model gap", or the reply
+//           carries effects this adapter cannot apply yet (events, a request state it cannot
+//           build);
 //   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
 //           native callback once, snapshots again and compares the native result with the
 //           snapshot plus Lean's writes and causes (values, writes outside Lean's set, pending
-//           ALU causes, execution error, memory request); a native word inside a Lean NaN
-//           allowance is an allowed difference, any other difference a mismatch; every mismatch
-//           is counted, the first N are logged replayably.
+//           ALU causes, execution error, wait counters, and the memory request field by field:
+//           presence, kind and every `exact` field, per-lane fields in the exec_mask lanes); a
+//           native word inside a Lean NaN allowance is an allowed difference, any other
+//           difference a mismatch; every mismatch is counted, the first N are logged replayably.
 // A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
 #include "lean_backend_cdna4.h"
+#include "lean_mem_cdna4.h"
 
 #include "rjisa_runtime.h"
 #include "rjisa_wire.hpp"
@@ -107,8 +111,9 @@ enum Counter : unsigned {
   kServed,
   kEffectUnsupported, // lean mode: served, but carries effects the adapter cannot apply (fallback)
   kEffectEvent,       //   of which: events
-  kEffectMemory,      //   of which: memory requests
+  kEffectMemory,      //   of which: memory requests the adapter cannot build
   kServedAllowance,   // served replies carrying at least one NaN allowance
+  kServedMemory,      // served replies with a memory request (lean: attached; shadow: compared)
   kCompared,
   kMismatched,
   kShadowAllowed,      // compared calls whose only differences are allowed NaN payloads
@@ -119,8 +124,8 @@ enum Counter : unsigned {
 const char *const kCounterNames[kCounters] = {
     "calls",           "guard",           "not_covered",          "model_gap",
     "served",          "effect_unsupported", "effect_event",      "effect_memory",
-    "served_allowance", "shadow_compared", "shadow_mismatched",   "shadow_allowed",
-    "shadow_allowed_words", "shadow_events_uncompared"};
+    "served_allowance", "served_memory",  "shadow_compared",      "shadow_mismatched",
+    "shadow_allowed",  "shadow_allowed_words", "shadow_events_uncompared"};
 
 struct State {
   std::mutex mu; // loading, logging
@@ -452,18 +457,6 @@ wire::WaveLimits limits(const Wave &wf) {
 // ---------------------------------------------------------------------------------------------
 // Lean mode: apply a served reply
 
-// The effect of a served reply that lean mode cannot apply yet (kCounters when none): events and
-// memory requests (docs/ffi.md, "Events", "Memory requests").
-Counter unsupported_effect(const wire::Reply &r) {
-  if (!r.events.empty()) {
-    return kEffectEvent;
-  }
-  if (!r.mem.empty()) {
-    return kEffectMemory;
-  }
-  return kCounters;
-}
-
 uint64_t replace_words(uint64_t old, const wire::Write &w) {
   for (uint32_t k = 0; k < w.width; ++k) {
     const uint32_t shift = 32 * (w.index + k);
@@ -499,11 +492,11 @@ void apply(Wave &wf, const Request &q, const wire::Reply &r) {
     case wire::kAccVgpr: {
       const uint32_t base = wf.vgpr_alloc().base +
                             (w.kind == wire::kAccVgpr ? amd::ACC_VGPR_OFFSET : 0u) + w.index;
+      // One region: one write callback per register with the lane mask, as native bodies do.
+      const auto region = regs.write_vgpr_region(base, w.width, w.lane_mask);
       for (uint32_t k = 0; k < w.width; ++k) {
         for (uint32_t l = 0; l < lanes; ++l) {
-          if (w.lane_mask >> l & 1) {
-            regs.write_vgpr(base + k, l, w.values[size_t{k} * lanes + l]);
-          }
+          region.set_lane(k, l, w.values[size_t{k} * lanes + l]);
         }
       }
       break;
@@ -627,9 +620,9 @@ struct Diff {
     if (shown >= 8) {
       return;
     }
-    details += std::string(shown++ ? "," : "") + "{\"what\":\"" + what + "\",\"loc\":\"" + loc +
-               "\",\"pre\":\"" + hex64(pre) + "\",\"lean\":\"" + hex64(lean) + "\",\"native\":\"" +
-               hex64(native) + "\"}";
+    details += std::string(shown++ ? "," : "") + "{\"what\":\"" + what + "\",\"loc\":\"" +
+               json_escape(loc) + "\",\"pre\":\"" + hex64(pre) + "\",\"lean\":\"" + hex64(lean) +
+               "\",\"native\":\"" + hex64(native) + "\"}";
   }
 };
 
@@ -645,8 +638,12 @@ const wire::Allowance *allowance_of(const wire::Reply &r, uint8_t kind, uint32_t
 }
 
 // Compare the native post-state with the pre-state plus Lean's writes and causes. A written word
-// whose native value differs from Lean's but lies in its NaN allowance counts as allowed.
-Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes) {
+// whose native value differs from Lean's but lies in its NaN allowance counts as allowed. The
+// presence of a request is compared; the native request (`native_req`, the state the callback
+// attached) is compared field by field with the state built from Lean's record (`lean_req`,
+// mem::compare; null when the adapter cannot build it, then only the presence is compared).
+Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes,
+             const rj::DynamicInstState *native_req, const rj::DynamicInstState *lean_req) {
   Diff d;
   Snapshot want = pre;
   std::vector<uint8_t> ts(pre.sgpr.size()), tv(pre.vgpr.size()), ta(pre.agpr.size());
@@ -772,15 +769,17 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
   if (lean_error != post.error) {
     d.add("exec_error", "instruction_execution_error", pre.error, lean_error, post.error);
   }
-  const bool native_mem = (post.data && !pre.data) ||
-                          !std::equal(std::begin(pre.wait), std::end(pre.wait), post.wait);
+  // The class callback changes no wait counter (the compute unit counts a request at issue).
+  static const char *const names[4] = {"vmcnt", "lgkmcnt", "expcnt", "vscnt"};
+  for (int i = 0; i < 4; ++i) {
+    cmp(false, names[i], pre.wait[i], want.wait[i], post.wait[i]);
+  }
   const bool lean_mem = !r.mem.empty();
-  if (native_mem != lean_mem) {
-    d.add("memory_request", "memory request", 0, lean_mem, native_mem);
-  } else if (!native_mem) {
-    static const char *const names[4] = {"vmcnt", "lgkmcnt", "expcnt", "vscnt"};
-    for (int i = 0; i < 4; ++i) {
-      cmp(false, names[i], pre.wait[i], want.wait[i], post.wait[i]);
+  if ((native_req != nullptr) != lean_mem) {
+    d.add("memory_request", "memory request", 0, lean_mem, native_req != nullptr);
+  } else if (lean_mem && lean_req) {
+    for (const mem::FieldDiff &f : mem::compare(*lean_req, *native_req)) {
+      d.add("memory_field", f.loc, 0, f.lean, f.native);
     }
   }
   return d;
@@ -836,28 +835,64 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   if (!wire::check_writes(r, limits(wf), why)) {
     fail_reply("malformed_reply", wf, q, bytes, why);
   }
+  // A class callback hands over at most one request (set_data).
+  if (r.mem.size() > 1) {
+    fail_reply("malformed_reply", wf, q, bytes,
+               std::to_string(r.mem.size()) + " memory request records");
+  }
   if (M == Mode::Lean) {
-    if (const Counter eff = unsupported_effect(r); eff != kCounters) {
+    if (!r.events.empty()) {
       count(id, kEffectUnsupported);
-      count(id, eff);
+      count(id, kEffectEvent);
       native(inst, ctx);
       return;
     }
+    // Build the request state before any effect, so a state the adapter cannot build falls back
+    // to the native callback with nothing applied.
+    std::unique_ptr<rj::DynamicInstState> req;
+    if (!r.mem.empty()) {
+      req = mem::build(r.mem[0], wf.vgpr_alloc().base, &inst, why);
+      if (!req) {
+        count(id, kEffectUnsupported);
+        count(id, kEffectMemory);
+        note_gap(id, why);
+        native(inst, ctx);
+        return;
+      }
+    }
     apply(wf, q, r);
+    if (req) {
+      inst.set_data(std::move(req));
+      count(id, kServedMemory);
+    }
     count(id, kServed);
     if (!r.allowances.empty()) {
       count(id, kServedAllowance);
     }
     return;
   }
+  // A record the adapter cannot build is counted as in lean mode; the rest is still compared.
+  std::unique_ptr<rj::DynamicInstState> lean_req;
+  if (!r.mem.empty()) {
+    lean_req = mem::build(r.mem[0], wf.vgpr_alloc().base, nullptr, why);
+    if (!lean_req) {
+      count(id, kEffectUnsupported);
+      count(id, kEffectMemory);
+      note_gap(id, why);
+    }
+  }
   const Snapshot pre = snapshot(wf, inst);
   native(inst, ctx);
   const Snapshot post = snapshot(wf, inst);
-  const Diff d = compare(pre, post, r, wf.wf_size());
+  const rj::DynamicInstState *native_req = post.data && !pre.data ? inst.data() : nullptr;
+  const Diff d = compare(pre, post, r, wf.wf_size(), native_req, lean_req.get());
   count(id, kServed);
   count(id, kCompared);
   if (!r.allowances.empty()) {
     count(id, kServedAllowance);
+  }
+  if (lean_req) {
+    count(id, kServedMemory);
   }
   if (!r.events.empty()) {
     count(id, kShadowEvents);
@@ -1008,7 +1043,7 @@ void write_report() {
       fatal("cannot write RJISA_FFI_REPORT " + s.report_path);
     }
     std::fprintf(f,
-                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v2\",\"library\":\"%s\","
+                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v3\",\"library\":\"%s\","
                  "\"modes\":[%s],\"classes\":%zu,\"covered\":%u,\"shadow_log\":\"%s\",\n"
                  "\"totals\":%s,\n\"per_class\":[\n%s\n]}\n",
                  s.lib.c_str(), modes.c_str(), kCount, s.covered_count, s.log_path.c_str(),
