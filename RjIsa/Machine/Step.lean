@@ -118,7 +118,10 @@ def issue (table : Nat → Option Form) (inp : Inputs) (n : Nat) (sl : Slot c) (
         | none => sl.obs
       let sl := { sl with obs := o }
       if isMemClass i.cls then
-        match memIssue c table w s cu.mem with
+        -- The memory system leaves `cu` for the issue, so that the issue updates it in place.
+        let mem := cu.mem
+        let cu := { cu with mem := default }
+        match memIssue c table w s mem with
         | .error g => .error g
         | .ok (.done d) =>
           .ok ({ sl with wave := d.post, cancelled := d.fx.cancelled,

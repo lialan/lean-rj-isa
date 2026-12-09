@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsaTest.O3.Compare
+import RjIsaTest.O3.Run
 
 /-!
 `isatest_o3`: the O3 kernel-level test driver (`docs/o3.md`).
@@ -17,14 +18,15 @@ For the decompressed recordings given (`NAME.json` is manifest recording `NAME.j
    missing region) gives exactly one mismatch, at the injected place;
 5. relational: every relational fixture has its reference's launch inputs and compares equal to
    it under the relational rules, and an injected difference is detected there too;
-6. machine: `machine` (`RjIsaTest.O3.Machine`) runs every fixture: `pass`, `fail` or
-   `not-runnable`. With the stand-in every fixture is `not-runnable`.
+6. machine: `machine` (`RjIsaTest.O3.Run`) runs every fixture: `pass`, `fail` or
+   `not-runnable` (printed with the machine's reason).
 
 Exit status 1 on any failure of 1-5 or a `fail` in 6; with `--require-runnable` also when a
-fixture is `not-runnable`. `--replay` runs the replay machine instead (every fixture must pass).
+fixture is `not-runnable`, except a fixture named by `--unsupported FIXTURE`, which must be
+`not-runnable`. `--replay` runs the replay machine instead (every fixture must pass).
 
 Usage: isatest_o3 --manifest FILE --fixtures FILE --comparator FILE [--results FILE]
-  [--require-runnable] [--replay] RECORDING.json...
+  [--require-runnable] [--unsupported FIXTURE]... [--replay] RECORDING.json...
 -/
 
 open Lean RjIsaTest.O3
@@ -124,6 +126,7 @@ structure Tally where
   relationalOk : Nat := 0
   verdicts : Std.HashMap String Nat := {}
   perFixture : Array (String × String) := #[]
+  notRunnable : Array (String × String) := #[]
   failures : Array String := #[]
   failed : Nat := 0
 
@@ -199,7 +202,7 @@ def checkRelational (t : Tally) (cmp : Comparator) (ref rec : Recording) : Tally
 
 def runMachine (t : Tally) (m : Machine) (cmp : Comparator) (rec : Recording) : Tally :=
   let (v, t) := match m.run rec.input with
-    | .notRunnable _ => ("not-runnable", t)
+    | .notRunnable why => ("not-runnable", { t with notRunnable := t.notRunnable.push (rec.fixture, why) })
     | .ran r =>
       let d := compareMachine cmp rec r
       if d.count == 0 then ("pass", t)
@@ -210,6 +213,11 @@ def main (args : List String) : IO UInt32 := do
   let requireRunnable := args.contains "--require-runnable"
   let replay := args.contains "--replay"
   let args := args.filter fun a => a != "--require-runnable" && a != "--replay"
+  let rec unsupportedOf : List String → Array String × List String
+    | "--unsupported" :: v :: rest => let (u, r) := unsupportedOf rest; (u.push v, r)
+    | x :: rest => let (u, r) := unsupportedOf rest; (u, x :: r)
+    | [] => (#[], [])
+  let (unsupported, args) := unsupportedOf args
   let rec parse (as : List String) (m f c o : Option String) (fs : Array String) :
       Option String × Option String × Option String × Option String × Array String :=
     match as with
@@ -263,9 +271,13 @@ def main (args : List String) : IO UInt32 := do
       | _, _ => t := t.fail s!"{fx.id}: relational pair with {refId} not given"
   let m := if replay then replayMachine recs else machine
   for rec in recs do t := runMachine t m cmp rec
+  for u in unsupported do
+    unless t.notRunnable.any (·.1 == u) do
+      t := t.fail s!"{u}: listed as unsupported but not a not-runnable fixture"
   let verdicts := t.verdicts.toList.toArray.qsort (fun a b => a.1 < b.1)
   IO.println s!"isatest_o3: {t.recordings} recordings, round trip ok {t.roundTripOk}; waves {t.waves}, WaveState round trip ok {t.waveStateOk}; self-compare ok {t.selfOk}; injected differences detected {t.detected}/{t.injections}; relational ok {t.relationalOk}/{t.relational}; machine {m.name}: {verdicts.toList}; failures {t.failed}"
   for msg in t.failures do IO.println s!"  {msg}"
+  for (f, why) in t.notRunnable do IO.println s!"  not-runnable {f}: {why}"
   if let some o := out then
     let j := Json.mkObj [
       ("results_identity", .str man.resultsIdentity),
@@ -280,5 +292,5 @@ def main (args : List String) : IO UInt32 := do
       ("verdicts", Json.mkObj (verdicts.toList.map fun (k, v) => (k, toJson v))),
       ("fixtures", Json.mkObj (t.perFixture.toList.map fun (k, v) => (k, Json.str v)))]
     IO.FS.writeFile o (j.pretty ++ "\n")
-  let notRunnable := t.verdicts.getD "not-runnable" 0
+  let notRunnable := (t.notRunnable.filter fun (f, _) => !unsupported.contains f).size
   return if t.failed == 0 && (!requireRunnable || notRunnable == 0) then 0 else 1
