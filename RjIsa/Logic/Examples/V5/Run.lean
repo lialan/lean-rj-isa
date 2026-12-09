@@ -36,9 +36,6 @@ theorem nw_vWrites {x : Cell} {r : Nat} (m : BitVec 64) (F : Nat → BitVec 32) 
   obtain ⟨l, -, -, he⟩ := mem_writeSet_vWrites h
   exact hx l (Loc.cell.inj he)
 
-theorem dataW_sgpr (k : Nat) (v : BitVec 32) : DataW [.word (.sgpr k) v] :=
-  dataW_word _ v (by simp)
-
 theorem act_post {s : WaveState cfg} {ws : List Write} (n : Nat) (h : DataW ws) :
     act (issuePost s (.clearError :: ws) n) = act s :=
   post_active n h
@@ -48,7 +45,8 @@ theorem scc_post (s : WaveState cfg) (c : Bool) (n : Nat) :
   post_scc [] c n
 
 theorem scc_keep {s : WaveState cfg} {ws : List Write} (n : Nat)
-    (h : Loc.cell .status ∉ writeSet ws) : (issuePost s (.clearError :: ws) n).readScc = s.readScc := by
+    (h : Loc.cell .status ∉ writeSet ws) :
+    (issuePost s (.clearError :: ws) n).readScc = s.readScc := by
   show ((issuePost s (.clearError :: ws) n).readCell .status).getLsbD 0 =
     (s.readCell .status).getLsbD 0
   rw [post_cell h (by decide) (by decide)]

@@ -77,7 +77,7 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
       ∀ l < 64, t.readCell (.vgpr 0 l) = lane (sBefore s) s l := by
   have hs : before.size < 2 ^ 32 := by decide
   -- s_add_i32 s3, s2, 1
-  have h1 := step_addI (code := before) (s := s)
+  have h1 := step_addI (code := before) hr
     (by rw [hpc]; exact fetch_at b before 0 (by decide) hs) dec_b0
   have w1 := DataW.append (dataW_sgpr 3 (s.readCell (.sgpr 2) + 1))
     (dataW_scc ((RjArith.Scalar.addCoI32 (s.readCell (.sgpr 2)) 1).2 != 0#32))
@@ -99,7 +99,7 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     writeSccW ((RjArith.Scalar.addCoI32 (s.readCell (.sgpr 2)) 1).2 != 0#32))) 1 = s1
     at h1 p1 r1 a1 g1 k1_0 k1_1 k1_2 v1
   -- s_cmp_ge_u32 s0, s1
-  have h2 := step_cmpGe (code := before) (s := s1)
+  have h2 := step_cmpGe (code := before) r1
     (by rw [p1]; exact fetch_at b before 1 (by decide) hs) dec_b1
   have p2 := post_pc b (.clearError :: writeSccW (ge s1)) 1 p1
   have r2 := post_ready 1 (dataW_scc (ge s1)) r1
@@ -111,7 +111,7 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   generalize issuePost s1 (.clearError :: writeSccW (ge s1)) 1 = s2
     at h2 p2 r2 a2 c2 k2_2 k2_3 v2
   -- s_cselect_b32 s0, s3, s2
-  have h3 := step_selS3S2 (code := before) (s := s2)
+  have h3 := step_selS3S2 (code := before) r2
     (by rw [p2]; exact fetch_at b before 2 (by decide) hs) dec_b2
   have p3 := post_pc b (.clearError :: [.word (.sgpr 0)
     (if s2.readScc then s2.readCell (.sgpr 3) else s2.readCell (.sgpr 2))]) 1 p2
@@ -151,7 +151,7 @@ theorem run_after {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
       ∀ l < 64, t.readCell (.vgpr 0 l) = lane (sAfter s) s l := by
   have hs : after.size < 2 ^ 32 := by decide
   -- s_cmp_ge_u32 s0, s1
-  have h1 := step_cmpGe (code := after) (s := s)
+  have h1 := step_cmpGe (code := after) hr
     (by rw [hpc]; exact fetch_at b after 0 (by decide) hs) dec_a0
   have p1 := post_pc b (.clearError :: writeSccW (ge s)) 1 hpc
   have r1 := post_ready 1 (dataW_scc (ge s)) hr
@@ -161,7 +161,7 @@ theorem run_after {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   have v1 : ∀ l, _ := fun l => lane_post (s := s) 1 (r := 0) (l := l) (nw_scc (ge s) (by simp))
   generalize issuePost s (.clearError :: writeSccW (ge s)) 1 = s1 at h1 p1 r1 a1 c1 k1_2 v1
   -- s_addc_u32 s0, s2, 0
-  have h2 := step_addc (code := after) (s := s1)
+  have h2 := step_addc (code := after) r1
     (by rw [p1]; exact fetch_at b after 1 (by decide) hs) dec_a1
   have w2 := DataW.append
     (dataW_sgpr 0 (s1.readCell (.sgpr 2) + 0 + (if s1.readScc then 1 else 0)))
@@ -213,10 +213,10 @@ to their end without a model gap or an execution error, and agree on `s0` and ev
 theorem equiv (b : BitVec 64) :
     Equiv (machine cfg) Ready (obs (.sgpr 0 :: lanes 0)) (region b before) (region b after) := by
   refine equiv_of_runs b before after _ fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁, f₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s) hr
-    (init_pc b before s)
-  obtain ⟨t₂, h₂, e₂, f₂⟩ := run_after (b := b) (s := (region b after).init (machine cfg) s) hr
-    (init_pc b after s)
+  obtain ⟨t₁, h₁, e₁, f₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s)
+    (ready_init hr) (init_pc b before s)
+  obtain ⟨t₂, h₂, e₂, f₂⟩ := run_after (b := b) (s := (region b after).init (machine cfg) s)
+    (ready_init hr) (init_pc b after s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   rcases List.mem_cons.mp hx with rfl | hx
   · rw [e₁, e₂]

@@ -177,9 +177,9 @@ theorem equiv126 (b : BitVec 64) :
     Equiv (machine cfg) Ready (obs (lanes 0)) (region b before126) (region b after126) := by
   refine equiv_of_runs b before126 after126 (lanes 0) fun s hr => ?_
   obtain ⟨t₁, h₁, e₁⟩ := run_before126 (b := b) (s := (region b before126).init (machine cfg) s)
-    hr (init_pc b before126 s)
+    (ready_init hr) (init_pc b before126 s)
   obtain ⟨t₂, h₂, e₂⟩ := run_after126 (b := b) (s := (region b after126).init (machine cfg) s)
-    hr (init_pc b after126 s)
+    (ready_init hr) (init_pc b after126 s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl, e₂ l hl]
@@ -242,9 +242,9 @@ theorem equiv12 (b : BitVec 64) :
     Equiv (machine cfg) Ready (obs (lanes 0)) (region b before12) (region b after12) := by
   refine equiv_of_runs b before12 after12 (lanes 0) fun s hr => ?_
   obtain ⟨t₁, h₁, e₁⟩ := run_before12 (b := b) (s := (region b before12).init (machine cfg) s)
-    hr (init_pc b before12 s)
+    (ready_init hr) (init_pc b before12 s)
   obtain ⟨t₂, h₂, e₂⟩ := run_after12 (b := b) (s := (region b after12).init (machine cfg) s)
-    hr (init_pc b after12 s)
+    (ready_init hr) (init_pc b after12 s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl, e₂ l hl]

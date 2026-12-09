@@ -12,15 +12,16 @@ production issue step (`WavePilot.machine` over `RjIsa.Exec.Table.forms`):
 
 * the regions are the two encoded windows placed at the same base `b`
   (`Wave.Region.ofRange`);
-* the precondition is `Ready`: MODE.VSKIP and GPR indexing off. EXEC, the VGPR write mask and
-  every register value are arbitrary;
+* the precondition is `Ready`: MODE.VSKIP and GPR indexing off, and the wave can issue (running,
+  not debug-paused). EXEC, the VGPR write mask and every register value are arbitrary;
 * the observation is the values of the live-out cells (`obs`): the registers the original
   function returns. Temporaries one side writes and the other does not, and SCC (dead at the
   function's `s_setpc_b64` return), are not observed.
 
 Both regions run to their end from every `Ready` state without a model gap or an execution error:
 each step is a `next` issue (`step_of`), which `issue_alu` only gives for a covered class whose
-body reports no error and raises no ALU cause.
+body reports no error, raises no ALU cause, has no events and writes no PC word, and whose post
+state can issue.
 
 This file has the region and observation definitions, the PC and fetch arithmetic, the generic
 issue steps of the instruction shapes the case studies use (SALU, VALU binary, ternary and
@@ -35,9 +36,11 @@ open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.WavePilot RjIsa.Veri
 
 /-! ## Regions, precondition, observation -/
 
-/-- MODE.VSKIP and GPR indexing off. -/
-def Ready (s : WaveState cfg) : Prop :=
-  s.mode.getLsbD Step.vskipBit = false ∧ s.gprIdxEn = false
+/-- MODE.VSKIP and GPR indexing off, and the wave can issue. -/
+structure Ready (s : WaveState cfg) : Prop where
+  vskip : s.mode.getLsbD Step.vskipBit = false
+  gpr : s.gprIdxEn = false
+  iss : Step.issuable s = true
 
 /-- The region of `code` placed at `b`, under `Ready`. -/
 def region (b : BitVec 64) (code : Array (BitVec 32)) :
@@ -56,10 +59,15 @@ theorem mem_lanes {r : Nat} {x : Cell} (h : x ∈ lanes r) : ∃ l < 64, x = .vg
   obtain ⟨l, hl, rfl⟩ := h
   exact ⟨l, hl, rfl⟩
 
-/-- A dispatched wave (MODE 0) is `Ready`. -/
+/-- A dispatched wave (MODE 0, running) is `Ready`. -/
 theorem ready_sat : ∃ s : WaveState cfg, Ready s :=
-  ⟨WaveState.dispatchRaw cfg default 0, by
-    simp [Ready, WaveState.dispatchRaw, WaveState.gprIdxEn]⟩
+  ⟨WaveState.dispatchRaw cfg default 0, by simp [WaveState.dispatchRaw],
+    by simp [WaveState.dispatchRaw, WaveState.gprIdxEn], rfl⟩
+
+/-- Entering a region keeps `Ready` (only the PC is set). -/
+theorem ready_init {b : BitVec 64} {code : Array (BitVec 32)} {s : WaveState cfg} (h : Ready s) :
+    Ready ((region b code).init (machine cfg) s) :=
+  ⟨h.1, h.2, h.3⟩
 
 /-- Equivalence from the two runs of each `Ready` state agreeing on the live-out cells. -/
 theorem equiv_of_runs (b : BitVec 64) (c₁ c₂ : Array (BitVec 32)) (cs : List Cell)
@@ -134,23 +142,122 @@ theorem init_pc (b : BitVec 64) (code : Array (BitVec 32)) (s : WaveState cfg) :
   show b = _
   simp
 
+/-! ## Data writes -/
+
+/-- Writes to data cells only (no MODE, EXEC or PC word) that keep every STATUS bit but SCC. -/
+def DataW (ws : List Write) : Prop :=
+  (∀ x, Loc.cell x ∈ writeSet ws → x ≠ .mode ∧ x ≠ .execLo ∧ x ≠ .execHi ∧ x ≠ .pcLo ∧
+    x ≠ .pcHi) ∧
+  ∀ (u : WaveState cfg) (i : Nat), i ≠ 0 → (applyWrites u ws).status.getLsbD i = u.status.getLsbD i
+
+theorem keep_status {ws : List Write} (h : Loc.cell .status ∉ writeSet ws) (u : WaveState cfg)
+    (i : Nat) : (applyWrites u ws).status.getLsbD i = u.status.getLsbD i :=
+  congrArg (·.getLsbD i) (readCell_applyWrites (x := .status) h)
+
+theorem DataW.append {ws ws' : List Write} (h : DataW ws) (h' : DataW ws') : DataW (ws ++ ws') := by
+  refine ⟨fun x hx => ?_, fun u i hi => ?_⟩
+  · simp only [writeSet, List.flatMap_append, List.mem_append] at hx
+    rcases hx with hx | hx
+    · exact h.1 x hx
+    · exact h'.1 x hx
+  · rw [applyWrites_append, h'.2 _ i hi, h.2 u i hi]
+
+theorem dataW_word (x : Cell) (v : BitVec 32) (hx : x ≠ .mode ∧ x ≠ .execLo ∧ x ≠ .execHi ∧
+    x ≠ .pcLo ∧ x ≠ .pcHi) (hs : x ≠ .status) : DataW [.word x v] := by
+  refine ⟨fun y hy => ?_, fun u i _ => keep_status ?_ u i⟩
+  · simp only [writeSet, Write.word, List.flatMap_cons, Write.locs, List.flatMap_nil,
+      List.append_nil, List.mem_singleton, Loc.cell.injEq] at hy
+    subst hy
+    exact hx
+  · simp [writeSet, Write.word, Write.locs, Ne.symm hs]
+
+theorem dataW_sgpr (k : Nat) (v : BitVec 32) : DataW [.word (.sgpr k) v] :=
+  dataW_word _ v (by simp) (by simp)
+
+theorem dataW_scc (c : Bool) : DataW (writeSccW c) := by
+  refine ⟨fun x hx => ?_, fun u i hi => ?_⟩
+  · simp only [writeSccW, writeSet, List.flatMap_cons, Write.locs, List.flatMap_nil,
+      List.append_nil, List.mem_singleton, Loc.cell.injEq] at hx
+    subst hx
+    simp
+  · have h : (applyWrites u (writeSccW c)).status =
+        (u.status &&& ~~~WaveState.bitMask 0) ||| ((if c then 1 else 0) &&& WaveState.bitMask 0) :=
+      rfl
+    rw [h, bitMask_zero, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+      BitVec.getLsbD_and, BitVec.getLsbD_one]
+    by_cases hlt : i < 32
+    · simp [hi, hlt]
+    · simp [hi, BitVec.getLsbD_of_ge u.status i (by omega)]
+
+theorem dataW_vcc (v : BitVec 64) : DataW (setVccRawW cfg v) := by
+  have e1 : cfg.vccCell false = .vccLo := rfl
+  have e2 : cfg.vccCell true = .vccHi := rfl
+  refine ⟨fun x hx => ?_, fun u i _ => keep_status ?_ u i⟩
+  · simp only [setVccRawW, writeSet, Write.word, List.flatMap_cons, Write.locs,
+      List.flatMap_nil, List.append_nil, List.singleton_append, List.mem_cons,
+      Loc.cell.injEq, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl <;> decide
+  · simp [setVccRawW, writeSet, Write.word, Write.locs, e1, e2]
+
+theorem dataW_vWrites (r : Nat) (m : BitVec 64) (f : Nat → BitVec 32) (ls : List Nat) :
+    DataW (vWrites r m f ls) := by
+  refine ⟨fun x hx => ?_, fun u i _ => keep_status (fun hx => ?_) u i⟩
+  · obtain ⟨l, -, -, he⟩ := mem_writeSet_vWrites hx
+    simp only [Loc.cell.injEq] at he
+    subst he
+    simp
+  · obtain ⟨l, -, -, he⟩ := mem_writeSet_vWrites hx
+    simp at he
+
+theorem dataW_nil : DataW ([] : List Write) :=
+  ⟨fun _ hx => by simp [writeSet] at hx, fun _ _ _ => rfl⟩
+
+/-- The state an issue's writes apply to: the error and pending causes cleared. -/
+abbrev pre (s : WaveState cfg) : WaveState cfg := applyWrite (issuePre s) .clearError
+
+theorem pre_read (s : WaveState cfg) (x : Cell) : (pre s).readCell x = s.readCell x := by
+  rw [readCell_applyWrite (by simp [Write.locs]), readCell_issuePre]
+
+/-- Data writes leave the wave issuable iff it was. -/
+theorem post_iss {s : WaveState cfg} {ws : List Write} (n : Nat) (h : DataW ws) :
+    Step.issuable (issuePost s (.clearError :: ws) n) = Step.issuable s := by
+  have hb : ∀ i, i ≠ 0 → (applyWrites (issuePre s) (.clearError :: ws)).status.getLsbD i =
+      s.status.getLsbD i := fun i hi => by
+    rw [applyWrites_cons, h.2 _ i hi]
+    exact congrArg (·.getLsbD i) (pre_read s .status)
+  exact issuable_issuePost n (hb 5 (by decide)) (hb 13 (by decide)) (hb 23 (by decide))
+
+/-- Data writes, after the error clear, write no PC word. -/
+theorem noPc {ws : List Write} (h : DataW ws) : ∀ x ∈ writeSet (.clearError :: ws), ¬ PcLoc x := by
+  intro x hx hp
+  rw [Operand.writeSet_cons, List.mem_append] at hx
+  rcases hx with hx | hx
+  · rcases hp with rfl | rfl <;> simp [Write.locs] at hx
+  · rcases hp with rfl | rfl
+    · exact (h.1 _ hx).2.2.2.1 rfl
+    · exact (h.1 _ hx).2.2.2.2 rfl
+
 /-! ## The issue step -/
 
-/-- A covered class at a fetched window whose locked body runs `ws` without an error report. -/
+/-- A covered class at a fetched window, neither a software trap nor an indirect PC write, whose
+locked body runs the data writes `ws` without an error report. -/
 theorem step_of {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
     {i : Decode.DecodedInst} {n : Nat} {f : Cdna4.Form} {ws : List Write}
+    (hi : Step.issuable s = true)
     (hfetch : Wave.fetch b code s.pc = some w) (hd : Decode.decodeWindow w = .ok (i, n))
-    (hf : Table.forms i.cls = some f)
+    (hf : Table.forms i.cls = some f) (htrap : f.softwareTrap = false)
+    (hind : f.indirectPc = false)
     (hskip : (s.mode.getLsbD Step.vskipBit && f.vskip) = false)
     (hdisc : (discardsValuResultP cfg f.isValu (dstOperandsMeta i)).run (readLoc s) = false)
     (hpres : (preserveSccP f.isSalu (dstOperandsMeta i)).run (readLoc s) = false)
     (hb : (ExceptT.run (f.callback cfg i)).run (readLoc s) = .ok { writes := ws })
-    (hnf : failed ws = false) :
+    (hnf : failed ws = false) (hdw : DataW ws) :
     (machine cfg).step b code s = .next (issuePost s (.clearError :: ws) n) := by
   rw [Wave.machine_step hfetch]
   have hr : (ExceptT.run (Step.lockedBody cfg f i)).run (readLoc s) =
       .ok { writes := .clearError :: ws } := lockedX_run _ _ _ _ _ _ hdisc hpres hb
-  exact issue_alu hd hf hskip hr rfl (by simpa [failed, Write.isError] using hnf)
+  exact issue_alu hd hf htrap hind hskip hr rfl (by simpa [failed, Write.isError] using hnf) rfl
+    (noPc hdw) (by rw [post_iss n hdw]; exact hi)
 
 theorem discard_salu (ds : List Opnd) (g : Loc → BitVec 64) :
     (discardsValuResultP cfg false ds).run g = false := rfl
@@ -217,17 +324,18 @@ theorem discard_vdst {s : WaveState cfg} (hg : s.gprIdxEn = false) {o : Opnd} {r
 
 /-- A SALU class: its locked body is the callback. -/
 theorem step_salu {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
-    {i : Decode.DecodedInst} {n : Nat} {f : Cdna4.Form} {ws : List Write}
+    {i : Decode.DecodedInst} {n : Nat} {f : Cdna4.Form} {ws : List Write} (hr : Ready s)
     (hfetch : Wave.fetch b code s.pc = some w) (hd : Decode.decodeWindow w = .ok (i, n))
     (hf : Table.forms i.cls = some f) (hvalu : f.isValu = false) (hsalu : f.isSalu = true)
     (hvs : f.vskip = false)
     (hpre : ((dstOperandsMeta i).head?.map fun d =>
       decide (Sel.ttmpFirst ≤ d.ev ∧ d.ev ≤ Sel.ttmpLast)).getD false = false)
     (hb : (ExceptT.run (f.callback cfg i)).run (readLoc s) = .ok { writes := ws })
-    (hnf : failed ws = false) :
+    (hnf : failed ws = false) (hdw : DataW ws) (htrap : f.softwareTrap = false := by rfl)
+    (hind : f.indirectPc = false := by rfl) :
     (machine cfg).step b code s = .next (issuePost s (.clearError :: ws) n) :=
-  step_of hfetch hd hf (by simp [hvs]) (by rw [hvalu]; exact discard_salu _ _)
-    (by rw [hsalu]; exact preserve_salu _ hpre) hb hnf
+  step_of hr.3 hfetch hd hf htrap hind (by simp [hvs]) (by rw [hvalu]; exact discard_salu _ _)
+    (by rw [hsalu]; exact preserve_salu _ hpre) hb hnf hdw
 
 /-- A VALU binary class (`execute_binary32`) on a whole-word VGPR destination. -/
 theorem step_binary {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
@@ -239,14 +347,16 @@ theorem step_binary {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState 
     (hds : dstOperandsMeta i = [dst]) (hdst : VDst dst r) (fa fb F : Nat → BitVec 32)
     (ha : ∀ l, (readLane32P cfg a l).run (readLoc s) = (fa l, []))
     (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, []))
-    (hm : LanesSpec2 m 0 fa fb F) :
+    (hm : LanesSpec2 m 0 fa fb F) (htrap : f.softwareTrap = false := by rfl)
+    (hind : f.indirectPc = false := by rfl) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites r (s.execMask &&& s.vgprWriteMaskView) F (List.range 64)) n) :=
-  step_of hfetch hd hf (by simp [hr.1]) (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
+  step_of hr.3 hfetch hd hf htrap hind (by simp [hr.1])
+    (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
     (by rw [hsalu]; exact preserve_valu _ _)
     (hcb ▸ executeBinary32_spec hr.2 name m _ 0 dst a a' hdst.bm hdst.rv hdst.off
       hdst.range hdst.wr hdst.own fa fb F ha hb hm)
-    (failed_vWrites _ _ _ _)
+    (failed_vWrites _ _ _ _) (dataW_vWrites _ _ _ _)
 
 /-- A VALU ternary class (`execute_ternary32`, whole source words) on a whole-word VGPR
 destination. -/
@@ -261,14 +371,16 @@ theorem step_ternary {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState
     (ha : ∀ l, (readLane32P cfg a l).run (readLoc s) = (fa l, []))
     (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, []))
     (hc : ∀ l, (readLane32P cfg a'' l).run (readLoc s) = (fc l, []))
-    (hm : LanesSpec3 m mods fa fb fc F) :
+    (hm : LanesSpec3 m mods fa fb fc F) (htrap : f.softwareTrap = false := by rfl)
+    (hind : f.indirectPc = false := by rfl) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites r (s.execMask &&& s.vgprWriteMaskView) F (List.range 64)) n) :=
-  step_of hfetch hd hf (by simp [hr.1]) (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
+  step_of hr.3 hfetch hd hf htrap hind (by simp [hr.1])
+    (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
     (by rw [hsalu]; exact preserve_valu _ _)
     (hcb ▸ executeTernary32_spec hr.2 name m mods dst a a' a'' hdst.bm hdst.rv
       hdst.off hdst.range hdst.wr hdst.own fa fb fc F ha hb hc hm)
-    (failed_vWrites _ _ _ _)
+    (failed_vWrites _ _ _ _) (dataW_vWrites _ _ _ _)
 
 theorem vccMaskP_run (s : WaveState cfg) : (vccMaskP cfg).run (readLoc s) = s.vccMask := by
   simp [vccMaskP, Rd.run_map, vccRawP_run, WaveState.vccMask]
@@ -288,12 +400,14 @@ theorem step_cndmask {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState
         RjArith.Api.rj_arith_v_cndmask_b32_w64 cfg.arithmeticFlags 0 dst a a' cv rs)
     (hds : dstOperandsMeta i = [dst]) (hdst : VDst dst r) (fa fb : Nat → BitVec 32)
     (ha : ∀ l, (readLane32P cfg a l).run (readLoc s) = (fa l, []))
-    (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, [])) :
+    (hb : ∀ l, (readLane32P cfg a' l).run (readLoc s) = (fb l, []))
+    (htrap : f.softwareTrap = false := by rfl) (hind : f.indirectPc = false := by rfl) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites r (s.execMask &&& s.vgprWriteMaskView)
         (fun l => if s.vccMask.getLsbD l then fb l else fa l) (List.range 64)) n) := by
-  refine step_of hfetch hd hf (by simp [hr.1]) (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
-    (by rw [hsalu]; exact preserve_valu _ _) ?_ (failed_vWrites _ _ _ _)
+  refine step_of hr.3 hfetch hd hf htrap hind (by simp [hr.1])
+    (by rw [hvalu, hds]; exact discard_vdst hr.2 hdst)
+    (by rw [hsalu]; exact preserve_valu _ _) ?_ (failed_vWrites _ _ _ _) (dataW_vWrites _ _ _ _)
   rw [hcb]
   by_cases he : s.execMask = 0
   · simp only [run_bindX, run_liftRd, Examples.Pilot.execMaskP_run_state, he, beq_self_eq_true,
@@ -307,56 +421,10 @@ theorem step_cndmask {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState
 
 /-! ## The post-issue state -/
 
-/-- Writes to data cells only: no MODE, EXEC or PC word. -/
-def DataW (ws : List Write) : Prop :=
-  ∀ x, Loc.cell x ∈ writeSet ws → x ≠ .mode ∧ x ≠ .execLo ∧ x ≠ .execHi ∧ x ≠ .pcLo ∧ x ≠ .pcHi
-
-theorem DataW.append {ws ws' : List Write} (h : DataW ws) (h' : DataW ws') : DataW (ws ++ ws') := by
-  intro x hx
-  simp only [writeSet, List.flatMap_append, List.mem_append] at hx
-  rcases hx with hx | hx
-  · exact h x hx
-  · exact h' x hx
-
-theorem dataW_word (x : Cell) (v : BitVec 32) (hx : x ≠ .mode ∧ x ≠ .execLo ∧ x ≠ .execHi ∧
-    x ≠ .pcLo ∧ x ≠ .pcHi) : DataW [.word x v] := by
-  intro y hy
-  simp only [writeSet, Write.word, List.flatMap_cons, Write.locs, List.flatMap_nil,
-    List.append_nil, List.mem_singleton, Loc.cell.injEq] at hy
-  subst hy
-  exact hx
-
-theorem dataW_scc (c : Bool) : DataW (writeSccW c) :=
-  fun x hx => by
-    simp only [writeSccW, writeSet, List.flatMap_cons, Write.locs, List.flatMap_nil,
-      List.append_nil, List.mem_singleton, Loc.cell.injEq] at hx
-    subst hx
-    simp
-
-theorem dataW_vcc (v : BitVec 64) : DataW (setVccRawW cfg v) :=
-  fun x hx => by
-    simp only [setVccRawW, writeSet, Write.word, List.flatMap_cons, Write.locs,
-      List.flatMap_nil, List.append_nil, List.singleton_append, List.mem_cons,
-      Loc.cell.injEq, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl <;> decide
-
-theorem dataW_vWrites (r : Nat) (m : BitVec 64) (f : Nat → BitVec 32) (ls : List Nat) :
-    DataW (vWrites r m f ls) := fun x hx => by
-  obtain ⟨l, -, -, he⟩ := mem_writeSet_vWrites hx
-  simp only [Loc.cell.injEq] at he
-  subst he
-  simp
-
 theorem post_cell {s : WaveState cfg} {ws : List Write} {n : Nat} {x : Cell}
     (hx : Loc.cell x ∉ writeSet ws) (h1 : x ≠ .pcLo) (h2 : x ≠ .pcHi) :
     (issuePost s (.clearError :: ws) n).readCell x = s.readCell x :=
   readCell_issuePost_of s _ n (by simpa [Write.locs] using hx) h1 h2
-
-/-- The state an issue's writes apply to: the error and pending causes cleared. -/
-abbrev pre (s : WaveState cfg) : WaveState cfg := applyWrite (issuePre s) .clearError
-
-theorem pre_read (s : WaveState cfg) (x : Cell) : (pre s).readCell x = s.readCell x := by
-  rw [readCell_applyWrite (by simp [Write.locs]), readCell_issuePre]
 
 /-- A post-issue cell other than the PC: the writes applied to the state. -/
 theorem post_read {s : WaveState cfg} (ws : List Write) (n : Nat) {x : Cell} (h1 : x ≠ .pcLo)
@@ -367,14 +435,14 @@ theorem post_read {s : WaveState cfg} (ws : List Write) (n : Nat) {x : Cell} (h1
 theorem post_mode {s : WaveState cfg} {ws : List Write} (n : Nat) (h : DataW ws) :
     (issuePost s (.clearError :: ws) n).mode = s.mode := by
   show (issuePost s (.clearError :: ws) n).readCell .mode = s.readCell .mode
-  exact post_cell (fun hx => (h _ hx).1 rfl) (by decide) (by decide)
+  exact post_cell (fun hx => (h.1 _ hx).1 rfl) (by decide) (by decide)
 
 theorem post_exec {s : WaveState cfg} {ws : List Write} (n : Nat) (h : DataW ws) :
     (issuePost s (.clearError :: ws) n).exec = s.exec := by
   have hlo : (issuePost s (.clearError :: ws) n).readCell .execLo = s.readCell .execLo :=
-    post_cell (fun hx => (h _ hx).2.1 rfl) (by decide) (by decide)
+    post_cell (fun hx => (h.1 _ hx).2.1 rfl) (by decide) (by decide)
   have hhi : (issuePost s (.clearError :: ws) n).readCell .execHi = s.readCell .execHi :=
-    post_cell (fun hx => (h _ hx).2.2.1 rfl) (by decide) (by decide)
+    post_cell (fun hx => (h.1 _ hx).2.2.1 rfl) (by decide) (by decide)
   rw [← pack_hi_lo (issuePost s (.clearError :: ws) n).exec, ← pack_hi_lo s.exec]
   exact congr (congrArg pack hhi) hlo
 
@@ -390,7 +458,7 @@ theorem post_pc (b : BitVec 64) {s : WaveState cfg} (ws : List Write) {k : Nat} 
 theorem post_ready {s : WaveState cfg} {ws : List Write} (n : Nat) (h : DataW ws) (hr : Ready s) :
     Ready (issuePost s (.clearError :: ws) n) := by
   have hm := post_mode n h (s := s)
-  refine ⟨by rw [hm]; exact hr.1, ?_⟩
+  refine ⟨by rw [hm]; exact hr.1, ?_, by rw [post_iss n h]; exact hr.3⟩
   have := hr.2
   simp only [WaveState.gprIdxEn] at this ⊢
   rw [hm]

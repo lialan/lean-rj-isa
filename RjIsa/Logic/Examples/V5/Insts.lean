@@ -189,90 +189,92 @@ section Salu
 
 variable {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
 
-theorem step_cmpEq (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_cmpEq (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCmpEq, 1)) :
     (machine cfg).step b code s =
       .next (issuePost s (.clearError :: writeSccW (s.readCell (.sgpr 0) == 0)) 1) :=
-  step_salu hfetch hd forms_cmpEq rfl rfl rfl nt_cmpEq
+  step_salu hr hfetch hd forms_cmpEq rfl rfl rfl nt_cmpEq
     (by rw [cb_cmpEq]; exact sCmpEqU32_spec _ _ _ (rd_sgpr s 0 (by decide)) (b := 0) rfl)
-    (by simp [failed, writeSccW, Write.isError])
+    (by simp [failed, writeSccW, Write.isError]) (dataW_scc _)
 
-theorem step_cmpLg (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_cmpLg (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCmpLg, 1)) :
     (machine cfg).step b code s =
       .next (issuePost s (.clearError :: writeSccW (s.readCell (.sgpr 0) != 0)) 1) :=
-  step_salu hfetch hd forms_cmpLg rfl rfl rfl nt_cmpLg
+  step_salu hr hfetch hd forms_cmpLg rfl rfl rfl nt_cmpLg
     (by rw [cb_cmpLg]; exact sCmpLgU32_spec _ _ _ (rd_sgpr s 0 (by decide)) (b := 0) rfl)
-    (by simp [failed, writeSccW, Write.isError])
+    (by simp [failed, writeSccW, Write.isError]) (dataW_scc _)
 
-theorem step_cmpGe (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_cmpGe (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCmpGe, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       writeSccW !(decide (s.readCell (.sgpr 0) < s.readCell (.sgpr 1)))) 1) :=
-  step_salu hfetch hd forms_cmpGe rfl rfl rfl nt_cmpGe
+  step_salu hr hfetch hd forms_cmpGe rfl rfl rfl nt_cmpGe
     (by rw [cb_cmpGe]
         exact sCmpGeU32_spec _ _ _ (rd_sgpr s 0 (by decide)) (rd_sgpr s 1 (by decide)))
-    (by simp [failed, writeSccW, Write.isError])
+    (by simp [failed, writeSccW, Write.isError]) (dataW_scc _)
 
-theorem step_selM1 (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_selM1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSelM1, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       [.word (.sgpr 0) (if s.readScc then -1 else 0)]) 1) := by
-  refine step_salu hfetch hd forms_sel rfl rfl rfl nt_selM1 ?_
-    (by simp [failed, Write.word, Write.isError])
+  refine step_salu hr hfetch hd forms_sel rfl rfl rfl nt_selM1 ?_
+    (by simp [failed, Write.word, Write.isError]) (dataW_sgpr 0 _)
   rw [cb_selM1, Salu.sCselectB32_spec cfg _ _ _ _ (a := -1) (b := 0) rfl rfl (by simp [failed])
     prologue_pack]
   simp only [ite_self, List.nil_append, sccP_run, wr_sgpr _ 0 (by decide)]
 
-theorem step_sel1 (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_sel1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSel1, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       [.word (.sgpr 0) (if s.readScc then 1 else 0)]) 1) := by
-  refine step_salu hfetch hd forms_sel rfl rfl rfl nt_sel1 ?_
-    (by simp [failed, Write.word, Write.isError])
+  refine step_salu hr hfetch hd forms_sel rfl rfl rfl nt_sel1 ?_
+    (by simp [failed, Write.word, Write.isError]) (dataW_sgpr 0 _)
   rw [cb_sel1, Salu.sCselectB32_spec cfg _ _ _ _ (a := 1) (b := 0) rfl rfl (by simp [failed])
     prologue_pack]
   simp only [ite_self, List.nil_append, sccP_run, wr_sgpr _ 0 (by decide)]
 
-theorem step_selS3S2 (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_selS3S2 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSelS3S2, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       [.word (.sgpr 0) (if s.readScc then s.readCell (.sgpr 3) else s.readCell (.sgpr 2))]) 1) := by
-  refine step_salu hfetch hd forms_sel rfl rfl rfl nt_selS3S2 ?_
-    (by simp [failed, Write.word, Write.isError])
+  refine step_salu hr hfetch hd forms_sel rfl rfl rfl nt_selS3S2 ?_
+    (by simp [failed, Write.word, Write.isError]) (dataW_sgpr 0 _)
   rw [cb_selS3S2, Salu.sCselectB32_spec cfg _ _ _ _ (rd_sgpr s 3 (by decide))
     (rd_sgpr s 2 (by decide)) (by simp [failed]) prologue_pack]
   simp only [ite_self, List.nil_append, sccP_run, wr_sgpr _ 0 (by decide)]
 
-theorem step_selVcc (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_selVcc (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSelVcc, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       setVccRawW cfg (if s.readScc then -1 else 0)) 1) := by
-  refine step_salu hfetch hd forms_sel64 rfl rfl rfl nt_selVcc ?_
-    (by simp [failed, setVccRawW, Write.word, Write.isError])
+  refine step_salu hr hfetch hd forms_sel64 rfl rfl rfl nt_selVcc ?_
+    (by simp [failed, setVccRawW, Write.word, Write.isError]) (dataW_vcc _)
   rw [cb_selVcc, sCselectB64_spec _ _ _ _ (a := -1) (b := 0) rfl rfl, sccP_run, wr_vcc]
 
-theorem step_addI (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_addI (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iAddI, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       ([.word (.sgpr 3) (s.readCell (.sgpr 2) + 1)] ++
         writeSccW ((RjArith.Scalar.addCoI32 (s.readCell (.sgpr 2)) 1).2 != 0#32))) 1) :=
-  step_salu hfetch hd forms_addI rfl rfl rfl nt_addI
+  step_salu hr hfetch hd forms_addI rfl rfl rfl nt_addI
     (by rw [cb_addI, sAddI32_spec _ _ _ _ (rd_sgpr s 2 (by decide)) (b := 1) rfl,
           wr_sgpr _ 3 (by decide)])
     (by simp [failed, writeSccW, Write.word, Write.isError])
+    (DataW.append (dataW_sgpr 3 _) (dataW_scc _))
 
-theorem step_addc (hfetch : Wave.fetch b code s.pc = some w)
+theorem step_addc (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iAddc, 1)) :
     (machine cfg).step b code s = .next (issuePost s (.clearError ::
       ([.word (.sgpr 0) (s.readCell (.sgpr 2) + 0 + (if s.readScc then 1 else 0))] ++
         writeSccW (decide ((s.readCell (.sgpr 2)).toNat + (0 : BitVec 32).toNat +
           s.readScc.toNat ≥ 2 ^ 32)))) 1) :=
-  step_salu hfetch hd forms_addc rfl rfl rfl nt_addc
+  step_salu hr hfetch hd forms_addc rfl rfl rfl nt_addc
     (by rw [cb_addc, Salu.sAddcU32_spec cfg _ _ _ _ (rd_sgpr s 2 (by decide)) (b := 0) rfl
           (by simp [failed]) prologue_zero, wr_sgpr _ 0 (by decide), sccP_run]
         rfl)
     (by simp [failed, writeSccW, Write.word, Write.isError])
+    (DataW.append (dataW_sgpr 0 _) (dataW_scc _))
 
 end Salu
 
@@ -383,7 +385,8 @@ theorem ds_b3x7e : dstOperandsMeta iB3x7e = [vD 0] := by rfl
 theorem ds_b3x0c : dstOperandsMeta iB3x0c = [vD 0] := by rfl
 theorem ds_bfi : dstOperandsMeta iBfi = [vD 0] := by rfl
 
-theorem lane_m1 (g : Loc → BitVec 64) (l : Nat) : (readLane32P cfg (vS0 193) l).run g = (-1, []) := by
+theorem lane_m1 (g : Loc → BitVec 64) (l : Nat) :
+    (readLane32P cfg (vS0 193) l).run g = (-1, []) := by
   rfl
 theorem lane_0 (g : Loc → BitVec 64) (l : Nat) : (readLane32P cfg (vS0 128) l).run g = (0, []) := by
   rfl
@@ -512,11 +515,17 @@ theorem step_movS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
   obtain ⟨r, hb, hc, hw⟩ := Pilot.body_mov hr.2
   have hw' : r.writes = .clearError :: vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0))
       (List.range 64) := hw
+  have hdw := dataW_vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)
   rw [← hw']
-  refine issue_alu hd Pilot.forms_mov (by simp [hr.1]) hb hc ?_
-  rw [hw']
-  have := failed_vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)
-  simpa [failed, Write.isError] using this
+  refine issue_alu hd Pilot.forms_mov rfl rfl (by simp [hr.1]) hb hc ?_ (Pilot.events_mov _ r hb)
+    ?_ ?_
+  · rw [hw']
+    have := failed_vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)
+    simpa [failed, Write.isError] using this
+  · rw [hw']
+    exact noPc hdw
+  · rw [hw', post_iss 1 hdw]
+    exact hr.3
 
 end Valu
 

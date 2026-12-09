@@ -69,7 +69,7 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
       s (.exit t) ∧ ∀ l < 64, t.readCell (.vgpr 0 l) = resBefore s l := by
   have hs : before.size < 2 ^ 32 := by decide
   -- s_cmp_eq_u32 s0, 0
-  have h1 := step_cmpEq (code := before) (s := s)
+  have h1 := step_cmpEq (code := before) hr
     (by rw [hpc]; exact fetch_at b before 0 (by decide) hs) dec_b0
   have p1 := post_pc b (.clearError :: writeSccW (s.readCell (.sgpr 0) == 0)) 1 hpc
   have r1 := post_ready 1 (dataW_scc (s.readCell (.sgpr 0) == 0)) hr
@@ -80,7 +80,7 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   generalize issuePost s (.clearError :: writeSccW (s.readCell (.sgpr 0) == 0)) 1 = s1
     at h1 p1 r1 c1 a1 v1
   -- s_cselect_b32 s0, -1, 0
-  have h2 := step_selM1 (code := before) (s := s1)
+  have h2 := step_selM1 (code := before) r1
     (by rw [p1]; exact fetch_at b before 1 (by decide) hs) dec_b1
   have p2 := post_pc b (.clearError :: [.word (.sgpr 0) (if s1.readScc then -1 else 0)]) 1 p1
   have r2 := post_ready 1 (dataW_sgpr 0 (if s1.readScc then -1 else 0)) r1
@@ -105,7 +105,7 @@ theorem run_after {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
       s (.exit t) ∧ ∀ l < 64, t.readCell (.vgpr 0 l) = resAfter s l := by
   have hs : after.size < 2 ^ 32 := by decide
   -- s_cmp_lg_u32 s0, 0
-  have h1 := step_cmpLg (code := after) (s := s)
+  have h1 := step_cmpLg (code := after) hr
     (by rw [hpc]; exact fetch_at b after 0 (by decide) hs) dec_a0
   have p1 := post_pc b (.clearError :: writeSccW (s.readCell (.sgpr 0) != 0)) 1 hpc
   have r1 := post_ready 1 (dataW_scc (s.readCell (.sgpr 0) != 0)) hr
@@ -116,7 +116,7 @@ theorem run_after {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   generalize issuePost s (.clearError :: writeSccW (s.readCell (.sgpr 0) != 0)) 1 = s1
     at h1 p1 r1 c1 a1 v1
   -- s_cselect_b64 vcc, -1, 0
-  have h2 := step_selVcc (code := after) (s := s1)
+  have h2 := step_selVcc (code := after) r1
     (by rw [p1]; exact fetch_at b after 1 (by decide) hs) dec_a1
   have p2 := post_pc b (.clearError :: setVccRawW cfg (if s1.readScc then -1 else 0)) 1 p1
   have r2 := post_ready 1 (dataW_vcc (if s1.readScc then -1 else 0)) r1
@@ -151,10 +151,10 @@ to their end without a model gap or an execution error, and agree on every lane 
 theorem equiv (b : BitVec 64) :
     Equiv (machine cfg) Ready (obs (lanes 0)) (region b before) (region b after) := by
   refine equiv_of_runs b before after (lanes 0) fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s) hr
-    (init_pc b before s)
-  obtain ⟨t₂, h₂, e₂⟩ := run_after (b := b) (s := (region b after).init (machine cfg) s) hr
-    (init_pc b after s)
+  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s)
+    (ready_init hr) (init_pc b before s)
+  obtain ⟨t₂, h₂, e₂⟩ := run_after (b := b) (s := (region b after).init (machine cfg) s)
+    (ready_init hr) (init_pc b after s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl, e₂ l hl]

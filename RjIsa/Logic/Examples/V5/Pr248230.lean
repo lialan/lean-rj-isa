@@ -129,14 +129,15 @@ theorem writeLanesAux_wm0 (o : Opnd) (g : Loc → BitVec 64) (hbm : o.writeByteM
 theorem move_nop (g : Loc → BitVec 64) (o : Opnd) (st : Array (BitVec 64))
     (ho : o.delegate = some st) :
     ∃ r, (ExceptT.run (Glue.executeMove32 cfg false (vD 0) o)).run
-      (narrowG .vgprWriteMask 0 g) = .ok r ∧ r.causes = 0 ∧ r.writes = [] := by
+      (narrowG .vgprWriteMask 0 g) = .ok r ∧ r.causes = 0 ∧ r.writes = [] ∧ r.events = [] := by
   generalize hg' : narrowG .vgprWriteMask 0 g = g'
   have hrd : ∀ l, (readLane32P cfg o l).run g' = (lo32 (stagedLane st l), []) := by
     intro l
     simp [readLane32P, simdVgprBaseP, ho, readLaneExecP]
   have hwm : (vgprWriteMaskP cfg).run g' = 0 := by rw [← hg']; exact wm_narrow0 g
   by_cases he : (execMaskP cfg).run g' = 0
-  · exact ⟨{ writes := [] }, by simp [Glue.executeMove32, Glue.executeUnary32, he], rfl, rfl⟩
+  · exact ⟨{ writes := [] }, by simp [Glue.executeMove32, Glue.executeUnary32, he], rfl, rfl,
+      rfl⟩
   · have he' : ((execMaskP cfg).run g' == 0) = false := by simpa using he
     obtain ⟨a, ha, -⟩ := vectorInput32P_uniform o g' (fun l => lo32 (stagedLane st l)) hrd
       ((execMaskP cfg).run g')
@@ -149,7 +150,7 @@ theorem move_nop (g : Loc → BitVec 64) (o : Opnd) (st : Array (BitVec 64))
       simp only [callMirror, RjArith.Api.rj_arith_v_mov_b32_w64_eq, Pilot.flags_mov, bind,
         Except.bind, moveWave64_plain _ _ _ _ Pilot.validate_mov he, Functor.map, Except.map]]
     simp only [run_pureX, run_bindX, run_liftRd]
-    refine ⟨_, rfl, rfl, ?_⟩
+    refine ⟨_, rfl, rfl, ?_, rfl⟩
     show [] ++ (writeLanes32P cfg (vD 0) _ _).run g' = []
     rw [List.nil_append, writeLanes32P, writeLanesAux_wm0 (vD 0) g' rfl rfl (r := 0) rfl hwm]
 
@@ -163,7 +164,7 @@ theorem tail_dpp (srcs : List Opnd) (e v w : BitVec 64) :
 /-- The DPP body of `v_mov_b32_dpp v0, v1 ... row_mask:0x0`: no writes. -/
 theorem body_nop {s : WaveState cfg} (hg : s.gprIdxEn = false) :
     ∃ r, (ExceptT.run (dppBody Gen.Cdna4.DppSdwa.c265 none cfg iDpp [vSrc] [vD 0])).run
-      (readLoc s) = .ok r ∧ r.causes = 0 ∧ r.writes = [] := by
+      (readLoc s) = .ok r ∧ r.causes = 0 ∧ r.writes = [] ∧ r.events = [] := by
   obtain ⟨d, hd, h1, h2, h3, h4, h5⟩ := dpp_ctrl
   unfold dppBody
   rw [hd]
@@ -185,10 +186,10 @@ theorem body_nop {s : WaveState cfg} (hg : s.gprIdxEn = false) :
   simp only [withPre, failed, List.any_nil, Bool.false_eq_true, ↓reduceIte, run_bindX,
     withWm_run, run_pureX]
   rw [tail_dpp]
-  obtain ⟨r, hr, hc, hw⟩ :=
+  obtain ⟨r, hr, hc, hw, he⟩ :=
     move_nop (readLoc s) (Cdna4.opnd [{ vSrc with delegate := some st }] 0) st rfl
   rw [hr]
-  exact ⟨_, rfl, hc, by rw [hw]; rfl⟩
+  exact ⟨_, rfl, hc, by rw [hw]; rfl, he⟩
 
 /-! ## The step and the regions -/
 
@@ -197,7 +198,7 @@ theorem step_dpp {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg
     (hfetch : Wave.fetch b code s.pc = some w) (hd : Decode.decodeWindow w = .ok (iDpp, 2)) :
     (machine cfg).step b code s = .next (issuePost s [.clearError] 2) := by
   rw [Wave.machine_step hfetch]
-  obtain ⟨r, hb, hc, hw⟩ := body_nop hr.2
+  obtain ⟨r, hb, hc, hw, he⟩ := body_nop hr.2
   have hl : (ExceptT.run (Step.lockedBody cfg Pilot.fMov iDpp)).run (readLoc s) =
       .ok { r with writes := .clearError :: r.writes } := by
     rw [Step.lockedBody, Pilot.fMov_isValu, Pilot.fMov_isSalu, cb_dpp]
@@ -205,8 +206,9 @@ theorem step_dpp {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg
     · rw [dsts_dpp]
       exact discard_vdst hr.2 vD0
     · exact preserve_valu _ _
-  have h := issue_alu (table := Table.forms) hd Pilot.forms_mov (by simp [hr.1]) hl hc
-    (by rw [hw]; rfl)
+  have h := issue_alu (table := Table.forms) hd Pilot.forms_mov rfl rfl (by simp [hr.1]) hl hc
+    (by rw [hw]; rfl) he (by rw [hw]; exact noPc dataW_nil)
+    (by rw [hw]; exact (post_iss 2 dataW_nil).trans hr.3)
   rw [hw] at h
   exact h
 
@@ -233,8 +235,8 @@ window exits at once, and both agree on every lane of `v0`. -/
 theorem equiv (b : BitVec 64) :
     Equiv (machine cfg) Ready (obs (lanes 0)) (region b before) (region b after) := by
   refine equiv_of_runs b before after (lanes 0) fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s) hr
-    (init_pc b before s)
+  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s)
+    (ready_init hr) (init_pc b before s)
   refine ⟨t₁, _, h₁, run_after (init_pc b after s), fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl]
