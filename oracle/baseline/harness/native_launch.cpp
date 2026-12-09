@@ -183,13 +183,24 @@ WaveState capture(amdgpu::Wavefront &wf) {
   for (uint32_t i = 0; i < 16; ++i) {
     s.ttmps.push_back(wf.ttmp(i));
   }
+  // VGPRs in unified allocation order: v0.. below accum_vgpr_base, then the AccVGPRs a0... rocjitsu
+  // keeps AccVGPR n at logical VGPR 256 + n (Wavefront::vgpr_bank, wavefront.h:181-187), not at
+  // accum_vgpr_base + n. Without ACCUM_OFFSET (accum_vgpr_base 0) every register is a VGPR.
   const uint32_t vbase = wf.vgpr_alloc().base;
-  for (uint32_t r = 0; r < s.num_vgprs; ++r) {
-    std::vector<uint32_t> lanes;
-    for (uint32_t lane = 0; lane < s.wf_size; ++lane) {
-      lanes.push_back(regs.read_vgpr(vbase + r, lane));
+  const auto capture_bank = [&](uint32_t first, uint32_t count) {
+    for (uint32_t r = 0; r < count; ++r) {
+      std::vector<uint32_t> lanes;
+      for (uint32_t lane = 0; lane < s.wf_size; ++lane) {
+        lanes.push_back(regs.read_vgpr(vbase + first + r, lane));
+      }
+      s.vgprs.push_back(std::move(lanes));
     }
-    s.vgprs.push_back(std::move(lanes));
+  };
+  const auto arch = wf.vgpr_bank(false);
+  capture_bank(arch.base, arch.count);
+  if (s.accum_vgpr_base != 0) {
+    const auto acc = wf.vgpr_bank(true);
+    capture_bank(acc.base, acc.count);
   }
   return s;
 }
