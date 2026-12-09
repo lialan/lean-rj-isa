@@ -15,7 +15,8 @@
 #      allowed-set semantics, malformed and wire version 1 replies committing nothing, worker
 #      threads), also with RJISA_STUB_INJECT set (it must change nothing);
 #   4. the same tests on the test library, plain and under each injection
-#      (RJISA_STUB_INJECT=265:copy|value|mask|pc|causes|nanflip|gap|malformed, 551:wmask), and
+#      (RJISA_STUB_INJECT=265:copy|value|mask|pc|causes|nanflip|event|ub|gap|malformed,
+#      551:wmask), and
 #      an unparsable RJISA_STUB_INJECT failing the test library's start-up.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -72,7 +73,7 @@ done
 
 step "contract tests: test library"
 "$out/ffi_contract_test" --test-lib "$tlib"
-for mode in copy value mask pc causes nanflip gap malformed; do
+for mode in copy value mask pc causes nanflip event ub gap malformed; do
   step "contract tests: test library, RJISA_STUB_INJECT=265:$mode"
   RJISA_STUB_INJECT=265:$mode "$out/ffi_contract_test" --test-lib "$tlib"
 done

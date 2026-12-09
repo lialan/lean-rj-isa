@@ -12,7 +12,11 @@
 #      RJ_EXECUTION_BACKEND unset, native, lean and shadow (no model gap, no fallback for an
 #      effect, no allowance, no mismatch; memory requests served and compared), and with the
 #      config key; the resident-page store/load kernel (tools/ffi/mem_pair.py): lean and shadow
-#      equal to native, each pilot memory class served with its request and compared;
+#      equal to native, each pilot memory class served with its request and compared; the
+#      events/HWREG kernel and the DPP/SDWA kernel with the docs/v5.md windows
+#      (tools/ffi/ffi_kernels.py): lean and shadow equal to native, each event class served with
+#      its events and compared, the HWREG classes and every DPP/SDWA modifier path served and
+#      compared, every docs/v5.md class compared, no model gap, no mismatch;
 #   4. the pilot fixture (oracle/pilot, docs/pilot.md) natively, in lean mode and in shadow mode:
 #      equal to oracle/pilot/manifest.json, each pilot class served and compared exactly as often
 #      as the manifest's dynamic count, no fallback, no mismatch; and in loose arithmetic
@@ -22,8 +26,10 @@
 #      copy; a model gap falls back; shadow mode detects and logs wrong values, wrong lane masks,
 #      unexpected pending ALU causes and the pilot's seeded wrong write mask (each log replayed by
 #      ffi_contract_test --test-lib --replay); PC writes of the instruction's own PC change
-#      nothing; NaN payload changes inside their allowances are counted as allowed differences,
-#      not mismatches; a malformed reply is fatal in lean mode;
+#      nothing; an injected event (a sleep count) is a shadow mismatch; an injected Lean
+#      diagnostic is applied in lean mode and, in shadow mode, counted and logged as a
+#      diagnostic difference, not a mismatch; NaN payload changes inside their allowances are
+#      counted as allowed differences, not mismatches; a malformed reply is fatal in lean mode;
 #   6. lean and shadow without a library are fatal; timings.
 # Every Level B report prints served, fallbacks by reason, compared, allowed and mismatched.
 #
@@ -119,6 +125,12 @@ step "Level B: the resident-page store/load pair (ffi/test/mem_pair.s) natively,
 python3 -I tools/ffi/mem_pair.py --exe "$OUT/mempair/native_launch" --out "$OUT/runs/mem_pair" \
   --lib "$LIB" --leanshared "$LEANSHARED"
 
+step "Level B: the events/HWREG and DPP/SDWA kernels (ffi/test/ffi_events.s, ffi_modifiers.s) natively, in lean and in shadow mode"
+python3 -I tools/ffi/build_ffi_harness.py --rjb "$BUILD" --rj "$RJ" \
+  --source ffi/test/kernel_launch.cpp --out "$OUT/kernels" > "$OUT/kernels.build.log"
+python3 -I tools/ffi/ffi_kernels.py --exe "$OUT/kernels/native_launch" --out "$OUT/runs/kernels" \
+  --lib "$LIB" --leanshared "$LEANSHARED"
+
 step "Level B: the pilot fixture (oracle/pilot) natively, in lean and in shadow mode"
 pcheck() { python3 -I oracle/pilot/pilot_native.py compare --exe "$EXE" --out "$OUT/runs/$1" \
   --label "$1" --json "$OUT/runs/$1.json" "${@:2}"; }
@@ -186,7 +198,7 @@ check lean-causes --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean 
   --env RJISA_STUB_INJECT=265:causes --env "RJISA_FFI_REPORT=$OUT/runs/lean-causes.report.json"
 report "$OUT/runs/lean-causes.report.json" --class 'VMovB32Vop1:served>0' 'effect_unsupported==0'
 
-for mode in value mask causes; do
+for mode in value mask causes event; do
   step "Level B (test library): shadow detects a wrong reply (RJISA_STUB_INJECT=265:$mode)"
   rm -f "$OUT/runs/shadow-$mode.log"
   check "shadow-$mode" --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
@@ -196,6 +208,20 @@ for mode in value mask causes; do
   head -c 600 "$OUT/runs/shadow-$mode.log"; echo
   replay 265:$mode "$OUT/runs/shadow-$mode.log"
 done
+
+step "Level B (test library): a Lean diagnostic native does not report (RJISA_STUB_INJECT=265:ub)"
+check lean-ub --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=lean \
+  --env RJISA_STUB_INJECT=265:ub --env "RJISA_FFI_REPORT=$OUT/runs/lean-ub.report.json"
+report "$OUT/runs/lean-ub.report.json" "${clean[@]}" --class 'VMovB32Vop1:ub_lean>0' \
+  --class 'VMovB32Vop1:served_events>0'
+rm -f "$OUT/runs/shadow-ub.log"
+check shadow-ub --exe "$EXE" "${test_env[@]}" --env RJ_EXECUTION_BACKEND=shadow \
+  --env RJISA_STUB_INJECT=265:ub --env "RJISA_SHADOW_LOG=$OUT/runs/shadow-ub.log" \
+  --env "RJISA_FFI_REPORT=$OUT/runs/shadow-ub.report.json"
+report "$OUT/runs/shadow-ub.report.json" "${clean[@]}" 'shadow_ub_logged>0' \
+  --class 'VMovB32Vop1:shadow_ub_differ>0' --class 'VMovB32Vop1:shadow_ub_native==0'
+head -c 400 "$OUT/runs/shadow-ub.log"; echo
+replay 265:ub "$OUT/runs/shadow-ub.log"
 
 step "Level B (test library): NaN payload changes inside their allowances (RJISA_STUB_INJECT=265:nanflip)"
 pvar pilot-native-ref --env RJ_EXECUTION_BACKEND=native
