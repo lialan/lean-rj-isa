@@ -368,4 +368,52 @@ def executePermB32 (c : WaveConfig) (mods : BitVec 64) (dst a b sel : Opnd) : Bo
       let ws ← liftRd (writeLanes32P c dst mask (outElem out "d"))
       return { writes := rs ++ ws }
 
+/-! ## Diagnostics
+
+The undefined-behaviour reports of the shapes (`Glue.Diag`), added around a body with
+`Diag.withEvents`: the 64-bit sources (`VectorInput64`, `Diag.vector64`), the wave-mask reads of
+carry-in and condition operands and the wave-mask commit of a scalar destination
+(`write_wave_mask_scalar`). A commit runs exactly on a body's path without an execution error:
+the paths that skip it report one, and a crossing destination (the only one with a diagnostic)
+writes nothing. -/
+
+/-- The diagnostics of a mask commit.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/simd_glue.h:90-97,112-115 @ e74d2436 -/
+def commitUbP (c : WaveConfig) (sd : Opnd) : Vint.MaskCommit → Rd (List Event)
+  | .sdst | .sdstExec => Diag.maskDstP c sd
+  | _ => pure []
+
+/-- The diagnostics of `with_compare_inputs` (`compareInputsP`): the 64-bit sources, unless the
+predicate is constant (`skip`) or EXEC is empty.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:22-50 @ e74d2436 -/
+def compareInputsUbP (c : WaveConfig) (a b : Opnd) (bitsA bitsB : Nat) (skip : Bool) :
+    Rd (List Event) := do
+  let exec ← execMaskP c
+  pure (if skip || exec == 0 then []
+    else (if bitsA == 64 then Diag.vector64 c a exec else []) ++
+      (if bitsB == 64 then Diag.vector64 c b exec else []))
+
+/-- The diagnostics of `executeFloatCompare`'s reads: its `skip` for a constant predicate.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:97-142 @ e74d2436 -/
+def floatCompareInputsUbP (c : WaveConfig) (m : Vint.CmpMirror) (bits : Nat) (a b : Opnd) :
+    Rd (List Event) := do
+  let mode ← getCell .mode
+  compareInputsUbP c a b bits bits
+    (cmpConstant m && !gfx950ConstantCompareReadsInputs c.arithmeticFlags (mode.getLsbD 8))
+
+/-- The diagnostics of the 64-bit sources a shape reads on the lanes of EXEC (`sources`), or of
+`EXEC & vgpr_write_mask` (`masked`, `execute_qsad`); none when that mask is empty.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:612-697 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:840-873 @ e74d2436 -/
+def vector64UbP (c : WaveConfig) (sources : List Opnd) (masked : Bool := false) :
+    Rd (List Event) := do
+  let exec ← execMaskP c
+  let wm ← vgprWriteMaskP c
+  let mask := if masked then exec &&& wm else exec
+  pure (sources.flatMap fun o => Diag.vector64 c o mask)
+
 end RjIsa.Glue

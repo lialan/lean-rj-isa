@@ -115,6 +115,73 @@ theorem runX_ite {α : Type} (g : Loc → BitVec 64) (p : Prop) [Decidable p] (a
       if p then (ExceptT.run a).run g else (ExceptT.run b).run g := by
   by_cases h : p <;> simp [h]
 
+/-! ## Diagnostics around a body (`Glue.Diag`) -/
+
+/-- `Diag.addEvents` changes only the events of the body's result. -/
+theorem run_addEvents (g : Loc → BitVec 64) (es : List Event) (b : Body) :
+    (ExceptT.run (Glue.Diag.addEvents es b)).run g =
+      match (ExceptT.run b).run g with
+      | .ok r => .ok { r with events := es ++ r.events }
+      | .error e => .error e := by
+  unfold Glue.Diag.addEvents
+  rw [run_bindX]
+  cases (ExceptT.run b).run g <;> rfl
+
+/-- `Diag.withEvents` changes only the events of the body's result. -/
+theorem run_withEvents (g : Loc → BitVec 64) (pre : Rd (List Event))
+    (post : Result → Rd (List Event)) (b : Body) :
+    (ExceptT.run (Glue.Diag.withEvents pre post b)).run g =
+      match (ExceptT.run b).run g with
+      | .ok r => .ok { r with events := pre.run g ++ r.events ++
+          (if failed r.writes then (pure [] : Rd (List Event)) else post r).run g }
+      | .error e => .error e := by
+  unfold Glue.Diag.withEvents
+  rw [run_bindX, run_liftRd]
+  dsimp only
+  rw [run_bindX]
+  cases (ExceptT.run b).run g with
+  | error e => rfl
+  | ok r =>
+    dsimp only
+    rw [run_bindX, run_liftRd]
+    rfl
+
+/-- A result of `Diag.addEvents es b` is a result of `b` with other events. -/
+theorem addEvents_ok {g : Loc → BitVec 64} {es : List Event} {b : Body} {r : Result}
+    (h : (ExceptT.run (Glue.Diag.addEvents es b)).run g = .ok r) :
+    ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ r = { r0 with events := es ++ r0.events } := by
+  rw [run_addEvents] at h
+  split at h
+  · rename_i r0 h0
+    exact ⟨r0, h0, (Except.ok.inj h).symm⟩
+  · cases h
+
+/-- A result of `Diag.withEvents pre post b` is a result of `b` with other events. -/
+theorem withEvents_ok {g : Loc → BitVec 64} {pre : Rd (List Event)}
+    {post : Result → Rd (List Event)} {b : Body} {r : Result}
+    (h : (ExceptT.run (Glue.Diag.withEvents pre post b)).run g = .ok r) :
+    ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ ∃ es, r = { r0 with events := es } := by
+  rw [run_withEvents] at h
+  split at h
+  · rename_i r0 h0
+    exact ⟨r0, h0, _, (Except.ok.inj h).symm⟩
+  · cases h
+
+/-- The writes of `Diag.addEvents es b` are those of `b`. -/
+theorem addEvents_writes {g : Loc → BitVec 64} {es : List Event} {b : Body} {r : Result}
+    (h : (ExceptT.run (Glue.Diag.addEvents es b)).run g = .ok r) :
+    ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ r.writes = r0.writes := by
+  obtain ⟨r0, h0, rfl⟩ := addEvents_ok h
+  exact ⟨r0, h0, rfl⟩
+
+/-- The writes of `Diag.withEvents pre post b` are those of `b`. -/
+theorem withEvents_writes {g : Loc → BitVec 64} {pre : Rd (List Event)}
+    {post : Result → Rd (List Event)} {b : Body} {r : Result}
+    (h : (ExceptT.run (Glue.Diag.withEvents pre post b)).run g = .ok r) :
+    ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ r.writes = r0.writes := by
+  obtain ⟨r0, h0, es, rfl⟩ := withEvents_ok h
+  exact ⟨r0, h0, rfl⟩
+
 theorem resolveSrcScalarP_locs (c : WaveConfig) (ev m0 : Nat) (g : Loc → BitVec 64) :
     writeSet ((resolveSrcScalarP c ev m0).run g).2 = [] := by
   unfold resolveSrcScalarP

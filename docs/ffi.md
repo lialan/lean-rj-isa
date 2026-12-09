@@ -504,11 +504,14 @@ adapter can read (wake, the scalar, vector and L2 cache calls) count per event a
 (`Wavefront::end` frees and resets it), shadow mode compares only the halt and the captured
 calls.
 
-**Diagnostics.** Undefined behavior is not a mismatch: shadow mode counts Lean's events
-(`ub_lean`), the native `report_undefined_behavior` calls of the same callback (the CU's
-`isa_diagnostic_count()` delta, `shadow_ub_native`) and the calls where the two differ
-(`shadow_ub_differ`, each logged as a `"shadow_ub_differ"` record with both counts, replayable).
-Static diagnostics rocjitsu reports before the callback are not in the delta.
+**Diagnostics.** Undefined behavior is compared as a count: shadow mode counts Lean's events
+(`ub_lean`) and the native `report_undefined_behavior` calls of the same callback (the CU's
+`isa_diagnostic_count()` delta, `shadow_ub_native`); a call where the two differ is a mismatch
+(detail `undefined_behavior`, logged as a `"shadow_mismatch"` record) and is also counted as
+`shadow_ub_differ` and logged as a `"shadow_ub_differ"` record with both counts (replayable).
+Static diagnostics rocjitsu reports before the callback (`check_static_isa_diagnostics`) are not
+in the delta, and the handler, which runs the locked body, does not report them
+(`RjIsa.Step.withStatic` adds them only at the O1 boundaries).
 
 The HWREG view runs in the model: `s_getreg_b32` reads MODE, STATUS (with its computed bits),
 TRAPSTS, HW_ID, GPR_ALLOC, LDS_ALLOC, IB_STS, TBA/TMA and XCC_ID from the request and writes the
@@ -743,7 +746,7 @@ an unparsable value fails initialization) answers one class with an injected rep
 | `causes` | served: `copy` plus the pending ALU cause INVALID, which the native `v_mov_b32` never raises |
 | `nanflip` | served: `copy`, except that f32 NaN lanes get the sign bit flipped, each written word with the allowance "any f32 NaN" (allowed differences, not mismatches) |
 | `event` | served: `copy` plus a sleep event of 7 cycles, which the native `v_mov_b32` never sets (a shadow mismatch) |
-| `ub` | served: `copy` plus the diagnostic "RJISA_STUB_INJECT ub" (lean: reported; shadow: a diagnostic difference, not a mismatch) |
+| `ub` | served: `copy` plus the diagnostic "RJISA_STUB_INJECT ub" (lean: reported; shadow: a diagnostic difference, a mismatch) |
 | `gap` | model gap |
 | `malformed` | the `value` reply truncated by 3 bytes |
 | `wmask` | class 551 only: the pilot handler with the seeded wrong VGPR write mask (every lane published; docs/pilot.md), which shadow mode must detect |
@@ -888,7 +891,7 @@ same way (`oracle/pilot/pilot_native.py compare` against `oracle/pilot/manifest.
 | baseline | test (`265:gap`) | lean | the manifest; model gaps, v_mov_b32 never served |
 | baseline | test (`265:causes`) | lean | the manifest (no trap enabled) |
 | baseline | test (`265:value`, `mask`, `causes`, `event`) | shadow | mismatches detected and logged; each log replayed byte for byte |
-| baseline | test (`265:ub`) | lean, shadow | the manifest; lean: diagnostics reported; shadow: diagnostic differences counted and logged (replayed), no mismatch |
+| baseline | test (`265:ub`) | lean, shadow | the manifest; lean: diagnostics reported; shadow: diagnostic differences detected as mismatches, counted and logged (replayed) |
 | pilot | test (`265:nanflip`) | lean, shadow | lean: as the loose case; shadow: the manifest, no mismatch, allowed differences counted |
 | pilot | test (`551:wmask`) | shadow | v_add_f32 VOP2 mismatches detected and logged (only that class); replayed |
 | baseline | test (`265:malformed`) | lean | fatal |

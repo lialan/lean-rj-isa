@@ -123,6 +123,27 @@ theorem run_frame (c : WaveConfig) (sp : Spec) (ops : List Opnd) (g : Loc → Bi
        | (simp only [writeSet_append, hwr, List.nil_append] at hx
           exact writeOuts_frame c ops _ g sp.outs x hx))
 
+/-- `runForm` (the body with its diagnostics) writes what `run` writes. -/
+theorem runForm_writes {c : WaveConfig} {sp : Spec} {ops : List Opnd} {g : Loc → BitVec 64}
+    {r : Result} (h : (ExceptT.run (Glue.Salu.runForm c sp ops)).run g = .ok r) :
+    ∃ r0, (ExceptT.run (Glue.Salu.run c sp ops)).run g = .ok r0 ∧ r.writes = r0.writes := by
+  unfold Glue.Salu.runForm at h
+  cases hb : ops.any (fun o => scalarPairCrossesRegion c o.ev) with
+  | false =>
+    simp only [hb, cond_false] at h
+    exact ⟨r, h, rfl⟩
+  | true =>
+    simp only [hb, cond_true, Glue.Salu.runUb] at h
+    exact withEvents_writes h
+
+/-- `runForm` writes only `run`'s write set (`run_frame`). -/
+theorem runForm_frame (c : WaveConfig) (sp : Spec) (ops : List Opnd) (g : Loc → BitVec 64)
+    (r : Result) (h : (ExceptT.run (Glue.Salu.runForm c sp ops)).run g = .ok r) :
+    ∀ x ∈ writeSet r.writes, OutCell c ops g sp.outs x := by
+  obtain ⟨r0, h0, hw⟩ := runForm_writes h
+  rw [hw]
+  exact run_frame c sp ops g r0 h0
+
 /-! ## SCC, VCC and EXEC change only when declared -/
 
 /-- A SALU body's cells: scalar cells and STATUS. -/
@@ -185,7 +206,7 @@ theorem movrels_frame (c : WaveConfig) (sp : Spec) (width : Nat) (ssrc0 sdst : O
     ∀ x ∈ writeSet r.writes, ∃ sel, OutCell c [Opnd.reg .ssrc (32 * width) sel, sdst] g sp.outs x := by
   unfold movrels at h
   simp only [run_bindX, run_liftRd] at h
-  exact fun x hx => ⟨_, run_frame c sp _ g r h x hx⟩
+  exact fun x hx => ⟨_, runForm_frame c sp _ g r h x hx⟩
 
 open Hand.Cdna4.Salu in
 /-- S_MOVRELD writes only what the move's outputs name, with the M0-relative destination. -/
@@ -197,7 +218,7 @@ theorem movreld_frame (c : WaveConfig) (sp : Spec) (width : Nat) (sdst ssrc0 : O
   simp only [run_bindX, run_liftRd] at h
   split at h
   · simp only [run_pureX, Except.ok.injEq] at h; subst h; simp
-  · exact fun x hx => ⟨_, run_frame c sp _ g r h x hx⟩
+  · exact fun x hx => ⟨_, runForm_frame c sp _ g r h x hx⟩
 
 open Hand.Cdna4.Salu in
 /-- S_MOVRELD whose M0-relative destination does not resolve writes nothing. -/
@@ -226,10 +247,10 @@ theorem table_cases {k : Nat} {f : Cdna4.Form} (h : table k = some f) :
     exact ⟨e, List.mem_of_find?_eq_some he, by simpa using List.find?_some he, rfl⟩
 
 open Families.Salu in
-/-- The callback of a generated form is `Glue.Salu.run` on the decoder operands it lists. -/
+/-- The callback of a generated form is `Glue.Salu.runForm` on the decoder operands it lists. -/
 theorem genForm_callback (e : Entry) (c : WaveConfig) (i : Decode.DecodedInst) :
     (genForm e).callback c i =
-      Glue.Salu.run c e.spec (e.ops.map (Slot.pick (srcOperandsMeta i) (dstOperandsMeta i))) :=
+      Glue.Salu.runForm c e.spec (e.ops.map (Slot.pick (srcOperandsMeta i) (dstOperandsMeta i))) :=
   rfl
 
 open Families.Salu Hand.Cdna4.Salu in
@@ -247,7 +268,7 @@ theorem table_frame {k : Nat} {f : Cdna4.Form} (hf : table k = some f) (c : Wave
     · obtain ⟨_, h1⟩ := movreld_frame c _ _ _ _ g r hr x hx; exact h1.salu
     · obtain ⟨_, h1⟩ := movreld_frame c _ _ _ _ g r hr x hx; exact h1.salu
   · rw [genForm_callback] at hr
-    exact (run_frame c _ _ g r hr x hx).salu
+    exact (runForm_frame c _ _ g r hr x hx).salu
 
 open Families.Salu in
 /-- A form of the family table belongs to a listed class. -/
@@ -397,11 +418,12 @@ theorem sAndSaveexecB64_spec (c : WaveConfig) (ssrc0 sdst : Opnd) (g : Loc → B
     rfl
 
 open Gen.Cdna4.Salu in
-/-- Class 32 runs `s_and_saveexec_b64`'s spec on `ssrc0` and `sdst` (by `rfl`). -/
+/-- Class 32 runs `s_and_saveexec_b64`'s spec on `ssrc0` and `sdst`, with its diagnostics. -/
 theorem callback_32 (c : WaveConfig) (i : Decode.DecodedInst) :
     ∃ f, Families.Salu.table 32 = some f ∧ f.callback c i =
-      Glue.Salu.run c sAndSaveexecB64Sop1 [opAt (srcOperandsMeta i) 0, opAt (dstOperandsMeta i) 0] :=
-  ⟨_, rfl, rfl⟩
+      Glue.Salu.runForm c sAndSaveexecB64Sop1
+        [opAt (srcOperandsMeta i) 0, opAt (dstOperandsMeta i) 0] :=
+  ⟨_, rfl, genForm_callback _ c i⟩
 
 open Gen.Cdna4.Salu in
 /-- `s_cselect_b32` (class 137) with a successful read of the selected source and a prologue

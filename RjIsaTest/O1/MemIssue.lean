@@ -18,14 +18,12 @@ most `max_steps` steps, and a comparison of everything the record holds:
   execution-failure and aperture-violation counts, the touched data pages, and the final bytes of
   the touched pages and of the LDS (as runs against the pre-images).
 
-The effects members beyond the Lean `Effects` are compared as the issue model determines them
-(`compareExtraEffects`): `detail` (the pipeline's execution-error detail, empty without an error;
-not compared after a class body's execution error, whose detail the model does not carry),
-`slot_released` (an issue never releases the wave's slot) and `isa_diagnostics`. The model
-does not count ISA diagnostics: the class bodies' undefined-behavior reports (the negative SMEM
-offset, the DS transpose EXEC and alignment checks) are not modeled, and completion reports none,
-so the issue count must equal the record's callback count. `load_mismatch` is the recorder's own
-pre-state check, required empty by the memory round trip.
+The effects are compared as at the callback (`RjIsaTest.O1.compareEffects`: every recorded
+key; `isa_diagnostics` is the number of undefined-behavior events of the issue, the class body's
+reports such as the negative SMEM offset and the DS transpose EXEC and alignment checks, since
+completion reports none). The issue model also carries the pipeline's execution-error detail
+(`compareExtraEffects`): `detail` is compared exactly, except after a class body's execution
+error, whose detail the model does not carry (`RjIsaTest.O1.excludedEffects`).
 
 `outcomeOf` classifies a record for the counts: `complete`, `retry` (a step waited in
 `vmRetry`), `fault` (a fault was reported or offered) or `cancel` (cancelled otherwise).
@@ -207,17 +205,13 @@ def compareIssueMem (seed : UInt64) (setup : MemSetup) (want : BoundaryMem) (lds
     return some s!"lds: want {want.lds.size} runs got {ldsRuns.size} (first {(ldsRuns[0]?.map (·.at_))} vs {(want.lds[0]?.map (·.at_))})"
   return none
 
-/-- The record's effects members beyond the Lean `Effects` (module docstring); `cb` is the
-record's callback effects. -/
-def compareExtraEffects (fx cb : Obj) (t : Issue.Trace) : Option String :=
-  let check (k : String) (want : Option Val) : Option String :=
-    if fx.get? k == want then none
-    else some s!"effects.{k}: want {repr (fx.get? k)} got {repr want}"
-  let detail := match t.detail with
-    | some d => check "detail" (some (.str d))
-    | none => none
-  detail.orElse fun _ => (check "slot_released" (some (.bool false))).orElse fun _ =>
-    check "isa_diagnostics" (cb.get? "isa_diagnostics")
+/-- The issue's execution-error detail where the model carries it (module docstring). -/
+def compareExtraEffects (fx : Obj) (t : Issue.Trace) : Option String :=
+  match t.detail with
+  | some d =>
+    if fx.get? "detail" == some (.str d) then none
+    else some s!"effects.detail: want {repr (fx.get? "detail")} got {repr d}"
+  | none => none
 
 /-- The record's issue outcome for the counts. -/
 def outcomeOf (b : BoundaryMem) (fx : Obj) : String :=
@@ -237,14 +231,15 @@ def verdictMemIssue (cmp : Comparator) (hook : NanHook) (table : Nat → Option 
   | .ok (i, _) =>
     if (table i.cls).isNone then .notStarted
     else
-      match Issue.issue c table m.setup.maxSteps pre (memSysOf r.seed r.words m.setup) with
+      let sys := memSysOf r.seed r.words m.setup
+      match Issue.issueWithEvents c table m.setup.maxSteps pre sys with
       | .error g => .gap g.reason
       | .ok d =>
         match compareStates cmp hook r d.allow post d.post with
         | some e => .fail s!"state: {e}"
         | none =>
           match (compareEffects r d.fx d.post).orElse fun _ =>
-              compareExtraEffects m.issueEffects m.callbackEffects d.trace with
+              compareExtraEffects m.issueEffects d.trace with
           | some e => .fail e
           | none =>
             let ldsPre := ldsInitial r.seed m.setup.layout.ldsBytes m.setup.ldsInit

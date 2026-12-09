@@ -291,9 +291,10 @@ theorem issue_body {table : Nat → Option Cdna4.Form} {w : Array (BitVec 32)} {
     simp [Step.raiseAluCauses, trap_applyWrites, issuePre, WaveState.clearExecError, hc]
   obtain ⟨fx, hfin, h1, h2, h3⟩ :=
     finish_next (s := issuePre s) (size := BitVec.ofNat 64 (4 * n)) herr hhalt hpend
-  refine issueStep_of_done (al := r.allow) ?_ h1 h2 h3 hiss
+  refine issueStep_of_done (fx := { fx with events := Glue.Diag.staticUb i ++ fx.events })
+    (al := r.allow) ?_ h1 h2 h3 hiss
   rw [issue_eq_execute hd hf htrap hind hskip, Step.execute, hrun]
-  exact hfin
+  exact congrArg (Step.withStatic i) hfin
 
 /-- The post-state of a successful ALU issue. -/
 def issuePost (s : WaveState c) (ws : List Write) (n : Nat) : WaveState c :=
@@ -415,6 +416,18 @@ theorem finish_eq_done {s t u : WaveState c} {size : BitVec 64} {r : Result} {fx
         simp only [hg, Bool.false_eq_true, ↓reduceIte, Outcome.done.injEq] at h
         exact h.1.symm
 
+/-- The static diagnostics (`Step.withStatic`) change only an outcome's events. -/
+theorem withStatic_done {i : Decode.DecodedInst} {o : Exec.Outcome c} {t : WaveState c}
+    {fx : Effects} {al : List Allow} (h : Step.withStatic i o = .done t fx al) :
+    ∃ fx', o = Exec.Outcome.done t fx' al ∧ fx'.cancelled = fx.cancelled ∧
+      fx'.halted = fx.halted := by
+  cases o with
+  | gap g => simp [Step.withStatic] at h
+  | done t' fx' al' =>
+    simp only [Step.withStatic, Exec.Outcome.done.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+    exact ⟨fx', rfl, rfl, rfl⟩
+
 /-- A `next` issue changes no location outside the callback's write footprint `P`, STATUS (the
 SCC the locked body may restore) and the PC, for a class that is neither a software trap nor an
 indirect PC write and whose locked body has no events. -/
@@ -447,7 +460,8 @@ theorem issue_next_agree {table : Nat → Option Cdna4.Form} {w : Array (BitVec 
       obtain ⟨t', r⟩ := p
       obtain ⟨hr, rfl⟩ := runBody_ok_iff.1 hrun
       simp only [hrun] at hi
-      have hu := finish_eq_done hi hc hh
+      obtain ⟨fx', hi, hc', hh'⟩ := withStatic_done hi
+      have hu := finish_eq_done hi (hc'.trans hc) (hh'.trans hh)
       subst hu
       rw [readLoc_issuePre] at hr
       have hev := hE r hr

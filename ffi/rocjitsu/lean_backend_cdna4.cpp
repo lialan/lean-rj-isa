@@ -899,10 +899,11 @@ uint64_t target_word(const amd::WaitTarget &t, int i) {
 // (`lean_req`, mem::compare; null when the adapter cannot build it, then only the presence is
 // compared). The events are compared through the state they change (run state, end reason, wait
 // target, sleep count, trap flags, instruction cache epoch) and the CU-side calls the native
-// callback made (`cu`: messages with M0, trap completions, the yield request). The diagnostic
-// counts are returned, not compared. When the native callback halted the wave (Wavefront::end
-// with nothing outstanding frees and resets it), only the halt and the CU-side events are
-// compared.
+// callback made (`cu`: messages with M0, trap completions, the yield request). The diagnostics
+// are compared as counts: Lean's undefined-behavior events against the callback's
+// report_undefined_behavior calls (the CU's isa_diagnostic_count delta). When the native
+// callback halted the wave (Wavefront::end with nothing outstanding frees and resets it), only
+// the halt and the CU-side events and diagnostics are compared.
 Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes,
              const rj::DynamicInstState *native_req, const rj::DynamicInstState *lean_req,
              const LeanBackendAccess::CuEvents &cu) {
@@ -977,6 +978,9 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
     }
   }
   d.ub_native = post.diagnostics - pre.diagnostics;
+  if (d.ub_lean != d.ub_native) {
+    d.add("undefined_behavior", "report_undefined_behavior calls", 0, d.ub_lean, d.ub_native);
+  }
   if (cu.sendmsg != want_cu.sendmsg) {
     const auto first = [](const auto &v) {
       return v.empty() ? uint64_t{0} : uint64_t{v[0].first} | uint64_t{v[0].second} << 32;

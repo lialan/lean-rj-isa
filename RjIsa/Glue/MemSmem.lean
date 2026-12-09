@@ -8,8 +8,8 @@ import RjIsa.Glue.MemVector
 `smem_calculate_address` (cdna4 passes `check_negative_offset = true`) with the scalar-buffer path
 (`scalar_buffer_address`, `scalar_buffer_load_mask`): the address of a scalar request, or `none`
 when the base, the register offset or the buffer's record count does not resolve (the body then
-hands over no request). The negative-offset check only logs an undefined-behavior diagnostic
-(`report_undefined_behavior`), which the Lean model does not record.
+hands over no request). The negative-offset check only reports an undefined-behavior diagnostic
+(`report_undefined_behavior`); `smemNegativeOffsetUbP` computes it for the bodies' events.
 
 The stores and atomics also read their SDATA range: `scalarStoreDataP` fills the request's store
 data, and `scalarWriteRangeP` (`scalar_write_range`) turns an atomic's data range into its
@@ -103,6 +103,34 @@ def smemCalculateAddressP (c : WaveConfig) (i : SmemFields) (d : ScalarReq) :
         | none => pure (none, d)
         | some (a, d) => pure (some a, d)
       else pure (some (base + instOffset + reg), d)
+
+/-- The reason of the negative-offset diagnostic.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:148 @ e74d2436 -/
+def smemNegativeOffset : String := "negative combined scalar-memory offset"
+
+/-- The diagnostics of `smem_calculate_address` (cdna4: `check_negative_offset`): once SBASE and
+the register offset resolve, a non-buffer access whose immediate (signed 21 bits when IMM) plus
+register offset (zero-extended, times 64 for `s_scratch_*`), before the dword alignment, is
+negative reports undefined behaviour once. The reads are those of `smemCalculateAddressP`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/addr_calc_scalar.h:121-149 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna4/addr_calc.cpp:19-22 @ e74d2436 -/
+def smemNegativeOffsetUbP (c : WaveConfig) (i : SmemFields) : Rd (List Exec.Event) := do
+  if gfx9SmemIsBufferOp i.op then return []
+  match ← tryReadScalarSelector64P c (smemBaseSelector c i) with
+  | none => pure []
+  | some _ =>
+    let instOffset : Int :=
+      if i.imm != 0 then ((BitVec.ofNat 21 i.offset).signExtend 64).toInt else 0
+    let reg? ← if i.soffsetEn != 0 || i.imm == 0 then
+        tryReadScalarSelectorP c (if i.soffsetEn != 0 then i.soffset else i.offset % 128)
+      else pure (some 0)
+    match reg? with
+    | none => pure []
+    | some rv =>
+      let reg : Int := (rv.toNat * (if smemIsScratchOp i.op then 64 else 1) : Nat)
+      pure (if instOffset + reg < 0 then [.undefinedBehavior smemNegativeOffset] else [])
 
 /-- `scalar_write_range`: a TTMP range the shader may not write becomes `DISCARD`; the atomics
 apply it to their separately resolved data range.

@@ -187,8 +187,9 @@ def dsStore (c : WaveConfig) (n : Nat) (i : DsFields) : Body := do
   pure (vectorResult .local { d with storeData := bytes })
 
 /-- The DS body skeleton: a GDS form reports `UnimplementedInstruction` and hands over nothing;
-otherwise the request that `req` reads is handed to the local pipeline. `dsts` are the
-destination VGPR operands (unified index, registers): one outside the allocated bank runs the
+otherwise the request that `req` reads is handed to the local pipeline, with the diagnostics of
+the cdna4 address calculation (`dsTransposeUbP`; only the transpose loads have any). `dsts` are
+the destination VGPR operands (unified index, registers): one outside the allocated bank runs the
 body with EXEC 0 (`emptyMaskIfOutOfRange`); `[]` for the forms without `vdst`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/ds_exec.cpp:884-911 @ e74d2436 -/
@@ -196,7 +197,8 @@ def dsBody (c : WaveConfig) (dsts : List (Nat × Nat)) (i : DsFields) (req : Rd 
   emptyMaskIfOutOfRange c dsts do
     if i.gds != 0 then return { writes := [.error .unimplementedInstruction] }
     let d ← liftRd req
-    pure (vectorResult .local d)
+    let ub ← liftRd (dsTransposeUbP c d)
+    pure { vectorResult .local d with events := ub }
 
 /-- The sub-dword store body: `esz` bytes (1 or 2) of `data0` from byte `shift` (0, or 2 for
 the `d16_hi` forms), one element, `wf_size * esz` payload bytes.

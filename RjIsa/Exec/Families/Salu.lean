@@ -16,8 +16,9 @@ budgets live in `tools/isarec/budgets/salu.json`.
 Every SALU class except the pilot's 127 `s_add_u32` is covered: the S_MOVREL classes 42-45 by
 the hand bodies of `RjIsa.Exec.Hand.Cdna4.Salu`, the other 129 by the generated `entry:scalar`
 bodies of `RjIsa.Exec.Gen.Cdna4.Salu` (`tools/exec_gen/salu.py`), all run by
-`RjIsa.Glue.Salu.run`. Every form is SALU and not VSKIP-affected (the `Sop1`/`Sop2`/`Sopc`/`Sopk`
-encodings set `SALU` only).
+`RjIsa.Glue.Salu.runForm` (`RjIsa.Glue.Salu.run` with its undefined-behaviour diagnostics).
+Every form is SALU and not VSKIP-affected (the `Sop1`/`Sop2`/`Sopc`/`Sopk` encodings set `SALU`
+only).
 -/
 
 namespace RjIsa.Exec.Families.Salu
@@ -30,7 +31,7 @@ def genForm (e : Entry) : Cdna4.Form where
   isValu := false
   isSalu := true
   vskip := false
-  body := fun c _ srcs dsts => Glue.Salu.run c e.spec (e.ops.map (Slot.pick srcs dsts))
+  body := fun c _ srcs dsts => Glue.Salu.runForm c e.spec (e.ops.map (Slot.pick srcs dsts))
 
 /-- A hand-written SALU form on `ssrc0` (source slot 0) and `sdst` (destination slot 0). -/
 def handForm (name : String) (body : WaveConfig → Operand.Opnd → Operand.Opnd → Body) :

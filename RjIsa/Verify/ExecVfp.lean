@@ -116,6 +116,23 @@ theorem FrameOKW.bind_read {p : Rd (α × List Write)} [NoLocs p] {f : α × Lis
     FrameOKW g P (liftRd p >>= f) ws :=
   FrameOKW.bind_liftRd (h (p.run g).1 (p.run g).2 (NoLocs.locs g))
 
+/-- Diagnostics around a body (`Glue.Diag.addEvents`) keep its frame. -/
+theorem FrameOKW.addEvents {es : List Event} {b : Body} (h : FrameOKW g P b Result.writes) :
+    FrameOKW g P (Glue.Diag.addEvents es b) Result.writes := by
+  intro r hr x hx
+  obtain ⟨r0, hr0, hw⟩ := addEvents_writes hr
+  rw [hw] at hx
+  exact h r0 hr0 x hx
+
+/-- Diagnostics around a body (`Glue.Diag.withEvents`) keep its frame. -/
+theorem FrameOKW.withEvents {pre : Rd (List Event)} {post : Result → Rd (List Event)} {b : Body}
+    (h : FrameOKW g P b Result.writes) :
+    FrameOKW g P (Glue.Diag.withEvents pre post b) Result.writes := by
+  intro r hr x hx
+  obtain ⟨r0, hr0, hw⟩ := withEvents_writes hr
+  rw [hw] at hx
+  exact h r0 hr0 x hx
+
 end
 
 /-- The empty result. -/
@@ -388,6 +405,8 @@ macro "vfp_step" : tactic => `(tactic| first
   | with_reducible apply FrameOKW.bind_ite
   | with_reducible apply FrameOKW.ite
   | with_reducible exact FrameOKW.gap
+  | with_reducible apply FrameOKW.addEvents
+  | with_reducible apply FrameOKW.withEvents
   | (with_reducible apply FrameOKW.bind; intro _)
   | (with_reducible dsimp only)
   | split)
@@ -767,6 +786,8 @@ theorem division_frame (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp)
     FrameOK g (VfpFrame c g sdst)
       (division c e width op flags mods dst a b cc rdna3 sdst preserveInactive) := by
   unfold division
+  apply FrameOKW.withEvents
+  unfold divisionCore
   repeat' first
     | (with_reducible apply FrameOKW.bind_read'
        · split <;> simp only [Rd.run_map, vin64_locs, vin32_locs]
