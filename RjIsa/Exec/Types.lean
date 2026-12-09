@@ -3,6 +3,7 @@ import RjIsa.Operand.Guard
 import RjIsa.Exec.Event
 import RjIsa.Decode.Core
 import RjArith.Core.Frame
+import RjIsa.Mem.Request
 
 /-!
 # Instruction bodies
@@ -94,6 +95,9 @@ structure Result where
   allow : List Allow := []
   /-- Effects outside the storage words, in native order (`RjIsa.Exec.Event`). -/
   events : List Event := []
+  /-- The memory request the body hands to the memory pipeline (`set_data`); `none` when it
+  hands over none (every ALU body, and a memory body that returns early). -/
+  mem : Option Mem.MemRequest := none
 
 /-- A body under construction: reads, then a result or a gap. -/
 abbrev BodyM := ExceptT Gap Rd
@@ -147,6 +151,8 @@ structure Effects where
   /-- The events of the boundary in order: the body's and the issue step's (trap-handler entry
   is `trapEntries`). Not an O1 effect; it reports waits, sleeps, messages and cache requests. -/
   events : List Event := []
+  /-- The memory request the callback handed over (`Result.mem`). -/
+  mem : Option Mem.MemRequest := none
   deriving Repr, DecidableEq
 
 /-- The outcome of one boundary: the post-state with its effects and allowances, or a gap. -/

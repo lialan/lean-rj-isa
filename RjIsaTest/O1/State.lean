@@ -257,13 +257,22 @@ def postState (c : WaveConfig) (r : Rec) (pre : WaveState c) : Except String (Wa
 def vgprLanesOf (s : WaveState c) (reg : Nat) : Array (BitVec 32) :=
   (List.range c.vgprLanes).toArray.map fun l => s.readCell (.vgpr reg l)
 
+/-- The misc fields of a record side: the optional keys only when the record's pre side has them
+(the memory recorder's records have none). -/
+def recMiscFields (r : Rec) (s : WaveState c) : List (String × Json) :=
+  let has (k : String) : Bool :=
+    match r.json.getObjVal? "pre" >>= (·.getObjVal? "misc") >>= (·.getObjVal? k) with
+    | .ok _ => true
+    | .error _ => false
+  (miscFields s).filter fun (k, _) => !optionalMiscKeys.contains k || has k
+
 /-- A record side (`pre`/`post`) rendered from a state over the record's locations. -/
 def renderSide (r : Rec) (s : WaveState c) : Json :=
   let pick (k : Char) := (r.locs.filter (·.cls == k)).map (·.idx)
   let sObj := (pick 's').toList.map fun i => (toString i, Json.str (hex32 (s.readCell (.sgpr i))))
   let tObj := (pick 't').toList.map fun i => (toString i, Json.str (hex32 (s.readCell (.ttmp i))))
   let vObj := (pick 'v').toList.map fun i => (toString i, Json.str (renderLanes (vgprLanesOf s i)))
-  Json.mkObj [("frame", Json.mkObj (frameFields s)), ("misc", Json.mkObj (miscFields s)),
+  Json.mkObj [("frame", Json.mkObj (frameFields s)), ("misc", Json.mkObj (recMiscFields r s)),
     ("s", Json.mkObj sObj), ("t", Json.mkObj tObj), ("v", Json.mkObj vObj)]
 
 /-- The full-state diff of two states (changed cells, post values). -/

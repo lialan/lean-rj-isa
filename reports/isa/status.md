@@ -46,6 +46,16 @@ Evidence is keyed by (pin, arch, class_id, path, mode, control_case, oracle_boun
 | MTBUF | 16 | 0 | 0 | 0 |
 | FLAT | 66 | 0 | 0 | 0 |
 
+Memory classes by O1 boundary (`o1_mem_verdicts.json`, 8374 records):
+
+| encoding | classes | records | callback pass | callback gap | callback fail | callback not-started | issue pass | issue gap | issue fail | issue not-started |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SMEM | 74 | 1076 | 1 | 0 | 0 | 73 | 0 | 0 | 0 | 74 |
+| DS | 122 | 2129 | 1 | 0 | 0 | 121 | 0 | 0 | 0 | 122 |
+| MUBUF | 72 | 2575 | 1 | 0 | 0 | 71 | 0 | 0 | 0 | 72 |
+| MTBUF | 16 | 720 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 16 |
+| FLAT | 66 | 1874 | 2 | 0 | 0 | 64 | 0 | 0 | 0 | 66 |
+
 ### cdna4 U-SALU classes
 
 | id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |

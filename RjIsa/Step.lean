@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Table
 import RjIsa.Env
+import RjIsa.Glue.MemVector
 
 /-!
 # Executing one instruction
@@ -92,9 +93,12 @@ def bodyEffects (s t : WaveState c) (r : Result) : Effects :=
   { halted := t.isHalted && !s.isHalted, sendmsg := Event.sendmsgs r.events, events := r.events }
 
 /-- `ComputeUnitCore::execute_instruction` on a decoded instruction: the locked body, its causes
-and events; the callback result is failure when the instruction reported an execution error.
+and events; the callback result is failure when the instruction reported an execution error. The
+memory request the body handed over is qualified after the body
+(`qualify_cdna4_memory_destination`, `Glue.Mem.qualifyMemRequest`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1668-1677 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1668-1677 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1716-1718 @ e74d2436 -/
 def executeInstruction (c : WaveConfig) (i : Decode.DecodedInst) (s : WaveState c)
     (table : Nat → Option Form := Table.forms) : Outcome c :=
   match table i.cls with
@@ -104,7 +108,8 @@ def executeInstruction (c : WaveConfig) (i : Decode.DecodedInst) (s : WaveState 
     | .error g => .gap g
     | .ok (t, r) =>
       let t := afterBody t r
-      .done t { bodyEffects s t r with result := t.execError.isNone } r.allow
+      .done t { bodyEffects s t r with
+        result := t.execError.isNone, mem := r.mem.map (Glue.Mem.qualifyMemRequest c) } r.allow
 
 /-- MODE.VSKIP (bit 28).
 
