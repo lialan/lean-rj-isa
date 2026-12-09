@@ -72,3 +72,13 @@ import RjIsa.Logic.Examples.Pilot
 import RjIsa.Logic.WaveSctrl
 import RjIsa.Logic.Examples.CountedLoop
 import RjIsa.Verify.MemSmem
+import RjIsa.Verify.V5Glue
+import RjIsa.Verify.V5Salu
+import RjIsa.Logic.Examples.V5.Common
+import RjIsa.Logic.Examples.V5.Insts
+import RjIsa.Logic.Examples.V5.Run
+import RjIsa.Logic.Examples.V5.Pr230701
+import RjIsa.Logic.Examples.V5.Pr241946
+import RjIsa.Logic.Examples.V5.Pr243098
+import RjIsa.Logic.Examples.V5.Pr243196
+import RjIsa.Logic.Examples.V5.Pr248230
