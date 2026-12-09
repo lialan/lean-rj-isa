@@ -35,7 +35,7 @@ set_option maxRecDepth 100000
 namespace RjIsa.Logic.Examples.V5.Pr243196
 
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.WavePilot RjIsa.Verify.V5
-open RjIsa.Logic.Examples.V5
+open RjIsa.Logic.WaveAlu RjIsa.Logic.Examples.V5
 
 /-- The gfx950 code before the PR. -/
 def before : Array (BitVec 32) := #[0xbf068000#32, 0x850080c1#32, 0x28000000#32]
@@ -65,7 +65,8 @@ def resAfter (s : WaveState cfg) (l : Nat) : BitVec 32 :=
 
 theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b before).sys (machine cfg)) ((region b before).exitTest (machine cfg))
+    ∃ t, Reach ((region b before).sys (aluMachine cfg))
+      ((region b before).exitTest (aluMachine cfg))
       s (.exit t) ∧ ∀ l < 64, t.readCell (.vgpr 0 l) = resBefore s l := by
   have hs : before.size < 2 ^ 32 := by decide
   -- s_cmp_eq_u32 s0, 0
@@ -101,7 +102,7 @@ theorem run_before {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
 
 theorem run_after {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b after).sys (machine cfg)) ((region b after).exitTest (machine cfg))
+    ∃ t, Reach ((region b after).sys (aluMachine cfg)) ((region b after).exitTest (aluMachine cfg))
       s (.exit t) ∧ ∀ l < 64, t.readCell (.vgpr 0 l) = resAfter s l := by
   have hs : after.size < 2 ^ 32 := by decide
   -- s_cmp_lg_u32 s0, 0
@@ -146,18 +147,25 @@ theorem res_eq (s : WaveState cfg) {l : Nat} (hl : l < 64) : resBefore s l = res
       simp only [e, ↓reduceIte, Bool.false_eq_true, neg_one_or, zero_getLsbD]
   · rfl
 
-/-- **V5, PR #243196.** From every `Ready` state the before and after gfx950 windows both run
-to their end without a model gap or an execution error, and agree on every lane of `v0`. -/
-theorem equiv (b : BitVec 64) :
-    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before) (region b after) := by
-  refine equiv_of_runs b before after (lanes 0) fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b) (s := (region b before).init (machine cfg) s)
-    (ready_init hr) (init_pc b before s)
-  obtain ⟨t₂, h₂, e₂⟩ := run_after (b := b) (s := (region b after).init (machine cfg) s)
-    (ready_init hr) (init_pc b after s)
+/-- `equiv` with the two windows at bases `b₁` and `b₂`, on the plain ALU issue machine.
+`RjIsa.Logic.Examples.Machine.V5` lifts it to the wave machine. -/
+theorem equivAt (b₁ b₂ : BitVec 64) :
+    Equiv (aluMachine cfg) Ready (obs (lanes 0)) (region b₁ before)
+      (region b₂ after) := by
+  refine equiv_of_runs b₁ b₂ before after (lanes 0) fun s hr => ?_
+  obtain ⟨t₁, h₁, e₁⟩ := run_before (b := b₁) (s := (region b₁ before).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₁ before s)
+  obtain ⟨t₂, h₂, e₂⟩ := run_after (b := b₂) (s := (region b₂ after).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₂ after s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl, e₂ l hl]
   exact res_eq _ hl
+
+/-- **V5, PR #243196.** From every `Ready` state the before and after gfx950 windows both run
+to their end without a model gap or an execution error, and agree on every lane of `v0`. -/
+theorem equiv (b : BitVec 64) :
+    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before) (region b after) :=
+  Equiv.of_alu (equivAt b b)
 
 end RjIsa.Logic.Examples.V5.Pr243196

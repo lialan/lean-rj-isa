@@ -5,9 +5,10 @@ import RjIsa.Logic.Examples.V5.Common
 
 The decoded instructions of the V5 regions (gfx950 encodings, operands as the decoder produces
 them) and one issue-step equation each: from a `Ready` state at a window that decodes to the
-instruction, the production issue step continues in `issuePost` with the writes given in closed
-form. Decoding, the table lookup and the class body's operands are checked by `rfl`; the bodies
-by the specs of `RjIsa.Verify.V5` and `RjIsa.Exec.Salu`.
+instruction, the production issue step on plain ALU issues (`WaveAlu.aluMachine`) continues
+in `issuePost` with the writes given in closed form. Decoding, the table lookup and the class
+body's operands are checked by `rfl`; the bodies by the specs of `RjIsa.Verify.V5` and
+`RjIsa.Exec.Salu`.
 
 Class ids: `s_cmp_eq_u32` 60, `s_cmp_lg_u32` 61, `s_cmp_ge_u32` 63, `s_add_i32` 129,
 `s_addc_u32` 131, `s_cselect_b32` 137, `s_cselect_b64` 138 (SALU); `v_mov_b32_e32` 265 (pilot);
@@ -20,6 +21,7 @@ set_option maxRecDepth 100000
 namespace RjIsa.Logic.Examples.V5
 
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.WavePilot RjIsa.Verify.V5
+open RjIsa.Logic.WaveAlu
 
 /-! ## Forms -/
 
@@ -191,7 +193,7 @@ variable {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
 
 theorem step_cmpEq (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCmpEq, 1)) :
-    (machine cfg).step b code s =
+    (aluMachine cfg).step b code s =
       .next (issuePost s (.clearError :: writeSccW (s.readCell (.sgpr 0) == 0)) 1) :=
   step_salu hr hfetch hd forms_cmpEq rfl rfl rfl nt_cmpEq
     (by rw [cb_cmpEq]; exact sCmpEqU32_spec _ _ _ (rd_sgpr s 0 (by decide)) (b := 0) rfl)
@@ -199,7 +201,7 @@ theorem step_cmpEq (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_cmpLg (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCmpLg, 1)) :
-    (machine cfg).step b code s =
+    (aluMachine cfg).step b code s =
       .next (issuePost s (.clearError :: writeSccW (s.readCell (.sgpr 0) != 0)) 1) :=
   step_salu hr hfetch hd forms_cmpLg rfl rfl rfl nt_cmpLg
     (by rw [cb_cmpLg]; exact sCmpLgU32_spec _ _ _ (rd_sgpr s 0 (by decide)) (b := 0) rfl)
@@ -207,7 +209,7 @@ theorem step_cmpLg (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_cmpGe (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCmpGe, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       writeSccW !(decide (s.readCell (.sgpr 0) < s.readCell (.sgpr 1)))) 1) :=
   step_salu hr hfetch hd forms_cmpGe rfl rfl rfl nt_cmpGe
     (by rw [cb_cmpGe]
@@ -216,7 +218,7 @@ theorem step_cmpGe (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_selM1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSelM1, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       [.word (.sgpr 0) (if s.readScc then -1 else 0)]) 1) := by
   refine step_salu hr hfetch hd forms_sel rfl rfl rfl nt_selM1 ?_
     (by simp [failed, Write.word, Write.isError]) (dataW_sgpr 0 _)
@@ -226,7 +228,7 @@ theorem step_selM1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_sel1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSel1, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       [.word (.sgpr 0) (if s.readScc then 1 else 0)]) 1) := by
   refine step_salu hr hfetch hd forms_sel rfl rfl rfl nt_sel1 ?_
     (by simp [failed, Write.word, Write.isError]) (dataW_sgpr 0 _)
@@ -236,7 +238,7 @@ theorem step_sel1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_selS3S2 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSelS3S2, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       [.word (.sgpr 0) (if s.readScc then s.readCell (.sgpr 3) else s.readCell (.sgpr 2))]) 1) := by
   refine step_salu hr hfetch hd forms_sel rfl rfl rfl nt_selS3S2 ?_
     (by simp [failed, Write.word, Write.isError]) (dataW_sgpr 0 _)
@@ -246,7 +248,7 @@ theorem step_selS3S2 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_selVcc (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iSelVcc, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       setVccRawW cfg (if s.readScc then -1 else 0)) 1) := by
   refine step_salu hr hfetch hd forms_sel64 rfl rfl rfl nt_selVcc ?_
     (by simp [failed, setVccRawW, Write.word, Write.isError]) (dataW_vcc _)
@@ -254,7 +256,7 @@ theorem step_selVcc (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_addI (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iAddI, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       ([.word (.sgpr 3) (s.readCell (.sgpr 2) + 1)] ++
         writeSccW ((RjArith.Scalar.addCoI32 (s.readCell (.sgpr 2)) 1).2 != 0#32))) 1) :=
   step_salu hr hfetch hd forms_addI rfl rfl rfl nt_addI
@@ -265,7 +267,7 @@ theorem step_addI (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_addc (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iAddc, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       ([.word (.sgpr 0) (s.readCell (.sgpr 2) + 0 + (if s.readScc then 1 else 0))] ++
         writeSccW (decide ((s.readCell (.sgpr 2)).toNat + (0 : BitVec 32).toNat +
           s.readScc.toNat ≥ 2 ^ 32)))) 1) :=
@@ -409,7 +411,7 @@ abbrev act (s : WaveState cfg) : BitVec 64 := s.execMask &&& s.vgprWriteMaskView
 
 theorem step_orS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iOrS0, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => s.readCell (.sgpr 0) ||| s.readCell (.vgpr 0 l))
         (List.range 64)) 1) :=
   step_binary hr hfetch hd forms_570 rfl rfl _ RjArith.Api.rj_arith_v_or_b32_w64 (vD 0) (vS0 0)
@@ -417,7 +419,7 @@ theorem step_orS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_andS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iAndS0, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => s.readCell (.sgpr 0) &&& s.readCell (.vgpr 0 l))
         (List.range 64)) 1) :=
   step_binary hr hfetch hd forms_569 rfl rfl _ RjArith.Api.rj_arith_v_and_b32_w64 (vD 0) (vS0 0)
@@ -425,7 +427,7 @@ theorem step_andS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_lshr31 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iLshr31, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => s.readCell (.vgpr 0 l) >>> (31#32 &&& 31))
         (List.range 64)) 1) :=
   step_binary hr hfetch hd forms_566 rfl rfl _ RjArith.Api.rj_arith_v_lshrrev_b32_w64 (vD 0)
@@ -434,7 +436,7 @@ theorem step_lshr31 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_cndM1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCndM1, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => if s.vccMask.getLsbD l then s.readCell (.vgpr 0 l) else -1)
         (List.range 64)) 1) :=
   step_cndmask hr hfetch hd forms_550 rfl rfl (vD 0) (vS0 193) (vV1 0) cb_cndM1 ds_cndM1 vD0
@@ -442,7 +444,7 @@ theorem step_cndM1 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_cnd0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iCnd0, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => if s.vccMask.getLsbD l then s.readCell (.vgpr 0 l) else 0)
         (List.range 64)) 1) :=
   step_cndmask hr hfetch hd forms_550 rfl rfl (vD 0) (vS0 128) (vV1 0) cb_cnd0 ds_cnd0 vD0
@@ -450,7 +452,7 @@ theorem step_cnd0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_xor101 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iXor101, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 1 (act s) (fun l => s.readCell (.vgpr 0 l) ^^^ s.readCell (.vgpr 1 l))
         (List.range 64)) 1) :=
   step_binary hr hfetch hd forms_571 rfl rfl _ RjArith.Api.rj_arith_v_xor_b32_w64 (vD 1)
@@ -459,7 +461,7 @@ theorem step_xor101 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_xor002 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iXor002, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => s.readCell (.vgpr 0 l) ^^^ s.readCell (.vgpr 2 l))
         (List.range 64)) 1) :=
   step_binary hr hfetch hd forms_571 rfl rfl _ RjArith.Api.rj_arith_v_xor_b32_w64 (vD 0)
@@ -468,7 +470,7 @@ theorem step_xor002 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_or010 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iOr010, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => s.readCell (.vgpr 1 l) ||| s.readCell (.vgpr 0 l))
         (List.range 64)) 1) :=
   step_binary hr hfetch hd forms_570 rfl rfl _ RjArith.Api.rj_arith_v_or_b32_w64 (vD 0)
@@ -477,7 +479,7 @@ theorem step_or010 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_b3x7e (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iB3x7e, 2)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => RjArith.Int.truthTable (s.readCell (.vgpr 0 l))
         (s.readCell (.vgpr 2 l)) (s.readCell (.vgpr 1 l)) ((0x7e : BitVec 64).setWidth 8))
         (List.range 64)) 2) :=
@@ -488,7 +490,7 @@ theorem step_b3x7e (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_b3x0c (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iB3x0c, 2)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => RjArith.Int.truthTable (s.readCell (.vgpr 0 l))
         (s.readCell (.vgpr 1 l)) (s.readCell (.vgpr 0 l)) ((0x0c : BitVec 64).setWidth 8))
         (List.range 64)) 2) :=
@@ -499,7 +501,7 @@ theorem step_b3x0c (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 
 theorem step_bfi (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (iBfi, 2)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun l => (s.readCell (.vgpr 0 l) &&& 0) |||
         (~~~s.readCell (.vgpr 0 l) &&& s.readCell (.vgpr 1 l))) (List.range 64)) 2) :=
   step_ternary hr hfetch hd forms_864 rfl rfl _ RjArith.Api.rj_arith_v_bfi_b32_w64 0 (vD 0)
@@ -509,7 +511,7 @@ theorem step_bfi (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
 /-- `v_mov_b32_e32 v0, s0` (the pilot's class 265 form). -/
 theorem step_movS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
     (hd : Decode.decodeWindow w = .ok (Pilot.iMov, 1)) :
-    (machine cfg).step b code s = .next (issuePost s (.clearError ::
+    (aluMachine cfg).step b code s = .next (issuePost s (.clearError ::
       vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)) 1) := by
   rw [Wave.machine_step hfetch]
   obtain ⟨r, hb, hc, hw⟩ := Pilot.body_mov hr.2
@@ -517,7 +519,8 @@ theorem step_movS0 (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
       (List.range 64) := hw
   have hdw := dataW_vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)
   rw [← hw']
-  refine issue_alu hd Pilot.forms_mov rfl rfl (by simp [hr.1]) hb hc ?_ (Pilot.events_mov _ r hb)
+  refine issue_alu_step hd (by rfl) Pilot.forms_mov rfl rfl (by simp [hr.1]) hb hc
+    ?_ (Pilot.events_mov _ r hb)
     ?_ ?_
   · rw [hw']
     have := failed_vWrites 0 (act s) (fun _ => s.readCell (.sgpr 0)) (List.range 64)

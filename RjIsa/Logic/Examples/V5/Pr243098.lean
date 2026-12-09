@@ -35,7 +35,7 @@ set_option maxRecDepth 100000
 namespace RjIsa.Logic.Examples.V5.Pr243098
 
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.WavePilot RjIsa.Verify.V5
-open RjIsa.Logic.Examples.V5 RjArith.Int
+open RjIsa.Logic.WaveAlu RjIsa.Logic.Examples.V5 RjArith.Int
 
 /-! ## Truth tables -/
 
@@ -94,8 +94,8 @@ def res126 (s : WaveState cfg) (l : Nat) : BitVec 32 :=
 
 theorem run_before126 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b before126).sys (machine cfg))
-      ((region b before126).exitTest (machine cfg)) s (.exit t) ∧
+    ∃ t, Reach ((region b before126).sys (aluMachine cfg))
+      ((region b before126).exitTest (aluMachine cfg)) s (.exit t) ∧
       ∀ l < 64, t.readCell (.vgpr 0 l) = res126 s l := by
   have hs : before126.size < 2 ^ 32 := by decide
   -- v_xor_b32_e32 v1, v0, v1
@@ -155,8 +155,8 @@ theorem run_before126 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
 
 theorem run_after126 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b after126).sys (machine cfg))
-      ((region b after126).exitTest (machine cfg)) s (.exit t) ∧
+    ∃ t, Reach ((region b after126).sys (aluMachine cfg))
+      ((region b after126).exitTest (aluMachine cfg)) s (.exit t) ∧
       ∀ l < 64, t.readCell (.vgpr 0 l) = res126 s l := by
   have hs : after126.size < 2 ^ 32 := by decide
   -- v_bitop3_b32 v0, v0, v2, v1 bitop3:0x7e
@@ -170,20 +170,28 @@ theorem run_after126 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   · rfl
   · exact tt_7e _ _ _
 
-/-- **V5, PR #243098, `test_126`.** From every `Ready` state the GlobalISel before code and the
-`V_BITOP3` after code both run to their end without a model gap or an execution error, and
-agree on every lane of `v0`. -/
-theorem equiv126 (b : BitVec 64) :
-    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before126) (region b after126) := by
-  refine equiv_of_runs b before126 after126 (lanes 0) fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁⟩ := run_before126 (b := b) (s := (region b before126).init (machine cfg) s)
-    (ready_init hr) (init_pc b before126 s)
-  obtain ⟨t₂, h₂, e₂⟩ := run_after126 (b := b) (s := (region b after126).init (machine cfg) s)
-    (ready_init hr) (init_pc b after126 s)
+/-- `equiv126` with the two windows at bases `b₁` and `b₂`, on the plain ALU issue machine.
+`RjIsa.Logic.Examples.Machine.V5` lifts it to the wave machine. -/
+theorem equiv126At (b₁ b₂ : BitVec 64) :
+    Equiv (aluMachine cfg) Ready (obs (lanes 0)) (region b₁ before126)
+      (region b₂ after126) := by
+  refine equiv_of_runs b₁ b₂ before126 after126 (lanes 0) fun s hr => ?_
+  obtain ⟨t₁, h₁, e₁⟩ := run_before126 (b := b₁)
+    (s := (region b₁ before126).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₁ before126 s)
+  obtain ⟨t₂, h₂, e₂⟩ := run_after126 (b := b₂) (s := (region b₂ after126).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₂ after126 s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl, e₂ l hl]
   rfl
+
+/-- **V5, PR #243098, `test_126`.** From every `Ready` state the GlobalISel before code and the
+`V_BITOP3` after code both run to their end without a model gap or an execution error, and
+agree on every lane of `v0`. -/
+theorem equiv126 (b : BitVec 64) :
+    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before126) (region b after126) :=
+  Equiv.of_alu (equiv126At b b)
 
 /-! ## `test_12` -/
 
@@ -206,8 +214,8 @@ def res12 (s : WaveState cfg) (l : Nat) : BitVec 32 :=
 
 theorem run_before12 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b before12).sys (machine cfg))
-      ((region b before12).exitTest (machine cfg)) s (.exit t) ∧
+    ∃ t, Reach ((region b before12).sys (aluMachine cfg))
+      ((region b before12).exitTest (aluMachine cfg)) s (.exit t) ∧
       ∀ l < 64, t.readCell (.vgpr 0 l) = res12 s l := by
   have hs : before12.size < 2 ^ 32 := by decide
   -- v_bitop3_b32 v0, v0, v1, v0 bitop3:0xc
@@ -223,8 +231,8 @@ theorem run_before12 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
 
 theorem run_after12 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
     (hpc : s.pc = b + BitVec.ofNat 64 (4 * 0)) :
-    ∃ t, Reach ((region b after12).sys (machine cfg))
-      ((region b after12).exitTest (machine cfg)) s (.exit t) ∧
+    ∃ t, Reach ((region b after12).sys (aluMachine cfg))
+      ((region b after12).exitTest (aluMachine cfg)) s (.exit t) ∧
       ∀ l < 64, t.readCell (.vgpr 0 l) = res12 s l := by
   have hs : after12.size < 2 ^ 32 := by decide
   -- v_bfi_b32 v0, v0, 0, v1
@@ -235,19 +243,26 @@ theorem run_after12 {b : BitVec 64} {s : WaveState cfg} (hr : Ready s)
   rw [post_vgpr 0 _ _ 2 (by decide) hl]
   rfl
 
-/-- **V5, PR #243098, `test_12`.** From every `Ready` state the `V_BITOP3` before code and the
-`V_BFI` after code both run to their end without a model gap or an execution error, and agree
-on every lane of `v0`. -/
-theorem equiv12 (b : BitVec 64) :
-    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before12) (region b after12) := by
-  refine equiv_of_runs b before12 after12 (lanes 0) fun s hr => ?_
-  obtain ⟨t₁, h₁, e₁⟩ := run_before12 (b := b) (s := (region b before12).init (machine cfg) s)
-    (ready_init hr) (init_pc b before12 s)
-  obtain ⟨t₂, h₂, e₂⟩ := run_after12 (b := b) (s := (region b after12).init (machine cfg) s)
-    (ready_init hr) (init_pc b after12 s)
+/-- `equiv12` with the two windows at bases `b₁` and `b₂`, on the plain ALU issue machine.
+`RjIsa.Logic.Examples.Machine.V5` lifts it to the wave machine. -/
+theorem equiv12At (b₁ b₂ : BitVec 64) :
+    Equiv (aluMachine cfg) Ready (obs (lanes 0)) (region b₁ before12)
+      (region b₂ after12) := by
+  refine equiv_of_runs b₁ b₂ before12 after12 (lanes 0) fun s hr => ?_
+  obtain ⟨t₁, h₁, e₁⟩ := run_before12 (b := b₁) (s := (region b₁ before12).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₁ before12 s)
+  obtain ⟨t₂, h₂, e₂⟩ := run_after12 (b := b₂) (s := (region b₂ after12).init (aluMachine cfg) s)
+    (ready_init hr) (init_pc b₂ after12 s)
   refine ⟨t₁, t₂, h₁, h₂, fun x hx => ?_⟩
   obtain ⟨l, hl, rfl⟩ := mem_lanes hx
   rw [e₁ l hl, e₂ l hl]
   rfl
+
+/-- **V5, PR #243098, `test_12`.** From every `Ready` state the `V_BITOP3` before code and the
+`V_BFI` after code both run to their end without a model gap or an execution error, and agree
+on every lane of `v0`. -/
+theorem equiv12 (b : BitVec 64) :
+    Equiv (machine cfg) Ready (obs (lanes 0)) (region b before12) (region b after12) :=
+  Equiv.of_alu (equiv12At b b)
 
 end RjIsa.Logic.Examples.V5.Pr243098

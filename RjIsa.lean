@@ -91,5 +91,6 @@ import RjIsa.Verify.Machine
 import RjIsa.Logic.MachineWave
 import RjIsa.Logic.WaveAlu
 import RjIsa.Logic.MachineLift
+import RjIsa.Logic.Examples.Machine.V5
 import RjIsa.Launch
 import RjIsa.Verify.Launch
