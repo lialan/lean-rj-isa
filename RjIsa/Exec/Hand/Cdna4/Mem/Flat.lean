@@ -26,16 +26,19 @@ def flatCache (i : FlatFields) (d : VectorReq) : VectorReq :=
            nonTemporal := i.nt != 0 }
 
 /-- The FLAT load body: `n` dwords to `vdst` (AccVGPR with ACC), VMCNT, the addresses, the
-request.
+request; with EXEC 0 when `vdst` is out of range (`emptyMaskIfOutOfRange`, the `vdst` operand is
+`n` registers).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:88-100 @ e74d2436 -/
-def flatLoad (c : WaveConfig) (n : Nat) (i : FlatFields) : Body := do
-  flatFamilyGuard c
-  let d := flatCache i { VectorReq.init .global with
-    dstRegBase := some (unifiedVgpr i.acc i.vdst), elemSize := 4, numElems := n, isLoad := true,
-    waitCounterType := .vmcnt }
-  let d ← liftRd (flatCalculateAddressesP c i d)
-  pure (vectorResult c .global d)
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat_exec.cpp:88-100 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/flat.cpp:317-328 @ e74d2436 -/
+def flatLoad (c : WaveConfig) (n : Nat) (i : FlatFields) : Body :=
+  emptyMaskIfOutOfRange c [(unifiedVgpr i.acc i.vdst, n)] do
+    flatFamilyGuard c
+    let d := flatCache i { VectorReq.init .global with
+      dstRegBase := some (unifiedVgpr i.acc i.vdst), elemSize := 4, numElems := n,
+      isLoad := true, waitCounterType := .vmcnt }
+    let d ← liftRd (flatCalculateAddressesP c i d)
+    pure (vectorResult c .global d)
 
 /-- The FLAT store body: `n` dwords, VMCNT, the addresses, then the `data` VGPRs (AccVGPRs with
 ACC) of the EXEC lanes as the lane-major payload.

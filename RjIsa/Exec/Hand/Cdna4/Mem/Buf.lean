@@ -21,9 +21,11 @@ def mubufCache (i : MubufFields) (d : VectorReq) : VectorReq :=
 /-- The raw MUBUF load body for `n` dwords. With LDS: an LDS-destination request (dword-extended,
 no sign extension), the addresses, then `prepare_lds_destination` at `(M0 & 0x3ffff) + OFFSET`
 with `payload` bytes per lane `stride` apart. Without: `n` dwords to `vdata` (AccVGPR with ACC)
-and the addresses. VMCNT, the GFX940 Mtype.
+and the addresses, with EXEC 0 when `vdata` (the only destination operand, `n` registers) is out
+of range (`emptyMaskIfOutOfRange`). VMCNT, the GFX940 Mtype.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:548-578 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf_exec.cpp:548-578 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/mubuf.cpp:979-1004 @ e74d2436 -/
 def mubufLoad (c : WaveConfig) (n payload stride : Nat) (i : MubufFields) : Body := do
   if i.lds != 0 then
     let d := mubufCache i { VectorReq.init .global with
@@ -36,7 +38,7 @@ def mubufLoad (c : WaveConfig) (n payload stride : Nat) (i : MubufFields) : Body
     let offset : Int := ((m0 &&& 0x3ffff).toNat : Int) + i.offset
     pure (vectorResult c .global
       (prepareLdsDestination d (base.setWidth 32) (size.setWidth 32) offset payload stride))
-  else
+  else emptyMaskIfOutOfRange c [(unifiedVgpr i.acc i.vdata, n)] do
     let d := mubufCache i { VectorReq.init .global with
       dstRegBase := some (unifiedVgpr i.acc i.vdata), elemSize := 4, numElems := n, isLoad := true,
       waitCounterType := .vmcnt }

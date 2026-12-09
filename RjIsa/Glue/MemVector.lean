@@ -18,6 +18,10 @@ headers and `buffer_address.h`:
   load whose result VGPRs the wave does not own and allocate. It runs right after the class
   callback, before anything reads the request, so the Lean bodies apply it when they hand the
   request over (`vectorResult`), which leaves `RjIsa.Step` unchanged.
+* `emptyMaskIfOutOfRange`: before the class callback, `execute_with_backend` runs a memory
+  instruction whose destination VGPR operand lies outside the allocated bank (cdna2-4) with EXEC
+  0 (`execute_with_empty_memory_mask`); the body runs under `withEmptyExec`, which answers every
+  EXEC read with 0.
 
 Register indices are relative to the wave's VGPR allocation (`RjIsa.Mem.Request`).
 -/
@@ -172,5 +176,33 @@ def qualifyCdna4MemoryDestination (c : WaveConfig) (d : VectorReq) : VectorReq :
 destination qualification of `execute_instruction_locked`. -/
 def vectorResult (c : WaveConfig) (p : Pipeline) (d : VectorReq) : Result :=
   { writes := [], mem := some (.vector p (qualifyCdna4MemoryDestination c d)) }
+
+/-- Whether a location is one of the EXEC words. -/
+def isExecLoc (x : Loc) : Bool := x == .cell .execLo || x == .cell .execHi
+
+/-- `p` with EXEC cleared for its duration: every read of `execLo` or `execHi` answers 0, other
+reads are unchanged (the `RestoreExec` guard of `execute_with_empty_memory_mask`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1714-1728 @ e74d2436 -/
+def withEmptyExec {α : Type} : Rd α → Rd α
+  | .pure a => .pure a
+  | .get x k => if isExecLoc x then withEmptyExec (k 0) else .get x fun v => withEmptyExec (k v)
+
+/-- `memory_destination_out_of_range`: on cdna2-4, a destination VGPR operand (unified index,
+`max 1 (bits / 32)` registers; `dsts`) outside the allocated bank of its index.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.cpp:61-74 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:188-190 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:535-539 @ e74d2436 -/
+def memoryDestinationOutOfRange (c : WaveConfig) (dsts : List (Nat × Nat)) : Bool :=
+  (c.family == .cdna2 || c.family == .cdna3 || c.family == .cdna4) &&
+    dsts.any fun (r, w) => !c.unifiedVgprRangeIsAllocated r w
+
+/-- `execute_with_backend` for a memory instruction: with a destination out of range
+(`memoryDestinationOutOfRange`) the body runs with EXEC 0 (`withEmptyExec`), else unchanged.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna4/execution_backend_exec.cpp:37-53 @ e74d2436 -/
+def emptyMaskIfOutOfRange (c : WaveConfig) (dsts : List (Nat × Nat)) (b : Body) : Body :=
+  if memoryDestinationOutOfRange c dsts then ExceptT.mk (withEmptyExec b.run) else b
 
 end RjIsa.Glue.Mem
