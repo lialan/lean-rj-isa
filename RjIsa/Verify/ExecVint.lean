@@ -1230,24 +1230,31 @@ theorem lockedX_frame_valu (c : WaveConfig) (isValu : Bool) (dsts : List Opnd) (
       exact hb r' hr' x hx
     · cases h
 
-set_option maxRecDepth 100000 in
-/-- No VINT class has a pilot, U-SALU or U-SCTRL form, and every one has a VINT form
-(kernel-checked). -/
+/-- The family (its table with the modifier paths joined) is one of
+`RjIsa.Exec.Table.families`. -/
+theorem mem_families : (Families.DppSdwa.withModifiers Families.Vint.table,
+    Families.Vint.classes) ∈ Table.families ++ Table.memFamilies := by
+  simp [Table.families]
+
+/-- No VINT class has a pilot, U-SALU or U-SCTRL form, and every one has a VINT form. -/
 theorem vint_classes_tables : (Families.Vint.classes.all fun cls =>
     (Cdna4.formsWith none cls).isNone && (Families.Salu.table cls).isNone &&
-      (Families.Sctrl.table cls).isNone && (Families.Vint.table cls).isSome) = true := by
-  decide +kernel
+      (Families.Sctrl.table cls).isNone && (Families.Vint.table cls).isSome) = true :=
+  List.all_eq_true.2 fun _ hk => by
+    have hv := Table.family_covers mem_families hk
+    simp only [Families.DppSdwa.withModifiers, Option.isSome_map] at hv
+    simp only [Table.family_pilot mem_families hk,
+      Table.family_none mem_families (t' := Families.Salu.table) (cs' := Families.Salu.classes)
+        (by simp [Table.families]) (by decide) hk,
+      Table.family_none mem_families (t' := Families.Sctrl.table) (cs' := Families.Sctrl.classes)
+        (by simp [Table.families]) (by decide) hk, hv, Option.isNone_none, Bool.and_true]
 
 /-- On a VINT class the production table (`RjIsa.Exec.Table.forms`, which the O1 executor and
 the FFI backend run) is the VINT table with the DPP/SDWA modifier paths joined. -/
 theorem table_forms_vint {cls : Nat} (h : cls ∈ Families.Vint.classes) :
-    Table.forms cls = (Families.Vint.table cls).map (Families.DppSdwa.compose cls) := by
-  have := List.all_eq_true.1 vint_classes_tables cls h
-  simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at this
-  obtain ⟨⟨⟨h1, h2⟩, h4⟩, h3⟩ := this
-  obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 h3
-  simp [Table.forms, Table.formsWith, h1, Table.families, h2, h4,
-    Families.DppSdwa.withModifiers, hf]
+    Table.forms cls = (Families.Vint.table cls).map (Families.DppSdwa.compose cls) :=
+  Table.forms_of_family (t := Families.DppSdwa.withModifiers Families.Vint.table)
+    (by simp [Table.families]) h
 
 /-- Off the DPP/SDWA modifier paths a VINT instruction executes as on the VINT table. -/
 theorem vint_exec_table {i : Decode.DecodedInst} {s : WaveState c}

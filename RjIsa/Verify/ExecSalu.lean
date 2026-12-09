@@ -354,18 +354,24 @@ theorem table_frame {k : Nat} {f : Cdna4.Form} (hf : table k = some f) (c : Wave
   · rw [genForm_callback] at hr
     exact (run_frame c _ _ g r hr x hx).salu
 
+open Families.Salu in
+/-- A form of the family table belongs to a listed class. -/
+theorem table_mem {k : Nat} {f : Cdna4.Form} (h : table k = some f) : k ∈ classes := by
+  rcases table_cases h with hh | ⟨e, he, rfl, -⟩
+  · unfold hand at hh
+    split at hh <;> first | (simp only [reduceCtorEq] at hh; done) | decide
+  · exact List.mem_append_right _ (List.mem_map_of_mem he)
+
+/-- The family is one of `RjIsa.Exec.Table.families`. -/
+theorem mem_families :
+    (Families.Salu.table, Families.Salu.classes) ∈ Table.families ++ Table.memFamilies := by
+  simp [Table.families]
+
 /-- A class of the family table has the same form in `RjIsa.Exec.Table.forms`. -/
 theorem forms_of_salu {k : Nat} {f : Cdna4.Form} (h : Families.Salu.table k = some f) :
     Table.forms k = some f := by
-  have hp : Cdna4.formsWith none k = none := by
-    unfold Cdna4.formsWith
-    split
-    · exact absurd h (by rw [show Families.Salu.table 127 = none from rfl]; simp)
-    · exact absurd h (by rw [show Families.Salu.table 265 = none from rfl]; simp)
-    · exact absurd h (by rw [show Families.Salu.table 551 = none from rfl]; simp)
-    · exact absurd h (by rw [show Families.Salu.table 805 = none from rfl]; simp)
-    · rfl
-  simp only [Table.forms, Table.formsWith, hp, Table.families, List.findSome?, h]
+  rw [Table.forms_of_family (t := Families.Salu.table) (by simp [Table.families])
+    (table_mem h), h]
 
 /-! ## The callback boundary -/
 
@@ -435,10 +441,8 @@ theorem salu_vgpr_unchanged {i : Decode.DecodedInst} {s t : WaveState c} {e : Ef
   salu_unchanged hf h (by rintro (h | h) <;> cases h)
 
 /-- Every listed class has a form. -/
-theorem table_covers : ∀ k ∈ Families.Salu.classes, (Families.Salu.table k).isSome = true := by
-  intro k hk
-  have : Families.Salu.classes.all (fun k => (Families.Salu.table k).isSome) = true := by decide
-  exact List.all_eq_true.1 this k hk
+theorem table_covers : ∀ k ∈ Families.Salu.classes, (Families.Salu.table k).isSome = true :=
+  fun _ hk => Table.family_covers mem_families hk
 
 /-- The V1 frame instantiated for every class of the family: its form exists, and its callback
 writes only scalar cells and STATUS. -/

@@ -293,10 +293,8 @@ theorem form_frame {f : Cdna4.Form} (hf : MfmaForm f) (c : WaveConfig) (i : Deco
   · exact ⟨_, _, scaleBody_frame c _ _ _ i _ _ _ _ _ _ g r hr⟩
 
 /-- Every listed class has a form. -/
-theorem table_covers : ∀ k ∈ Families.Mfma.classes, (Families.Mfma.table k).isSome = true := by
-  intro k hk
-  have : Families.Mfma.classes.all (fun k => (Families.Mfma.table k).isSome) = true := by decide
-  exact List.all_eq_true.1 this k hk
+theorem table_covers : ∀ k ∈ Families.Mfma.classes, (Families.Mfma.table k).isSome = true :=
+  fun _ hk => Table.family_covers (t := Families.Mfma.table) (by simp [Table.families]) hk
 
 /-- The V1 frame instantiated for every class of the family: its form exists, and its callback
 writes only words of one destination region in lanes of the VGPR write mask. -/
@@ -311,11 +309,8 @@ theorem classes_frame : ∀ k ∈ Families.Mfma.classes, ∃ f, Families.Mfma.ta
 /-! ## The callback boundary -/
 
 /-- The production table resolves every MFMA class to its family form. -/
-theorem forms_eq_table : ∀ k ∈ Families.Mfma.classes, Table.forms k = Families.Mfma.table k := by
-  intro k hk
-  simp only [Families.Mfma.classes, Gen.Cdna4.Mfma.classes, List.cons_append, List.nil_append,
-    List.mem_cons, List.not_mem_nil, or_false] at hk
-  repeat (rcases hk with rfl | hk; · rfl)
+theorem forms_eq_table : ∀ k ∈ Families.Mfma.classes, Table.forms k = Families.Mfma.table k :=
+  fun _ hk => Table.forms_of_family (t := Families.Mfma.table) (by simp [Table.families]) hk
 
 /-- The callback boundary through the slice, for any execution table: the post-state of
 `executeInstruction` is the slice execution of the locked body, with the reported ALU causes
