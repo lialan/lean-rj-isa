@@ -64,3 +64,11 @@ path = "ffi/glue/rjisa_ffi_glue.c"
 [[lean_exe]]
 name = "isatest_atomic"
 root = "RjIsaTest.Atomic.Main"
+
+[[lean_lib]]
+name = "RjIsaTestO3"
+globs = ["RjIsaTest.O3.+"]
+
+[[lean_exe]]
+name = "isatest_o3"
+root = "RjIsaTest.O3.Main"
