@@ -159,4 +159,172 @@ theorem binaryBodyG_add (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (e : 
     rfl
   · exact binaryExactG_add t flags g e _ D A B hv hd hs hx
 
+theorem binaryG_body (op : BinaryOp) (t : Fp32Target) (flags : BitVec 64) (g : GuestFp)
+    (e : BitVec 32) (inst : BitVec 64) (D A B : Vgpr 32) (hs : reportsFpStatus flags = false)
+    (hd : (inst >>> 32 != 0) = false) :
+    binaryG op t flags g e inst D A B = binaryBodyG op t flags g e inst D A B := by
+  unfold binaryG Dpp.dispatch
+  simp only [hs, hd, Bool.false_and, Bool.false_eq_true, ↓reduceIte, bind, Except.bind, pure,
+    Except.pure]
+
+/-! ## Lifting a lane-wise Wave32 kernel to Wave64 -/
+
+theorem binaryWave64G_lanes (op : BinaryOp) (t : Fp32Target) (flags : BitVec 64) (g : GuestFp)
+    (exec inst : BitVec 64) (d a b : Vgpr 64) (G : BitVec 32 → BitVec 32 → BitVec 32)
+    (hrun : ∀ e D A B, binaryG op t flags g e inst D A B =
+      .ok ⟨Vgpr.mapExec e D (fun i => G A[i] B[i]), e, 0⟩)
+    (hdpp : (inst &&& dpp16 == 0) = true) :
+    binaryWave64G op t flags g exec inst d a b =
+      .ok ⟨Vgpr.mapExec exec d (fun i => G a[i] b[i]), exec, 0⟩ := by
+  have hh : ∀ h, Dpp.halfWaveFlags inst h = inst := by
+    intro h
+    unfold Dpp.halfWaveFlags
+    simp only [hdpp, ↓reduceIte]
+  unfold binaryWave64G Dpp.wave64Halves
+  simp only [hh, hrun, bind, Except.bind, pure, Except.pure]
+  split
+  · rename_i he
+    rw [beq_iff_eq] at he
+    subst he
+    rw [Vgpr.mapExec_zero]
+    rfl
+  · simp only [BinaryResult.ofHalves, execHalf_append]
+    have hz : (0 : BitVec 32) ||| 0 = 0 := rfl
+    have hf : (fun i : Fin 64 => G a[i] b[i]) =
+        fun i : Fin 64 => G (a.lane i.val) (b.lane i.val) := by
+      funext i
+      simp only [Fin.getElem_fin, lane_of_lt a i.val i.isLt, lane_of_lt b i.val i.isLt]
+    have hx := ofHalves_mapExec exec d (fun j => G (a.lane j) (b.lane j))
+    rw [hz, hf, ← hx]
+    simp only [Vgpr.half, Vector.getElem_ofFn, Fin.getElem_fin, Nat.mul_zero, Nat.zero_add,
+      Nat.mul_one]
+
+theorem strictPrologue_status {flags flags' : BitVec 64} (h : strictPrologue flags = .ok flags') :
+    reportsFpStatus flags' = false := by
+  unfold strictPrologue at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · rename_i hr
+      cases h
+      simpa using hr
+
+theorem binaryEntryWave64_lanes (op : BinaryOp) (t : Fp32Target) (sdwa : Bool)
+    (flags inst exec : BitVec 64) (d a b : Vgpr 64) (flags' : BitVec 64)
+    (G : BitVec 32 → BitVec 32 → BitVec 32) (hp : strictPrologue flags = .ok flags')
+    (hs : (inst &&& aluSdwa == 0) = true) (hdpp : (inst &&& dpp16 == 0) = true)
+    (hrun : ∀ e D A B, binaryG op t flags' (GuestFp.ofFlags flags') e inst D A B =
+      .ok ⟨Vgpr.mapExec e D (fun i => G A[i] B[i]), e, 0⟩) :
+    binaryEntryWave64 op t sdwa flags inst exec d a b =
+      .ok ⟨Vgpr.mapExec exec d (fun i => G a[i] b[i]), exec, 0⟩ := by
+  unfold binaryEntryWave64
+  rw [hp]
+  simp only [bind, Except.bind]
+  cases sdwa
+  · exact binaryWave64G_lanes op t flags' _ exec inst d a b G hrun hdpp
+  · simp only [↓reduceIte, withSdwaOutput, hs]
+    exact binaryWave64G_lanes op t flags' _ exec inst d a b G hrun hdpp
+
+/-! ## Words for the wave -/
+
+/-- `validate … = .ok ()` as a test. -/
+def okB (x : Except RjError Unit) : Bool :=
+  match x with
+  | .ok _ => true
+  | .error _ => false
+
+theorem okB_eq {x : Except RjError Unit} (h : okB x = true) : x = .ok () := by
+  cases x with
+  | ok u => rfl
+  | error e => simp [okB] at h
+
+/-- A lane-wise binary operation on words over the EXEC lanes of a Wave64 VGPR. -/
+@[inline] def mapLanesU (exec : BitVec 64) (d a b : Vgpr 64) (f : UInt32 → UInt32 → UInt32) :
+    Vgpr 64 :=
+  let e := UInt64.ofBitVec exec
+  Vector.ofFn fun i =>
+    if execBit e i.val then (f (UInt32.ofBitVec a[i]) (UInt32.ofBitVec b[i])).toBitVec else d[i]
+
+theorem mapLanesU_eq (exec : BitVec 64) (d a b : Vgpr 64) (f : UInt32 → UInt32 → UInt32)
+    (G : BitVec 32 → BitVec 32 → BitVec 32)
+    (h : ∀ x y : UInt32, (f x y).toBitVec = G x.toBitVec y.toBitVec) :
+    mapLanesU exec d a b f = Vgpr.mapExec exec d (fun i => G a[i] b[i]) := by
+  unfold mapLanesU Vgpr.mapExec
+  dsimp only
+  refine congrArg Vector.ofFn (funext fun i => ?_)
+  rw [execBit_eq exec i.val i.isLt, h]
+
+/-! ## ADD -/
+
+/-- The FMA instruction of an exact ADD lane. -/
+def addLaneInst (t : Fp32Target) (g : GuestFp) (inst : BitVec 64) : BitVec 64 :=
+  fmaCoreInst t g (addInst (binaryInst t g inst))
+
+/-- The controls under which `binaryEntryWave64 .add` with resolved flags `flags` is the exact
+lane-wise ADD: no SDWA or DPP, valid controls, exact semantics without FP status. -/
+def addOk (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (inst : BitVec 64) : Bool :=
+  inst &&& aluSdwa == 0 && inst &&& dpp16 == 0 && !(inst >>> 32 != 0) &&
+    okB (validate flags (inst &&& ~~~binaryKnown) (binaryFpFlags t)) && isExact flags &&
+    okB (validate (fmaFlags flags) ((addInst (binaryInst t g inst) &&& 0xffffffff) &&&
+      ~~~kFma32InstructionFlags) (kFmaGuestFpFlags ||| if t.isRdna3 then fpDx10ClampOff else 0)) &&
+    !(addInst (binaryInst t g inst) >>> 32 != 0) && !reportsFpStatus (fmaFlags flags) &&
+    isExact (fmaFlags flags)
+
+theorem binaryG_add (t : Fp32Target) (flags : BitVec 64) (g : GuestFp) (inst : BitVec 64)
+    (hs : reportsFpStatus flags = false) (h : addOk t flags g inst = true) (e : BitVec 32)
+    (D A B : Vgpr 32) :
+    binaryG .add t flags g e inst D A B =
+      .ok ⟨Vgpr.mapExec e D (fun i =>
+        fmaInstructionValue A[i] 0x3f800000 B[i] g (addLaneInst t g inst) t false), e, 0⟩ := by
+  unfold addOk at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, hd⟩, hv1⟩, hx1⟩, hv⟩, hd2⟩, hs2⟩, hx⟩ := h
+  rw [binaryG_body _ _ _ _ _ _ _ _ _ hs hd]
+  exact binaryBodyG_add t flags g e inst D A B (okB_eq hv1) hx1 (okB_eq hv) hd2 hs2 hx
+
+/-- `binaryEntryWave64` with a word kernel for the exact ADD. -/
+def binaryEntryWave64Fast (op : BinaryOp) (t : Fp32Target) (sdwa : Bool)
+    (flags inst exec : BitVec 64) (d a b : Vgpr 64) : Except RjError (BinaryResult 64) :=
+  match op with
+  | .add =>
+    match strictPrologue flags with
+    | .ok f =>
+      let g := GuestFp.ofFlags f
+      if addOk t f g inst then
+        let k := FmaCtl.of g (addLaneInst t g inst) t
+        .ok ⟨mapLanesU exec d a b (fun x y => fmaLaneU k x 0x3f800000 y), exec, 0⟩
+      else binaryEntryWave64 .add t sdwa flags inst exec d a b
+    | .error _ => binaryEntryWave64 .add t sdwa flags inst exec d a b
+  | op => binaryEntryWave64 op t sdwa flags inst exec d a b
+
+@[csimp] theorem binaryEntryWave64_fast : @binaryEntryWave64 = @binaryEntryWave64Fast := by
+  funext op t sdwa flags inst exec d a b
+  unfold binaryEntryWave64Fast
+  split
+  · split
+    · rename_i f hp
+      dsimp only
+      split
+      · rename_i h
+        have hs := strictPrologue_status hp
+        have h' := h
+        unfold addOk at h'
+        simp only [Bool.and_eq_true] at h'
+        have hl := binaryEntryWave64_lanes .add t sdwa flags inst exec d a b f
+          (fun x y => fmaInstructionValue x 0x3f800000 y (GuestFp.ofFlags f)
+            (addLaneInst t (GuestFp.ofFlags f) inst) t false)
+          hp h'.1.1.1.1.1.1.1.1 h'.1.1.1.1.1.1.1.2 (binaryG_add t f _ inst hs h)
+        have hm := mapLanesU_eq exec d a b
+          (fun x y => fmaLaneU (FmaCtl.of (GuestFp.ofFlags f)
+            (addLaneInst t (GuestFp.ofFlags f) inst) t) x 0x3f800000 y)
+          (fun x y => fmaInstructionValue x 0x3f800000 y (GuestFp.ofFlags f)
+            (addLaneInst t (GuestFp.ofFlags f) inst) t false)
+          (fun x y => by rw [fmaLaneU_eq]; rfl)
+        rw [hl, hm]
+      · rfl
+    · rfl
+  · rfl
+
 end RjIsa.Perf.Fp32
