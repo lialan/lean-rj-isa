@@ -88,3 +88,5 @@ import RjIsa.Machine.Issue
 import RjIsa.Machine.Step
 import RjIsa.Verify.Machine
 import RjIsa.Logic.MachineWave
+import RjIsa.Launch
+import RjIsa.Verify.Launch

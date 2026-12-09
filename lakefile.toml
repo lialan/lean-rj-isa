@@ -93,3 +93,11 @@ root = "RjIsaBench.Main"
 # The link includes RjIsaFfi's C glue (a moreLinkObjs input), compiled with the toolchain clang's
 # freestanding headers as the library build does.
 moreLinkArgs = ["-nostdinc", "-isystem=/include/clang", "-I=/include"]
+
+[[lean_lib]]
+name = "RjIsaTestLaunch"
+globs = ["RjIsaTest.Launch.+"]
+
+[[lean_exe]]
+name = "isatest_launch"
+root = "RjIsaTest.Launch.Main"
