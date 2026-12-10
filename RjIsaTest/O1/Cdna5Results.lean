@@ -61,6 +61,25 @@ def classOfLine (line : String) : Option Nat := do
 /-- The last path component. -/
 def baseName (p : String) : String := (p.splitOn "/").getLast!
 
+/-- A comma-separated class list (`--classes`, `--nan-classes`). -/
+def parseIds (s : String) : List Nat := (s.splitOn ",").filterMap fun x => x.toNat?
+
+/-- The value of the first `flag VALUE` pair of `args`, and `args` without it. -/
+def takeOpt (flag : String) : List String → Option String × List String
+  | f :: v :: rest =>
+    if f == flag then (some v, rest)
+    else let (o, r) := takeOpt flag (v :: rest); (o, f :: r)
+  | as => (none, as)
+
+/-- The replay's NaN hook (`tools/o1_cdna5/o1.py` passes each family's `nan_allowance`):
+exact with `--no-nan-allowance`; with `--nan-classes LIST` the allowance hook for the listed
+classes and exact comparison for the others; else the allowance hook for every class. -/
+def nanHookOf (exact : Bool) (only : Option (List Nat)) : NanHook :=
+  if exact then noNanAllowance else
+  match only with
+  | none => mirrorAllowance
+  | some cs => fun cls m al x w g => cs.contains cls && mirrorAllowance cls m al x w g
+
 /-- The replay's counters. -/
 structure Tally where
   records : Nat := 0
@@ -137,5 +156,8 @@ def Tally.print (t : Tally) : IO Unit := do
 
 #guard classOfLine "{\"v\":1,\"arch\":\"cdna5\",\"corpus\":\"x\",\"class\":597,\"m\":1}" == some 597
 #guard formKey 292 "issue" 7 "modifier:dpp" == "292 issue m7 modifier:dpp"
+#guard takeOpt "--nan-classes" ["a", "--nan-classes", "1,2", "b"] == (some "1,2", ["a", "b"])
+#guard takeOpt "--nan-classes" ["a", "--nan-classes"] == (none, ["a", "--nan-classes"])
+#guard parseIds "725,,3" == [725, 3]
 
 end RjIsaTest.O1.Cdna5

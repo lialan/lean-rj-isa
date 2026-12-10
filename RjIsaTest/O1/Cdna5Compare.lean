@@ -20,7 +20,9 @@ its boundary, on a cdna5 class table (`RjIsa.Exec.Table.forms5` by default):
 * `sequence`: the issue step once per recorded step (`sequence.steps`), each step fetching at
   the PC the previous one left; the per-step summary `{step, run, pc, exec, vcc, mode,
   setreg_msb_hazard}` (`run` = `released` with zero fields once the wave halted or was
-  cancelled, when the recorder stops stepping) is compared with the record's, and the effects are
+  cancelled, when the recorder stops stepping), plus `isa_diagnostics` (the step's
+  `Event.undefinedBehavior` count, the CU's `isa_diagnostic_count` delta of that step) when it is
+  not 0, is compared with the record's, and the effects are
   accumulated as the recorder does (`halted`/`cancelled` once set, trap entries and the UB count
   summed, messages and ALU exceptions appended, `step` the last step's). The CU cycle counter an
   instruction of step `k` reads is `k + 1` (`env.shader_cycles` is the count after the boundary).
@@ -107,14 +109,16 @@ def issueAt (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (s : Wa
   | some w => Step.Cdna5.issueWords c w s table
 
 /-- A step summary (`StepSummary` of the recorder): the wave's run state, PC, EXEC, VCC, MODE and
-latch after the step, or `released` with zero fields once it halted or was cancelled. -/
-def stepJson (ret : Bool) (s : Option (WaveState c)) : Json :=
+latch after the step, or `released` with zero fields once it halted or was cancelled, and the
+step's UB report count `ub` when it is not 0 (`oracle/isarec/src/cdna5/record.cpp`). -/
+def stepJson (ret : Bool) (s : Option (WaveState c)) (ub : Nat := 0) : Json :=
   let (run, pc, exec, vcc, mode, hz) := match s with
     | some t => (runName t.run, t.pc, t.exec, t.vcc, t.mode, t.ext.setregVgprMsbHazard)
     | none => ("released", 0, 0, 0, 0, false)
-  Json.mkObj [("step", .bool ret), ("run", .str run), ("pc", .str (hex64 pc)),
+  Json.mkObj ([("step", .bool ret), ("run", .str run), ("pc", .str (hex64 pc)),
     ("exec", .str (hex64 exec)), ("vcc", .str (hex64 vcc)), ("mode", .str (hex32 mode)),
-    ("setreg_msb_hazard", .bool hz)]
+    ("setreg_msb_hazard", .bool hz)] ++
+    (if ub == 0 then [] else [("isa_diagnostics", toJson ub)]))
 
 /-- The effects of a sequence after one more step, accumulated as the recorder does. -/
 def andThenFx (a b : Exec.Effects) : Exec.Effects :=
@@ -139,7 +143,7 @@ def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : N
       allow := allow.filter (fun a => t.readCell a.cell == sk.readCell a.cell) ++ al
       fx := andThenFx fx f
       let released := f.halted || f.cancelled
-      steps := steps.push (stepJson f.step (if released then none else some t))
+      steps := steps.push (stepJson f.step (if released then none else some t) (ubCount f.events))
       s := t
       if released then break
   return { outcome := .done s fx allow, steps }
@@ -243,5 +247,10 @@ def seedNoHazardDrop (table : Table) : Table := fun cls =>
 #guard fetchWindow #[1] 0x100020 == some #[sNop, 0, 0, 0]
 #guard fetchWindow #[1] 0x200000 == some #[sNop, sNop, sNop, sNop]
 #guard (fetchWindow #[1] 0x100002).isNone && (fetchWindow #[1] 0).isNone
+-- A step's UB count appears only when it is not 0 (`record.cpp`, the sequence steps).
+#guard (stepJson (c := WaveConfig.gfx1250Full) true none).compress ==
+  "{\"exec\":\"0x0000000000000000\",\"mode\":\"0x00000000\",\"pc\":\"0x0000000000000000\",\"run\":\"released\",\"setreg_msb_hazard\":false,\"step\":true,\"vcc\":\"0x0000000000000000\"}"
+#guard ((stepJson (c := WaveConfig.gfx1250Full) true none 2).getObjValAs? Nat
+  "isa_diagnostics").toOption == some 2
 
 end RjIsaTest.O1.Cdna5
