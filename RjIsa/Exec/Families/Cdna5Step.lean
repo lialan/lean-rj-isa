@@ -1,4 +1,6 @@
 -- SPDX-License-Identifier: MIT
+import RjIsa.Glue.Cdna5.Scalar
+import RjIsa.State.Hwreg
 import RjIsa.Step
 import RjIsa.Operand.Cdna5FromDecoded
 
@@ -10,8 +12,12 @@ the instruction carrier `Exec.Cdna5.Inst` (built by hand, or from the cdna5 deco
 `instOfDecoded`; `issueWords` decodes and issues):
 
 * `executeInstruction`: `execute_instruction_locked` (`executeLocked`), the causes and events;
-* `issue`: clear the error and the pending ALU causes, execute locked, and finish like cdna4
-  (`Step.finish`: a failed instruction halts with PC at the instruction, else PC advances).
+* `issue`: clear the error; `s_trap` entering a handler and `s_code_end` first wait for every
+  counter; clear the pending ALU causes; `s_trap` / `s_code_end` take the trap path (`trapIssue`:
+  trap entry with the GFX12.5 wave-state layout, `enterTrapHandler5`, or `s_code_end`'s fatal
+  halt, or `s_trap`'s PC advance); an indirect PC write checks its target (`indirect`);
+  otherwise execute locked and finish like cdna4 (`Step.finish`: a failed instruction halts with
+  PC at the instruction, else PC advances).
 
 Differences from the cdna4 locked step (`Step.lockedX`):
 
@@ -21,9 +27,12 @@ Differences from the cdna4 locked step (`Step.lockedX`):
 * no VALU result discard (`discards_valu_result` is false on cdna5);
 * no VSKIP: no cdna5 class is VSKIP-affected.
 
-Not modeled here (no skeleton class reaches them): static ISA diagnostics, `s_trap` and
-`s_code_end` (which also clear the hazard latch), indirect PC writes, memory, the async window
-(whose submit clears the latch), ALU exception delivery.
+`s_trap` and `s_code_end` never reach `execute_instruction_locked` at issue: the trap path
+clears the hazard latch itself (`begin_trap`) when the instruction proceeds.
+
+Not modeled here: static ISA diagnostics, memory, the async window (whose submit clears the
+latch), ALU exception delivery, an illegal-instruction handler for `s_code_end` (the CU has none:
+the wave takes the fatal halt).
 -/
 
 namespace RjIsa.Step.Cdna5
@@ -103,14 +112,103 @@ def executeInstruction (c : WaveConfig) (i : Inst) (s : WaveState c)
       let t := afterBody t r
       .done t { bodyEffects s t r with result := t.execError.isNone } r.allow
 
-/-- One issue of a decoded cdna5 instruction (`i.words`: its words, so its size is
-`4 * i.words.size`): clear the error (`begin_instruction_execution`), clear the pending ALU
-causes, execute locked, finish (`Step.finish`). No cdna5 class is VSKIP-affected, so MODE.VSKIP
-skips nothing.
+/-- `ComputeUnitCore::enter_trap_handler` with the GFX12.5 wave-state layout (gfx1250, whose
+workgroup ids live in the TTMPs, so TTMP8-10 are left alone): TTMP0/1 the PC (57 bits) with the
+four-bit trap id in TTMP1[31:28], TTMP11[23] the debug flag, TTMP12 the whole STATE_PRIV
+register, TTMP14/15 the TMA; record the trap state, enter the handler, drop the sleep (the
+wakeup-credit targets), STATUS = saved STATUS | PRIV, and jump to the TBA. `none` when the
+family's HWREG table cannot read STATE_PRIV.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3441-3444 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:888-967 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/isa_properties.h:233-252 @ e74d2436 -/
+def enterTrapHandler5 (s : WaveState c) (trapId : BitVec 32) (savedPc : BitVec 64) :
+    Option (WaveState c) :=
+  let saved := s.status
+  let s := s.setTtmp 0 (lo32 savedPc)
+  let s := s.setTtmp 1 ((hi32 savedPc &&& 0x01FFFFFF#32) ||| ((trapId &&& 0xF#32) <<< 28))
+  let s := s.setTtmp 11 ((s.readTtmp 11 &&& ~~~(1#32 <<< 23)) |||
+    (if s.cu.trapDebugEnabled then 1#32 <<< 23 else 0))
+  match Hwreg.getreg s.cu s (BitVec.ofNat 16 (4 + 31 * 2 ^ 11)) with
+  | none => none
+  | some (_, statePriv) =>
+    let s := s.setTtmp 12 statePriv
+    let s := s.setTtmp 14 (lo32 s.cu.tma)
+    let s := s.setTtmp 15 (hi32 s.cu.tma)
+    let s := { s with trap := { s.trap with
+      trapId, savedStatus := saved, savedExec := s.execMask, interruptSent := false,
+      queueExceptionStatus := 0, runtimeExceptionStatus := 0, selfHalted := false } }
+    let s := s.setInTrapHandler true
+    let s := { s with sleep := { s.sleep with cycles := 0 } }
+    let s := s.setStatusRaw (saved ||| WaveState.bitMask WaveState.statusPrivBit)
+    some { s with pc := s.cu.tba }
+
+/-- The trap path of an issue (`s_trap`, `s_code_end`), after the wait and the pending causes:
+`s_code_end` sets TRAPSTS.EXCP_FLAG_PRIV.ILLEGAL_INST (bit 11); the instruction proceeds, so the
+hazard latch clears (`begin_trap`); then
+
+1. with a handler (`entersTrap`), the trap entry at the instruction's PC (trap id `SIMM16[3:0]`,
+   0 for `s_code_end`; `trapEntries = 1`);
+2. `s_code_end` without one: no illegal-instruction handler is installed, so STATUS.FATAL_HALT,
+   `IllegalInstruction` and `handle_instruction_failure` (the dispatch is cancelled, the wave halts
+   with PC at the instruction);
+3. `s_trap` without one advances PC.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3668-3731 @ e74d2436 -/
+def trapIssue (f : Form) (i : Inst) (s : WaveState c) (size : BitVec 64) (entersTrap : Bool) :
+    Outcome c :=
+  let s := if f.codeEnd then s.setTrapsts (s.trapstsRaw ||| WaveState.bitMask 11) else s
+  let s := s.clearSetregVgprMsbHazard
+  let trapId : BitVec 32 := if f.codeEnd then 0 else i.words.getD 0 0 &&& 0xF#32
+  let ev : List Event := if entersTrap || f.codeEnd then [.waitFor waitAllTarget] else []
+  if entersTrap then
+    match enterTrapHandler5 s trapId s.pc with
+    | none => .gap { reason := "the HWREG table of this family cannot read STATE_PRIV" }
+    | some t => .done t { trapEntries := 1, step := runnable t, events := ev } []
+  else if f.codeEnd then
+    let t := (s.setStatusRaw (s.status ||| WaveState.bitMask WaveState.statusFatalHaltBit))
+    .done { t with execError := some .illegalInstruction, pc := s.pc, run := .halted }
+      { cancelled := true, events := ev } []
+  else
+    let t := { s with pc := s.pc + size }
+    .done t { step := runnable t } []
+
+/-- An indirect PC write (`s_set_pc_i64`, `s_swap_pc_i64`) reads its target first
+(`src_operand(0)`, 64 bits, with its diagnostics): a failed read fails the instruction, target 0
+ends the program like `s_endpgm` (no PC advance, the hazard latch untouched), any other target
+runs the locked body.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3738-3755 @ e74d2436 -/
+def indirect (c : WaveConfig) (f : Form) (i : Inst) (s : WaveState c) (size : BitVec 64) :
+    Outcome c :=
+  let o := opnd i.srcs 0
+  let ub := (Glue.Cdna5.Scalar.src64UbP c o).run (readLoc s)
+  let (target, s1) := Operand.runRead s (Operand.Cdna5.readScalar64P c o)
+  if s1.execError.isSome then
+    .done { s1 with pc := s.pc, run := .halted } { cancelled := true, events := ub } []
+  else if target = 0 then
+    let t := (Event.end_ .normal).apply s1
+    .done t { halted := t.isHalted, step := runnable t, events := ub ++ [.end_ .normal] } []
+  else
+    match executeLocked c f i s1 with
+    | .error g => .gap g
+    | .ok (t, r) => prependEvents ub (finish s1 size t r)
+
+/-- One issue of a decoded cdna5 instruction (`i.words`: its words, so its size is
+`4 * i.words.size`):
+
+1. clear the error (`begin_instruction_execution`);
+2. `s_code_end`, and an `s_trap` that enters a handler (not already in one, TBA set), first wait
+   for every counter (`set_wait_all`); while they are outstanding nothing issues;
+3. clear the pending ALU causes;
+4. `s_trap` / `s_code_end` take the trap path (`trapIssue`); their bodies never run;
+5. an indirect PC write checks its target (`indirect`);
+6. otherwise execute locked and finish (`Step.finish`).
+
+No cdna5 class is VSKIP-affected, so MODE.VSKIP skips nothing.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3406-3431 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3625 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3667-3731 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3668-3755 @ e74d2436 -/
 def issue (c : WaveConfig) (i : Inst) (s : WaveState c)
     (table : Nat → Option Form := Table.forms5) : Outcome c :=
   match wrongFamily c, table i.cls with
@@ -119,10 +217,20 @@ def issue (c : WaveConfig) (i : Inst) (s : WaveState c)
   | none, some f =>
     let size : BitVec 64 := BitVec.ofNat 64 (4 * i.words.size)
     let s := s.clearExecError
-    let s := { s with trap := { s.trap with pendingAluCauses := 0 } }
-    match executeLocked c f i s with
-    | .error g => .gap g
-    | .ok (t, r) => finish s size t r
+    let trapping := f.softwareTrap || f.codeEnd
+    let entersTrap := trapping && !s.trap.inTrapHandler && s.cu.tba != 0
+    let waits := entersTrap || f.codeEnd
+    let s := if waits then (Event.waitFor waitAllTarget).apply s else s
+    if waits && !waitAllTarget.satisfied s.wait then
+      .done s { step := runnable s, events := [.waitFor waitAllTarget] } []
+    else
+      let s := { s with trap := { s.trap with pendingAluCauses := 0 } }
+      if trapping then trapIssue f i s size entersTrap
+      else if f.indirectPc then indirect c f i s size
+      else
+        match executeLocked c f i s with
+        | .error g => .gap g
+        | .ok (t, r) => finish s size t r
 
 /-- Issue a straight-line sequence: the state after the last instruction, or the first gap. -/
 def issueAll (c : WaveConfig) (is : List Inst) (s : WaveState c)
