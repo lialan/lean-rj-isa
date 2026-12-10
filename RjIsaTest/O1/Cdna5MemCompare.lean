@@ -66,9 +66,12 @@ def checkDeferred (d : Json) : Except String Unit := do
 
 variable {c : WaveConfig}
 
-/-- The case's memory setup and, on a deferred gate, its cluster placement, in a wave state. -/
+/-- The case's memory setup, the process id the recorder gives the wave (the VMID, as
+`RjIsaTest.O1.Mem.withIssue` on cdna4) and, on a deferred gate, its cluster placement, in a wave
+state. -/
 def withSetup (j : Json) (s : WaveState c) (m : MemSetup) : WaveState c :=
   let s := withMem s m
+  let s := { s with ident := { s.ident with processId := BitVec.ofNat 32 m.layout.vmid } }
   match clusterOf j with
   | some (rank, size) =>
     { s with ident := s.ident.setClusterInfo (BitVec.ofNat 32 rank) (BitVec.ofNat 32 size) }
@@ -193,7 +196,7 @@ def verdictCallback (cmp : Comparator) (hook : NanHook) (table : Table) (cb : Re
           | some d => .fail d
           | none =>
             let fx := { fx with mem := handedOver c f i pre }
-            match compareReplayRequest wantTag want (replayRequest pre.ident.vgprBase fx) with
+            match compareReplayRequest wantTag want (replayRequest c f i cb pre fx) with
             | some d => .fail d
             | none => .pass
 
