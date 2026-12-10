@@ -1,0 +1,4 @@
+{
+  "proof_status": "V1 RjIsa/Verify/Cdna5V1Mem1.lean: memvbuffer_kframe (every form changes no cell: vbufferLoad_quiet, vbufferStore_quiet, vbufferStoreBytes_quiet, vbufferAtomic_quiet, unimplementedIf_locs), callback boundary memvbuffer_unchanged (every cell, each VGPR lane included); memvbuffer_covers, Table.forms5_of_family; RjIsa/Verify/Cdna5V1Mem1.lean: toBody_frame, memForm_kframe (the register-level kernel writes only the body result: no location; returns are the handed-over request's, written by the memory pipeline after the callback); quiet_unchanged, executeInstruction5_unchanged",
+  "nan_allowance": false
+}

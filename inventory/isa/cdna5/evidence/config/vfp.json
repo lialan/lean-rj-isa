@@ -1,5 +1,5 @@
 {
-  "proof_status": "partial V1 RjIsa/Verify/Cdna5Vfp.lean: kernelOf_off_modifier, kernelOf_dpp16_dpp8, kernelOf_none, kernelOf_static, suppressedMask_plain, stagedNanSet_zero, allowStaged_zero, stagedShift_of_packedDst_none, classes_length; per-helper write frame not proved",
+  "proof_status": "V1 RjIsa/Verify/Cdna5VfpFrameForms.lean: classes_frame, table_frame, buckets_frame (all 21 buckets), table_covers, forms5_eq_table; RjIsa/Verify/Cdna5VfpFrame.lean: kernelOf_frame (execute_impl, the static UB path and the DPP16/DPP8 modifier paths: withStaticUb_frame, modifierBody_frame5, dppBody_frame5), runCall_frame5, publish_frame5, division_frame and one frame per glue helper (writes within VfpFrame5: VGPR words on lanes of EXEC & vgpr_write_mask, TRAPSTS, the declared scalar destination of V_S_* and V_DIV_SCALE); callback boundary vfp_unchanged, vfp_inactive, vfp_status_unchanged, vfp_scalar_unchanged, vfp_scc_vcc_exec, vfp_eq_slice (boundary_slice); RjIsa/Verify/Cdna5Vfp.lean: kernelOf_off_modifier, kernelOf_dpp16_dpp8, kernelOf_none, kernelOf_static, suppressedMask_plain, stagedNanSet_zero, allowStaged_zero, stagedShift_of_packedDst_none, classes_length; classes 1251-1258 (packed F64/U64 model gaps) hold vacuously",
   "nan_allowance": true,
   "decided_gaps": [
     {
