@@ -362,7 +362,10 @@ def gmov : Inst := vMov 20 10
 
 -- Every class outside the skeleton is a reported gap.
 #guard gaps [{ cls := 1, words := #[0] }]
-#guard (Table.forms5 1622).isNone
+-- A VGLOBAL transpose load (class 1622, `global_load_tr6_b96 v[30:32], v[10:11], off`) has its
+-- form and issues (p8-mem2).
+#guard (Table.forms5 1622).isSome
+#guard !gaps [{ cls := 1622, words := #[0xEE1D007C, 0x0A00001E, 0x0000000A] }]
 -- The cdna5 table refuses a cdna4 wave.
 #guard match issue WaveConfig.gfx950Full sNop (WaveState.dispatchRaw _ {} 0) with
   | .gap _ => true
