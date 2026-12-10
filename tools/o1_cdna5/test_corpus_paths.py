@@ -199,7 +199,7 @@ class RunNanPolicy(unittest.TestCase):
                 f.write(b'')
             FakePopen.cmds = []
             spec = {'name': 'full', 'kind': 'alu', 'manifest': 'm.json', 'comparator': 'c.json',
-                    'subset': False}
+                    'exe': 'isatest_o1_cdna5', 'subset': False}
             with mock.patch.object(o1, 'shards_of', lambda s, c: [('VOP1-00.jsonl.gz', shard)]), \
                     mock.patch.object(o1.subprocess, 'Popen', FakePopen), \
                     redirect_stdout(io.StringIO()):
