@@ -8,15 +8,18 @@
 # With --update, step 2 rewrites the committed manifest instead of comparing against it.
 #
 #   RJB                   the pinned rocjitsu Release build (read-only)
-#   ISAREC_CDNA5_BUILD    recorder build directory (default ~/rjisa-builds/isarec-cdna5)
+#   ISAREC_CDNA5_BUILD    recorder build directory (required): a private one, e.g.
+#                         ~/rjisa-builds/<unit>-isarec5; the shared ~/rjisa-builds/isarec-cdna5
+#                         is refused unless ISAREC_ALLOW_SHARED=1 (the integrator)
 #   ISAREC_CDNA5_RECORDS  record directory (default oracle/isarec/records_cdna5, gitignored)
 #   JOBS                  parallel jobs (default: nproc)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RJB:=$HOME/rj-arith-upstream/build-rocjitsu-e74d2436}"
+: "${ISAREC_CDNA5_BUILD:?set ISAREC_CDNA5_BUILD to a private recorder build directory}"
 : "${ISAREC_CDNA5_RECORDS:=oracle/isarec/records_cdna5}"
 : "${JOBS:=$(nproc)}"
-export RJB
+export RJB ISAREC_CDNA5_BUILD
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 step() { echo "-- $*"; }

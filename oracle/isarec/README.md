@@ -112,7 +112,7 @@ recorder; see `docs/memory_oracle.md` "cdna5 (gfx1250)".
 | Path | What |
 | --- | --- |
 | `oracle/isarec/src/cdna5/` | recorder `isarec5` (namespace `isarec5`, self-contained): case generator (`gen.cpp`, `values.cpp`, `encode.cpp`), harness, record writer, CLI (`record`, `schedule`, `decode`, `probe`) |
-| `oracle/isarec/build_cdna5.sh` | builds `$ISAREC_CDNA5_BUILD/isarec5` (default `~/rjisa-builds/isarec-cdna5`) against the read-only `$RJB` |
+| `oracle/isarec/build_cdna5.sh` | builds `$ISAREC_CDNA5_BUILD/isarec5` against the read-only `$RJB`; `ISAREC_CDNA5_BUILD` is required and must be a private directory: the shared `~/rjisa-builds/isarec-cdna5` (which `gen.py --arch cdna5` reads when the variable is unset) is refused unless `ISAREC_ALLOW_SHARED=1` (the integrator installs it after a corpus change) |
 | `oracle/isarec/comparator_cdna5.json` | comparator options (cdna4's, plus `sequence.steps`) |
 | `oracle/isarec/fixtures/cdna5/` | committed fixture shards and their manifest |
 | `oracle/isarec/records_cdna5/` | full corpus shards (gitignored) |

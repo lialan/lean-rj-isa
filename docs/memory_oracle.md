@@ -223,14 +223,14 @@ generator, manifests and fixtures are byte for byte those above.
 | Path | What |
 | --- | --- |
 | `oracle/isarec/mem/cdna5/` | gfx1250 memory recorder, self-contained (no includes from `oracle/isarec/mem/`): same file split as cdna4 |
-| `oracle/isarec/build_mem_cdna5.sh` | builds `$ISAREC_MEM_CDNA5_BUILD/isarec` (default `~/rjisa-builds/isarec-mem-cdna5`) |
+| `oracle/isarec/build_mem_cdna5.sh` | builds `$ISAREC_MEM_CDNA5_BUILD/isarec`; `ISAREC_MEM_CDNA5_BUILD` is required and must be a private directory: the shared `~/rjisa-builds/isarec-mem-cdna5` (which `gen_mem.py --arch cdna5` reads when the variable is unset) is refused unless `ISAREC_ALLOW_SHARED=1` (the integrator) |
 | `tools/isarec/gen_mem_cdna5.py` | the generator (`gen_mem.py --arch cdna5 run/check/fixtures/check-results/plan/digest`) |
 | `oracle/isarec/comparator_mem_cdna5.json` | comparator options (cdna4's plus the `deferred.*` fields) |
 | `oracle/isarec/fixtures/cdna5/mem/`, `oracle/isarec/records_mem_cdna5/` | fixtures (committed), full corpus (gitignored) |
 | `inventory/isa/cdna5/o1_mem_manifest.json` | committed full-corpus manifest |
 | `tools/isarec/test_identity_mem_cdna5.py` | identity self-test (six violations: input, record, shard, comparator, tensor form, recorder source) |
 | `scripts/ci_isarec_mem_cdna5.sh` | CI: manifest, fixtures, identity self-test, structural validation of every fixture record (no Lean replay yet) |
-| `scripts/isarec_mem_cdna5_full.sh` | on demand: build, re-record, compare with the manifest (`--update` rewrites it) |
+| `scripts/isarec_mem_cdna5_full.sh` | on demand: build (in the required private `$ISAREC_MEM_CDNA5_BUILD`), re-record, compare with the manifest (`--update` rewrites it) |
 
 ```
 oracle/isarec/build_mem_cdna5.sh

@@ -54,12 +54,12 @@ Your family makes its classes executable by Lean in both places: the O1 per-inst
   export RJB=$HOME/rj-arith-upstream/build-rocjitsu-e74d2436
   ```
   `$RJ` and `$RJB` are read-only.
-- Use your own recorder build dir: `ISAREC_BUILD=$HOME/rjisa-builds/isarec-<unit>`.
+- Use your own recorder build dir: `ISAREC_BUILD=$HOME/rjisa-builds/isarec-<unit>`. For cdna5, `ISAREC_CDNA5_BUILD` / `ISAREC_MEM_CDNA5_BUILD` are required by `oracle/isarec/build_{,mem_}cdna5.sh`, `scripts/isarec_{,mem_}cdna5_full.sh` and `tools/o1_cdna5/o1.py --record`, and must be private (`~/rjisa-builds/<unit>-*`): the shared `~/rjisa-builds/isarec-cdna5` / `isarec-mem-cdna5` are refused unless `ISAREC_ALLOW_SHARED=1` (the integrator only). Pass `o1.py` absolute `--records` / `--mem-records` paths.
 
 ### Where your code goes
 Each family owns one registry file. The FFI handlers and the O1 executor pick it up automatically through `RjIsa.Exec.Table`, so do not edit `RjIsaFfi/**`.
 - **Registration:** only in `RjIsa/Exec/Families/<Family>.lean`. Set `table : Nat → Option Cdna4.Form` and `classes : List Nat`. `RjIsa.Exec.Table`'s guards check that the class lists are disjoint and match the tables.
-- **Bodies:** `RjIsa/Exec/Hand/Cdna4/<Family>/*.lean` for hand-written ports, which need `Upstream:` provenance docstrings (isalint enforces this under `RjIsa.Exec.Hand` and `RjIsa.Glue`). Generated forms go in `RjIsa/Exec/Gen/Cdna4/<Family>*.lean`.
+- **Bodies:** `RjIsa/Exec/Hand/Cdna4/<Family>/*.lean` for hand-written ports, which need `Upstream:` provenance docstrings (isalint enforces this under `RjIsa.Exec.Hand` and `RjIsa.Glue`; the auxiliaries Lean generates for an inductive type or structure, such as `noConfusionType`, `ctorIdx`, projections and `deriving` instances, are exempt (P154, `RjIsaLint/Provenance.lean`), so record types and inductives may live there, while every hand-written definition still needs its line). Generated forms go in `RjIsa/Exec/Gen/Cdna4/<Family>*.lean`.
 - **Glue:** new modules `RjIsa/Glue/<Family>*.lean`. Extend `RjIsa/Glue/Vector.lean` and other shared modules only compatibly. Keep the pilot's definitions and lemmas working.
 - **Generated forms:** the plan requires "no hand edits". Classes whose bodies are a mechanical ExecSpec shape should be emitted by a generator (`tools/exec_gen/<family>.py`) from `execspec.jsonl`/`forms.jsonl`, with a regenerate-and-compare check in your CI script. Hand bodies are only for ExecSpec `hand` records or shapes too irregular to generate. Say which is which.
 - **O1 budgets:** only in `tools/isarec/budgets/<family>.json` (class id → budget kinds the recorder knows; see the `pilot` budget and `oracle/isarec/src/gen.cpp`).
