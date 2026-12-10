@@ -662,6 +662,19 @@ theorem shapeCell5_narrow (sh : Shape) : NarrowMono fun g x => ShapeCell5 c g sh
        · exact .inl (laneCell_narrow h)
        · exact .inr h)
 
+/-- The writes of `Glue.Cdna5.withSourceUb c ss pre b` are those of `b`: the wrapper only puts
+the 64-bit source diagnostics in front of the events. -/
+theorem withSourceUb_writes {ss : List Src} {pre : Rd (List Event)} {b : Body}
+    {g : Loc → BitVec 64} {r : Result}
+    (h : (ExceptT.run (Glue.Cdna5.withSourceUb c ss pre b)).run g = .ok r) :
+    ∃ r0, (ExceptT.run b).run g = .ok r0 ∧ r.writes = r0.writes := by
+  unfold Glue.Cdna5.withSourceUb at h
+  cases hb : ss.any (fun s => RjIsa.Operand.scalarPairCrossesRegion c s.o.ev)
+  · simp only [hb, Bool.cond_false] at h
+    exact ⟨r, h, rfl⟩
+  · simp only [hb, Bool.cond_true] at h
+    exact withEvents_writes h
+
 theorem runShape_frame5 (sh : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveConfig)
     (d : Decode.Cdna5.DecodedInst) (ss : List Src) (dsts : List Operand.Cdna5.Opnd)
     (g : Loc → BitVec 64) (r : Result)
@@ -670,14 +683,21 @@ theorem runShape_frame5 (sh : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveCon
   intro y hy
   cases sh <;> simp only [Hand.Cdna5.Vint.runShape] at hr
   case cmp =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
     exact commitCell_mask5 (executeCompare_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy)
   case fcmp =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
     rcases executeFloatCompare_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy with h | h
     · exact .inl (commitCell_mask5 h)
     · exact .inr h
   case unary => exact executeUnary32_frame5 c _ _ _ _ _ _ _ _ g r hr y hy
   case binary => exact executeBinary32_frame5 c _ _ _ _ _ _ _ _ _ _ g r hr y hy
-  case binary64 => exact executeBinary64_frame5 c _ _ _ _ _ _ _ g r hr y hy
+  case binary64 =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executeBinary64_frame5 c _ _ _ _ _ _ _ g r hr y hy
   case ternary => exact executeTernary32_frame5 c _ _ _ _ _ _ _ _ _ _ g r hr y hy
   case int16 => exact executeInteger16_frame5 c _ _ _ _ _ _ _ _ _ _ _ g r hr y hy
   case carry m mods dd a b cin cm sd =>
@@ -694,15 +714,32 @@ theorem runShape_frame5 (sh : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveCon
       simp at hy
     · exact executeConditional_frame5 c _ _ _ _ _ _ _ _ _ _ (condRead_locs5 c ss dsts cond g) g
         r hr y hy
-  case shift64 => exact executeShift64_frame5 c _ _ _ _ _ _ _ g r hr y hy
-  case shiftAdd64 => exact executeShiftAdd64_frame5 c _ _ _ _ _ _ _ _ g r hr y hy
+  case shift64 =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executeShift64_frame5 c _ _ _ _ _ _ _ g r hr y hy
+  case shiftAdd64 =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executeShiftAdd64_frame5 c _ _ _ _ _ _ _ _ g r hr y hy
   case mad64 =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
     rcases executeMad64_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy with h | ⟨v, h⟩
     · exact .inl h
     · exact .inr (runMaskCommit_cells5 c _ .sdst v g y h)
-  case mad64nc => exact executeMad64Nc_frame5 c _ _ _ _ _ _ _ _ g r hr y hy
-  case pairMove => exact executePairMove_frame5 c _ _ g r hr y hy
-  case qsad => exact executeQsad_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy
+  case mad64nc =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executeMad64Nc_frame5 c _ _ _ _ _ _ _ _ g r hr y hy
+  case pairMove =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executePairMove_frame5 c _ _ g r hr y hy
+  case qsad =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executeQsad_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy
   case packedPerm => exact executePackedPermutation_frame5 c _ _ _ _ _ _ _ g r hr y hy
   case permlane16 => exact executePermlane16_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy
   case permlane64 => exact executePermlane64_frame5 c g r hr y hy
