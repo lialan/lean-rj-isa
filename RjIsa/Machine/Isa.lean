@@ -16,7 +16,8 @@ records. What depends on the ISA is collected in `Isa`:
   with the declining ALU exception handler), `memIssue` (the first `step()` of a memory class),
   `retryStep` (one re-initiation of a retained request), `reachesExecute` (the before-execute hook),
   `isMemClass`;
-* the in-flight memory request a pipeline retains (`Pend`) and its pipeline (`pendScalar`);
+* the in-flight memory request a pipeline retains (`Pend`) and its pipeline (`pendScalar`,
+  `pendTensor`), and whether the CU has a tensor DMA pipeline (`tensorPipe`, gfx1250);
 * what happens before the fetch (`preIssue`: gfx1250 delivers a pending memory trap there);
 * the table an ALU or control class issues with (`issueTable`: gfx1250 puts the CU values of
   `Inputs.cuValues` into the bodies that read them; gfx950 the table as it is);
@@ -80,6 +81,10 @@ structure Isa where
     Issue.Trace → Effects → Except Gap (RetryStepOf Pend c)
   /-- The request waits in the scalar pipeline (else the global one). -/
   pendScalar : Pend → Bool
+  /-- The request waits in the tensor DMA pipeline (a request `pendScalar` does not place). -/
+  pendTensor : Pend → Bool := fun _ => false
+  /-- The CU ticks a tensor DMA pipeline after the global one (`tick_pipelines`). -/
+  tensorPipe : Bool := false
   /-- What `issue_instruction_impl` does before the fetch: continue the issue with the slot
   (`.inl`), or end it there with the slot and its status (`.inr`; a pending memory trap). -/
   preIssue : {c : WaveConfig} → SlotOf Pend c →

@@ -28,7 +28,12 @@ gfx1250 programs (words from `llvm-mc -mcpu=gfx1250`) run on the one-wave machin
   the same load retried after an `unavailable` access, an LDS store and load, and a misaligned DS
   atomic (`ds_memviol`) whose pending memory trap is delivered at the next issue (P167);
 * `MISALIGNED_SCALAR_DATA` (P153) at the memory boundary (`Mem.Cdna5.Issue.issueWithEvents`) for
-  a misaligned `s_load_b64`, and none for an aligned one.
+  a misaligned `s_load_b64`, and none for an aligned one;
+* VGLOBAL and VFLAT (a global load, store, async store from the LDS, a FLAT load) and the
+  memory classes being exactly the classes with a memory body;
+* the tensor DMA (`Machine.Cdna5.tensorIssue`, `retryStep`): `tensor_load_to_lds` of a dense 2D
+  tile into the LDS, completed at issue and resumed after an `unavailable` access (TENSORcnt held
+  in the tensor DMA pipeline, then released), and a NULL descriptor.
 -/
 
 namespace RjIsa.Verify.MachineCdna5
@@ -442,17 +447,74 @@ def globalRun :=
   vgpr globalRun.1 2 l == 0xdeadbeef && vgpr globalRun.1 4 l == 7 && vgpr globalRun.1 8 l == 5 &&
     vgpr globalRun.1 7 l == 0xdeadbeef
 
--- `tensor_load_to_lds s[0:3], s[4:11]`: a memory class whose request (`.tensor`) the machine does
--- not issue; the step is a gap, not the ALU path without the transfer.
-#guard match (runN (start 0xe000 #[0xd0710001, 0x7c000000, 0x7c7c0400, 0xbfb00000])).2.1 with
-  | .status (.gap g) => g.reason == "the tensor DMA issue is not modeled here"
-  | _ => false
+/-- `tensor_load_to_lds s[0:3], s[4:11]`, `s_wait_tensorcnt 0`, `s_endpgm`. -/
+def tensorCode : Array (BitVec 32) :=
+  #[0xd0710001, 0x7c000000, 0x7c7c0400, 0xbfcb0000, 0xbfb00000]
+
+-- A NULL descriptor (all-zero SGPRs, count 0) transfers nothing; the wave goes on.
+#guard halted (runN (start 0xe000 tensorCode)).2.1
+
+/-- The tensor DMA descriptor groups in `s[0:3]` and `s[4:11]`: a dense 4x2 tile of dwords over a
+4x2 tensor, row stride 4, global 0x1_0000_0040, LDS offset 0x100 (`RjIsa.Verify.Cdna5Mem2.tq`'s
+layout). -/
+def tensorSgprs : List (BitVec 32) :=
+  [1, 0x100, 0x40, 1, 0x00020000, 0x00040000, 0x00020000, 0x00040000, 2, 4, 0, 0]
+
+/-- Code at `base` in the code page 0 and the bytes 0-31 at 0x1_0000_0040 in the data page 1. -/
+def tensorImage (base : Nat) (code : Array (BitVec 32)) : MemSys :=
+  { vm := { layout := { runs := [{ base := 0, pages := 2, perm := { executable := true } }],
+                        pageBytes := 2 ^ 32, codePages := [0] },
+            mem := { init := fun a =>
+              if base ≤ a ∧ a < base + 4 * code.size then codeByte code (a - base)
+              else if 0x100000040 ≤ a ∧ a < 0x100000060 then BitVec.ofNat 8 (a - 0x100000040)
+              else 0 } },
+    lds := #[] }
+
+/-- The tensor load at 0xe000 with the descriptors, 64 KiB of LDS (the wave's window) and the data
+access outcomes `script`. -/
+def tensorStart (script : Nat → VmOutcome := fun _ => .complete) : Isa.cdna5.State cfg :=
+  let m := tensorImage 0xe000 tensorCode
+  let w := (List.range 12).foldl (fun (s : WaveState cfg) k => s.writeCell (.sgpr k)
+    (tensorSgprs.getD k 0)) (WaveState.dispatchRaw cfg {} 0xe000)
+  { slot := { wave := { w with lds := { base := 0, size := 65536 } } },
+    cu := { mem := { m with vm := { m.vm with script }, lds := Array.replicate 65536 0 } } }
+
+def tensorRun (script : Nat → VmOutcome := fun _ => .complete) := runN (tensorStart script)
+
+/-- The tile in the LDS at 0x100 (bytes 0-31, in order), nothing around it. -/
+def tileInLds (lds : Array (BitVec 8)) : Bool :=
+  (List.range 32).all (fun k => lds[0x100 + k]! == BitVec.ofNat 8 k) && lds[0xff]! == 0 &&
+    lds[0x120]! == 0
+
+-- The transfer completes at issue: the tile in the LDS, TENSORcnt back to 0, three steps.
+#guard halted (tensorRun).2.1
+#guard tileInLds (tensorRun).1.cu.mem.lds
+#guard (tensorRun).1.slot.wave.wait.empty
+#guard (tensorRun).2.2.size == 3
+
+-- The first access `unavailable`: the tensor DMA pipeline keeps the transfer (TENSORcnt held, the
+-- wave in VM_RETRY), the next step resumes it from that element and the wave issues
+-- `s_wait_tensorcnt` in the same step.
+def tensorRetry := tensorRun fun n => if n = 0 then .unavailable else .complete
+
+#guard halted tensorRetry.2.1
+#guard tileInLds tensorRetry.1.cu.mem.lds
+#guard tensorRetry.1.slot.wave.wait.empty
+#guard tensorRetry.2.2[0]?.any (·.run == .state .vmRetry)
+#guard tensorRetry.2.2.size == 3
+-- After the first step the transfer is in the tensor DMA pipeline with TENSORcnt held.
+#guard
+  let st := (Isa.cdna5.step Isa.cdna5.table {}
+    (tensorStart fun n => if n = 0 then .unavailable else .complete)).1
+  st.slot.retained.any (fun r => Machine.Cdna5.pendTensor r.pending && r.tokens == [.tensorcnt]) &&
+    !st.slot.wave.wait.empty && st.slot.wave.run == .vmRetry
 
 /-- A class has a memory body (`Form.mem`, `Form.memAt`) in the cdna5 table. -/
 def memBody (k : Nat) : Bool := (Exec.Table.forms5 k).any fun f => f.mem.isSome || f.memAt.isSome
 
 -- The memory classes are exactly the classes with a memory body (every class id, 0-1622): every
--- request reaches `memIssue`, and no memory class stops at a missing body.
+-- request reaches the machine's memory issue (`memIssueAll`), and no memory class stops at a
+-- missing body.
 #guard (List.range 1623).all fun k => memBody k == Machine.Cdna5.isMemClass k
 #guard ((List.range 1623).filter Machine.Cdna5.isMemClass).length == 372
 
