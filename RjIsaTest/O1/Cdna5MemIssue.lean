@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsaTest.O1.MemIssue
+import RjIsa.Mem.Cdna5.TensorIssue
 import RjIsaTest.O1.Cdna5Compare
 import RjIsaTest.O1.MemRecord
 import RjIsa.Mem.Cdna5.Issue
@@ -12,8 +13,9 @@ import RjIsa.Mem.Cdna5.Issue
 the memory pipeline: routing, translation, backing accesses, faults, `issue.request_delta`) and
 the deferred cluster-multicast transaction of the `gate_deferred` records (`deferred.*`: the held
 request, the state at `S_WAIT_ASYNCCNT`, delivery) run on the cdna5 memory pipeline
-(`RjIsa/Mem/Cdna5/**`; the issue boundary is `RjIsa.Mem.Cdna5.Issue`). A record a hook does not
-cover (no form, a tensor DMA hand-over) is `not-started` and counted as such, never as a failure.
+(`RjIsa/Mem/Cdna5/**`; the issue boundary is `RjIsa.Mem.Cdna5.Issue`, and
+`RjIsa.Mem.Cdna5.TensorIssue` for a tensor DMA hand-over). A record a hook does not cover (no
+form) is `not-started` and counted as such, never as a failure.
 
 * `issueVerdict` (p8-mem1, then p8-mem2 for its classes): the cdna4 analogue is
   `RjIsaTest.O1.Mem.verdictMemIssue` (state, effects, `compareIssueMem` on the boundary's memory
@@ -53,18 +55,20 @@ def withCdna5Routed (want : BoundaryMem) (x : RjIsa.Mem.Cdna5.Issue.Ext) :
       (.scalar (.bool false))
   pure { want with routed }
 
-/-- The issue-boundary verdict of a cdna5 memory record: `not-started` without a form or for the
-tensor DMA (its own `tensor` boundary: an `other` request in the record, or a form handing a tensor
-request over, `RjIsa.Mem.Cdna5.Issue.handsOverTensor`); a gap of the model; else the cdna4
-comparisons (`RjIsaTest.O1.Mem.verdictMemIssue`) on `RjIsa.Mem.Cdna5.Issue.issueWithEvents` from
-`pre` on the case's memory (`memSysOf`), the routed observations' gfx1250 fields first
-(`withCdna5Routed`). -/
+/-- The issue-boundary verdict of a cdna5 memory record: `not-started` without a form or for an
+`other` request in the record; a gap of the model; else the cdna4 comparisons
+(`RjIsaTest.O1.Mem.verdictMemIssue`) on `RjIsa.Mem.Cdna5.Issue.issueWithEvents` from `pre` on the
+case's memory (`memSysOf`), or `RjIsa.Mem.Cdna5.TensorIssue.issueWithEvents` when the form hands
+a tensor DMA request over (`RjIsa.Mem.Cdna5.Issue.handsOverTensor`), the routed observations'
+gfx1250 fields first (`withCdna5Routed`). -/
 def issueVerdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (m : MemRec)
     (pre post : WaveState c) : Verdict :=
   let ms := memSysOf r.seed r.words m.setup
-  if (table r.cls).isNone || m.issue.requestTag == "other" ||
-      RjIsa.Mem.Cdna5.Issue.handsOverTensor c table pre ms then .notStarted else
-  match RjIsa.Mem.Cdna5.Issue.issueWithEvents c table m.setup.maxSteps pre ms with
+  if (table r.cls).isNone || m.issue.requestTag == "other" then .notStarted else
+  let issued := if RjIsa.Mem.Cdna5.Issue.handsOverTensor c table pre ms then
+      RjIsa.Mem.Cdna5.TensorIssue.issueWithEvents c table m.setup.maxSteps pre ms
+    else RjIsa.Mem.Cdna5.Issue.issueWithEvents c table m.setup.maxSteps pre ms
+  match issued with
   | .error g => .gap g.reason
   | .ok (d, x) =>
     let ldsPre := ldsInitial r.seed m.setup.layout.ldsBytes m.setup.ldsInit
