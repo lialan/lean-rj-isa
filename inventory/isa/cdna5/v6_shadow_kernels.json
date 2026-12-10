@@ -1,0 +1,63 @@
+{
+ "arch": "cdna5",
+ "generated_by": "tools/v6_report.py --arch cdna5 --refresh-snapshot",
+ "production": [
+  "kernels/permlane16"
+ ],
+ "reports": [
+  {
+   "path": "permlane16/shadow/report.json",
+   "schema": "lean-rj-isa/lean-backend-report/v6",
+   "sha256": "2026ea99b21eba23d8e6287585c17911904ebdf96745395e1407a79df27d6f29"
+  }
+ ],
+ "runs_roots": [
+  "~/rjisa-builds/p8-v3v6-v6k"
+ ],
+ "schema": 1,
+ "sources": {
+  "permlane16": "oracle/v6/cdna5/permlane16.hip"
+ },
+ "classes": {
+  "0": {"compared": {"execute_impl": 15, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1": {"compared": {"execute_impl": 315, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "32": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "97": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "141": {"compared": {"execute_impl": 20, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "143": {"compared": {"execute_impl": 341, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "154": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "156": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "157": {"compared": {"execute_impl": 192, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "158": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "159": {"compared": {"execute_impl": 101, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "171": {"compared": {"execute_impl": 21, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "173": {"compared": {"execute_impl": 21, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "175": {"compared": {"execute_impl": 5, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "187": {"compared": {"execute_impl": 101, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "197": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "210": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "212": {"compared": {"execute_impl": 112, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "222": {"compared": {"execute_impl": 107, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "261": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "265": {"compared": {"execute_impl": 5, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "268": {"compared": {"execute_impl": 5, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "292": {"compared": {"execute_impl": 116, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "319": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "462": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "475": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "530": {"compared": {"execute_impl": 5, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "591": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "600": {"compared": {"execute_impl": 49, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "810": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "833": {"compared": {"execute_impl": 107, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "842": {"compared": {"execute_impl": 15, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "843": {"compared": {"execute_impl": 15, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "926": {"compared": {"execute_impl": 5, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1061": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1145": {"compared": {"execute_impl": 96, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1539": {"compared": {"execute_impl": 10, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1542": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1545": {"compared": {"execute_impl": 30, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1},
+  "1548": {"compared": {"execute_impl": 11, "modifier:dpp": 0, "modifier:sdwa": 0}, "mismatched": 0, "reports": 1}
+ }
+}
