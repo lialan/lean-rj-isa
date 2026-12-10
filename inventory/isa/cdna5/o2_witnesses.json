@@ -1,11 +1,12 @@
 {
- "corpus_identity": "9801eb4ee14de22531c2753d064b7573",
+ "corpus_identity": "993afeabe8a115508aa6911031e97ff7",
  "families": {
   "BARRIER": [
    "barrier"
   ],
   "MEM_SMEM": [
    "smem",
+   "smem_fault",
    "smem_retry"
   ],
   "MEM_VBUFFER": [
@@ -25,6 +26,7 @@
   ],
   "MEM_VGLOBAL": [
    "async_lds",
+   "atomic_fault",
    "cluster_deferred",
    "global_atomic",
    "global_rw",
@@ -32,6 +34,7 @@
    "loop_mem",
    "mem_fault",
    "store_fault",
+   "store_retry",
    "vgpr_bank",
    "vm_retry"
   ],
@@ -43,13 +46,17 @@
    "barrier",
    "branch_scc",
    "branch_vcc_exec",
+   "cache_ops",
    "decode_failure",
    "endpgm_drain",
+   "exec_error",
    "fetch_fault",
    "kernel_saxpy",
    "loop_count",
    "loop_mem",
    "mem_fault",
+   "mode_ops",
+   "msgs_clock",
    "nested_loop",
    "pc_ops",
    "sctrl_misc",
@@ -69,6 +76,7 @@
    "branch_scc",
    "branch_vcc_exec",
    "buffer",
+   "cache_ops",
    "cluster_deferred",
    "endpgm_drain",
    "fetch_fault",
@@ -81,6 +89,8 @@
    "loop_count",
    "loop_mem",
    "mem_fault",
+   "mode_ops",
+   "msgs_clock",
    "nested_loop",
    "pc_ops",
    "scratch",
@@ -92,6 +102,7 @@
    "sleep_halt",
    "smem",
    "smem_retry",
+   "store_retry",
    "tensor",
    "trap",
    "trap_loop",
@@ -105,6 +116,8 @@
   "VFP": [
    "alu_exception",
    "alu_straight",
+   "exec_error",
+   "mode_ops",
    "setreg_banks",
    "setreg_mode_bank0",
    "vgpr_bank"
@@ -130,6 +143,7 @@
    "setreg_banks",
    "setreg_hazard",
    "setreg_hazard_entry",
+   "store_retry",
    "vgpr_bank",
    "vm_retry",
    "wave32_lanes",
@@ -157,6 +171,21 @@
    },
    "records": 24,
    "vgprs_above_255": 0
+  },
+  "mode_ops": {
+   "bank_modes": [
+    "0x55"
+   ],
+   "deliveries": 0,
+   "hazard_steps": 0,
+   "held_at_end": 0,
+   "msb_dropped": 0,
+   "multicast_submits": 0,
+   "outcomes": {
+    "halted": 12
+   },
+   "records": 12,
+   "vgprs_above_255": 12
   },
   "setreg_banks": {
    "bank_modes": [

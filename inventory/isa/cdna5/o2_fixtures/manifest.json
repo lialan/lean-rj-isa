@@ -1,13 +1,13 @@
 {
- "corpus_identity": "342fedf382a8a633ec164833dd0f542d",
+ "corpus_identity": "56ee521a42717b6cb98fee638a85e0eb",
  "identity": {
   "generator": {
    "tools/region/gen_cdna4.py": "d2b25076f8d8151f2c1ba845fb9aa8c81919d63d2ec305c40a6526f0d99524a7",
    "tools/region/gen_cdna5.py": "1b2748e2fdd3d610ca1150bf5c9d1443fef0611f3dae92cc8419e4b38eaf8e33"
   },
   "inputs": {
-   "inventory/isa/cdna5/o2_regions.json": "00e404c637f3076c5d2d9aa68e009a914fc34edb93896c1f235e792771dafc91",
-   "tools/region/gen_cdna5_regions.py": "e7541552900a81b1d78350abe6b8c4531602cc469fcf84384645f761d65718a8"
+   "inventory/isa/cdna5/o2_regions.json": "e63e0f1b92cd27de8909c173d00547ea75a61b61f800ea51acd580223ab77b19",
+   "tools/region/gen_cdna5_regions.py": "97d278cd3e11b69716ce417e131ffca35f3f9987779b77a689382cc8ed85c023"
   },
   "recorder_sources_sha256": "f4cf81326b5180d9f4dc913a6e973433f020c407207adc5949bd19447cbc620a",
   "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
@@ -42,7 +42,7 @@
   "build_dir": "O2REC5_BUILD",
   "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02"
  },
- "results_identity": "3d98dcc56f1b7994ccc68acb71dcc4f3",
+ "results_identity": "a76a756990cd27e40a31b258ee7e38c9",
  "schema": 1,
  "shards": [
   {
@@ -56,7 +56,7 @@
     "nested_loop",
     "pc_ops"
    ],
-   "sha256": "08d194a96a3eb04e9024184eff0ea733af67ac840460206858641d354ffa066f"
+   "sha256": "e254e44d1e52d1efa641d5852d20495ef973b35366626c542a80a4328f513a8e"
   },
   {
    "path": "o2-01.jsonl.gz",
@@ -69,7 +69,7 @@
     "setreg_banks",
     "setreg_hazard"
    ],
-   "sha256": "20e2d1b9e640f4bfc8803ac048a237eca81dbae81a0e67ef75a0120ccf6246b0"
+   "sha256": "f58ea701b38ef6593c033c0448c94683a236efd9d9632276cee198e3decc67ba"
   },
   {
    "path": "o2-02.jsonl.gz",
@@ -82,7 +82,7 @@
     "flat_rw",
     "flat_global"
    ],
-   "sha256": "f83f736649d2e1ef8ea3f4e73a1e18bfb036034ef1a66933fe863e1734155a0a"
+   "sha256": "b8b080b6bb15c93987ccf8cc9be2f3df5c96fe7c448df3a6c2f71d1a541dff2b"
   },
   {
    "path": "o2-03.jsonl.gz",
@@ -95,7 +95,7 @@
     "async_lds",
     "cluster_deferred"
    ],
-   "sha256": "c12f4dce3c95f1d7cb0ef23b222ba37f7cb8fb8f65fbf63a5f4974201776ac03"
+   "sha256": "cf1b7e2bd4d15426f54d4c8a9418c84728a9cd20336530d25028221e6b514c7e"
   },
   {
    "path": "o2-04.jsonl.gz",
@@ -108,44 +108,58 @@
     "store_fault",
     "vm_retry"
    ],
-   "sha256": "db49d1f90238ce2e409c9bf22e0a5b151273acc964c1ae4e852adb69e905d61b"
+   "sha256": "97c7df7b0daedd51a612fa78e87f3680de23cbc86a8b97603444969747bcd3a1"
   },
   {
    "path": "o2-05.jsonl.gz",
-   "records": 11,
+   "records": 8,
    "regions": [
     "smem_retry",
     "fetch_fault",
-    "decode_failure",
-    "waits",
-    "endpgm_drain",
-    "trap"
+    "smem_fault",
+    "atomic_fault",
+    "store_retry",
+    "exec_error"
    ],
-   "sha256": "865dd5c25d26038b4bcb97e419377da96712f37807becb2c6ab239cb5afc695b"
+   "sha256": "655665eba970ef8249cf6d96d0e1b0e97173d5f8e686ac9559cf30a76ba460b5"
   },
   {
    "path": "o2-06.jsonl.gz",
+   "records": 13,
+   "regions": [
+    "decode_failure",
+    "waits",
+    "endpgm_drain",
+    "trap",
+    "trap_loop",
+    "alu_exception"
+   ],
+   "sha256": "ebc32f5f0e515776f22a57c79dbdd449e3495dd3bee7aaa2cc13e5d875a564c7"
+  },
+  {
+   "path": "o2-07.jsonl.gz",
    "records": 8,
    "regions": [
-    "trap_loop",
-    "alu_exception",
+    "msgs_clock",
+    "cache_ops",
+    "mode_ops",
     "sctrl_misc",
     "sleep_halt",
     "barrier"
    ],
-   "sha256": "4a7e7276469d79d4eca168d25d66484f1738c78d4c5b212e412218bfaa6c1b9c"
+   "sha256": "93eddfa8ccd394d0c2666c67fff422357264b60707ac443fbe69b3eddc3e2779"
   }
  ],
  "totals": {
-  "cases": 74,
+  "cases": 84,
   "outcomes": {
    "budget": 2,
-   "cancelled": 6,
-   "halted": 64,
+   "cancelled": 10,
+   "halted": 70,
    "idle": 2
   },
-  "records": 74,
-  "regions": 41,
+  "records": 84,
+  "regions": 48,
   "seeds": 1
  }
 }

@@ -60,6 +60,8 @@ XC_APERTURE = ("FLAT apertures: the executor configures none (an LDS-aperture FL
                "global one there)")
 XC_DECODE = "a word that does not decode: rj_region_run rejects the region"
 XC_PC = "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)"
+XC_SEM = ("arithmetic semantics other than Compatibility: rj_region_run always runs "
+          "Compatibility")
 
 
 def lanes(f):
@@ -245,12 +247,14 @@ REGIONS = [
             s_add_co_ci_u32 s3, s3, 0
             s_swap_pc_i64 s[6:7], s[2:3]
             s_mov_b32 s8, 1
-            s_endpgm
+            s_set_pc_i64 s[10:11]
         sub:
             s_mov_b32 s9, 7
             s_set_pc_i64 s[6:7]
         """,
-        "cases": [case("call_return")],
+        "comment": "a call and return, then s_set_pc_i64 to 0: rocjitsu's null-PC return sentinel "
+                   "ends the wave like s_endpgm (compute_unit.cpp:3748-3752), as cdna4 pc_ops",
+        "cases": [case("end_by_null", s={10: 0, 11: 0})],
         "xcheck": XC_PC,
     },
     # ---- wave32 lanes ----
@@ -675,8 +679,52 @@ REGIONS = [
             s_setpc_b64 s[4:5]
         """,
         "cases": [case("unmapped", s={4: 0x00500000, 5: 0}),
-                  case("data_page", s={4: G & 0xFFFFFFFF, 5: G >> 32})],
+                  case("data_page", s={4: G & 0xFFFFFFFF, 5: G >> 32}),
+                  case("page_tail", s={4: 0x00100FF8, 5: 0})],
         "xcheck": XC_PC,
+    },
+    {
+        "name": "smem_fault",
+        "asm": """
+            s_load_b32 s4, s[0:1], 0x0
+            s_wait_kmcnt 0
+            s_endpgm
+        """,
+        "cases": [case("hole", s=gbase(HOLE & 0xFFFFFFFF))],
+        "xcheck": XC_VM,
+    },
+    {
+        "name": "atomic_fault",
+        "asm": """
+            global_atomic_add_u32 v3, v0, v1, s[0:1] th:TH_ATOMIC_RETURN
+            s_wait_loadcnt 0
+            s_endpgm
+        """,
+        "cases": [case("read_only", s=gbase(RO & 0xFFFFFFFF), v={0: LANE4})],
+        "xcheck": XC_VM,
+    },
+    {
+        "name": "store_retry",
+        "asm": """
+            global_store_b64 v0, v[2:3], s[0:1] offset:128
+            v_add_nc_u32 v4, v4, 1
+            s_wait_storecnt 0
+            s_endpgm
+        """,
+        "cases": [case("twice", s=gbase(), v={0: lanes(lambda l: 8 * l)},
+                       script=[(0, "unavailable"), (1, "unavailable")])],
+        "xcheck": XC_VM,
+    },
+    {
+        "name": "exec_error",
+        "asm": """
+            s_mov_b32 s2, 1
+            v_rcp_f32 v1, v2
+            s_mov_b32 s3, 2
+            s_endpgm
+        """,
+        "cases": [case("strict_fp_status", sem=3, v={2: lanes(lambda l: 0)})],
+        "xcheck": XC_SEM,
     },
     {
         "name": "decode_failure",
@@ -703,6 +751,8 @@ REGIONS = [
         """,
         "cases": [case("released", wait={"vmcnt": 1, "lgkmcnt": 1, "kmcnt": 1, "asynccnt": 1},
                        releases=[(3, "loadcnt"), (6, "kmcnt"), (9, "asynccnt")]),
+                  case("loadcnt_twice", wait={"vmcnt": 2}, releases=[(3, "loadcnt"),
+                                                                     (4, "loadcnt")]),
                   case("never", wait={"asynccnt": 1}, budget=24)],
         "xcheck": XC_WAIT,
     },
@@ -758,6 +808,56 @@ REGIONS = [
                   case("overflow_disabled", v={2: lanes(lambda l: 0x7F7FFFFF)})],
     },
     # ---- scalar control, barriers ----
+    {
+        "name": "msgs_clock",
+        "asm": """
+            s_mov_b32 m0, 0x42
+            s_sendmsg sendmsg(MSG_INTERRUPT)
+            s_get_shader_cycles_u64 s[2:3]
+            s_nop 3
+            s_get_shader_cycles_u64 s[4:5]
+            s_endpgm
+        """,
+        "comment": "the recorder's sendmsg handler records and declines; the shader cycle counter "
+                   "is the engine's global time, 0 on a standalone CU",
+        "cases": [case("base")],
+    },
+    {
+        "name": "cache_ops",
+        "asm": """
+            s_mov_b32 s2, 1
+            s_dcache_inv
+            s_mov_b32 s3, 2
+            global_wb scope:SCOPE_SYS
+            s_mov_b32 s4, 3
+            global_inv scope:SCOPE_DEV
+            s_mov_b32 s5, 4
+            global_wbinv scope:SCOPE_SYS
+            s_wait_loadcnt 0
+            s_wait_storecnt 0
+            s_mov_b32 s6, 5
+            s_endpgm
+        """,
+        "cases": [case("base")],
+    },
+    {
+        "name": "mode_ops",
+        "asm": """
+            s_round_mode 0x1
+            s_denorm_mode 0x3
+            v_add_f32 v1, v2, v3
+            s_getreg_b32 s2, hwreg(HW_REG_MODE)
+            s_round_mode 0x0
+            s_denorm_mode 0xf
+            v_add_f32 v4, v2, v3
+            s_getreg_b32 s3, hwreg(HW_REG_MODE)
+            s_endpgm
+        """,
+        "comment": "MODE written without a setreg: the VGPR-MSB banks stay as they are",
+        "cases": [case("base", v={2: lanes(lambda l: 0x00000100 + l),
+                                  3: lanes(lambda l: 0x3F800001 + l)}),
+                  case("banks", mode=MODE | (0x55 << 12), xcheck=XC_BANK)],
+    },
     {
         "name": "sctrl_misc",
         "asm": """
