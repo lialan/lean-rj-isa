@@ -176,7 +176,7 @@ theorem readExec32 {e : BitVec 64} (he : e.toNat < 2 ^ 32) :
     RjArith.Frame.readExec (some e.toNat) 32 = .ok (e.setWidth 32) := by
   simp [RjArith.Frame.readExec, he]
 
-theorem mw0 (x : BitVec 32) : RjArith.Lane.movB32Word 0#64 x = x := RjArith.Lane.movB32Word_zero x
+theorem mw0 (x : BitVec 32) : RjArith.Lane.movB32Word 0#64 x = x := RjIsa.Exec.movB32Word_zero' x
 
 theorem mov_mirror (e : BitVec 64) (d a : Nat → BitVec 32) (he : e.toNat < 2 ^ 32)
     (hne : e.setWidth 32 ≠ 0#32) :

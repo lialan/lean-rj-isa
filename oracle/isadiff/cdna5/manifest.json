@@ -1,0 +1,30 @@
+{
+ "entries": [
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/permlane16_uniform",
+   "region": "r0",
+   "sha256": {
+    "case.json": "e77b2907e05b02c2f129ab2ed9c6ea774bcef368223f604ccddbef4799ff8163",
+    "results.json": "5a3282dc2f46c0dbf8b50053b1862929467c93ba3f19487787872814e758df36"
+   },
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the function permlane16_uniform of oracle/isadiff/cdna5/corpus/pr247220.ll compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 4bfe5ade (old) and b87bcbc7 (new, head of draft PR #247220), SelectionDAG (GlobalISel emits the same body), as a standalone function."
+   ],
+   "module": "Pr247220_permlane16_uniform",
+   "title": "PR #247220 permlane16_uniform (gfx1250)"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/permlanex16_uniform",
+   "region": "r0",
+   "sha256": {
+    "case.json": "8835a6733d5d8e8a856d6049df48abb20bb58de660155f8e655c8efd53672f90",
+    "results.json": "91e4e9a4478e7759a4e4a0ee68719002c2492417eaca1faef65cdfc186d16f5d"
+   },
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the function permlanex16_uniform of oracle/isadiff/cdna5/corpus/pr247220.ll compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 4bfe5ade (old) and b87bcbc7 (new, head of draft PR #247220), SelectionDAG (GlobalISel emits the same body), as a standalone function."
+   ],
+   "module": "Pr247220_permlanex16_uniform",
+   "title": "PR #247220 permlanex16_uniform (gfx1250)"
+  }
+ ]
+}
