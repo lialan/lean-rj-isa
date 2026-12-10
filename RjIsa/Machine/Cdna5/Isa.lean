@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Machine.Isa
-import RjIsa.Exec.Families.Cdna5Step
+import RjIsa.Machine.Cdna5.Mem
 
 /-!
 # The gfx1250 instance of the machine
@@ -14,11 +14,13 @@ decoder (`Decode.Cdna5.decodeWindow` with the gfx1250 features), the class table
 * `reachesExecute`: the before-execute hook, which `s_trap` (entering a handler) and `s_code_end`
   reach only once every counter has drained, and which no gfx1250 instruction skips (no cdna5
   class is VSKIP-affected);
-* `isMemClass`: the classes of the memory encodings (SMEM, VDS, VBUFFER, VIMAGE, VFLAT, VSCRATCH,
-  VGLOBAL) but the SCTRL ones (`s_dcache_inv`, `ds_nop`, `global_inv`, `global_wbinv`, which hand
-  over no request);
-* `memIssue`, `retryStep`: the memory issue of `RjIsa.Mem.Cdna5.Issue` (p8-mem1, p8-mem2); until
-  it is on the branch, a memory class is a model gap (`memIssueGap`);
+* `isMemClass`: the classes with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`), as on gfx950, and
+  the tensor DMA classes (`Exec.Families.Cdna5.Vimage.classes`: their request is a gap of
+  `memIssue`, which the ALU path would drop); the memory encodings without a request (the SCTRL
+  ones, `s_dcache_inv`, `ds_nop`, `global_inv`, `global_wbinv`, and the VINT DS lane operations,
+  `ds_swizzle_b32`, `ds_permute_b32`, `ds_bpermute_b32`, `ds_bpermute_fi_b32`) issue as ALU classes;
+* `memIssue`, `retryStep`, `Pend`: the memory issue of `RjIsa.Mem.Cdna5.Issue` taken apart into
+  the first step and the re-initiations of a kept request (`RjIsa.Machine.Cdna5.Mem`);
 * `preIssue`: a pending memory trap (`pendingMemoryTrap`, which a memory violation at the cdna5
   issue boundary leaves) is delivered before the next fetch (`preIssue`);
 * `issueTable`: the CU values of `Inputs.cuValues` (global time, doorbell, real time) in the
@@ -36,14 +38,11 @@ open RjIsa.Exec RjIsa.Mem
 
 variable {c : WaveConfig}
 
-/-- The memory encodings of the cdna5 decoder. -/
-def memFam : Decode.Cdna5.Fam → Bool
-  | .smem | .vds | .vbuffer | .vimage | .vflat | .vscratch | .vglobal => true
-  | _ => false
-
-/-- A cdna5 memory class: a memory encoding whose class the SCTRL family does not own. -/
+/-- A cdna5 memory class: one with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`, the classes
+`Mem.Cdna5.Issue` issues as memory instructions) or a tensor DMA class (`TENSOR_LOAD_TO_LDS`,
+`TENSOR_STORE_FROM_LDS`: `Mem.Cdna5.TensorIssue`'s, a gap of `memIssue`). -/
 def isMemClass (cls : Nat) : Bool :=
-  memFam (Decode.Cdna5.clsOf cls).fam && (Families.Cdna5.Sctrl.table cls).isNone
+  (Mem.Cdna5.Gen.Meta.classMeta cls).isSome || Exec.Families.Cdna5.Vimage.classes.contains cls
 
 /-- The gfx1250 decoder. -/
 def decode (w : Array (BitVec 32)) : Except String (Decode.Cdna5.DecodedInst × Nat) :=
@@ -69,17 +68,6 @@ def reachesExecute (w : Array (BitVec 32)) (s : WaveState c)
       let entersTrap := trapping && !s.trap.inTrapHandler && s.cu.tba != 0
       if (entersTrap || f.codeEnd) && !RjIsa.Step.waitAllTarget.satisfied s.wait then none
       else some d
-
-/-- The memory issue before `RjIsa.Mem.Cdna5.Issue` is on the branch: a model gap. -/
-def memIssueGap (_c : WaveConfig) (_table : Nat → Option Exec.Cdna5.Form) (_w : Array (BitVec 32))
-    (_s : WaveState _c) (_m : MemSys) : Except Gap (MemStepOf Pending _c) :=
-  .error { reason := "the cdna5 memory issue is not modeled on this branch" }
-
-/-- The retry of a retained cdna5 request before `RjIsa.Mem.Cdna5.Issue` is on the branch. -/
-def retryStepGap (_tokens : List WaitCounterType) (_issuePc : BitVec 64) (_s : WaveState c)
-    (_p : Pending) (_m : MemSys) (_t : Issue.Trace) (_fx : Effects) :
-    Except Gap (RetryStepOf Pending c) :=
-  .error { reason := "the cdna5 memory retry is not modeled on this branch" }
 
 /-- `s_get_shader_cycles_u64` with the CU values `v` (`withCuInputs`). -/
 def shaderCyclesKernel (v : Exec.Cdna5.CuInputs) : Exec.Cdna5.Kernel :=
@@ -164,7 +152,7 @@ open RjIsa.Exec RjIsa.Mem
   laneMaskBits := 32
   Form := Exec.Cdna5.Form
   Inst := Decode.Cdna5.DecodedInst
-  Pend := Pending
+  Pend := Machine.Cdna5.Pend
   table := Exec.Table.forms5
   decode := Machine.Cdna5.decode
   cls := fun d => d.cls
@@ -173,11 +161,11 @@ open RjIsa.Exec RjIsa.Mem
   locked := fun c f d s => RjIsa.Step.Cdna5.executeLocked c f (RjIsa.Step.Cdna5.instOfDecoded d) s
   reachesExecute := fun w s table => Machine.Cdna5.reachesExecute w s table
   aluIssue := fun c w s table => RjIsa.Step.Cdna5.issueWords c w s table
-  memIssue := Machine.Cdna5.memIssueGap
-  retryStep := fun tokens issuePc s p m t fx => Machine.Cdna5.retryStepGap tokens issuePc s p m t fx
-  pendScalar := fun p => match p with
-    | .scalar _ => true
-    | .vector _ => false
+  memIssue := Machine.Cdna5.memIssueAll
+  retryStep := fun tokens issuePc s p m t fx => Machine.Cdna5.retryStep tokens issuePc s p m t fx
+  pendScalar := Machine.Cdna5.pendScalar
+  pendTensor := Machine.Cdna5.pendTensor
+  tensorPipe := true
   preIssue := fun sl => Machine.Cdna5.preIssue sl
   issueTable := fun inp n s t => Machine.Cdna5.withCuInputs (inp.cuValues n s.ident) t
 

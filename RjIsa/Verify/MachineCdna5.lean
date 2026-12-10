@@ -23,7 +23,17 @@ gfx1250 programs (words from `llvm-mc -mcpu=gfx1250`) run on the one-wave machin
 * the shared static ISA diagnostics (P153): `MISALIGNED_SCALAR_DATA` once per instruction, the
   family copies (`V_DOT4_I32_IU8`) once, and no class in both sets;
 * several waves on one CU (`Isa.cdna5.runCu`) and a dispatch over two CUs (`Isa.cdna5.runDispatch`);
-* the CU values of `Inputs.cuValues` reach `s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`.
+* the CU values of `Inputs.cuValues` reach `s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`;
+* memory classes through `Mem.Cdna5.Issue` (`Machine.Cdna5.memIssue`, `retryStep`): an SMEM load,
+  the same load retried after an `unavailable` access, an LDS store and load, and a misaligned DS
+  atomic (`ds_memviol`) whose pending memory trap is delivered at the next issue (P167);
+* `MISALIGNED_SCALAR_DATA` (P153) at the memory boundary (`Mem.Cdna5.Issue.issueWithEvents`) for
+  a misaligned `s_load_b64`, and none for an aligned one;
+* VGLOBAL and VFLAT (a global load, store, async store from the LDS, a FLAT load) and the
+  memory classes being exactly the classes with a memory body;
+* the tensor DMA (`Machine.Cdna5.tensorIssue`, `retryStep`): `tensor_load_to_lds` of a dense 2D
+  tile into the LDS, completed at issue and resumed after an `unavailable` access (TENSORcnt held
+  in the tensor DMA pipeline, then released), and a NULL descriptor.
 -/
 
 namespace RjIsa.Verify.MachineCdna5
@@ -305,5 +315,207 @@ def sgpr64 (st : Isa.cdna5.State cfg) (r : Nat) : BitVec 64 := sgpr st (r + 1) +
 -- With values at step 0: the engine's global time.
 #guard sgpr64 (Isa.cdna5.run Isa.cdna5.table { cuValues := fun _ _ => some cuVals } 4
     (start 0x9000 #[0xbe820600, 0xbfb00000]) #[]).1 2 == 0x1234
+
+/-! ## Memory -/
+
+/-- `s_load_b32 s4, s[0:1], 0x40`, `s_wait_kmcnt 0`, `s_endpgm`. -/
+def smemCode : Array (BitVec 32) := #[0xf4000100, 0xf8000040, 0xbfc70000, 0xbfb00000]
+
+/-- Code at `base` in the code page 0 and 0xdeadbeef at 0x1_0000_0040 in the data page 1
+(2^32-byte pages; a code-page read is a fetch, which takes no injected outcome). -/
+def dataImage (base : Nat) (code : Array (BitVec 32)) : MemSys :=
+  { vm := { layout := { runs := [{ base := 0, pages := 2, perm := { executable := true } }],
+                        pageBytes := 2 ^ 32, codePages := [0] },
+            mem := { init := fun a =>
+              if base ≤ a ∧ a < base + 4 * code.size then codeByte code (a - base)
+              else if 0x100000040 ≤ a ∧ a < 0x100000044 then codeByte #[0xdeadbeef] (a - 0x100000040)
+              else 0 } },
+    lds := #[] }
+
+/-- The SMEM load at 0xa000 (`s[0:1]` = 0x1_0000_0000) with the data access outcomes `script`. -/
+def smemRun (script : Nat → VmOutcome := fun _ => .complete) :=
+  let m := dataImage 0xa000 smemCode
+  runN { slot := { wave := (WaveState.dispatchRaw cfg {} 0xa000).writeCell (.sgpr 1) 1 },
+         cu := { mem := { m with vm := { m.vm with script } } } }
+
+#guard halted (smemRun).2.1
+#guard sgpr (smemRun).1 4 == 0xdeadbeef
+#guard (smemRun).2.2.size == 3
+
+-- The first access `unavailable`: the wave waits in VM_RETRY, the next step's retry completes it
+-- and the wave issues `s_wait_kmcnt` in the same step.
+def smemRetry := smemRun fun n => if n = 0 then .unavailable else .complete
+
+#guard halted smemRetry.2.1
+#guard sgpr smemRetry.1 4 == 0xdeadbeef
+#guard smemRetry.1.cu.mem.vm.index == 2
+#guard smemRetry.2.2[0]?.any (·.run == .state .vmRetry)
+#guard smemRetry.2.2.size == 3
+
+/-- The memory boundary (`Mem.Cdna5.Issue.issueWithEvents`) on the SMEM load `w` at 0xa000
+(`s[0:1]` = 0x1_0000_0000): its undefined-behavior reports and the loaded `s[3:4]` / `s[2:3]`
+(`none` on a gap). -/
+def smemUb (w : Array (BitVec 32)) (r : Nat) : Option (List String × BitVec 32) :=
+  let s := (WaveState.dispatchRaw cfg {} 0xa000).writeCell (.sgpr 1) 1
+  match Mem.Cdna5.Issue.issueWithEvents cfg Isa.cdna5.table 4 s (dataImage 0xa000 w) with
+  | .ok (d, _) =>
+    some (d.fx.events.filterMap (fun | .undefinedBehavior u => some u | _ => none),
+      d.post.readCell (.sgpr r))
+  | .error _ => none
+
+-- P153 at the memory boundary: `s_load_b64 s[3:4], s[0:1], 0x40` reports MISALIGNED_SCALAR_DATA
+-- once and loads; `s_load_b64 s[2:3]` reports none.
+#guard smemUb #[0xf40020c0, 0xf8000040] 3 == some ([RjIsa.Step.Cdna5.misalignedReason], 0xdeadbeef)
+#guard smemUb #[0xf4002080, 0xf8000040] 2 == some ([], 0xdeadbeef)
+
+/-- The machine at 0x`base` on `code` with 64 KiB of LDS, all of it the wave's allocation. -/
+def startLds (base : Nat) (code : Array (BitVec 32))
+    (f : WaveState cfg → WaveState cfg := id) : Isa.cdna5.State cfg :=
+  let st := start base code (f := fun s => f { s with lds := { base := 0, size := 65536 } })
+  { st with cu := { st.cu with mem := { st.cu.mem with lds := Array.replicate 65536 0 } } }
+
+def dsCode : Array (BitVec 32) :=
+  #[0x7e000288,             -- v_mov_b32 v0, 8
+    0x7e020285,             -- v_mov_b32 v1, 5
+    0xd8340000, 0x00000100, -- ds_store_b32 v0, v1
+    0xd8d80000, 0x02000000, -- ds_load_b32 v2, v0
+    0xbfc60000,             -- s_wait_dscnt 0
+    0xbfb00000]             -- s_endpgm
+
+def dsRun := runN (startLds 0xb000 dsCode)
+
+#guard halted dsRun.2.1
+#guard (List.range 32).all fun l => vgpr dsRun.1 2 l == 5
+#guard dsRun.1.cu.mem.lds[8]! == 5
+
+/-- A misaligned DS atomic (`ds_memviol`): no access, PC past it, an unmaskable memory trap
+pending, delivered at the next issue (`s_endpgm` at 0xc010). -/
+def memviolCode : Array (BitVec 32) :=
+  #[0x7e000282,             -- v_mov_b32 v0, 2
+    0x7e020285,             -- v_mov_b32 v1, 5
+    0xd8000000, 0x00000100, -- ds_add_u32 v0, v1
+    0xbfb00000]             -- s_endpgm
+
+def memviolRun (tba : BitVec 64) :=
+  runN (startLds 0xc000 memviolCode (f := fun s => { s with cu := { s.cu with tba } }))
+
+-- No handler: the aperture and execution-failure offers, the dispatch cancelled at 0xc010.
+#guard cancelled (memviolRun 0).2.1
+#guard (memviolRun 0).1.slot.wave.pc == 0xc010
+#guard (memviolRun 0).1.slot.obs.apertureViolations == 1
+#guard (memviolRun 0).1.slot.obs.executionFailures == 1
+#guard (memviolRun 0).1.slot.obs.executed.size == 3
+#guard (memviolRun 0).1.cu.mem.lds[0]! == 0 && (memviolRun 0).1.cu.mem.lds[2]! == 0
+-- A handler at 0xc010: the trap entry there, whose `s_endpgm` ends the wave.
+#guard halted (memviolRun 0xc010).2.1
+#guard (memviolRun 0xc010).1.slot.obs.trapEntries == 1
+#guard (memviolRun 0xc010).1.slot.wave.trap.inTrapHandler
+#guard (memviolRun 0xc010).1.slot.obs.apertureViolations == 0
+
+/-- VGLOBAL and VFLAT (p8-mem2's forms) at 0xd000 with `v[0:1]` = 0x1_0000_0040 and the LDS
+dword at 24 = 5: a global load, a store and its reload, an async store from the LDS (source `v5` +
+the offset 16 = 24, its payload read at issue, `Pipe.ldsSourceData`) and its reload, and a FLAT
+load (a `memAt` form: its body reads the scratch lane size from the state). -/
+def globalCode : Array (BitVec 32) :=
+  #[0x7e0002c0,                         -- v_mov_b32 v0, 64
+    0x7e020281,                         -- v_mov_b32 v1, 1
+    0x7e060287,                         -- v_mov_b32 v3, 7
+    0x7e0a0288,                         -- v_mov_b32 v5, 8
+    0xee05007c, 0x00000002, 0x00000000, -- global_load_b32 v2, v[0:1], off
+    0xee06807c, 0x01800000, 0x00000800, -- global_store_b32 v[0:1], v3, off offset:8
+    0xbfc10000,                         -- s_wait_storecnt 0
+    0xee05007c, 0x00000004, 0x00000800, -- global_load_b32 v4, v[0:1], off offset:8
+    0xee19007c, 0x02800000, 0x00001000, -- global_store_async_from_lds_b32 v[0:1], v5, off offset:16
+    0xbfca0000,                         -- s_wait_asynccnt 0
+    0xee05007c, 0x00000008, 0x00001000, -- global_load_b32 v8, v[0:1], off offset:16
+    0xec05007c, 0x00000007, 0x00000000, -- flat_load_b32 v7, v[0:1]
+    0xbfc00000,                         -- s_wait_loadcnt 0
+    0xbfc60000,                         -- s_wait_dscnt 0
+    0xbfb00000]                         -- s_endpgm
+
+/-- 64 KiB of LDS, the dword at 24 = 5. -/
+def globalLds : Array (BitVec 8) := Array.replicate 24 0 ++ #[5] ++ Array.replicate (65536 - 25) 0
+
+def globalRun :=
+  let m := dataImage 0xd000 globalCode
+  runN { slot := { wave := { WaveState.dispatchRaw cfg {} 0xd000 with
+                             lds := { base := 0, size := 65536 } } },
+         cu := { mem := { m with lds := globalLds } } }
+
+#guard halted globalRun.2.1
+#guard (List.range 32).all fun l =>
+  vgpr globalRun.1 2 l == 0xdeadbeef && vgpr globalRun.1 4 l == 7 && vgpr globalRun.1 8 l == 5 &&
+    vgpr globalRun.1 7 l == 0xdeadbeef
+
+/-- `tensor_load_to_lds s[0:3], s[4:11]`, `s_wait_tensorcnt 0`, `s_endpgm`. -/
+def tensorCode : Array (BitVec 32) :=
+  #[0xd0710001, 0x7c000000, 0x7c7c0400, 0xbfcb0000, 0xbfb00000]
+
+-- A NULL descriptor (all-zero SGPRs, count 0) transfers nothing; the wave goes on.
+#guard halted (runN (start 0xe000 tensorCode)).2.1
+
+/-- The tensor DMA descriptor groups in `s[0:3]` and `s[4:11]`: a dense 4x2 tile of dwords over a
+4x2 tensor, row stride 4, global 0x1_0000_0040, LDS offset 0x100 (`RjIsa.Verify.Cdna5Mem2.tq`'s
+layout). -/
+def tensorSgprs : List (BitVec 32) :=
+  [1, 0x100, 0x40, 1, 0x00020000, 0x00040000, 0x00020000, 0x00040000, 2, 4, 0, 0]
+
+/-- Code at `base` in the code page 0 and the bytes 0-31 at 0x1_0000_0040 in the data page 1. -/
+def tensorImage (base : Nat) (code : Array (BitVec 32)) : MemSys :=
+  { vm := { layout := { runs := [{ base := 0, pages := 2, perm := { executable := true } }],
+                        pageBytes := 2 ^ 32, codePages := [0] },
+            mem := { init := fun a =>
+              if base ≤ a ∧ a < base + 4 * code.size then codeByte code (a - base)
+              else if 0x100000040 ≤ a ∧ a < 0x100000060 then BitVec.ofNat 8 (a - 0x100000040)
+              else 0 } },
+    lds := #[] }
+
+/-- The tensor load at 0xe000 with the descriptors, 64 KiB of LDS (the wave's window) and the data
+access outcomes `script`. -/
+def tensorStart (script : Nat → VmOutcome := fun _ => .complete) : Isa.cdna5.State cfg :=
+  let m := tensorImage 0xe000 tensorCode
+  let w := (List.range 12).foldl (fun (s : WaveState cfg) k => s.writeCell (.sgpr k)
+    (tensorSgprs.getD k 0)) (WaveState.dispatchRaw cfg {} 0xe000)
+  { slot := { wave := { w with lds := { base := 0, size := 65536 } } },
+    cu := { mem := { m with vm := { m.vm with script }, lds := Array.replicate 65536 0 } } }
+
+def tensorRun (script : Nat → VmOutcome := fun _ => .complete) := runN (tensorStart script)
+
+/-- The tile in the LDS at 0x100 (bytes 0-31, in order), nothing around it. -/
+def tileInLds (lds : Array (BitVec 8)) : Bool :=
+  (List.range 32).all (fun k => lds[0x100 + k]! == BitVec.ofNat 8 k) && lds[0xff]! == 0 &&
+    lds[0x120]! == 0
+
+-- The transfer completes at issue: the tile in the LDS, TENSORcnt back to 0, three steps.
+#guard halted (tensorRun).2.1
+#guard tileInLds (tensorRun).1.cu.mem.lds
+#guard (tensorRun).1.slot.wave.wait.empty
+#guard (tensorRun).2.2.size == 3
+
+-- The first access `unavailable`: the tensor DMA pipeline keeps the transfer (TENSORcnt held, the
+-- wave in VM_RETRY), the next step resumes it from that element and the wave issues
+-- `s_wait_tensorcnt` in the same step.
+def tensorRetry := tensorRun fun n => if n = 0 then .unavailable else .complete
+
+#guard halted tensorRetry.2.1
+#guard tileInLds tensorRetry.1.cu.mem.lds
+#guard tensorRetry.1.slot.wave.wait.empty
+#guard tensorRetry.2.2[0]?.any (·.run == .state .vmRetry)
+#guard tensorRetry.2.2.size == 3
+-- After the first step the transfer is in the tensor DMA pipeline with TENSORcnt held.
+#guard
+  let st := (Isa.cdna5.step Isa.cdna5.table {}
+    (tensorStart fun n => if n = 0 then .unavailable else .complete)).1
+  st.slot.retained.any (fun r => Machine.Cdna5.pendTensor r.pending && r.tokens == [.tensorcnt]) &&
+    !st.slot.wave.wait.empty && st.slot.wave.run == .vmRetry
+
+/-- A class has a memory body (`Form.mem`, `Form.memAt`) in the cdna5 table. -/
+def memBody (k : Nat) : Bool := (Exec.Table.forms5 k).any fun f => f.mem.isSome || f.memAt.isSome
+
+-- The memory classes are exactly the classes with a memory body (every class id, 0-1622): every
+-- request reaches the machine's memory issue (`memIssueAll`), and no memory class stops at a
+-- missing body.
+#guard (List.range 1623).all fun k => memBody k == Machine.Cdna5.isMemClass k
+#guard ((List.range 1623).filter Machine.Cdna5.isMemClass).length == 372
 
 end RjIsa.Verify.MachineCdna5
