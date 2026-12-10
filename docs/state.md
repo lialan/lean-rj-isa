@@ -248,7 +248,8 @@ WGP_ID.
 * gfx1250 HWREG entries backed by `unsupported` upstream (GPR_ALLOC, LDS_ALLOC, HW_ID2, scratch
   base, perf snapshots) read as rocjitsu does (an unsupported result).
 * The CP's per-dispatch initialisation (user SGPRs, work-item VGPRs, descriptor MODE, IN_TG, LDS
-  window): belongs with the dispatch/ABI unit.
+  window): `RjIsa/Launch/Dispatch.lean` `initWaveGfx1250At` (gfx1250), `initWave` (cdna4);
+  docs/launch.md "gfx1250".
 * LDS bytes, VM state and caches: machine state of later units.
 * Instruction-level operand resolution (scalar selectors, rounded-allocation and register-class
   checks): the operand layer uses `sgprRangeAddressable` and `unifiedVgprRangeIsAllocated`.
