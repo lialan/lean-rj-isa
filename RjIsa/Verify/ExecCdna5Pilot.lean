@@ -164,9 +164,17 @@ def vin : WaveState cfg := fill (fill s0 1 fun l => BitVec.ofNat 32 l) 2 fun _ =
 #guard match run [vMov 4 1] vin with
   | some t => lane t 4 7 == 7 && lane t 4 31 == 31
   | none => false
--- DPP16 / DPP8 sources are a model gap.
-#guard gaps [{ vAddNc 3 1 2 with words := #[BitVec.ofNat 32 (37 * 2 ^ 25 + 3 * 2 ^ 17 + 250)] }]
-#guard gaps [{ vMov 4 1 with words := #[BitVec.ofNat 32 (0x7E000000 + 2 ^ 9 + 233)] }]
+-- DPP16 / DPP8 sources run the modifier path: v_add_nc_u32_dpp v3, v1, v2 row_shr:1 (without
+-- BOUND_CTRL the first lane of each row keeps v3), v_mov_b32 v4, v1 dpp8:[7,6,5,4,3,2,1,0].
+#guard match run [dec { vAddNc 3 1 2 with
+    words := #[BitVec.ofNat 32 (37 * 2 ^ 25 + 3 * 2 ^ 17 + 2 * 2 ^ 9 + 250), 0xFF011101] }] vin with
+  | some t => lane t 3 0 == 0 && lane t 3 1 == 100 && lane t 3 15 == 114 && lane t 3 16 == 0 &&
+      lane t 3 17 == 116
+  | none => false
+#guard match run [dec { vMov 4 1 with
+    words := #[BitVec.ofNat 32 (0x7E000000 + 4 * 2 ^ 17 + 2 ^ 9 + 233), 0x05397701] }] vin with
+  | some t => lane t 4 0 == 7 && lane t 4 7 == 0 && lane t 4 9 == 14 && lane t 4 31 == 24
+  | none => false
 
 /-! ## MSB-banked VGPRs -/
 
