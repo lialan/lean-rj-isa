@@ -1,0 +1,4 @@
+{
+  "proof_status": "V1 (SOP1/SOPP classes) RjIsa/Verify/Cdna5ScalarCtrl.lean: classes_kframe, barrier_kframe (every form changes only declared5 cells: s_get_barrier_state its sdst, s_barrier_leave STATUS, the others none; full kernels framed on the state, no slice factoring: the barrier and sleep records are not storage words); callback boundary barrier_unchanged, barrier_vgpr_unchanged; barrier_covers, forms5_of_barrier; RjIsa/Verify/Cdna5Scalar.lean: executeInstruction5_unchanged; (DS classes 1333, 1354) RjIsa/Verify/Cdna5V1Mem.lean: barrier_ds_kframe (the barrier-arrive kernels change no cell: vdsBody_frame, vdsBody_writes, toBody_writes; the 1354 VDST return is the handed-over request's), callback boundary barrier_ds_unchanged (every cell, each VGPR lane included); barrier_ds_covers, forms5_of_barrier_ds",
+  "nan_allowance": false
+}
