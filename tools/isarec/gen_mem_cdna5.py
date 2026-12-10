@@ -529,14 +529,17 @@ FIXTURE_EDGES = ("fault_hole", "retry", "oob/0", "flat_lds/0", "flat_dds", "flat
                  "global_saddr/1", "scratch_saddr", "scale_offset", "swizzle/0", "page_cross",
                  "same_addr", "exec_zero", "fp/3", "window", "noret", "misaligned", "lds_wrap",
                  "block_m0/1", "msb/3", "msb_span", "neg_ioffset", "tensor_oob/0")
+FIXTURE_MISALIGNED = ("sdata_misaligned/0", "sbase_misaligned")  # P153 MISALIGNED_SCALAR_DATA
 
 
 def fixture_select(cid, family, line):
     """Every scheduled case of one class per family (FIXTURE_ALL), every deferred-gate case, the
-    first case of every 8th class, the bank-spanning case of every 8th class, and the edge
-    variants (FIXTURE_EDGES) of every 24th class."""
+    misaligned SMEM data / descriptor cases of every class (FIXTURE_MISALIGNED), the first case
+    of every 8th class, the bank-spanning case of every 8th class, and the edge variants
+    (FIXTURE_EDGES) of every 24th class."""
     control = control_of(line)
-    if cid in FIXTURE_ALL or control.startswith("gate_deferred/"):
+    if cid in FIXTURE_ALL or control.startswith("gate_deferred/") or \
+            control in FIXTURE_MISALIGNED:
         return True
     if control in FIXTURE_FIRST or control == "msb_span":
         return cid % 8 == 0

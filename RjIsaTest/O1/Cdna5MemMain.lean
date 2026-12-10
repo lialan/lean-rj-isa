@@ -36,7 +36,9 @@ Exit status 1 on any identity, decode, round-trip or comparison failure (a `fail
 verdict at any boundary).
 
 Usage: isatest_o1_mem_cdna5 --manifest FILE --comparator FILE [--results FILE] [--partial]
-  [--subset] [--classes LIST] [--no-nan-allowance] [--failed FILE] SHARD.jsonl...
+  [--subset] [--classes LIST] [--no-nan-allowance] [--nan-classes LIST] [--failed FILE]
+  SHARD.jsonl...
+(`--no-nan-allowance` / `--nan-classes` as in `isatest_o1_cdna5`: `RjIsaTest.O1.Cdna5.nanHookOf`.)
 -/
 
 open Lean RjIsa RjIsaTest.O1 RjIsaTest.O1.Mem RjIsaTest.O1.Cdna5 RjIsaTest.O1.Cdna5.Mem
@@ -124,6 +126,7 @@ def main (args : List String) : IO UInt32 := do
   let exactNan := args.contains "--no-nan-allowance"
   let subset := args.contains "--subset"
   let partialRun := args.contains "--partial" || subset
+  let (nanArg, args) := takeOpt "--nan-classes" args
   let args := args.filter fun a =>
     a != "--no-nan-allowance" && a != "--subset" && a != "--partial"
   let rec parse (as : List String) (m c o fo cl : Option String) (fs : Array String) :
@@ -140,11 +143,10 @@ def main (args : List String) : IO UInt32 := do
   let (some mPath, some cPath, out, failedOut, classesArg, files) :=
       parse args none none none none none #[]
     | IO.eprintln
-        "usage: isatest_o1_mem_cdna5 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset] [--classes LIST] [--no-nan-allowance] [--failed FILE] SHARD..."
+        "usage: isatest_o1_mem_cdna5 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset] [--classes LIST] [--no-nan-allowance] [--nan-classes LIST] [--failed FILE] SHARD..."
       return 2
-  let only : Option (List Nat) := classesArg.map fun s =>
-    (s.splitOn ",").filterMap fun x => x.toNat?
-  let hook : NanHook := if exactNan then noNanAllowance else mirrorAllowance
+  let only : Option (List Nat) := classesArg.map parseIds
+  let hook : NanHook := nanHookOf exactNan (nanArg.map parseIds)
   let man ← IO.ofExcept (Manifest.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile mPath))))
   let cmpJ ← IO.ofExcept (Json.parse (← IO.FS.readFile cPath))
   let cmp ← IO.ofExcept (Comparator.parse cmpJ)

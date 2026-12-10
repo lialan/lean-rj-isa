@@ -583,6 +583,7 @@ FIXTURE_CONTROLS = ("issue", "mods/0", "dpp/0", "dpp8/0", "src_literal/0", "src_
                     "exec_zero", "exec_zero_hi_ones", "msb/0", "span/0", "span_end", "hazard",
                     "issue_hazard", "discard")
 _SAMPLE_BUDGET_CLASS = {"valu": 32, "dpp": 48, "salu": 16, "sctrl": 4, "wmma": 4}
+FIXTURE_MOVRELS = (349, 676)  # V_MOVRELS_B32 VOP1 / VOP3: DPP on a VGPR-only src0 (P151)
 
 
 def fixture_select(cid, line):
@@ -590,10 +591,16 @@ def fixture_select(cid, line):
     every 24th class the issue, modifier, DPP16/DPP8, literal, EXEC=0 (with EXEC_HI set), VGPR-MSB,
     bank-spanning, hazard and discard records; of each budget kind, for a sample of its classes
     (every 32nd valu, 48th dpp, 16th salu, 4th sctrl and wmma class), every third budget control
-    by its label index; every 6th VOPD pair and every VOP3PX2 budget record."""
+    by its label index; every 6th VOPD pair and every VOP3PX2 budget record; the 64-bit
+    region-crossing source records (P168) of every 4th class; the first DPP16 and DPP8 sweep
+    records of V_MOVRELS_B32 (P151)."""
     m = re.search(r'"control":"([^"]*)","boundary":"([^"]*)","mode":(\d+)', line)
     control, mode = m.group(1), int(m.group(3))
     if control.startswith(("gate_", "px2_")):
+        return True
+    if control.startswith("src_special64_cross/"):
+        return cid % 4 == 0
+    if cid in FIXTURE_MOVRELS and control in ("dpp/0", "dpp8/0"):
         return True
     bm = re.fullmatch(r"([a-z0-9]+)_\w+/m\d/(\d+)(/\w+)?", control)
     if bm and bm.group(1) == "vopd":

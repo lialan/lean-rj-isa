@@ -10,16 +10,20 @@
 # no Lean replay for gfx1250 memory yet.
 #
 #   RJB                       the pinned rocjitsu Release build (read-only)
-#   ISAREC_MEM_CDNA5_BUILD    recorder build directory (default ~/rjisa-builds/isarec-mem-cdna5)
+#   ISAREC_MEM_CDNA5_BUILD    recorder build directory (required): a private one, e.g.
+#                             ~/rjisa-builds/<unit>-memrec5; the shared
+#                             ~/rjisa-builds/isarec-mem-cdna5 is refused unless
+#                             ISAREC_ALLOW_SHARED=1 (the integrator)
 #   ISAREC_MEM_CDNA5_RECORDS  record directory (default oracle/isarec/records_mem_cdna5,
 #                             gitignored)
 #   JOBS                      parallel jobs (default: nproc)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RJB:=$HOME/rj-arith-upstream/build-rocjitsu-e74d2436}"
+: "${ISAREC_MEM_CDNA5_BUILD:?set ISAREC_MEM_CDNA5_BUILD to a private recorder build directory}"
 : "${ISAREC_MEM_CDNA5_RECORDS:=oracle/isarec/records_mem_cdna5}"
 : "${JOBS:=$(nproc)}"
-export RJB
+export RJB ISAREC_MEM_CDNA5_BUILD
 man=inventory/isa/cdna5/o1_mem_manifest.json
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

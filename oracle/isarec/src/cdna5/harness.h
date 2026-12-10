@@ -44,13 +44,15 @@ struct Effects {
   bool slot_released = false;
 };
 
-/// One step of a sequence case: step()'s return and the wave summary after it.
+/// One step of a sequence case: step()'s return, the wave summary after it and the CU's
+/// isa_diagnostic_count() delta of the step.
 struct StepSummary {
   bool ret = false;
   std::string run;
   uint64_t pc = 0, exec = 0, vcc = 0;
   uint32_t mode = 0;
   bool setreg_msb_hazard = false;
+  uint64_t isa_diagnostics = 0;
 };
 
 struct RunResult {

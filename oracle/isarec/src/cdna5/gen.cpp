@@ -92,6 +92,16 @@ constexpr Special kSpecialSrc[] = {
     {252, "src_execz", false},
     {253, "src_scc", false},
 };
+// The selectors whose 64-bit pair crosses a register region on gfx1250 (the last SGPR, VCC_HI,
+// TTMP15, EXEC_HI, SRC_FLAT_SCRATCH_BASE_HI; scalar_operand_resolve.h:26-35): a 64-bit source
+// there reports UB and reads 0 (resolve_src_scalar64, :221-226).
+constexpr Special kCross64[] = {
+    {105, "s105", false},
+    {107, "vcc_hi", false},
+    {123, "ttmp15", false},
+    {127, "exec_hi", false},
+    {231, "src_flat_scratch_base_hi", false},
+};
 // Destinations; the TTMPs are the last entries (the SALU budget relies on it).
 constexpr Special kSpecialDst[] = {
     {106, "vcc_lo", true}, {126, "exec_lo", true}, {124, "null", true},
@@ -141,6 +151,7 @@ struct Builder {
   int first_vsrc = -1; ///< first VGPR source (physical)
   bool literal_used = false;
   bool vsrc_forced = false;
+  bool cross_used = false; ///< a source took the Special64Cross selector
 
   Builder(const PlanClass &p, const Control &k, uint64_t seed) : pc(p), ctl(k), rng(seed) {
     c.seed = seed;
@@ -344,8 +355,24 @@ struct Builder {
     const unsigned n = dwords_of(o);
     const unsigned r = role++;
     SrcMode m = ctl.src;
-    if (m != SrcMode::Default && r != ctl.src_role)
+    if (m == SrcMode::Special64Cross) {
+      // The first 64-bit source that takes a scalar selector; the others are the defaults.
+      if (n != 2 || !scalar_ok || cross_used)
+        m = SrcMode::Default;
+    } else if (m != SrcMode::Default && r != ctl.src_role) {
       m = SrcMode::Default;
+    }
+    if (m == SrcMode::Special64Cross) {
+      const Special &s = kCross64[ctl.src_k % std::size(kCross64)];
+      cross_used = true;
+      d.kind = "special";
+      d.value = s.name;
+      d.locs = sel_locs(s.sel, n);
+      fields[o.name] = s.sel;
+      if (s.sel < kMaxSgprs || (s.sel >= 108 && s.sel <= 123))
+        fill_scalar(d.locs, f, r);
+      return true;
+    }
     if ((m == SrcMode::Literal || m == SrcMode::Literal64) && !lit_ok)
       return fail("literal not encodable");
     if (m == SrcMode::Literal64 && n != 2)
@@ -887,6 +914,12 @@ std::optional<Case> Builder::build() {
         ok = vgpr_source(o, vrole, t == "OPR_VGPR" ? 0 : 256, d, r);
         if (ok && t == "OPR_SRC_VGPR" && !in) // v_swap: the source is also written
           d.dir = "inout";
+        // DPP on a VGPR-only src0 (v_movrels*): src0 selects DPP16/DPP8 and the VGPR moves to
+        // the DPP dword's low byte.
+        if (ok && ctl.modpath != 0 && o.name == "src0" && t == "OPR_SRC_VGPR") {
+          ctrl = {fields["src0"] - 256};
+          fields["src0"] = ctl.modpath == 1 ? 250 : ctl.modpath == 2 ? 233 : 234;
+        }
       }
     } else if (t == "OPR_VGPR") {
       ok = vgpr_dst(o, d);
@@ -1322,6 +1355,14 @@ bool has_vgprs(const PlanClass &pc) {
 bool has_lit64_source(const PlanClass &pc) {
   for (const PlanOperand &o : pc.operands)
     if (!o.implicit && o.dir != "out" && literal_allowed(o.type) && o.size == 64)
+      return true;
+  return false;
+}
+/// A 64-bit source that takes a scalar selector (Special64Cross applies).
+bool has_scalar64_source(const PlanClass &pc) {
+  for (const PlanOperand &o : pc.operands)
+    if (!o.implicit && o.dir != "out" && o.size == 64 &&
+        (is_scalar_src(o.type) || o.type == "OPR_SRC" || o.type == "OPR_SRC_NOINLINE"))
       return true;
   return false;
 }
@@ -2271,6 +2312,16 @@ std::vector<Control> schedule(const PlanClass &pc) {
     add_dpp_budget(pc, out);
   if (has_budget(pc, "gate"))
     add_gate_budget(pc, out);
+  // 13. The first 64-bit scalar source at each region-crossing selector (kCross64): rocjitsu
+  //     reports UB and reads 0. Last, so the earlier controls keep their record indices.
+  if ((valu || salu) && has_scalar64_source(pc))
+    for (unsigned i = 0; i < std::size(kCross64); ++i) {
+      Control k = K(L("src_special64_cross", i), 7);
+      k.src = SrcMode::Special64Cross;
+      k.src_k = i;
+      k.phase = i;
+      add(k);
+    }
   return out;
 }
 

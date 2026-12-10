@@ -4,11 +4,14 @@
 --records, $ISAREC_*_RECORDS, this checkout or the main checkout; a missing or mismatching corpus
 is an error naming --records; only --record records one, into an explicitly named records dir,
 with the recorder built in a private $ISAREC_*_BUILD (never the shared ~/rjisa-builds one).
-Commands are stubbed: nothing is built or recorded.
+And of `run`'s NaN policy (P171): each class under its family config's `nan_allowance`
+(--nan-classes), --nan-allowance for every class. Commands are stubbed: nothing is built,
+recorded or replayed.
 
   python3 -I tools/o1_cdna5/test_corpus_paths.py
 """
 
+import gzip
 import io
 import os
 import sys
@@ -149,6 +152,72 @@ class CorpusPaths(unittest.TestCase):
         with mock.patch.object(o1, 'ROOT', REAL_ROOT):
             m = REAL_MAIN_CHECKOUT()
         self.assertTrue(m and os.path.isdir(os.path.join(m, '.git')), m)
+
+
+class FakePopen:
+    """Stub of the replay process: records its command and writes empty shard results."""
+    cmds = []
+
+    def __init__(self, cmd, **kw):
+        FakePopen.cmds.append(cmd)
+        res = cmd[cmd.index('--results') + 1]
+        with open(res, 'w') as f:
+            f.write('{"records": 0, "failures": 0}')
+
+    def wait(self):
+        return 0
+
+
+class RunNanPolicy(unittest.TestCase):
+    """`run` compares each class under its family's `nan_allowance` (P171)."""
+
+    def setUp(self):
+        self.fams = o1.families()
+        self.vfp = min(c for c, f in self.fams.items() if f == 'VFP')
+        self.vint = min(c for c, f in self.fams.items() if f == 'VINT')
+        self.cfg = {'VFP': {'nan_allowance': True}, 'VINT': {'nan_allowance': False}}
+        p = mock.patch.object(o1, 'config_of', lambda fam: self.cfg.get(fam, {}))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_policy_per_family(self):
+        nan, pol = o1.run_nan_policy(self.fams, [self.vfp, self.vint], 'alu')
+        self.assertEqual(nan, [self.vfp])
+        self.assertEqual([n for n, _d in pol], ['VFP', 'VINT'])
+        self.cfg['VFP'] = {'nan_allowance': False}
+        self.assertEqual(o1.run_nan_policy(self.fams, [self.vfp, self.vint], 'alu')[0], [])
+        nan, _ = o1.run_nan_policy(self.fams, None, 'alu')
+        self.assertEqual(nan, [])
+        self.cfg['VFP'] = {'nan_allowance': True}
+        nan, _ = o1.run_nan_policy(self.fams, None, 'alu')
+        self.assertEqual(set(nan), {c for c, f in self.fams.items() if f == 'VFP'})
+
+    def replay_cmd(self, **kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            shard = os.path.join(tmp, 'VOP1-00.jsonl.gz')
+            with gzip.open(shard, 'wb') as f:
+                f.write(b'')
+            FakePopen.cmds = []
+            spec = {'name': 'full', 'kind': 'alu', 'manifest': 'm.json', 'comparator': 'c.json',
+                    'exe': 'isatest_o1_cdna5', 'subset': False}
+            with mock.patch.object(o1, 'shards_of', lambda s, c: [('VOP1-00.jsonl.gz', shard)]), \
+                    mock.patch.object(o1.subprocess, 'Popen', FakePopen), \
+                    redirect_stdout(io.StringIO()):
+                o1.replay(spec, None, os.path.join(tmp, 'out'), 1, **kw)
+            self.assertEqual(len(FakePopen.cmds), 1)
+            return FakePopen.cmds[0]
+
+    def test_replay_flags(self):
+        cmd = self.replay_cmd(nan_classes=[self.vfp, 7])
+        self.assertEqual(cmd[cmd.index('--nan-classes') + 1], f'{self.vfp},7')
+        self.assertNotIn('--no-nan-allowance', cmd)
+        cmd = self.replay_cmd(nan_classes=[])
+        self.assertIn('--no-nan-allowance', cmd)
+        self.assertNotIn('--nan-classes', cmd)
+        cmd = self.replay_cmd(nan=True)
+        self.assertNotIn('--no-nan-allowance', cmd)
+        self.assertNotIn('--nan-classes', cmd)
+        self.assertIn('--no-nan-allowance', self.replay_cmd())
 
 
 if __name__ == '__main__':

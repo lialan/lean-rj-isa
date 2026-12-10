@@ -3,12 +3,12 @@
   "path": "oracle/isarec/comparator_mem_cdna5.json",
   "sha256": "286e16d2b9a569b0153b358ff2b98eca77f5ab6dcbba78e6aa028408d453b72b"
  },
- "corpus_identity": "0bf923ccda3458c3d40c76c2bd123111",
+ "corpus_identity": "e4553154076fd78dc64c82bbdc89487a",
  "coverage": {
   "SMEM": {
    "classes": 20,
    "exercised": 20,
-   "records": 320
+   "records": 350
   },
   "VBUFFER": {
    "classes": 58,
@@ -76,9 +76,9 @@
  },
  "identity": {
   "generator": {
-   "gen_mem_cdna5.py": "28a166c51bb673870843881673fe2aa5d3ab69ff8884eb2fb690b099cf3b6dff",
+   "gen_mem_cdna5.py": "603023715d32085e0d6f8841e810d8290fb9d1229e78aa95d386f012ea08be7a",
    "plan_sha256": "5a5a568faca43a56ee4c3ee78e5450a56f8134f20d38238f0b34dff04ef5230d",
-   "recorder_sources_sha256": "b4e967a34aefc8a41de582714a3fef6307cb49fbdeaeb37d63477901fe247c51",
+   "recorder_sources_sha256": "5c1094bafce87b54e2562632d9d7ad8a9693167ee6ebf8cf0c0d85a406564f29",
    "seed": "0x6d656d1250"
   },
   "inputs": {
@@ -156,28 +156,28 @@
   }
  },
  "not_exercised": [],
- "note": "fixtures: Every scheduled case of one class per family (FIXTURE_ALL), every deferred-gate case, the\n    first case of every 8th class, the bank-spanning case of every 8th class, and the edge\n    variants (FIXTURE_EDGES) of every 24th class",
+ "note": "fixtures: Every scheduled case of one class per family (FIXTURE_ALL), every deferred-gate case, the\n    misaligned SMEM data / descriptor cases of every class (FIXTURE_MISALIGNED), the first case\n    of every 8th class, the bank-spanning case of every 8th class, and the edge variants\n    (FIXTURE_EDGES) of every 24th class",
  "recorder": {
-  "binary_sha256": "3bab3d437e08cdf623e2a93bb1198040eeca71cba05981d9582cba654d896507",
+  "binary_sha256": "ed8c6fe66723d4914bbd363922bce4f3499c6ce582fb19e50e1f3e52a51a5e5a",
   "compile_flags_sha256": "0c911dceeefef590c673c35b74c0eb5788c84d7dad752954d70a315ad59d8621",
   "compiler_version": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0"
  },
- "results_identity": "7b9adc0c84f29e1e2a1bc03117160ea4",
+ "results_identity": "ae73959af4d9bfdf704f57c4ef8ac73c",
  "schema": 1,
  "shards": [
   {
-   "bytes": 6615,
+   "bytes": 13031,
    "classes": [
     263,
     282
    ],
    "family": "SMEM",
    "path": "SMEM-00.jsonl.gz",
-   "records": 23,
-   "sha256": "5e94a15036ca0d16d2995e27d9d930ec6182a0ff6b668a9126f8047088b36d22"
+   "records": 43,
+   "sha256": "72060d6d36edadda1807e3768415b602940748a24867ca7b796de8bcc359a306"
   },
   {
-   "bytes": 59775,
+   "bytes": 59783,
    "classes": [
     1389,
     1428
@@ -185,10 +185,10 @@
    "family": "VBUFFER",
    "path": "VBUFFER-00.jsonl.gz",
    "records": 64,
-   "sha256": "01ee64dcae303eaac71884d2e16da582929557287861d08d6053e7fd35b70054"
+   "sha256": "a56ddc18c4b45e580c6ed5eade719f5f24a1844fb3e9dbb2f5834fb2b12120c2"
   },
   {
-   "bytes": 17944,
+   "bytes": 17947,
    "classes": [
     1429,
     1446
@@ -196,10 +196,10 @@
    "family": "VBUFFER",
    "path": "VBUFFER-01.jsonl.gz",
    "records": 14,
-   "sha256": "597430f9c86d4d054fce5f46756462ab5f572c04f32818a0f798224690e9bce8"
+   "sha256": "a47c4f2be936911e5d5014494a6efe47c356315ac07db0444fd54417ee9e692b"
   },
   {
-   "bytes": 30145,
+   "bytes": 30144,
    "classes": [
     1261,
     1301
@@ -207,10 +207,10 @@
    "family": "VDS",
    "path": "VDS-00.jsonl.gz",
    "records": 34,
-   "sha256": "c041e1f59f552b0192c0c62dad209cd0047c3528697c4ec7753c6e13a1486001"
+   "sha256": "46de759243c5b6c02d0ee07d7c9b6931270d7bec2120ae236791c53cdfd8421e"
   },
   {
-   "bytes": 17613,
+   "bytes": 17615,
    "classes": [
     1302,
     1342
@@ -218,10 +218,10 @@
    "family": "VDS",
    "path": "VDS-01.jsonl.gz",
    "records": 14,
-   "sha256": "babec8524050898c773d13e8677227115074f12c9a02c29058b48d46be3a557f"
+   "sha256": "5326edb3a46b93113d02a033ce3c8d227a1a6f58ada6a6a7dc36a44fd180ef0d"
   },
   {
-   "bytes": 24895,
+   "bytes": 24892,
    "classes": [
     1343,
     1385
@@ -229,10 +229,10 @@
    "family": "VDS",
    "path": "VDS-02.jsonl.gz",
    "records": 20,
-   "sha256": "dabe0f70ae80762bb1772371e555c5072cd2090d9a7d82369f71508382bf7d5a"
+   "sha256": "a961e5b0814f52d706271f1edaccaa06faeb50a04ce86c400b81b6077f77c98c"
   },
   {
-   "bytes": 90037,
+   "bytes": 90039,
    "classes": [
     1449,
     1488
@@ -240,7 +240,7 @@
    "family": "VFLAT",
    "path": "VFLAT-00.jsonl.gz",
    "records": 58,
-   "sha256": "5b1f6829cf0544a2d3f76ec8fa4f210082efb79a40d9ed7a84315f5f5cd00401"
+   "sha256": "e947dc290e6dda964ff940d7d57b3b064c4fd237823db9732c2c1a0ee8cc7027"
   },
   {
    "bytes": 8797,
@@ -251,10 +251,10 @@
    "family": "VFLAT",
    "path": "VFLAT-01.jsonl.gz",
    "records": 3,
-   "sha256": "2113d3c40c47cd21721f122ae2d25a46a5fbc4b4d6ebd94d7a34ef52a9db329d"
+   "sha256": "60f962a8b8807ae900257f0d03d12fe73de19dd645d8b761db0a390755bb883a"
   },
   {
-   "bytes": 45380,
+   "bytes": 45379,
    "classes": [
     1535,
     1576
@@ -262,10 +262,10 @@
    "family": "VGLOBAL",
    "path": "VGLOBAL-00.jsonl.gz",
    "records": 39,
-   "sha256": "3d7fb3d64741c8d86cf235486cd8eb06c59ae04b309365849ea521245640de2c"
+   "sha256": "0de09de11896b76c3afa65ff6c3826e7e6e6ebaf0314b3e0b88def370a1c7140"
   },
   {
-   "bytes": 65068,
+   "bytes": 65065,
    "classes": [
     1577,
     1622
@@ -273,10 +273,10 @@
    "family": "VGLOBAL",
    "path": "VGLOBAL-01.jsonl.gz",
    "records": 15,
-   "sha256": "dd0bfa1332450fdbc1051b5c967b2fdb23f47bd4cd87a66c6fbfc1cb3bf67e4e"
+   "sha256": "72c881d43e8f310c81f644a4a3e4a530aee78ebe1c6d382eceefc7deb9bdfaef"
   },
   {
-   "bytes": 62346,
+   "bytes": 62348,
    "classes": [
     1603,
     1617
@@ -284,7 +284,7 @@
    "family": "VGLOBAL_LDS",
    "path": "VGLOBAL_LDS-00.jsonl.gz",
    "records": 48,
-   "sha256": "377cd04ad2a78f50c6e118c5b0ee3c93ce64a85905dd756432f91842fc37887e"
+   "sha256": "e541d9d3fe1999e7a13a664eb22ee98184d70d6551aafefa5788c5a4060e8407"
   },
   {
    "bytes": 14748,
@@ -295,10 +295,10 @@
    "family": "VIMAGE_TENSOR",
    "path": "VIMAGE_TENSOR-00.jsonl.gz",
    "records": 12,
-   "sha256": "40b58fe383b5f4c4f1bb7c02e73d30d58603c72d5faf94517cb173626fbda92f"
+   "sha256": "8a8b3af8c7baa739596f6fb68797d93db1a9cd4cf6718fccd8340ec851a9e5cd"
   },
   {
-   "bytes": 36758,
+   "bytes": 36762,
    "classes": [
     1511,
     1534
@@ -306,14 +306,14 @@
    "family": "VSCRATCH",
    "path": "VSCRATCH-00.jsonl.gz",
    "records": 30,
-   "sha256": "d2b5d45b15dd230755d8bc923718aa827c47142690f8e493b1375657fedcffe1"
+   "sha256": "6f4ccc425725b5996023170bb3acf43c2140f96d6f833ba30ee94a247a1fd521"
   }
  ],
  "skipped_cases": {},
  "totals": {
-  "bytes": 480121,
+  "bytes": 486550,
   "classes": 372,
-  "records": 374,
+  "records": 394,
   "shards": 13
  },
  "variant_classes": {
@@ -331,7 +331,9 @@
    "oob": 10,
    "page_cross": 20,
    "retry": 20,
+   "sbase_misaligned": 10,
    "scale_offset": 10,
+   "sdata_misaligned": 10,
    "soffset": 20,
    "soffset_m0": 20
   },

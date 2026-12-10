@@ -16,7 +16,9 @@
 
 namespace isarec5 {
 
-enum class SrcMode : uint8_t { Default, Sgpr, Inline, Literal, Literal64, Special };
+/// Special64Cross: the first 64-bit scalar source reads a selector whose pair crosses a register
+/// region (kCross64; rocjitsu reports UB and reads 0).
+enum class SrcMode : uint8_t { Default, Sgpr, Inline, Literal, Literal64, Special, Special64Cross };
 
 /// One control case: what to vary for one record. Every field has a neutral default; schedule()
 /// builds controls field by field.
