@@ -1,4 +1,5 @@
 {
+  "proof_status": "partial V1 RjIsa/Verify/Cdna5Vfp.lean: kernelOf_off_modifier, kernelOf_dpp16_dpp8, kernelOf_none, kernelOf_static, suppressedMask_plain, stagedNanSet_zero, allowStaged_zero, stagedShift_of_packedDst_none, classes_length; per-helper write frame not proved",
   "nan_allowance": true,
   "decided_gaps": [
     {

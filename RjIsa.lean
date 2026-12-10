@@ -132,6 +132,8 @@ import RjIsa.Logic.Export.Proofs.Pr243196_or_sext_bool_uniform_cond
 import RjIsa.Exec.Families.Cdna5.Dpp
 import RjIsa.Glue.Cdna5.VintCore
 import RjIsa.Glue.Cdna5.VintVector
+import RjIsa.Glue.Cdna5.VfpConv
+import RjIsa.Verify.Cdna5Vfp
 -- export:begin (tools/isadiff/export_lean.py gen writes this block)
 import RjIsa.Logic.Export.Gen
 import RjIsa.Logic.Export.Gen.Pr230701_and_anyext_bool
