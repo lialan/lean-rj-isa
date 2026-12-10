@@ -11,6 +11,28 @@
    "reason": "model_gap",
    "detail": "G3: loose FP",
    "why": "declared lean-rj-arith gap G3: under ArithmeticSemantics::Loose rocjitsu evaluates the transcendental with the host's glibc exp2f/log2f, which the Lean model does not translate (lean-rj-arith RjArith/Amdgpu/Math/Unary.lean:225-226, HalfUnary.lean:194-195, Cdna.lean:250); the fuzz harness picks Loose for one of five semantics selectors (fuzz/execution/execution_fuzz_core.cpp:79-82, :536-547)"
+  },
+  {
+   "classes": ["SAddI32Sop2", "VCndmaskB32Vop2", "VSubU32Vop2"],
+   "reason": "model_gap",
+   "batch_miss": true,
+   "detail_regex": "the request does not hold RjIsa\\.Operand\\.Loc\\.cell \\(RjIsa\\.Cell\\.sgpr 10[45]\\)",
+   "why": "rocjitsu bug, issue log U94: scalar selectors 104/105 (XNACK_MASK_LO/HI) execute as SGPRs 104/105 (shared/scalar_operand_selectors.h:18 kScalarSgprSelectorLast = 105, shared/scalar_operand_resolve.h:57-58 ReadSgpr) but Operand::to_register_ref names SGPRs only up to 101 (generated/cdna4/operand.cpp:1392-1398, operand_types.h:113 OPR_SRC_SGPR_MAX = 101), so the adapter's register batch does not hold them and Lean's read is a batch miss; only the fuzz harness reaches these selectors (words 0x8124686c S_ADD_I32 ssrc1 = 104, 0x0000f468 V_CNDMASK_B32 src0 = 104, 0x6bd83669 V_SUB_U32 src0 = 105). Reproducers (campaign output): triage/fuzz/SAddI32Sop2/base6000-seed-0032, triage/fuzz/VCndmaskB32Vop2/base18000-seed-0048, triage/fuzz/VSubU32Vop2/base30000-seed-0120 (repro.json)"
+  },
+  {
+   "classes": ["VAccvgprReadVop3p", "VAccvgprMovB32Vop3"],
+   "reason": "model_gap",
+   "batch_miss": true,
+   "detail_regex": "the request does not hold RjIsa\\.Operand\\.Loc\\.cell \\(RjIsa\\.Cell\\.vgpr (25[6-9]|2[6-9][0-9]|[34][0-9][0-9]|50[0-9]|51[01]) [0-9]+\\)",
+   "why": "rocjitsu bug, issue log U95: an AccVGPR source field below 256 (v_accvgpr_read VOP3P, v_accvgpr_mov_b32) is kept by the decoders (generated/cdna4/vop3p.cpp:1166-1170, vop3.cpp:2302-2306) and executes as AccVGPR a<field> (generated/cdna4/operand_exec.cpp:47-55 vgpr_index), but Operand::to_register_ref accepts only 768..1023 (generated/cdna4/operand.cpp:1419-1428), so the adapter's register batch does not hold a<field> (Lean cells vgpr 256..511) and Lean's read is a batch miss; only the fuzz harness emits these fields (words 0xd3d80000 0x00000000, 0xd1920002 0x00000000, 0xd1920000 0x00000010). Reproducers (campaign output): triage/fuzz/VAccvgprReadVop3p/base19000-seed-0074 and base60000-seed-0028, triage/fuzz/VAccvgprMovB32Vop3/base53000-seed-0028 and base54000-seed-0108 (repro.json)"
+  },
+  {
+   "classes": ["VMfmaF3216x16x32Bf8Bf8Vop3pMfma", "VMfmaF3216x16x44bF16Vop3pMfma",
+               "VMfmaF3232x32x16Bf8Bf8Vop3pMfma", "VMfmaI3216x16x32I8Vop3pMfma"],
+   "reason": "model_gap",
+   "batch_miss": true,
+   "detail_regex": "the request does not hold RjIsa\\.Operand\\.Loc\\.cell \\(RjIsa\\.Cell\\.(sgpr [0-9]+|vgpr ([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5]) [0-9]+)\\)",
+   "why": "rocjitsu bug, issue log U96: MFMA source fields below 256 are kept by the decoder (generated/cdna4/vop3p.cpp:35-43 mfma_src2_encoding; src0/src1 add only the acc offset) although the operand types define only VGPRs 256-511, AccVGPRs 768-1023 and, for src2, inline constants (generated/cdna4/operand_types.h:287-296); execution reads src2 as the scalar selector s<field> and src0/src1 as v<field> (shared/scalar_operand_resolve.h:57-58, generated/cdna4/operand_exec.cpp:56-64), but Operand::to_register_ref names no register for them (generated/cdna4/operand.cpp:1528-1568), so Lean's read is a batch miss; only the fuzz harness emits these fields (words 0xd3f00000 0x00000000, 0xd3c90000 0x00000000, 0xd3d70000 0x00000000, 0xd3f41560 0x00000359). Reproducers (campaign output): triage/fuzz/VMfmaF3216x16x44bF16Vop3pMfma/base40000-seed-0028, triage/fuzz/VMfmaI3216x16x32I8Vop3pMfma/base27000-seed-0043, triage/fuzz/VMfmaF3216x16x32Bf8Bf8Vop3pMfma/base30000-seed-0066, triage/fuzz/VMfmaF3232x32x16Bf8Bf8Vop3pMfma/base27000-seed-0120 (repro.json)"
   }
  ]
 }
