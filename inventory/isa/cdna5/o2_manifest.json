@@ -1,0 +1,165 @@
+{
+ "corpus_identity": "11039d4fb9cc4d47a5ebd2f58e6d72a0",
+ "identity": {
+  "generator": {
+   "tools/region/gen_cdna4.py": "d2b25076f8d8151f2c1ba845fb9aa8c81919d63d2ec305c40a6526f0d99524a7",
+   "tools/region/gen_cdna5.py": "1b2748e2fdd3d610ca1150bf5c9d1443fef0611f3dae92cc8419e4b38eaf8e33"
+  },
+  "inputs": {
+   "inventory/isa/cdna5/o2_regions.json": "e63e0f1b92cd27de8909c173d00547ea75a61b61f800ea51acd580223ab77b19",
+   "tools/region/gen_cdna5_regions.py": "7dae904db000a961e9b45d080f8e23b9e59b68d9a137b0873166f6bf2a90d5ee"
+  },
+  "recorder_sources_sha256": "99b8cd4f06fa4433807d422b3f6d5677b11653b3f14e4ff69f7658aff9d923e6",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02",
+  "schema": 1,
+  "set": "full",
+  "target": {
+   "arch": "cdna5",
+   "code_pc": "0x100000",
+   "cu": {
+    "exec_mode": "FUNCTIONAL",
+    "lds_size_kb": 64,
+    "memory_wait_diagnostics": "Off",
+    "num_wf_slots": 1,
+    "sgprs_per_wf": 128,
+    "vgprs_per_wf": 1024
+   },
+   "memory": "oracle/region/rec/cdna5/rec.h (the gfx1250 O1 memory recorder's address space)",
+   "target": "gfx1250",
+   "trap_handler": {
+    "tba": "0x200000",
+    "tma": "0x300000"
+   },
+   "wave": 32,
+   "wave_cfg": {
+    "accum": 0,
+    "sgprs": 106,
+    "vgprs": 1024
+   }
+  }
+ },
+ "recorder": {
+  "build_dir": "O2REC5_BUILD",
+  "rocjitsu_build_id": "68f8d5740d8fde247cb2099c2f2db4c9c9ee1a4118baa82cc1af2c5c183f7e02"
+ },
+ "results_identity": "dbc63a6320be3bbe8c9c7a29cf0aa9c7",
+ "schema": 1,
+ "shards": [
+  {
+   "path": "o2-00.jsonl.gz",
+   "records": 90,
+   "regions": [
+    "alu_straight",
+    "branch_scc",
+    "branch_vcc_exec",
+    "loop_count",
+    "nested_loop",
+    "pc_ops"
+   ],
+   "sha256": "741328ac7ea40f286069ac2b92981c7de3e9aa805d25b831ebf859c6874145e2"
+  },
+  {
+   "path": "o2-01.jsonl.gz",
+   "records": 66,
+   "regions": [
+    "wave32_lanes",
+    "vopd",
+    "wmma",
+    "vgpr_bank",
+    "setreg_banks",
+    "setreg_hazard"
+   ],
+   "sha256": "31323e6e0a89c63e994f4b5e4e7d236c06054b0b0bf5c694455faa8407b89da5"
+  },
+  {
+   "path": "o2-02.jsonl.gz",
+   "records": 54,
+   "regions": [
+    "setreg_hazard_entry",
+    "setreg_mode_bank0",
+    "global_rw",
+    "global_atomic",
+    "flat_rw",
+    "flat_global"
+   ],
+   "sha256": "d95a6e80ffa648ec0817101e22d8ce0aaf7cdc1ecd0a26218674073002f72eb7"
+  },
+  {
+   "path": "o2-03.jsonl.gz",
+   "records": 66,
+   "regions": [
+    "lds",
+    "smem",
+    "scratch",
+    "buffer",
+    "async_lds",
+    "cluster_deferred"
+   ],
+   "sha256": "38bdbfbc32e7ab7390dafd393a2e4c736abc70b3703a363e3f58541dd3c3bb47"
+  },
+  {
+   "path": "o2-04.jsonl.gz",
+   "records": 54,
+   "regions": [
+    "tensor",
+    "loop_mem",
+    "kernel_saxpy",
+    "mem_fault",
+    "store_fault",
+    "vm_retry"
+   ],
+   "sha256": "863fbe4be2cf497229aeee392d809e4a7cce4ae097132a20060c8f6c5d9489d5"
+  },
+  {
+   "path": "o2-05.jsonl.gz",
+   "records": 48,
+   "regions": [
+    "smem_retry",
+    "fetch_fault",
+    "smem_fault",
+    "atomic_fault",
+    "store_retry",
+    "exec_error"
+   ],
+   "sha256": "e09d19ac1b3969318a50d5328c7fbc21297b68238f98e59cc5454d3f1cb64a94"
+  },
+  {
+   "path": "o2-06.jsonl.gz",
+   "records": 78,
+   "regions": [
+    "decode_failure",
+    "waits",
+    "endpgm_drain",
+    "trap",
+    "trap_loop",
+    "alu_exception"
+   ],
+   "sha256": "4910419a87fb13af9bab6b93a82dab50326c29e1e0261143cadd7c4a614e65f6"
+  },
+  {
+   "path": "o2-07.jsonl.gz",
+   "records": 48,
+   "regions": [
+    "msgs_clock",
+    "cache_ops",
+    "mode_ops",
+    "sctrl_misc",
+    "sleep_halt",
+    "barrier"
+   ],
+   "sha256": "9e228e3c914b889807281c6778f50e66dee9c97261e572532bec371768c48dea"
+  }
+ ],
+ "totals": {
+  "cases": 84,
+  "outcomes": {
+   "budget": 12,
+   "cancelled": 60,
+   "halted": 420,
+   "idle": 12
+  },
+  "records": 504,
+  "regions": 48,
+  "seeds": 6
+ }
+}

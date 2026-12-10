@@ -1,0 +1,2070 @@
+{
+ "compared_regions": [
+  "alu_exception",
+  "alu_straight",
+  "barrier",
+  "branch_scc",
+  "branch_vcc_exec",
+  "buffer",
+  "cache_ops",
+  "flat_global",
+  "global_atomic",
+  "global_rw",
+  "kernel_saxpy",
+  "lds",
+  "loop_count",
+  "loop_mem",
+  "mem_fault",
+  "mode_ops",
+  "msgs_clock",
+  "nested_loop",
+  "scratch",
+  "sctrl_misc",
+  "setreg_mode_bank0",
+  "smem",
+  "trap",
+  "vopd",
+  "wave32_lanes",
+  "wmma"
+ ],
+ "corpus_identity": "11039d4fb9cc4d47a5ebd2f58e6d72a0",
+ "executor": {
+  "binary": "RJ_REGION_RUN",
+  "sha256": "e744e27b4e5b21fe87417d1b2bd5db96f628dd626537c86533e9e2919b76d513",
+  "target": "gfx1250",
+  "vgpr_count": 256
+ },
+ "ineligible": [
+  {
+   "id": "pc_ops/end_by_null/5eed0001",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "pc_ops/end_by_null/5eed0002",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "pc_ops/end_by_null/5eed0003",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "pc_ops/end_by_null/5eed0004",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "pc_ops/end_by_null/5eed0005",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "pc_ops/end_by_null/5eed0006",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "vgpr_bank/base/5eed0001",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf63f6ba9, executor 0x98fc6611",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0x9444fb8c",
+    "lds 0x00000000: record 8c, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/base/5eed0002",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0x9444fb8c",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x817ce57b",
+    "lds 0x00000000: record 7b, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/base/5eed0003",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x817ce57b",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0xab6f1708",
+    "lds 0x00000000: record 08, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/base/5eed0004",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0xab6f1708",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0xb763c893",
+    "lds 0x00000000: record 93, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/base/5eed0005",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0xb763c893",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0x40a72d11",
+    "lds 0x00000000: record 11, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/base/5eed0006",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0x40a72d11",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xb763c893, executor 0xdc47f311",
+    "lds 0x00000000: record 11, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/preset_banks/5eed0001",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf63f6ba9, executor 0x98fc6611",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0x9444fb8c",
+    "lds 0x00000000: record 8c, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/preset_banks/5eed0002",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0x9444fb8c",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x817ce57b",
+    "lds 0x00000000: record 7b, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/preset_banks/5eed0003",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x817ce57b",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0xab6f1708",
+    "lds 0x00000000: record 08, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/preset_banks/5eed0004",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0xab6f1708",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0xb763c893",
+    "lds 0x00000000: record 93, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/preset_banks/5eed0005",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0xb763c893",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0x40a72d11",
+    "lds 0x00000000: record 11, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "vgpr_bank/preset_banks/5eed0006",
+   "informational": [
+    "v254 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0x40a72d11",
+    "v255 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xb763c893, executor 0xdc47f311",
+    "lds 0x00000000: record 11, executor 00"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_banks/base/5eed0001",
+   "informational": [
+    "v4 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x74b7253a, executor 0x00000000"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_banks/base/5eed0002",
+   "informational": [
+    "v4 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xbea41175, executor 0x00000000"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_banks/base/5eed0003",
+   "informational": [
+    "v4 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x684e28aa, executor 0x00000000"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_banks/base/5eed0004",
+   "informational": [
+    "v4 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x5859384f, executor 0x00000000"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_banks/base/5eed0005",
+   "informational": [
+    "v4 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xd007ae7a, executor 0x00000000"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_banks/base/5eed0006",
+   "informational": [
+    "v4 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x7f7fffff, executor 0x00000000"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard/base/5eed0001",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard/base/5eed0002",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard/base/5eed0003",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard/base/5eed0004",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard/base/5eed0005",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard/base/5eed0006",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/clear/5eed0001",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/clear/5eed0002",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/clear/5eed0003",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/clear/5eed0004",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/clear/5eed0005",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/clear/5eed0006",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/armed/5eed0001",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x8af1ed7f, executor 0xb9707c1b"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/armed/5eed0002",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x96a1f7b0, executor 0xa92b85ac"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/armed/5eed0003",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x5c3b1f2b, executor 0x6999fc61"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/armed/5eed0004",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x22611972, executor 0xc8a20c92"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/armed/5eed0005",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x5e54b0e1, executor 0x4972f04d"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "setreg_hazard_entry/armed/5eed0006",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x5ed7df5b, executor 0xeb95e9e3"
+   ],
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "flat_rw/global_lds/5eed0001",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x239e2a3e, executor 0xa0037a84"
+   ],
+   "reason": "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)",
+   "status": "OK"
+  },
+  {
+   "id": "flat_rw/global_lds/5eed0002",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xdfff22ab, executor 0x2157a582"
+   ],
+   "reason": "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)",
+   "status": "OK"
+  },
+  {
+   "id": "flat_rw/global_lds/5eed0003",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x8f7bca88, executor 0xea862e08"
+   ],
+   "reason": "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)",
+   "status": "OK"
+  },
+  {
+   "id": "flat_rw/global_lds/5eed0004",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xc53cee84, executor 0x050db034"
+   ],
+   "reason": "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)",
+   "status": "OK"
+  },
+  {
+   "id": "flat_rw/global_lds/5eed0005",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xc8452c1e, executor 0x9b570587"
+   ],
+   "reason": "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)",
+   "status": "OK"
+  },
+  {
+   "id": "flat_rw/global_lds/5eed0006",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x0d4b39df, executor 0xfb757e59"
+   ],
+   "reason": "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/base/5eed0001",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf63f6ba9, executor 0xe37dc086",
+    "memory 0x0000000100000400: record 92, executor 25",
+    "lds 0x00000200: record a9, executor 86"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/base/5eed0002",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0x2b4d857e",
+    "memory 0x0000000100000400: record 72, executor d1",
+    "lds 0x00000200: record 5c, executor 7e"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/base/5eed0003",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x619d331e",
+    "memory 0x0000000100000400: record 86, executor f0",
+    "lds 0x00000200: record 11, executor 1e"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/base/5eed0004",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0x3216a4ba",
+    "memory 0x0000000100000400: record 2e, executor d2",
+    "lds 0x00000200: record 8c, executor ba"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/base/5eed0005",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0x4255620f",
+    "memory 0x0000000100000400: record 44, executor f2",
+    "lds 0x00000200: record 7b, executor 0f"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/base/5eed0006",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0xa3f441dc",
+    "memory 0x0000000100000400: record d1, executor c9",
+    "lds 0x00000200: record 08, executor dc"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/exec_upper/5eed0001",
+   "informational": [
+    "v2 lanes [16, 17, 18, 19, 20, 21, 22, 23]: record 0x6f86969c, executor 0xc5399406",
+    "memory 0x0000000100000440: record 24, executor 6c",
+    "lds 0x00000240: record 9c, executor 06"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/exec_upper/5eed0002",
+   "informational": [
+    "v2 lanes [16, 17, 18, 19, 20, 21, 22, 23]: record 0x82edac74, executor 0x170928e9",
+    "memory 0x0000000100000440: record 27, executor 1c",
+    "lds 0x00000240: record 74, executor e9"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/exec_upper/5eed0003",
+   "informational": [
+    "v2 lanes [16, 17, 18, 19, 20, 21, 22, 23]: record 0x3d6b4526, executor 0x0e2d5a90",
+    "memory 0x0000000100000440: record 77, executor cd",
+    "lds 0x00000240: record 26, executor 90"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/exec_upper/5eed0004",
+   "informational": [
+    "v2 lanes [16, 17, 18, 19, 20, 21, 22, 23]: record 0xa637e763, executor 0x50dfc9ab",
+    "memory 0x0000000100000440: record 38, executor 02",
+    "lds 0x00000240: record 63, executor ab"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/exec_upper/5eed0005",
+   "informational": [
+    "v2 lanes [16, 17, 18, 19, 20, 21, 22, 23]: record 0xa778fc19, executor 0x1e9321cf",
+    "memory 0x0000000100000440: record a0, executor ed",
+    "lds 0x00000240: record 19, executor cf"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "async_lds/exec_upper/5eed0006",
+   "informational": [
+    "v2 lanes [16, 17, 18, 19, 20, 21, 22, 23]: record 0xf9922246, executor 0x7219651c",
+    "memory 0x0000000100000440: record 6b, executor b8",
+    "lds 0x00000240: record 46, executor 1c"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/delivered/5eed0001",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf63f6ba9, executor 0xd5b72cf7",
+    "lds 0x00000300: record a9, executor f7"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/delivered/5eed0002",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0xb24622d3",
+    "lds 0x00000300: record 5c, executor d3"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/delivered/5eed0003",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x6a51ade2",
+    "lds 0x00000300: record 11, executor e2"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/delivered/5eed0004",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0x7e1a2faf",
+    "lds 0x00000300: record 8c, executor af"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/delivered/5eed0005",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0x35583829",
+    "lds 0x00000300: record 7b, executor 29"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/delivered/5eed0006",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0x3693e44e",
+    "lds 0x00000300: record 08, executor 4e"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/not_selected/5eed0001",
+   "informational": "agree",
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/not_selected/5eed0002",
+   "informational": "agree",
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/not_selected/5eed0003",
+   "informational": "agree",
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/not_selected/5eed0004",
+   "informational": "agree",
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/not_selected/5eed0005",
+   "informational": "agree",
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/not_selected/5eed0006",
+   "informational": "agree",
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/never/5eed0001",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 1, 0], executor [0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xfcec85af, executor 0xd5b72cf7"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/never/5eed0002",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 1, 0], executor [0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9e3c1ac3, executor 0xb24622d3"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/never/5eed0003",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 1, 0], executor [0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x71704fa7, executor 0x6a51ade2"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/never/5eed0004",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 1, 0], executor [0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xea3b6a70, executor 0x7e1a2faf"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/never/5eed0005",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 1, 0], executor [0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf4e534c9, executor 0x35583829"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/never/5eed0006",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 1, 0], executor [0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x1bbf4877, executor 0x3693e44e"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/size1/5eed0001",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf63f6ba9, executor 0xd5b72cf7",
+    "lds 0x00000300: record a9, executor f7"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/size1/5eed0002",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x28d0385c, executor 0xb24622d3",
+    "lds 0x00000300: record 5c, executor d3"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/size1/5eed0003",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x98fc6611, executor 0x6a51ade2",
+    "lds 0x00000300: record 11, executor e2"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/size1/5eed0004",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9444fb8c, executor 0x7e1a2faf",
+    "lds 0x00000300: record 8c, executor af"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/size1/5eed0005",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x817ce57b, executor 0x35583829",
+    "lds 0x00000300: record 7b, executor 29"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "cluster_deferred/size1/5eed0006",
+   "informational": [
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xab6f1708, executor 0x3693e44e",
+    "lds 0x00000300: record 08, executor 4e"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "tensor/base/5eed0001",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x8f9057f0, executor 0x780bd7d1",
+    "lds 0x00000400: record f0, executor d1"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "tensor/base/5eed0002",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xc935d81c, executor 0x0566301b",
+    "lds 0x00000400: record 1c, executor 1b"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "tensor/base/5eed0003",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xa1716f63, executor 0x1137a861",
+    "lds 0x00000400: record 63, executor 61"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "tensor/base/5eed0004",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x6d8fc2b3, executor 0xddfb3d95",
+    "lds 0x00000400: record b3, executor 95"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "tensor/base/5eed0005",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x8c874d04, executor 0x0393b416",
+    "lds 0x00000400: record 04, executor 16"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "tensor/base/5eed0006",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x013f9e76, executor 0xb0322720",
+    "lds 0x00000400: record 76, executor 20"
+   ],
+   "reason": "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS",
+   "status": "OK"
+  },
+  {
+   "id": "kernel_saxpy/n4_retry/5eed0001",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "kernel_saxpy/n4_retry/5eed0002",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "kernel_saxpy/n4_retry/5eed0003",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "kernel_saxpy/n4_retry/5eed0004",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "kernel_saxpy/n4_retry/5eed0005",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "kernel_saxpy/n4_retry/5eed0006",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "mem_fault/hole/5eed0001",
+   "informational": [
+    "s9: record 0x00000001, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xb9707c1b, executor 0x99b1fe6a"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "mem_fault/hole/5eed0002",
+   "informational": [
+    "s9: record 0x00000001, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xa92b85ac, executor 0x031beff9"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "mem_fault/hole/5eed0003",
+   "informational": [
+    "s9: record 0x00000001, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x6999fc61, executor 0xdd895f62"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "mem_fault/hole/5eed0004",
+   "informational": [
+    "s9: record 0x00000001, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xc8a20c92, executor 0xac869fae"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "mem_fault/hole/5eed0005",
+   "informational": [
+    "s9: record 0x00000001, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x4972f04d, executor 0x72b62148"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "mem_fault/hole/5eed0006",
+   "informational": [
+    "s9: record 0x00000001, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xeb95e9e3, executor 0x9f4ba555"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_fault/read_only/5eed0001",
+   "informational": [
+    "memory 0x000000010000d000: record 24, executor 1b"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_fault/read_only/5eed0002",
+   "informational": [
+    "memory 0x000000010000d000: record 8e, executor ac"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_fault/read_only/5eed0003",
+   "informational": [
+    "memory 0x000000010000d000: record 00, executor 61"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_fault/read_only/5eed0004",
+   "informational": [
+    "memory 0x000000010000d000: record de, executor 92"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_fault/read_only/5eed0005",
+   "informational": [
+    "memory 0x000000010000d000: record a6, executor 4d"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_fault/read_only/5eed0006",
+   "informational": [
+    "memory 0x000000010000d000: record 71, executor e3"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/once/5eed0001",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/once/5eed0002",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/once/5eed0003",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/once/5eed0004",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/once/5eed0005",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/once/5eed0006",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/then_fault/5eed0001",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xb9707c1b, executor 0x328fe004",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xfcec85af, executor 0xfcec85b0",
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x8e0567d0, executor 0x2f7c65b4"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/then_fault/5eed0002",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xa92b85ac, executor 0xc05b0855",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x9e3c1ac3, executor 0x9e3c1ac4",
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf865dced, executor 0x5e972319"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/then_fault/5eed0003",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x6999fc61, executor 0xc4f021fb",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x71704fa7, executor 0x71704fa8",
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xeacacf84, executor 0x366071a3"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/then_fault/5eed0004",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xc8a20c92, executor 0xe3a886ec",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xea3b6a70, executor 0xea3b6a71",
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x3825af02, executor 0xcde3f15d"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/then_fault/5eed0005",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x4972f04d, executor 0x145e1869",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf4e534c9, executor 0xf4e534ca",
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x696f7c18, executor 0x09434d33"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "vm_retry/then_fault/5eed0006",
+   "informational": [
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xeb95e9e3, executor 0x08c3b030",
+    "v2 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x1bbf4877, executor 0x1bbf4878",
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x431896e4, executor 0x2482f8a8"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_retry/load/5eed0001",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_retry/load/5eed0002",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_retry/load/5eed0003",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_retry/load/5eed0004",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_retry/load/5eed0005",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_retry/load/5eed0006",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "fetch_fault/unmapped/5eed0001",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/unmapped/5eed0002",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/unmapped/5eed0003",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/unmapped/5eed0004",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/unmapped/5eed0005",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/unmapped/5eed0006",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/data_page/5eed0001",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/data_page/5eed0002",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/data_page/5eed0003",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/data_page/5eed0004",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/data_page/5eed0005",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/data_page/5eed0006",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/page_tail/5eed0001",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/page_tail/5eed0002",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/page_tail/5eed0003",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/page_tail/5eed0004",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/page_tail/5eed0005",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "fetch_fault/page_tail/5eed0006",
+   "reason": "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)",
+   "status": "PC_WRITTEN"
+  },
+  {
+   "id": "smem_fault/hole/5eed0001",
+   "informational": [
+    "s4: record 0x0df8d712, executor 0x99b1fe6a"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_fault/hole/5eed0002",
+   "informational": [
+    "s4: record 0x682c00b2, executor 0x031beff9"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_fault/hole/5eed0003",
+   "informational": [
+    "s4: record 0x812e9a71, executor 0xdd895f62"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_fault/hole/5eed0004",
+   "informational": [
+    "s4: record 0xba263e35, executor 0xac869fae"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_fault/hole/5eed0005",
+   "informational": [
+    "s4: record 0xb7ddda7c, executor 0x72b62148"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "smem_fault/hole/5eed0006",
+   "informational": [
+    "s4: record 0x5fcc76c8, executor 0x9f4ba555"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "atomic_fault/read_only/5eed0001",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x8e0567d0, executor 0x657f1117",
+    "memory 0x000000010000d000: record 24, executor 32"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "atomic_fault/read_only/5eed0002",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xf865dced, executor 0xa6c2f07b",
+    "memory 0x000000010000d000: record 8e, executor 27"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "atomic_fault/read_only/5eed0003",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xeacacf84, executor 0x5d39b2ae",
+    "memory 0x000000010000d000: record 00, executor 0f"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "atomic_fault/read_only/5eed0004",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x3825af02, executor 0x5d5e58a3",
+    "memory 0x000000010000d000: record de, executor 35"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "atomic_fault/read_only/5eed0005",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x696f7c18, executor 0x4f2bcfb9",
+    "memory 0x000000010000d000: record a6, executor 06"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "atomic_fault/read_only/5eed0006",
+   "informational": [
+    "v3 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x431896e4, executor 0x133f862d",
+    "memory 0x000000010000d000: record 71, executor 10"
+   ],
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_retry/twice/5eed0001",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_retry/twice/5eed0002",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_retry/twice/5eed0003",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_retry/twice/5eed0004",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_retry/twice/5eed0005",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "store_retry/twice/5eed0006",
+   "informational": "agree",
+   "reason": "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)",
+   "status": "OK"
+  },
+  {
+   "id": "exec_error/strict_fp_status/5eed0001",
+   "informational": [
+    "s3: record 0x6a6fa046, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xb9707c1b, executor 0x7f800000"
+   ],
+   "reason": "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility",
+   "status": "OK"
+  },
+  {
+   "id": "exec_error/strict_fp_status/5eed0002",
+   "informational": [
+    "s3: record 0x0df8d712, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xa92b85ac, executor 0x7f800000"
+   ],
+   "reason": "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility",
+   "status": "OK"
+  },
+  {
+   "id": "exec_error/strict_fp_status/5eed0003",
+   "informational": [
+    "s3: record 0x682c00b2, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x6999fc61, executor 0x7f800000"
+   ],
+   "reason": "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility",
+   "status": "OK"
+  },
+  {
+   "id": "exec_error/strict_fp_status/5eed0004",
+   "informational": [
+    "s3: record 0x812e9a71, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xc8a20c92, executor 0x7f800000"
+   ],
+   "reason": "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility",
+   "status": "OK"
+  },
+  {
+   "id": "exec_error/strict_fp_status/5eed0005",
+   "informational": [
+    "s3: record 0xba263e35, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0x4972f04d, executor 0x7f800000"
+   ],
+   "reason": "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility",
+   "status": "OK"
+  },
+  {
+   "id": "exec_error/strict_fp_status/5eed0006",
+   "informational": [
+    "s3: record 0xb7ddda7c, executor 0x00000002",
+    "v1 lanes [0, 1, 2, 3, 4, 5, 6, 7]: record 0xeb95e9e3, executor 0x7f800000"
+   ],
+   "reason": "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility",
+   "status": "OK"
+  },
+  {
+   "id": "decode_failure/base/5eed0001",
+   "reason": "a word that does not decode: rj_region_run rejects the region",
+   "status": "RUN_ERROR"
+  },
+  {
+   "id": "decode_failure/base/5eed0002",
+   "reason": "a word that does not decode: rj_region_run rejects the region",
+   "status": "RUN_ERROR"
+  },
+  {
+   "id": "decode_failure/base/5eed0003",
+   "reason": "a word that does not decode: rj_region_run rejects the region",
+   "status": "RUN_ERROR"
+  },
+  {
+   "id": "decode_failure/base/5eed0004",
+   "reason": "a word that does not decode: rj_region_run rejects the region",
+   "status": "RUN_ERROR"
+  },
+  {
+   "id": "decode_failure/base/5eed0005",
+   "reason": "a word that does not decode: rj_region_run rejects the region",
+   "status": "RUN_ERROR"
+  },
+  {
+   "id": "decode_failure/base/5eed0006",
+   "reason": "a word that does not decode: rj_region_run rejects the region",
+   "status": "RUN_ERROR"
+  },
+  {
+   "id": "waits/released/5eed0001",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/released/5eed0002",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/released/5eed0003",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/released/5eed0004",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/released/5eed0005",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/released/5eed0006",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/loadcnt_twice/5eed0001",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/loadcnt_twice/5eed0002",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/loadcnt_twice/5eed0003",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/loadcnt_twice/5eed0004",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/loadcnt_twice/5eed0005",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/loadcnt_twice/5eed0006",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/never/5eed0001",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/never/5eed0002",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/never/5eed0003",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/never/5eed0004",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/never/5eed0005",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "waits/never/5eed0006",
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "WAVE_STATE_CHANGED"
+  },
+  {
+   "id": "endpgm_drain/storecnt/5eed0001",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 0, 0], executor [0, 0, 0, 1, 0, 0, 0, 0, 0]"
+   ],
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "OK"
+  },
+  {
+   "id": "endpgm_drain/storecnt/5eed0002",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 0, 0], executor [0, 0, 0, 1, 0, 0, 0, 0, 0]"
+   ],
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "OK"
+  },
+  {
+   "id": "endpgm_drain/storecnt/5eed0003",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 0, 0], executor [0, 0, 0, 1, 0, 0, 0, 0, 0]"
+   ],
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "OK"
+  },
+  {
+   "id": "endpgm_drain/storecnt/5eed0004",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 0, 0], executor [0, 0, 0, 1, 0, 0, 0, 0, 0]"
+   ],
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "OK"
+  },
+  {
+   "id": "endpgm_drain/storecnt/5eed0005",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 0, 0], executor [0, 0, 0, 1, 0, 0, 0, 0, 0]"
+   ],
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "OK"
+  },
+  {
+   "id": "endpgm_drain/storecnt/5eed0006",
+   "informational": [
+    "wait_counters: record [0, 0, 0, 0, 0, 0, 0, 0, 0], executor [0, 0, 0, 1, 0, 0, 0, 0, 0]"
+   ],
+   "reason": "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)",
+   "status": "OK"
+  },
+  {
+   "id": "trap/rfe/5eed0001",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x7f46e261",
+    "ttmp1: record 0x00000000, executor 0xe7fcb441",
+    "ttmp2: record 0x000007ea, executor 0x300d6c17"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/rfe/5eed0002",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0xe7fcb441",
+    "ttmp1: record 0x00000000, executor 0x300d6c17",
+    "ttmp2: record 0x000007ea, executor 0x6332deba"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/rfe/5eed0003",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x300d6c17",
+    "ttmp1: record 0x00000000, executor 0x6332deba",
+    "ttmp2: record 0x000007ea, executor 0x0317466b"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/rfe/5eed0004",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x6332deba",
+    "ttmp1: record 0x00000000, executor 0x0317466b",
+    "ttmp2: record 0x000007ea, executor 0x42a44c93"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/rfe/5eed0005",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x0317466b",
+    "ttmp1: record 0x00000000, executor 0x42a44c93",
+    "ttmp2: record 0x000007ea, executor 0x7ffb7eac"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/rfe/5eed0006",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x42a44c93",
+    "ttmp1: record 0x00000000, executor 0x7ffb7eac",
+    "ttmp2: record 0x000007ea, executor 0xc11c2753"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/end/5eed0001",
+   "informational": [
+    "s3: record 0x6a6fa046, executor 0x00000002",
+    "status_except_scc: record 0x00000020, executor 0x00000000",
+    "ttmp0: record 0x00100004, executor 0x7f46e261"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/end/5eed0002",
+   "informational": [
+    "s3: record 0x0df8d712, executor 0x00000002",
+    "status_except_scc: record 0x00000020, executor 0x00000000",
+    "ttmp0: record 0x00100004, executor 0xe7fcb441"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/end/5eed0003",
+   "informational": [
+    "s3: record 0x682c00b2, executor 0x00000002",
+    "status_except_scc: record 0x00000020, executor 0x00000000",
+    "ttmp0: record 0x00100004, executor 0x300d6c17"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/end/5eed0004",
+   "informational": [
+    "s3: record 0x812e9a71, executor 0x00000002",
+    "status_except_scc: record 0x00000020, executor 0x00000000",
+    "ttmp0: record 0x00100004, executor 0x6332deba"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/end/5eed0005",
+   "informational": [
+    "s3: record 0xba263e35, executor 0x00000002",
+    "status_except_scc: record 0x00000020, executor 0x00000000",
+    "ttmp0: record 0x00100004, executor 0x0317466b"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/end/5eed0006",
+   "informational": [
+    "s3: record 0xb7ddda7c, executor 0x00000002",
+    "status_except_scc: record 0x00000020, executor 0x00000000",
+    "ttmp0: record 0x00100004, executor 0x42a44c93"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/wait_first/5eed0001",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x7f46e261",
+    "ttmp1: record 0x00000000, executor 0xe7fcb441",
+    "ttmp2: record 0x000007ea, executor 0x300d6c17"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/wait_first/5eed0002",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0xe7fcb441",
+    "ttmp1: record 0x00000000, executor 0x300d6c17",
+    "ttmp2: record 0x000007ea, executor 0x6332deba"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/wait_first/5eed0003",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x300d6c17",
+    "ttmp1: record 0x00000000, executor 0x6332deba",
+    "ttmp2: record 0x000007ea, executor 0x0317466b"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/wait_first/5eed0004",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x6332deba",
+    "ttmp1: record 0x00000000, executor 0x0317466b",
+    "ttmp2: record 0x000007ea, executor 0x42a44c93"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/wait_first/5eed0005",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x0317466b",
+    "ttmp1: record 0x00000000, executor 0x42a44c93",
+    "ttmp2: record 0x000007ea, executor 0x7ffb7eac"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap/wait_first/5eed0006",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x42a44c93",
+    "ttmp1: record 0x00000000, executor 0x7ffb7eac",
+    "ttmp2: record 0x000007ea, executor 0xc11c2753"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/rfe/5eed0001",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x7f46e261",
+    "ttmp1: record 0x00000000, executor 0xe7fcb441",
+    "ttmp2: record 0x000007ea, executor 0x300d6c17"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/rfe/5eed0002",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0xe7fcb441",
+    "ttmp1: record 0x00000000, executor 0x300d6c17",
+    "ttmp2: record 0x000007ea, executor 0x6332deba"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/rfe/5eed0003",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x300d6c17",
+    "ttmp1: record 0x00000000, executor 0x6332deba",
+    "ttmp2: record 0x000007ea, executor 0x0317466b"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/rfe/5eed0004",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x6332deba",
+    "ttmp1: record 0x00000000, executor 0x0317466b",
+    "ttmp2: record 0x000007ea, executor 0x42a44c93"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/rfe/5eed0005",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x0317466b",
+    "ttmp1: record 0x00000000, executor 0x42a44c93",
+    "ttmp2: record 0x000007ea, executor 0x7ffb7eac"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/rfe/5eed0006",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x42a44c93",
+    "ttmp1: record 0x00000000, executor 0x7ffb7eac",
+    "ttmp2: record 0x000007ea, executor 0xc11c2753"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/nested/5eed0001",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x7f46e261",
+    "ttmp1: record 0x00000000, executor 0xe7fcb441",
+    "ttmp11: record 0x503df04d, executor 0x50bdf04d"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/nested/5eed0002",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0xe7fcb441",
+    "ttmp1: record 0x00000000, executor 0x300d6c17",
+    "ttmp12: record 0x00000200, executor 0xe053f567"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/nested/5eed0003",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x300d6c17",
+    "ttmp1: record 0x00000000, executor 0x6332deba",
+    "ttmp12: record 0x00000200, executor 0xd3f7e3d6"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/nested/5eed0004",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x6332deba",
+    "ttmp1: record 0x00000000, executor 0x0317466b",
+    "ttmp11: record 0xd377e3d6, executor 0xd3f7e3d6"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/nested/5eed0005",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x0317466b",
+    "ttmp1: record 0x00000000, executor 0x42a44c93",
+    "ttmp12: record 0x00000200, executor 0x5efbc5f5"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "trap_loop/nested/5eed0006",
+   "informational": [
+    "ttmp0: record 0x00100008, executor 0x42a44c93",
+    "ttmp1: record 0x00000000, executor 0x7ffb7eac",
+    "ttmp11: record 0x5e7bc5f5, executor 0x5efbc5f5"
+   ],
+   "reason": "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one",
+   "status": "OK"
+  },
+  {
+   "id": "alu_exception/overflow_enabled/5eed0001",
+   "informational": "agree",
+   "reason": "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState",
+   "status": "OK"
+  },
+  {
+   "id": "alu_exception/overflow_enabled/5eed0002",
+   "informational": "agree",
+   "reason": "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState",
+   "status": "OK"
+  },
+  {
+   "id": "alu_exception/overflow_enabled/5eed0003",
+   "informational": "agree",
+   "reason": "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState",
+   "status": "OK"
+  },
+  {
+   "id": "alu_exception/overflow_enabled/5eed0004",
+   "informational": "agree",
+   "reason": "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState",
+   "status": "OK"
+  },
+  {
+   "id": "alu_exception/overflow_enabled/5eed0005",
+   "informational": "agree",
+   "reason": "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState",
+   "status": "OK"
+  },
+  {
+   "id": "alu_exception/overflow_enabled/5eed0006",
+   "informational": "agree",
+   "reason": "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState",
+   "status": "OK"
+  },
+  {
+   "id": "mode_ops/banks/5eed0001",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "mode_ops/banks/5eed0002",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "mode_ops/banks/5eed0003",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "mode_ops/banks/5eed0004",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "mode_ops/banks/5eed0005",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "mode_ops/banks/5eed0006",
+   "informational": "agree",
+   "reason": "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/base/5eed0001",
+   "informational": [
+    "s4: record 0x0df8d712, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/base/5eed0002",
+   "informational": [
+    "s4: record 0x682c00b2, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/base/5eed0003",
+   "informational": [
+    "s4: record 0x812e9a71, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/base/5eed0004",
+   "informational": [
+    "s4: record 0xba263e35, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/base/5eed0005",
+   "informational": [
+    "s4: record 0xb7ddda7c, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/base/5eed0006",
+   "informational": [
+    "s4: record 0x5fcc76c8, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/preset/5eed0001",
+   "informational": [
+    "s4: record 0x0df8d712, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/preset/5eed0002",
+   "informational": [
+    "s4: record 0x682c00b2, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/preset/5eed0003",
+   "informational": [
+    "s4: record 0x812e9a71, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/preset/5eed0004",
+   "informational": [
+    "s4: record 0xba263e35, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/preset/5eed0005",
+   "informational": [
+    "s4: record 0xb7ddda7c, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  },
+  {
+   "id": "sleep_halt/preset/5eed0006",
+   "informational": [
+    "s4: record 0x5fcc76c8, executor 0x00000003",
+    "sleep_cycles: record 0x00000000, executor 0x00000040"
+   ],
+   "reason": "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)",
+   "status": "OK"
+  }
+ ],
+ "ineligible_reasons": {
+  "FLAT apertures: the executor configures none (an LDS-aperture FLAT address is a global one there)": {
+   "executor_status": {
+    "OK": 6
+   },
+   "informational_agree": 0,
+   "records": 6
+  },
+  "LDS-DMA (async, cluster or tensor transfers): the executor's memory model does not deliver them into its LDS": {
+   "executor_status": {
+    "OK": 42
+   },
+   "informational_agree": 6,
+   "records": 42
+  },
+  "TRAP_CTRL (the exception trap enables) is outside the executor's MachineState": {
+   "executor_status": {
+    "OK": 6
+   },
+   "informational_agree": 6,
+   "records": 6
+  },
+  "VGPR banks 1-3 or the setreg latch: v256..v1023 and the latch are outside the executor's MachineState (v0..v255)": {
+   "executor_status": {
+    "OK": 42
+   },
+   "informational_agree": 18,
+   "records": 42
+  },
+  "VM faults or injected outcomes: the executor's memory has no VM (every address is backed, no retries)": {
+   "executor_status": {
+    "OK": 54
+   },
+   "informational_agree": 24,
+   "records": 54
+  },
+  "a word that does not decode: rj_region_run rejects the region": {
+   "executor_status": {
+    "RUN_ERROR": 6
+   },
+   "informational_agree": 0,
+   "records": 6
+  },
+  "arithmetic semantics other than Compatibility: rj_region_run always runs Compatibility": {
+   "executor_status": {
+    "OK": 6
+   },
+   "informational_agree": 0,
+   "records": 6
+  },
+  "counters released from outside the wave: the executor has no releases (a wait stops it with WAVE_STATE_CHANGED; at s_endpgm it keeps the count)": {
+   "executor_status": {
+    "OK": 6,
+    "WAVE_STATE_CHANGED": 18
+   },
+   "informational_agree": 0,
+   "records": 24
+  },
+  "s_sleep/s_sethalt: the executor neither counts sleep down nor halts (it issues every instruction once)": {
+   "executor_status": {
+    "OK": 12
+   },
+   "informational_agree": 0,
+   "records": 12
+  },
+  "the region writes the PC (s_swap_pc/s_set_pc): the executor stops (PC_WRITTEN)": {
+   "executor_status": {
+    "PC_WRITTEN": 24
+   },
+   "informational_agree": 0,
+   "records": 24
+  },
+  "trap handler entry: the executor installs no trap handler (TBA/TMA), so s_trap does not enter one": {
+   "executor_status": {
+    "OK": 30
+   },
+   "informational_agree": 0,
+   "records": 30
+  }
+ },
+ "mismatches": [],
+ "policy": "Cross-check. A record's pre-state (registers v0..v255, the frame, the touched memory pages and,\nfor regions with DS instructions, the whole LDS) becomes an rj_region_run case (target gfx1250,\n256 VGPRs, RJ_FORCE_SCALAR=1: the recorder's baseline rj-arith tier; O2_XCHECK_NATIVE_TIER=1\ndrops it). A region or case that names an `xcheck` reason is not compared (the reason says which\nexecutor limit it meets; the executor still runs and its status is listed). A compared record\nmust end with executor status OK and agree with the record on s0..s105, VCC, EXEC, M0, SCC,\nSTATUS without SCC, MODE, TRAPSTS, TTMP0..15, the scratch base, the nine executor wait\ncounters, the in-trap flag, the sleep cycles, v0..v255 lanes 0..31 and the final global and\nLDS bytes; the PC and the wave run state are not compared (the executor stops at s_endpgm\nwithout ending the wave). A compared record must also show none of the excluded features\n(VGPR banks other than 0, trap entries, injected or faulting accesses, multicast, leaving\nRUNNING): that would be a policy failure.",
+ "policy_failures": [],
+ "results_identity": "dbc63a6320be3bbe8c9c7a29cf0aa9c7",
+ "schema": 1,
+ "totals": {
+  "agree": 252,
+  "compared": 252,
+  "ineligible": 252,
+  "mismatch": 0,
+  "policy_failures": 0,
+  "records": 504
+ }
+}

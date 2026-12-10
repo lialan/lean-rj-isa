@@ -1,0 +1,2732 @@
+{
+ "config": "configs/gfx1250_mi455x.json",
+ "corpus_commit": "bd34554d56fcc708ab291fcaa5e8a8b0a7f22dfa",
+ "denominator": {
+  "built": 37,
+  "failed": 1,
+  "fallback_launches": 22,
+  "fallback_programs": 7,
+  "fallback_programs_passing_own_oracle": 7,
+  "fixtures": 122,
+  "fixtures_with_exec_errors": 20,
+  "fixtures_with_rocjitsu_warnings": 34,
+  "launched_programs": 37,
+  "launches": 100,
+  "programs": 39,
+  "programs_passing_own_oracle": 21,
+  "rejected": 1
+ },
+ "determinism": {
+  "capture_runs": 2,
+  "identical": true,
+  "self_checking_launches_equal_capture": true
+ },
+ "fixtures": [
+  {
+   "driver": "single",
+   "fixture": "barrier_id_minus1_scc_test#0",
+   "kernel": "check_barrier_id_minus1_scc",
+   "program": "semantics/barrier_id_minus1_scc_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "barrier_id_minus1_scc_test#1",
+   "kernel": "check_barrier_id_minus1_scc",
+   "program": "semantics/barrier_id_minus1_scc_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "barrier_id_minus2_scc_test#0",
+   "kernel": "check_barrier_id_minus2_scc",
+   "program": "semantics/barrier_id_minus2_scc_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "barrier_id_minus2_scc_test#1",
+   "kernel": "check_barrier_id_minus2_scc",
+   "program": "semantics/barrier_id_minus2_scc_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "barrier_signal_isfirst_test#0",
+   "kernel": "cooperative_feature_mix",
+   "program": "semantics/barrier_signal_isfirst_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "barrier_state_sgpr_pressure_test#0",
+   "kernel": "barrier_state_sgpr_pressure",
+   "program": "semantics/barrier_state_sgpr_pressure_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 1
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_sgpr_pressure_test#0",
+   "kernel": "cluster_load_sgpr_pressure",
+   "program": "semantics/cluster_load_sgpr_pressure_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 2
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#0",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#1",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#10",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#11",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#12",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#13",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#2",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#3",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#4",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#5",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#6",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#7",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#8",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single-cluster",
+   "fixture": "cluster_load_test#9",
+   "kernel": "cluster_activation_stream",
+   "program": "semantics/cluster_load_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#0",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 2
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#1",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 2
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#2",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#3",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#4",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#5",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#6",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_2addr_test#7",
+   "kernel": "ds_2addr_tile",
+   "program": "semantics/ds_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_addtid_test#0",
+   "kernel": "ds_addtid_stage",
+   "program": "semantics/ds_addtid_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_addtid_vgpr_pressure_test#0",
+   "kernel": "ds_addtid_vgpr_pressure",
+   "program": "semantics/ds_addtid_vgpr_pressure_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_storexchg_2addr_test#0",
+   "kernel": "ds_exchange_handoff",
+   "program": "semantics/ds_storexchg_2addr_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 2
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_storexchg_2addr_test#1",
+   "kernel": "ds_exchange_handoff",
+   "program": "semantics/ds_storexchg_2addr_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 2
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_storexchg_2addr_test#2",
+   "kernel": "ds_exchange_handoff",
+   "program": "semantics/ds_storexchg_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "ds_storexchg_2addr_test#3",
+   "kernel": "ds_exchange_handoff",
+   "program": "semantics/ds_storexchg_2addr_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "flat_scratch_base_sgpr_pressure_test#0",
+   "kernel": "flat_scratch_base_sgpr_pressure",
+   "program": "semantics/flat_scratch_base_sgpr_pressure_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 1
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "flat_scratch_scalar_hi_test#0",
+   "kernel": "check_flat_scratch_scalar_hi",
+   "program": "semantics/flat_scratch_scalar_hi_test",
+   "rocjitsu_warnings": {
+    "isa-undefined": 2
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "flat_scratch_scalar_lo_test#0",
+   "kernel": "check_flat_scratch_scalar_lo",
+   "program": "semantics/flat_scratch_scalar_lo_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "flat_scratch_vector_hi_test#0",
+   "kernel": "check_flat_scratch_vector_hi",
+   "program": "semantics/flat_scratch_vector_hi_test",
+   "rocjitsu_warnings": {
+    "isa-undefined": 1
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "flat_scratch_vector_lo_test#0",
+   "kernel": "check_flat_scratch_vector_lo",
+   "program": "semantics/flat_scratch_vector_lo_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_pack_test#0",
+   "kernel": "e5m3_pack",
+   "program": "semantics/fp8_e5m3_pack_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_pack_test#1",
+   "kernel": "e5m3_pack",
+   "program": "semantics/fp8_e5m3_pack_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_unpack_sgpr_pressure_test#0",
+   "kernel": "e5m3_unpack_sgpr_pressure",
+   "program": "semantics/fp8_e5m3_unpack_sgpr_pressure_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 1
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_unpack_test#0",
+   "kernel": "e5m3_unpack",
+   "program": "semantics/fp8_e5m3_unpack_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_unpack_test#1",
+   "kernel": "e5m3_unpack",
+   "program": "semantics/fp8_e5m3_unpack_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_unpack_test#2",
+   "kernel": "e5m3_unpack",
+   "program": "semantics/fp8_e5m3_unpack_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_unpack_test#3",
+   "kernel": "e5m3_unpack",
+   "program": "semantics/fp8_e5m3_unpack_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "fp8_e5m3_unpack_vgpr_pressure_test#0",
+   "kernel": "e5m3_unpack_vgpr_pressure",
+   "program": "semantics/fp8_e5m3_unpack_vgpr_pressure_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "hipkittens_gemm_bf16fp32_gfx1250_naive#0",
+   "kernel": "_Z17gemm_naive_kernelN12gfx1250_gemm12gemm_globalsEiii",
+   "program": "hipkittens_gemm_bf16fp32_gfx1250_naive",
+   "rocjitsu_warnings": {
+    "memory-wait": 272
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 64,
+    "waves_cancelled": 0,
+    "waves_halted": 64
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "hipkittens_gemm_bf16fp32_gfx1250_naive#1",
+   "kernel": "_Z17gemm_naive_kernelN12gfx1250_gemm12gemm_globalsEiii",
+   "program": "hipkittens_gemm_bf16fp32_gfx1250_naive",
+   "rocjitsu_warnings": {
+    "memory-wait": 272
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 64,
+    "waves_cancelled": 0,
+    "waves_halted": 64
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "integer_wmma_hazard_test#0",
+   "kernel": "quantized_gemm_bias",
+   "program": "semantics/integer_wmma_hazard_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "integer_wmma_hazard_test#1",
+   "kernel": "quantized_gemm_bias",
+   "program": "semantics/integer_wmma_hazard_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "monitor_sleep_bounded_test#0",
+   "kernel": "run_bounded_monitor_sleep",
+   "program": "semantics/monitor_sleep_bounded_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "monitor_sleep_unbounded_test#0",
+   "kernel": "run_unbounded_monitor_sleep_translation_test",
+   "program": "semantics/monitor_sleep_unbounded_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "permute_pk16_test#0",
+   "kernel": "observe_masked_permute_destinations",
+   "program": "semantics/permute_pk16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "permute_pk16_test#1",
+   "kernel": "observe_masked_permute_destinations",
+   "program": "semantics/permute_pk16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "s_clause_test#0",
+   "kernel": "hard_clause_loads",
+   "program": "semantics/s_clause_test",
+   "rocjitsu_warnings": {
+    "memory-wait": 4
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 2,
+    "waves_cancelled": 0,
+    "waves_halted": 2
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "tensor_load_sgpr_pressure_test#0",
+   "kernel": "tensor_load_sgpr_pressure",
+   "program": "semantics/tensor_load_sgpr_pressure_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "tensor_load_to_lds_test#0",
+   "kernel": "tensor_tile_prefetch_fallback",
+   "program": "semantics/tensor_load_to_lds_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "tensor_load_to_lds_test#1",
+   "kernel": "tensor_tile_prefetch_definition",
+   "program": "semantics/tensor_load_to_lds_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test#0",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test#1",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test#2",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test#3",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test#4",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test#5",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test+fallback#0",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test+fallback#1",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test+fallback#2",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test+fallback#3",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test+fallback#4",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m16_test+fallback#5",
+   "kernel": "scale16_m16_gemm",
+   "program": "semantics/wmma_scale16_m16_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_fp4_differential_test#0",
+   "kernel": "wmma_scale16_m32_fp4_differential",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_fp4_differential_test#1",
+   "kernel": "wmma_scale16_m32_fp4_differential",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_fp4_differential_test#2",
+   "kernel": "wmma_scale16_m32_fp4_differential",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_fp4_differential_test+fallback#0",
+   "kernel": "wmma_scale16_m32_fp4_differential",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_fp4_differential_test+fallback#1",
+   "kernel": "wmma_scale16_m32_fp4_differential",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_fp4_differential_test+fallback#2",
+   "kernel": "wmma_scale16_m32_fp4_differential",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_test#0",
+   "kernel": "scale16_m32_gemm",
+   "program": "semantics/wmma_scale16_m32_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_test#1",
+   "kernel": "scale16_m32_gemm",
+   "program": "semantics/wmma_scale16_m32_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_test+fallback#0",
+   "kernel": "scale16_m32_gemm",
+   "program": "semantics/wmma_scale16_m32_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_m32_test+fallback#1",
+   "kernel": "scale16_m32_gemm",
+   "program": "semantics/wmma_scale16_m32_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_sgpr_pressure_test#0",
+   "kernel": "scale16_sgpr_pressure",
+   "program": "semantics/wmma_scale16_sgpr_pressure_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1,
+    "memory-wait": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_sgpr_pressure_test+fallback#0",
+   "kernel": "scale16_sgpr_pressure",
+   "program": "semantics/wmma_scale16_sgpr_pressure_test+fallback",
+   "rocjitsu_warnings": {
+    "memory-wait": 1
+   },
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_vgpr_pressure_test#0",
+   "kernel": "scale16_vgpr_pressure",
+   "program": "semantics/wmma_scale16_vgpr_pressure_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale16_vgpr_pressure_test+fallback#0",
+   "kernel": "scale16_vgpr_pressure",
+   "program": "semantics/wmma_scale16_vgpr_pressure_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_m32_fp4_differential_test#0",
+   "kernel": "wmma_scale_m32_fp4_differential",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_m32_fp4_differential_test#1",
+   "kernel": "wmma_scale_m32_fp4_differential",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_m32_fp4_differential_test#2",
+   "kernel": "wmma_scale_m32_fp4_differential",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_m32_fp4_differential_test+fallback#0",
+   "kernel": "wmma_scale_m32_fp4_differential",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_m32_fp4_differential_test+fallback#1",
+   "kernel": "wmma_scale_m32_fp4_differential",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_m32_fp4_differential_test+fallback#2",
+   "kernel": "wmma_scale_m32_fp4_differential",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test#0",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test#1",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test#2",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test#3",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test",
+   "rocjitsu_warnings": {
+    "decode-failure": 1
+   },
+   "summary": {
+    "engine": "exit-request",
+    "exec_errors": 1,
+    "exit_code": 1,
+    "signal_after": 1,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 1,
+    "waves_halted": 0
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test#4",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test#5",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test+fallback#0",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test+fallback#1",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test+fallback#2",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test+fallback#3",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test+fallback#4",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_scale_regular_test+fallback#5",
+   "kernel": "regular_scaled_gemm",
+   "program": "semantics/wmma_scale_regular_test+fallback",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#0",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#1",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#2",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#3",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#4",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#5",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#6",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f16_test#7",
+   "kernel": "wmma_k128_f16",
+   "program": "semantics/wmma_split_f16_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#0",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#1",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#2",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#3",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#4",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#5",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#6",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_f32_test#7",
+   "kernel": "wmma_k128_f32",
+   "program": "semantics/wmma_split_f32_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_fp4_test#0",
+   "kernel": "wmma_m32_fp4",
+   "program": "semantics/wmma_split_fp4_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  },
+  {
+   "driver": "single",
+   "fixture": "wmma_split_fp4_test#1",
+   "kernel": "wmma_m32_fp4",
+   "program": "semantics/wmma_split_fp4_test",
+   "rocjitsu_warnings": {},
+   "summary": {
+    "engine": "completed",
+    "exec_errors": 0,
+    "exit_code": 0,
+    "signal_after": 0,
+    "traps": 0,
+    "waves": 1,
+    "waves_cancelled": 0,
+    "waves_halted": 1
+   }
+  }
+ ],
+ "programs": [
+  {
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "program": "guitar_hero_cdna5",
+   "reason": "1012 assembler errors, first: corpus/kernels/cases/guitar-hero/guitar_hero_cdna5/guitar_hero_cdna5.s:1996:1: error: operands are not valid for this GPU or mode",
+   "status": "failed"
+  },
+  {
+   "args": [
+    "256",
+    "256",
+    "256",
+    "1",
+    "1"
+   ],
+   "capture_exit": null,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "hipkittens_gemm_bf16fp32_gfx1250_naive",
+   "launches": 2,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "",
+   "program": "hipkittens_gemm_bf16fp32_gfx1250_naive",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "compiler": "",
+   "program": "rocblas_sgemm",
+   "reason": "no gfx1250 kernels in /opt/rocm-7.2.3/lib/rocblas/library (it has gfx1030 gfx1100 gfx1101 gfx1102 gfx1150 gfx1151 gfx1200 gfx1201 gfx908 gfx90a gfx942 gfx950)",
+   "status": "rejected"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "barrier_id_minus1_scc_test",
+   "launches": 2,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/barrier_id_minus1_scc_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "barrier_id_minus2_scc_test",
+   "launches": 2,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/barrier_id_minus2_scc_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "barrier_signal_isfirst_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/barrier_signal_isfirst_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "barrier_state_sgpr_pressure_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/barrier_state_sgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+   "fixture_prefix": "cluster_load_sgpr_pressure_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/cluster_load_sgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+   "fixture_prefix": "cluster_load_test",
+   "launches": 14,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "cluster activation stream: mismatch at 0: got 0, expected 1",
+   "program": "semantics/cluster_load_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "ds_2addr_test",
+   "launches": 8,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "two-field LDS tile: mismatch at 0: got 0, expected -3",
+   "program": "semantics/ds_2addr_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "ds_addtid_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/ds_addtid_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "ds_addtid_vgpr_pressure_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/ds_addtid_vgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "ds_storexchg_2addr_test",
+   "launches": 4,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/ds_storexchg_2addr_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "flat_scratch_base_sgpr_pressure_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/flat_scratch_base_sgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "flat_scratch_scalar_hi_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "scalar flat-scratch-base HI semantics: mismatch at 0: got 28, expected 31",
+   "program": "semantics/flat_scratch_scalar_hi_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "flat_scratch_scalar_lo_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "scalar flat-scratch-base LO semantics: mismatch at 0: got 28, expected 31",
+   "program": "semantics/flat_scratch_scalar_lo_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "flat_scratch_vector_hi_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "vector flat-scratch-base HI semantics: mismatch at 0: got 2, expected 7",
+   "program": "semantics/flat_scratch_vector_hi_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "flat_scratch_vector_lo_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "vector flat-scratch-base LO semantics: mismatch at 0: got 2, expected 7",
+   "program": "semantics/flat_scratch_vector_lo_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "fp8_e5m3_pack_test",
+   "launches": 2,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/fp8_e5m3_pack_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "fp8_e5m3_unpack_sgpr_pressure_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/fp8_e5m3_unpack_sgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "fp8_e5m3_unpack_test",
+   "launches": 4,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/fp8_e5m3_unpack_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "fp8_e5m3_unpack_vgpr_pressure_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/fp8_e5m3_unpack_vgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "integer_wmma_hazard_test",
+   "launches": 2,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/integer_wmma_hazard_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "monitor_sleep_bounded_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/monitor_sleep_bounded_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "monitor_sleep_unbounded_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/monitor_sleep_unbounded_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "permute_pk16_test",
+   "launches": 2,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "permute EXEC-mask behavior: mismatch at 0: got 2309737967, expected 19088743",
+   "program": "semantics/permute_pk16_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "s_clause_test",
+   "launches": 1,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/s_clause_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "tensor_load_sgpr_pressure_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "tensor-load full-SGPR tile: mismatch at 0: got 0, expected 7",
+   "program": "semantics/tensor_load_sgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "tensor_load_to_lds_test",
+   "launches": 2,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/tensor_load_to_lds_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale16_m16_test+fallback",
+    "launches": 6,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale16_m16_test",
+   "launches": 6,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "Scale16 M16 GEMM tile: mismatch at 0: got 0, expected 128",
+   "program": "semantics/wmma_scale16_m16_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale16_m32_fp4_differential_test+fallback",
+    "launches": 3,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale16_m32_fp4_differential_test",
+   "launches": 3,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "Scale16 M32 FP4 packed row and column layout: mismatch at 0: got 0, expected 4100",
+   "program": "semantics/wmma_scale16_m32_fp4_differential_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale16_m32_test+fallback",
+    "launches": 2,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale16_m32_test",
+   "launches": 2,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "Scale16 M32 GEMM tile: mismatch at 0: got 0, expected 128",
+   "program": "semantics/wmma_scale16_m32_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale16_sgpr_pressure_test+fallback",
+    "launches": 1,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale16_sgpr_pressure_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "Scale16 full-SGPR GEMM: mismatch at 0: got 0, expected 128",
+   "program": "semantics/wmma_scale16_sgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale16_vgpr_pressure_test+fallback",
+    "launches": 1,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale16_vgpr_pressure_test",
+   "launches": 1,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "Scale16 full-VGPR GEMM: mismatch at 0: got 0, expected 128",
+   "program": "semantics/wmma_scale16_vgpr_pressure_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale_m32_fp4_differential_test+fallback",
+    "launches": 3,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale_m32_fp4_differential_test",
+   "launches": 3,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "regular-Scale M32 FP4 packed row and column layout: mismatch at 0: got 0, expected 4100",
+   "program": "semantics/wmma_scale_m32_fp4_differential_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fallback": {
+    "compiler": "AMD clang version 23.0.0git (https://github.com/ROCm/llvm-project.git 39c8bc453a54397e511fda7cb01fd1a357f86482+PATCHED:d17c5aa0e3ea29cde402f58f27e39b6034effa27)",
+    "fixture_prefix": "wmma_scale_regular_test+fallback",
+    "launches": 6,
+    "oracle": "pass",
+    "oracle_exit": 0,
+    "reason": "rocjitsu cannot decode an instruction of the primary build"
+   },
+   "fixture_prefix": "wmma_scale_regular_test",
+   "launches": 6,
+   "oracle": "fail",
+   "oracle_exit": 1,
+   "oracle_message": "regular-scale GEMM tile: mismatch at 0: got 0, expected 128",
+   "program": "semantics/wmma_scale_regular_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "wmma_split_f16_test",
+   "launches": 8,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/wmma_split_f16_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "wmma_split_f32_test",
+   "launches": 8,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/wmma_split_f32_test",
+   "reason": "",
+   "status": "built"
+  },
+  {
+   "args": [],
+   "capture_exit": 0,
+   "compiler": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+   "fixture_prefix": "wmma_split_fp4_test",
+   "launches": 2,
+   "oracle": "pass",
+   "oracle_exit": 0,
+   "oracle_message": "",
+   "program": "semantics/wmma_split_fp4_test",
+   "reason": "",
+   "status": "built"
+  }
+ ],
+ "schema": "lean-rj-isa/o3-fixtures/v1+cdna5",
+ "target": {
+  "arch": "gfx1250",
+  "rocjitsu_arch": "cdna5",
+  "wave": 32
+ }
+}
