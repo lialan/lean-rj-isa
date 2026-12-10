@@ -407,6 +407,97 @@ void test_campaign_fixtures() {
   }
 }
 
+// A memory request record's field (schema 1, docs/ffi.md "Memory requests"), or null.
+const wire::MemField *mem_field(const wire::MemRecord &m, const char *key) {
+  uint32_t n = 0;
+  const wire::MemFieldInfo *schema = wire::mem_schema(m.kind, n);
+  for (const auto &f : m.fields) {
+    if (schema && f.field < n && !std::strcmp(schema[f.field].key, key)) {
+      return &f;
+    }
+  }
+  return nullptr;
+}
+
+// `bytes` little-endian bytes of a field's value at `off` (all ones when it has none).
+uint64_t mem_u(const wire::MemRecord &m, const char *key, size_t off = 0, size_t bytes = 8) {
+  const wire::MemField *f = mem_field(m, key);
+  if (!f || f->value.size() < off + bytes) {
+    return ~0ull;
+  }
+  uint64_t x = 0;
+  for (size_t i = 0; i < bytes; ++i) {
+    x |= uint64_t{f->value[off + i]} << (8 * i);
+  }
+  return x;
+}
+
+// Served memory forms reply with one request record and no write: s_load_b32 s4, s[2:3], 0x10
+// (SMEM, class 263), ds_load_b32 v1, v0 offset:8 (VDS, class 1304) and ds_store_b32 v0, v1 (VDS,
+// class 1274), on a wave32 EXEC with every other lane.
+void test_memory_requests() {
+  constexpr uint64_t kExec = 0x55555555ull, kBase = 0x300000ull;
+  std::vector<uint8_t> rep;
+  Reply r;
+  std::string why;
+  const auto serve = [&](uint32_t cls, const uint32_t (&w)[2], const wire::Batch &b) {
+    auto h = header(cls, kExec, 0);
+    h.nwords = 2;
+    return exec_call(cls, w, 2, 0, wire::encode_request(h, b, kV5), rep) &&
+           parse(rep, cls, r, why) && r.status == wire::kServed && r.writes.empty() &&
+           r.mem.size() == 1;
+  };
+  const auto lanes = [](wire::Batch &b, uint16_t key, uint32_t (*f)(uint32_t)) {
+    if (uint32_t *v = b.add_vector(key, wire::kVgprKeyBound5)) {
+      for (uint32_t l = 0; l < 32; ++l) {
+        v[l] = f(l);
+      }
+    }
+  };
+  {
+    wire::Batch b;
+    b.clear(32);
+    b.add_scalar(wire::sgpr_key(2), static_cast<uint32_t>(kBase));
+    b.add_scalar(wire::sgpr_key(3), 0);
+    b.add_scalar(wire::sgpr_key(4), 0);
+    const bool ok = serve(263, {0xf4000101u, 0xf8000010u}, b);
+    check(ok && r.mem[0].kind == wire::kMemScalar && mem_u(r.mem[0], "addr") == kBase + 0x10 &&
+              mem_u(r.mem[0], "num_dwords") == 1 && mem_u(r.mem[0], "is_load", 0, 1) == 1,
+          "s_load_b32: one scalar record, address s[2:3] + 0x10, one dword (" + r.detail + why +
+              ")");
+  }
+  {
+    wire::Batch b;
+    b.clear(32);
+    lanes(b, 0, [](uint32_t l) { return 4 * l; });
+    lanes(b, 1, [](uint32_t) { return 0u; });
+    const bool ok = serve(1304, {0xd8d80008u, 0x01000000u}, b);
+    bool addrs = ok;
+    for (uint32_t l = 0; addrs && l < 32; ++l) {
+      addrs = !(kExec >> l & 1) || mem_u(r.mem[0], "per_lane_addr", 8 * l) == 4 * l + 8;
+    }
+    check(ok && r.mem[0].kind == wire::kMemLocal && mem_u(r.mem[0], "exec_mask") == kExec &&
+              mem_u(r.mem[0], "is_load", 0, 1) == 1 && addrs,
+          "ds_load_b32: one local record, EXEC, per-lane addresses v0 + 8 (" + r.detail + why +
+              ")");
+  }
+  {
+    wire::Batch b;
+    b.clear(32);
+    lanes(b, 0, [](uint32_t l) { return 8 * l; });
+    lanes(b, 1, [](uint32_t l) { return 0xc0de0000u + l; });
+    const bool ok = serve(1274, {0xd8340000u, 0x00000100u}, b);
+    bool data = ok && mem_field(r.mem[0], "store_data");
+    for (uint32_t l = 0; data && l < 32; ++l) {
+      data = !(kExec >> l & 1) || (mem_u(r.mem[0], "store_data", 4 * l, 4) == 0xc0de0000u + l &&
+                                   mem_u(r.mem[0], "per_lane_addr", 8 * l) == 8 * l);
+    }
+    check(ok && r.mem[0].kind == wire::kMemLocal && mem_u(r.mem[0], "is_load", 0, 1) == 0 && data,
+          "ds_store_b32: one local record, a store, lane-major data and addresses (" + r.detail +
+              why + ")");
+  }
+}
+
 // s_setreg_imm32_b32 (class 187, a full-state kernel served for MODE): the MODE write and, for the
 // armed hazard latch, the version 5 event setreg_vgpr_msb_hazard; any other HWREG is a model gap
 // that leaves the latch alone. The event is version 5 only.
@@ -669,6 +760,7 @@ int main(int argc, char **argv) {
   }
   test_vgpr_banks();
   test_campaign_fixtures();
+  test_memory_requests();
   test_setreg();
   test_requests();
   test_cdna4_unchanged();

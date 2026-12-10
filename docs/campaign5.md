@@ -11,7 +11,7 @@ callback and checks the "done when" items.
 |---|---|
 | full run (contract test, build, every suite, summary) | `scripts/run_ffi_rocjitsu5.sh` |
 | suites, runs, verdicts, summary, v6 | `tools/ffi/campaign5.py` |
-| class kinds (body, cuinput, full, mem, noform) | `tools/ffi/cdna5_kinds.lean` |
+| class kinds (body, cuinput, setreg, full, mem, noform) | `tools/ffi/cdna5_kinds.lean` |
 | unserved paths: decided and open | `tools/ffi/campaign5_approved.json` |
 | results | `inventory/isa/cdna5/campaign5.json` |
 | per-class shadow counters | `inventory/isa/cdna5/v6_shadow.json` (schema of the cdna4 file) |

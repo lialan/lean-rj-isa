@@ -1284,6 +1284,9 @@ The contract test covers:
 - batch keys up to 1,023;
 - every request rejection;
 - the cdna4 entry unchanged: a version 4 request is served and a version 5 request is rejected;
+- the memory request records of `s_load_b32`, `ds_load_b32` and `ds_store_b32`;
+- `s_setreg_imm32_b32`: the MODE write with the hazard latch event, a model gap for TRAP_CTRL,
+  and the event valid in version 5 only;
 - the campaign's triage fixtures (docs/campaign5.md, "Triage").
 
 `ffi5_contract_test LIB --replay LOG` re-runs the cdna5 records of a shadow log byte for byte.
