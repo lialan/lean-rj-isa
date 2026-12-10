@@ -3,7 +3,8 @@
 """Negative probes for the Lean cdna5 O2 replay (`isatest_o2 --arch cdna5`, RjIsaTest/O2): the
 record check (Cdna5Record.lean: identity, shape, round trip) and the machine comparison
 (Cdna5Replay.lean: steps with the setreg latch and MODE, executed instructions, outcome, state,
-effects, counts, and the run before a pending gap).
+effects, counts, the global, FLAT, scratch and tensor DMA memory, and the run before the pending
+gap).
 
 Usage: gen_cdna5_probes.py SHARDS_DIR OUT_DIR
 
@@ -121,6 +122,16 @@ def add_cluster(j):
     j["multicast"] = {"targets_calls": [], "submits": [], "deliveries": [], "held_at_end": 0}
 
 
+def pending_cluster(j):
+    """A multicast record in a cluster of several workgroups (the pending gap)."""
+    return j["region"] == "cluster_deferred" and j["cluster"]["size"] > 1
+
+
+def nop_first(j):
+    """Run an s_nop before the region's first instruction: the gap moves to step 1."""
+    j["words"].insert(0, "0xbf800000")
+
+
 def first_hazard(j):
     for s in j["steps"]:
         if s["hazard"]:
@@ -173,10 +184,15 @@ PROBES = [
      "fail: pages: final bytes differ"),
     ("m_lds", region("lds"), flip_hex_digit(["lds", 0, "bytes"]), "fail: lds: final bytes differ"),
     ("m_multicast", region("alu_straight"), add_cluster, "fail: multicast: want"),
-    ("m_prefix_step", region("vgpr_bank"), xor_hex(["steps", 0, "pc"], 4, 16),
-     "fail: steps before the pending gap[0]"),
-    ("m_prefix_executed", region("vgpr_bank"), setp(["executed", 1, 2], "s_bogus"),
-     "fail: executed before the pending gap[1]"),
+    ("m_global_pages", region("global_rw"), flip_hex_digit(["pages", 0, "bytes"]),
+     "fail: pages: final bytes differ"),
+    ("m_flat_accesses", region("flat_rw"), xor_hex(["accesses", 0, "addr"], 8, 16),
+     "fail: accesses[0]."),
+    ("m_scratch_pages", region("scratch"), flip_hex_digit(["pages", 0, "bytes"]),
+     "fail: pages: final bytes differ"),
+    ("m_tensor_lds", region("tensor"), flip_hex_digit(["lds", 0, "bytes"]),
+     "fail: lds: final bytes differ"),
+    ("m_prefix_step", pending_cluster, nop_first, "fail: steps before the pending gap[0]"),
 ]
 
 

@@ -92,8 +92,13 @@ fi
 grep -qF "manifest target architecture cdna4, not cdna5" "$tmp/probe.log"
 echo "$(($(wc -l < "$tmp/probes.txt") + 1)) probes fail as expected"
 
-step "the cdna5 recorder build refuses the shared directory (P171)"
+step "the recorder builds refuse the shared directories (P171)"
 # --help: a broken guard prints the builder's help instead of building.
+if O2REC_BUILD=$shared4 O2REC_ALLOW_SHARED= oracle/region/build_rec.sh --help > /dev/null 2>&1 ||
+    env -u O2REC_BUILD oracle/region/build_rec.sh --help > /dev/null 2>&1; then
+  echo "build_rec.sh accepted the shared or an unset build directory"
+  exit 1
+fi
 if O2REC5_BUILD=$shared5 O2REC_ALLOW_SHARED= oracle/region/build_rec_cdna5.sh --help > /dev/null 2>&1 ||
     env -u O2REC5_BUILD oracle/region/build_rec_cdna5.sh --help > /dev/null 2>&1; then
   echo "build_rec_cdna5.sh accepted the shared or an unset build directory"

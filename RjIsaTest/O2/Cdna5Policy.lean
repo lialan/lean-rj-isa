@@ -1,7 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsaTest.O2.Cdna5Record
 import RjIsaTest.O1.Compare
-import RjIsa.Decode.Cdna5.Core
 
 /-!
 # cdna5 O2 replay: comparison policy and decided gaps
@@ -19,9 +18,9 @@ What the cdna5 region replay does with each part of a record, independent of the
   arithmetic models;
 * a machine `gap` is a failure unless it is listed in `decidedGaps` with its region, the named
   reason the machine reports and the native evidence for the decision, or it is pending
-  (`pendingOf`): it waits on a part of the machine another unit owns and has not landed (the
-  FLAT/GLOBAL/SCRATCH memory bodies, p8-mem2; the tensor DMA and cluster multicast, p8-cluster),
-  and the record is `pending` (`classify`).
+  (`pendingOf`, only the gap `pendingGaps` names: a multicast load in a cluster of several
+  workgroups, which waits on p8-cluster's cluster engine), and the record is `pending`
+  (`classify`).
 
 Native outcomes (the records), coverage (`tools/region/gen_cdna5.py check`: every region and
 family), this policy and proof status stay separate (plan §3): a decided gap or a pending record
@@ -106,45 +105,26 @@ structure DecidedGap where
 def decidedGaps : List DecidedGap := []
 
 /-- Machine gap reasons (verbatim) that wait on a part of the machine another unit owns, with that
-part (`docs/machine.md`: tensor DMA and multicast are p8-cluster's): the memory issue of
-`Isa.cdna5` (`RjIsa.Machine.Cdna5.issueRequest1`) stops at a tensor DMA request and at a
-multicast load in a cluster of several workgroups. -/
+part: the memory issue of `Isa.cdna5` (`RjIsa.Machine.Cdna5.issueRequest1`) stops at a multicast
+load in a cluster of several workgroups, which needs the cluster engine (`docs/machine.md`:
+p8-cluster's). -/
 def pendingGaps : List (String × String) :=
-  [("the tensor DMA issue is not modeled here", "the tensor DMA on the machine (p8-cluster)"),
-   ("cdna5 cluster multicast is not modeled at issue",
+  [("cdna5 cluster multicast is not modeled at issue",
     "multicast in a cluster of several workgroups (p8-cluster)")]
 
-/-- The decoder families whose memory bodies p8-mem2 adds (`docs/machine.md`, "Gaps": "forms
-without a memory body, until p8-mem2's FLAT/GLOBAL/SCRATCH bodies"), by name. -/
-def mem2Fam : RjIsa.Decode.Cdna5.Fam → Option String
-  | .vflat => some "FLAT" | .vglobal => some "GLOBAL" | .vscratch => some "SCRATCH"
-  | _ => none
-
-/-- The class a gap reason names when the machine has no form for it or a form without a memory
-body (`RjIsa.Machine.Cdna5.memIssue`: "cdna5 class N is not covered", "cdna5 memory class N has a
-form without a memory body"). -/
-def uncoveredClass (g : String) : Option Nat :=
-  let num (pre post : String) : Option Nat :=
-    if g.startsWith pre && g.endsWith post && g.length ≥ pre.length + post.length then
-      (String.ofList ((g.toList.drop pre.length).take (g.length - pre.length - post.length))).toNat?
-    else none
-  (num "cdna5 class " " is not covered").orElse fun _ =>
-    num "cdna5 memory class " " has a form without a memory body"
-
-/-- The part of the machine a gap waits on (`none`: the gap is not pending): a `pendingGaps`
-reason, or a class the machine does not cover yet that is a tensor DMA class (IR name
-`TENSOR_*`: its execution is p8-mem2's, `RjIsa/Mem/Cdna5/Request.lean`, its issue on the machine
-p8-cluster's) or of a p8-mem2 family. -/
+/-- The part of the machine a gap waits on (`none`: the gap is not pending): the owner of a
+`pendingGaps` reason. -/
 def pendingOf (g : String) : Option String :=
-  match pendingGaps.find? (·.1 == g) with
-  | some (_, owner) => some owner
-  | none =>
-    match uncoveredClass g with
-    | some n =>
-      let k := RjIsa.Decode.Cdna5.clsOf n
-      if k.ir.startsWith "TENSOR_" then some "the tensor DMA (p8-mem2, p8-cluster)"
-      else (mem2Fam k.fam).map fun f => s!"the {f} memory bodies (p8-mem2)"
-    | none => none
+  (pendingGaps.find? (·.1 == g)).map (·.2)
+
+/-- Only the cluster multicast gap is pending. -/
+theorem pendingOf_eq {g o : String} (h : pendingOf g = some o) :
+    g = "cdna5 cluster multicast is not modeled at issue" := by
+  simp only [pendingOf, pendingGaps, List.find?_cons, List.find?_nil] at h
+  split at h
+  · rename_i hb
+    exact (beq_iff_eq.mp hb).symm
+  · simp at h
 
 /-- How a verdict counts. -/
 inductive Kind where
@@ -166,9 +146,6 @@ def classify (region : String) : Verdict → String × Kind
   | .error e => ("error", .failure s!"error: {e}")
   | v => (v.name, .failure v.name)
 
-#guard uncoveredClass "cdna5 class 1539 is not covered" == some 1539 &&
-  uncoveredClass "cdna5 memory class 7 has a form without a memory body" == some 7 &&
-  uncoveredClass "cdna5 class x is not covered" == none
 #guard keyRoles.map (·.1) == recordKeys true
 #guard (comparedParts.map (·.1)).all fun k => keyRoles.contains (k, .compared)
 #guard (keyRoles.filter (·.2 == .compared)).all fun (k, _) => comparedParts.any (·.1 == k)

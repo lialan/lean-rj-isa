@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Machine.Cdna5.Isa
+import RjIsa.Verify.MachineCdna5Mem
 import RjIsaTest.O2.Replay
 import RjIsaTest.O2.Cdna5Policy
 import RjIsaTest.O1.Cdna5Compare
@@ -32,9 +33,9 @@ counts, the touched data pages and their final bytes and the final LDS bytes; th
 read no clock value. The machine has no cluster multicast engine (a multicast load in a cluster of
 several workgroups is a gap): a record with a cluster must show none either (`multicastJson`: no
 `lds_targets` call, no transaction handed over, nothing held, an empty delivery at each delivery
-step the run reached). A run that stops at a pending gap (`pendingOf`: a p8-mem2 memory class not
-covered yet, the tensor DMA and the cluster multicast, p8-cluster's) is compared up to the gap (`comparePrefix`): a difference there
-is a failure, agreement leaves the record pending.
+step the run reached). A run that stops at the pending gap (`pendingOf`: that multicast load,
+p8-cluster's) is compared up to the gap (`comparePrefix`): a difference there is a failure,
+agreement leaves the record pending.
 -/
 
 namespace RjIsaTest.O2.Cdna5
@@ -80,15 +81,16 @@ theorem runExt_run (I : Isa) {α : Type} (ext : I.State c → Status → α)
     | halted => simp only [Array.map_push]
     | cancelled f => simp only [Array.map_push]
 
-/-- The pending gap reasons (`pendingGaps`) are the ones the gfx1250 machine's memory issue
-reports for a tensor DMA request and for a multicast load in a cluster of several workgroups. -/
-theorem tensor_pending (d : Decode.Cdna5.DecodedInst) (i : Exec.Cdna5.Inst) (pc size : BitVec 64)
-    (s : WaveState c) (t : Mem.Cdna5.TensorReq) (m : MemSys) :
-    (match Machine.Cdna5.issueRequest1 d i pc size s (.tensor t) m with
-     | .error g => pendingGaps.any (·.1 == g.reason)
-     | .ok _ => false) = true := by
-  simp [Machine.Cdna5.issueRequest1, pendingGaps]
+/-- A tensor DMA instruction issues through `tensorIssue` on `Isa.cdna5`
+(`RjIsa.Verify.MachineCdna5Mem.memIssueAll_of_tensor`), never through `issueRequest1`'s tensor
+gap; no gap of it is pending (`pendingOf_eq`): a tensor record passes or fails. -/
+theorem tensor_issue {table : Nat → Option Exec.Cdna5.Form} {w : Array (BitVec 32)}
+    {s : WaveState c} (m : MemSys) (h : Machine.Cdna5.handsOverTensor c table w s = true) :
+    Isa.cdna5.memIssue c table w s m = Machine.Cdna5.tensorIssue c table w s m :=
+  Verify.MachineCdna5Mem.memIssueAll_of_tensor m h
 
+/-- The pending gap reason (`pendingGaps`) is the one the gfx1250 machine's memory issue reports
+for a multicast load in a cluster of several workgroups. -/
 theorem multicast_pending (d : Decode.Cdna5.DecodedInst) (i : Exec.Cdna5.Inst)
     (pc size : BitVec 64) (s : WaveState c) (q : Mem.Cdna5.VectorReq) (m : MemSys)
     (h : Mem.Cdna5.Pipe.unmodeled s.ident.clusterSize.toNat
@@ -97,7 +99,7 @@ theorem multicast_pending (d : Decode.Cdna5.DecodedInst) (i : Exec.Cdna5.Inst)
      | .error g => pendingGaps.any (·.1 == g.reason)
      | .ok _ => false) = true := by
   simp [Machine.Cdna5.issueRequest1, h, pendingGaps]
-  exact Or.inr rfl
+  rfl
 
 /-- What a cdna5 step record adds: the setreg latch and MODE after the step (`false` and 0 on the
 step that halts or cancels the wave, whose record holds only the return value and the run state). -/
