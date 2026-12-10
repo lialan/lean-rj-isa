@@ -59,7 +59,7 @@ mkdir "$tmp/r"
 for f in $rec/*.json.gz; do
   gzip -dc "$f" > "$tmp/r/$(basename "$f" .gz)"
 done
-n=$(ls $rec/*.json.gz | wc -l)
+n=${#recs[@]}
 isatest5 --results "$tmp/results.json" --require-runnable "$tmp/r"/*.json > "$tmp/machine.log" \
   || { cat "$tmp/machine.log"; exit 1; }
 head -1 "$tmp/machine.log"
@@ -93,7 +93,8 @@ grep -q "^  fail cluster_load_test#3: launch: wave (0,1,0): cluster rank/size 1/
 step "gfx1250 O3 test driver refuses a recording of another corpus identity"
 mkdir "$tmp/bad"
 cp "$tmp/r"/*.json "$tmp/bad/"
-python3 -I - "$(ls "$tmp/bad"/*.json | head -1)" <<'EOF'
+bad=("$tmp/bad"/*.json)
+python3 -I - "${bad[0]}" <<'EOF'
 import json, sys
 j = json.load(open(sys.argv[1]))
 j["corpus"] = "0" * 32
