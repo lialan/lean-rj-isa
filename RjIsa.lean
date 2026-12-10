@@ -150,12 +150,6 @@ import RjIsa.Logic.Export.Gen.Pr243196_or_sext_bool_uniform_cond
 import RjIsa.Mem.Cdna5.Request
 import RjIsa.Mem.Cdna5.MemForm
 import RjIsa.Mem.Cdna5.Form
-import RjIsa.Mem.Cdna5.Flat
-import RjIsa.Mem.Cdna5.FlatSpec
-import RjIsa.Mem.Cdna5.Tensor
-import RjIsa.Mem.Cdna5.TensorRun
-import RjIsa.Mem.Cdna5.Cluster
-import RjIsa.Verify.Cdna5Mem2
 import RjIsa.Mem.Cdna5.Glue
 import RjIsa.Mem.Cdna5.Vds
 import RjIsa.Mem.Cdna5.Smem
@@ -183,4 +177,10 @@ import RjIsa.Machine.IsaDispatch
 import RjIsa.Verify.MachineCdna5Step
 import RjIsa.Verify.MachineCdna5Mem
 import RjIsa.Verify.Cdna5V1
+import RjIsa.Mem.Cdna5.Flat
+import RjIsa.Mem.Cdna5.FlatSpec
+import RjIsa.Mem.Cdna5.Tensor
+import RjIsa.Mem.Cdna5.TensorRun
+import RjIsa.Mem.Cdna5.Cluster
+import RjIsa.Verify.Cdna5Mem2
 import RjIsa.Mem.Cdna5.TensorIssue
