@@ -1,3 +1,4 @@
 {
-  "proof_status": "V1 RjIsa/Verify/Cdna5Wmma.lean: classes_frame, form_frame, denseBody_frame, sparseBody_frame, f64Body_frame, scaleBody_frame (writes within the vdst region on lanes of the VGPR write mask); callback boundary wmma_unchanged, wmma_inactive, wmma_scalar_unchanged, wmma_scc_vcc_exec, wmma_eq_slice (boundary_slice); regsMixed_eq_mixedRegs, regsF4_eq_mixedRegs, scale_regs_eq_mixedRegs, scale_wide_regs_eq_mixedRegs"
+  "proof_status": "V1 RjIsa/Verify/Cdna5Wmma.lean: classes_frame, form_frame, denseBody_frame, sparseBody_frame, f64Body_frame, scaleBody_frame (writes within the vdst region on lanes of the VGPR write mask); callback boundary wmma_unchanged, wmma_inactive, wmma_scalar_unchanged, wmma_scc_vcc_exec, wmma_eq_slice (boundary_slice); regsMixed_eq_mixedRegs, regsF4_eq_mixedRegs, scale_regs_eq_mixedRegs, scale_wide_regs_eq_mixedRegs",
+  "nan_allowance": false
 }

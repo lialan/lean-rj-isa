@@ -5,5 +5,6 @@
       "match": "^ALU exception delivery is not modeled$"
     }
   ],
-  "proof_status": "V1 RjIsa/Verify/Cdna5Vopd.lean: vopd_ops, vopd3_ops (every decoder-accepted slot opcode is one runSlot runs), vopd_eq_slice (slice factoring at the callback boundary); guards: every slot opcode issued, the static operand check, a 64-bit slot and Y reading X's destination before the commit; no write-frame lemma yet"
+  "proof_status": "V1 RjIsa/Verify/Cdna5VopdFrame.lean: classes_frame, vopd_frame, pair_frame, dualPair_frame, runSlot_frame, commit_frame (writes VGPR words on lanes of EXEC & vgpr_write_mask and TRAPSTS; slot reads write nothing: runSlot_locs, cnd_locs); callback boundary vopd_unchanged, vopd_inactive, vopd_scalar_unchanged, vopd_scc_vcc_exec; RjIsa/Verify/Cdna5Vopd.lean: vopd_ops, vopd3_ops (every decoder-accepted slot opcode is one runSlot runs), vopd_eq_slice (slice factoring at the callback boundary); guards: every slot opcode issued, the static operand check, a 64-bit slot and Y reading X's destination before the commit",
+  "nan_allowance": false
 }

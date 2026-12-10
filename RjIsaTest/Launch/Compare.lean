@@ -9,19 +9,21 @@ import RjIsaTest.Launch.Fixture
 `checkRecord` replays one fixture with `RjIsa.Launch` and compares it with the native record
 (`oracle/launch/records`, schema `rjisa-launch-record/1`; `docs/launch.md`, "Checker"):
 
-* the record's inputs are the fixture's;
-* the load: outcome, gfx950 code-object count, image and memory sizes, bundle triple, descriptor
-  offset, kernel object address, the descriptor bytes, rocjitsu's metadata parse (version and the
-  kernel's entry, or the error), the kernarg address and bytes;
+* the record's inputs are the fixture's (on gfx1250 also the target and the cluster size);
+* the load: outcome, the count of code objects for the device's target, image and memory sizes,
+  bundle triple, descriptor offset, kernel object address, the descriptor bytes, rocjitsu's
+  metadata parse (version and the kernel's entry, or the error), the kernarg address and bytes;
 * the memory image: every recorded page (all nonzero pages but the harness queue and signal) is
   the Lean image's bytes, and every nonzero byte the Lean image writes lies in a recorded page;
 * admission: no dispatch when Lean rejects the packet; otherwise the dispatch record;
 * the waves, matched by workgroup id and wave index: identity, placement and CU view, the wave
   configuration, PC, EXEC, VCC, M0, STATUS, MODE, TRAPSTS, the TTMPs, the VGPR write mask,
-  scratch, LDS window, wait counters and targets, run state, end reason, sleep, execution error,
-  trap, barrier and extension state, every SGPR of the block (the larger of the native and the
-  Lean block; words past the smaller one must be 0) and every VGPR lane of the 512-register block. Every compared wave must have been
-  dispatched before any instruction ran;
+  scratch, LDS window, wait counters and targets (on gfx1250 also the GFX12 counters and targets
+  and the VGPR-MSB mode), run state, end reason, sleep, execution error, trap, barrier and
+  extension state, every SGPR of the block (the larger of the native and the Lean block; words
+  past the smaller one must be 0) and every VGPR lane of the block (512 registers on gfx950, 1,024
+  on gfx1250). Every compared wave must have been dispatched before any instruction ran;
+* on gfx1250 the dispatch record's cluster size and code target;
 * a launch Lean stops at a workgroup that does not fit (rocjitsu waits for a CU: multi-round
   residency, not modelled) is compared up to that workgroup: the resident waves are the native
   waves dispatched before the first instruction, and rocjitsu dispatches every wave of the grid
@@ -114,7 +116,12 @@ def checkMemory (img : LaunchImage) (pages : Array Json) : CheckM Unit := do
 
 /-! ## Dispatch and waves -/
 
-def checkDispatch (e : DispatchEntry) (pkt : AqlPacket) (j : Json) : CheckM Unit := do
+def checkDispatch (dev : DeviceConfig) (e : DispatchEntry) (pkt : AqlPacket) (j : Json) :
+    CheckM Unit := do
+  if dev.arch == .gfx1250 then
+    expectEq "dispatch cluster" (← nats j "cluster")
+      [e.clusterSize.x, e.clusterSize.y, e.clusterSize.z]
+    expectEq "dispatch code_target" (← nat j "code_target") dev.arch.codeTargetId
   expectEq "dispatch_id" (← nat j "dispatch_id") e.dispatchId
   expectEq "dispatch kernel_object" (← str j "kernel_object") (hexN e.kernelObject 16)
   expectEq "entry_pc" (← str j "entry_pc") (h64 e.entryPc)
@@ -220,6 +227,14 @@ def checkWave (dev : DeviceConfig) {c : WaveConfig} (slot : WaveSlot) (s : WaveS
   let wt := s.waitTarget
   expectEq "wait_target" (← nats j "wait_target")
     [wt.vmcnt.toNat, wt.lgkmcnt.toNat, wt.expcnt.toNat, wt.vscnt.toNat]
+  if dev.arch == .gfx1250 then
+    expectEq "wait_gfx12" (← nats j "wait_gfx12")
+      [w.dscnt.toNat, w.kmcnt.toNat, w.tensorcnt.toNat, w.asynccnt.toNat, w.samplecnt.toNat,
+        w.bvhcnt.toNat]
+    expectEq "wait_target_gfx12" (← nats j "wait_target_gfx12")
+      [wt.dscnt.toNat, wt.kmcnt.toNat, wt.tensorcnt.toNat, wt.asynccnt.toNat, wt.samplecnt.toNat,
+        wt.bvhcnt.toNat]
+    expectEq "vgpr_msb_mode" (← nat j "vgpr_msb_mode") s.vgprMsbMode.toNat
   expectEq "state" (← nat j "state") (runStateIndex s.run)
   expectEq "end_reason" (← nat j "end_reason") (endReasonIndex s.endReason)
   expectEq "sleep_cycles" (← nat j "sleep_cycles") s.sleep.cycles.toNat
@@ -279,7 +294,13 @@ def checkWave (dev : DeviceConfig) {c : WaveConfig} (slot : WaveSlot) (s : WaveS
 
 /-! ## One record -/
 
-def checkInputs (f : Fixture) (j : Json) : CheckM Unit := do
+def checkInputs (dev : DeviceConfig) (f : Fixture) (j : Json) : CheckM Unit := do
+  if dev.arch == .gfx1250 then
+    expectEq "inputs.target" (← str j "target") dev.arch.name
+    match f.cluster with
+    | some c => expectEq "inputs.cluster" (← nats j "cluster") [c.x, c.y, c.z]
+    | none => unless j.getObjVal? "cluster" |>.toOption |>.isNone do
+        note "inputs.cluster: native has one, the fixture none"
   expectEq "inputs.kernel" (← str j "kernel") f.kernel
   expectEq "inputs.kernel_object_path" (← str j "kernel_object_path") f.codeObject
   expectEq "inputs.grid" (← nats j "grid") [f.grid.x, f.grid.y, f.grid.z]
@@ -292,11 +313,12 @@ def checkInputs (f : Fixture) (j : Json) : CheckM Unit := do
   if f.hidden != "" then expectEq "inputs.hidden" (← str j "hidden") f.hidden
 
 /-- The load fields rocjitsu reports before it looks the kernel up, from the executable parse. -/
-def checkLoadFields (obj : ByteArray) (kernel : String) (ld : Json) : CheckM Unit := do
+def checkLoadFields (dev : DeviceConfig) (obj : ByteArray) (kernel : String) (ld : Json) :
+    CheckM Unit := do
   let .ok cos := parseExecutable obj | pure ()
-  let objs := codeObjectsFor cos .gfx950
-  if let .ok n := ld.getObjValAs? Nat "gfx950_code_objects" then
-    expectEq "gfx950_code_objects" n objs.size
+  let objs := codeObjectsFor cos dev.arch
+  let key := s!"{dev.arch.name}_code_objects"
+  if let .ok n := ld.getObjValAs? Nat key then expectEq key n objs.size
   let some co := objs[0]? | pure ()
   if let .ok n := ld.getObjValAs? Nat "image_size" then expectEq "image_size" n co.image.size
   if let .ok n := ld.getObjValAs? Nat "mem_size" then expectEq "mem_size" n co.memSize
@@ -327,14 +349,15 @@ def checkWaves (dev : DeviceConfig) {c : WaveConfig} (lean : Array (WaveSlot × 
         set (after.extract 0 before ++
           (after.extract before after.size).map (s!"wg {slot.wg} wave {slot.wave}: " ++ ·))
 
-def checkRecord (f : Fixture) (obj : ByteArray) (rec : Json) : CheckM Verdict := do
+def checkRecord (dev : DeviceConfig) (f : Fixture) (obj : ByteArray) (rec : Json) :
+    CheckM Verdict := do
   expectEq "record fixture" (← str rec "fixture") f.name
   let l ← field rec "launch"
-  checkInputs f (← field l "inputs")
+  checkInputs dev f (← field l "inputs")
   let ld ← field l "load"
   let outcome ← str ld "outcome"
-  checkLoadFields obj f.kernel ld
-  let i := f.inputs obj
+  checkLoadFields dev obj f.kernel ld
+  let i := f.inputs obj dev
   match loadLaunch i with
   | .error err =>
     expectEq "load outcome" outcome err.loadOutcome
@@ -361,9 +384,9 @@ def checkRecord (f : Fixture) (obj : ByteArray) (rec : Json) : CheckM Verdict :=
       return { kind := "rejected", detail := err.describe }
     | .ok (e, img) =>
       expectEq "dispatches" dispatches.size 1
-      if let some dj := dispatches[0]? then checkDispatch e lo.packet dj
-      if let .error m := (e.waveConfig i.device).validate then note s!"wave configuration: {m}"
-      let (_, lw, err) := dispatchWaves i.device e img
+      if let some dj := dispatches[0]? then checkDispatch i.device e lo.packet dj
+      if let .error m := (e.config i.device).validate then note s!"wave configuration: {m}"
+      let (_, lw, err) := dispatchWavesOn i.device e img
       let early ← waves.filterM fun w => return (← nat w "instructions_before") == 0
       match err with
       | none =>
