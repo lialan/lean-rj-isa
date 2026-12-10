@@ -171,7 +171,8 @@ request, RUNNING, not sleeping) are discharged. `Logic/Wave.lean` is unchanged.
 ## O2 region oracle
 
 **Recorder** (`oracle/region/rec`, built by `oracle/region/build_rec.sh` against `$RJB` into
-`$O2REC_BUILD`, default `~/rjisa-builds/o2rec`). One record = one run of a region on a fresh
+`$O2REC_BUILD`, required; the shared `~/rjisa-builds/o2rec` is refused unless
+`O2REC_ALLOW_SHARED=1`). One record = one run of a region on a fresh
 one-wave gfx950 CU (`ComputeUnitCore`, one L2, `GpuVm` VMID 9) modelled on the O1 memory recorder:
 code at 0x100000, an optional trap handler at TBA 0x200000 (TMA 0x300000), global pages at
 0x1_0000_0000 (page 9 unmapped, page 13 read-only), scratch at 0x2_0000_0000, LDS 64 KiB. The
@@ -533,7 +534,8 @@ recorder `oracle/region/rec/cdna5`, corpus `tools/region/gen_cdna5_regions.py`, 
 `tools/region/gen.py --arch cdna5` (`tools/region/gen_cdna5.py`).
 
 **Recorder** (built by `oracle/region/build_rec_cdna5.sh` against `$RJB` into `$O2REC5_BUILD`,
-default `~/rjisa-builds/o2rec-cdna5`). It shares no sources with the gfx950 recorder and is
+required; the shared `~/rjisa-builds/o2rec-cdna5` is refused unless `O2REC_ALLOW_SHARED=1`,
+P171). It shares no sources with the gfx950 recorder and is
 modelled on the gfx1250 O1 memory recorder: one wave32 wave on a fresh Cdna5/GFX1250 CU (one slot,
 128-SGPR block, 1,024 VGPRs, 64 KiB LDS, FUNCTIONAL, memory-wait diagnostics off, rj-arith capped
 at the baseline tier) with the gfx950 recorder's address space, handlers and run loop.
@@ -595,4 +597,5 @@ former `gen.py` byte for byte (the committed cdna4 manifests' `generator`), and
 **Scripts.** `scripts/ci_o2_cdna5.sh` (cdna4 identity and re-record, cdna5 fixture check,
 re-record and cross-check); `scripts/o2_full_cdna5.sh [--fixtures] [--assemble]` (build, record,
 check, cross-check, witnesses; about 25 s on nod). The Lean replay of these records on
-`Isa.cdna5` is p8-o2's.
+`Isa.cdna5` (p8-o2, `isatest_o2 --arch cdna5`): 504 records, 486 pass / 18 pending (cluster
+multicast) / 0 fail; fixtures 81 pass / 3 pending / 0 fail.
