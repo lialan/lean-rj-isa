@@ -25,7 +25,7 @@ def vWmmaF3216x16x128F8f6f4Vop3p : Form :=
     RjArith.Api.rj_arith_v_wmma_f32_16x16x128_f8f6f4_w32
     (instr := false) (factor := 16) (result := 8) (acc := 8) (packed := false)
     Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlMixed Glue.Cdna5.Wmma.guardMixed
-    (some Glue.Cdna5.Wmma.regsMixed) none Glue.Cdna5.Wmma.diagNone
+    (some Glue.Cdna5.Wmma.regsMixed) none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X4_F32` (class 1213, `VWmmaF3216x16x4F32Vop3p`),
 `rj_arith_v_wmma_f32_16x16x4_f32_w32`.
@@ -36,8 +36,8 @@ def vWmmaF3216x16x4F32Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x4_f32_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x4_f32_w32
     (instr := false) (factor := 2) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X32_F16` (class 1214, `VWmmaF3216x16x32F16Vop3p`),
 `rj_arith_v_wmma_f32_16x16x32_f16_w32`.
@@ -48,8 +48,8 @@ def vWmmaF3216x16x32F16Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x32_f16_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x32_f16_w32
     (instr := true) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X32_F16` (class 1215, `VWmmaF1616x16x32F16Vop3p`),
 `rj_arith_v_wmma_f16_16x16x32_f16_w32`.
@@ -60,8 +60,8 @@ def vWmmaF1616x16x32F16Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x32_f16_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x32_f16_w32
     (instr := true) (factor := 8) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X32_BF16` (class 1216, `VWmmaF3216x16x32Bf16Vop3p`),
 `rj_arith_v_wmma_f32_16x16x32_bf16_w32`.
@@ -72,8 +72,8 @@ def vWmmaF3216x16x32Bf16Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x32_bf16_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x32_bf16_w32
     (instr := true) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_BF16_16X16X32_BF16` (class 1217, `VWmmaBf1616x16x32Bf16Vop3p`),
 `rj_arith_v_wmma_bf16_16x16x32_bf16_w32`.
@@ -84,8 +84,8 @@ def vWmmaBf1616x16x32Bf16Vop3p : Form :=
     "rj_arith_v_wmma_bf16_16x16x32_bf16_w32"
     RjArith.Api.rj_arith_v_wmma_bf16_16x16x32_bf16_w32
     (instr := true) (factor := 8) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some true) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some true) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_BF16F32_16X16X32_BF16` (class 1218, `VWmmaBf16f3216x16x32Bf16Vop3p`),
 `rj_arith_v_wmma_bf16f32_16x16x32_bf16_w32`.
@@ -96,8 +96,8 @@ def vWmmaBf16f3216x16x32Bf16Vop3p : Form :=
     "rj_arith_v_wmma_bf16f32_16x16x32_bf16_w32"
     RjArith.Api.rj_arith_v_wmma_bf16f32_16x16x32_bf16_w32
     (instr := true) (factor := 8) (result := 4) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_SWMMAC_F32_16X16X64_F16` (class 1219, `VSwmmacF3216x16x64F16Vop3p`),
 `rj_arith_v_swmmac_f32_16x16x64_f16_w32`.
@@ -163,8 +163,8 @@ def vWmmaF3216x16x64Fp8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x64_fp8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x64_fp8_fp8_w32
     (instr := true) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X64_FP8_BF8` (class 1225, `VWmmaF3216x16x64Fp8Bf8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x64_fp8_bf8_w32`.
@@ -175,8 +175,8 @@ def vWmmaF3216x16x64Fp8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x64_fp8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x64_fp8_bf8_w32
     (instr := true) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X64_BF8_FP8` (class 1226, `VWmmaF3216x16x64Bf8Fp8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x64_bf8_fp8_w32`.
@@ -187,8 +187,8 @@ def vWmmaF3216x16x64Bf8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x64_bf8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x64_bf8_fp8_w32
     (instr := true) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X64_BF8_BF8` (class 1227, `VWmmaF3216x16x64Bf8Bf8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x64_bf8_bf8_w32`.
@@ -199,8 +199,8 @@ def vWmmaF3216x16x64Bf8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x64_bf8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x64_bf8_bf8_w32
     (instr := true) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X64_FP8_FP8` (class 1228, `VWmmaF1616x16x64Fp8Fp8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x64_fp8_fp8_w32`.
@@ -211,8 +211,8 @@ def vWmmaF1616x16x64Fp8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x64_fp8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x64_fp8_fp8_w32
     (instr := true) (factor := 8) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X64_FP8_BF8` (class 1229, `VWmmaF1616x16x64Fp8Bf8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x64_fp8_bf8_w32`.
@@ -223,8 +223,8 @@ def vWmmaF1616x16x64Fp8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x64_fp8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x64_fp8_bf8_w32
     (instr := true) (factor := 8) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X64_BF8_FP8` (class 1230, `VWmmaF1616x16x64Bf8Fp8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x64_bf8_fp8_w32`.
@@ -235,8 +235,8 @@ def vWmmaF1616x16x64Bf8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x64_bf8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x64_bf8_fp8_w32
     (instr := true) (factor := 8) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X64_BF8_BF8` (class 1231, `VWmmaF1616x16x64Bf8Bf8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x64_bf8_bf8_w32`.
@@ -247,8 +247,8 @@ def vWmmaF1616x16x64Bf8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x64_bf8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x64_bf8_bf8_w32
     (instr := true) (factor := 8) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_I32_16X16X64_IU8` (class 1232, `VWmmaI3216x16x64Iu8Vop3p`),
 `rj_arith_v_wmma_i32_16x16x64_iu8_w32`.
@@ -259,7 +259,7 @@ def vWmmaI3216x16x64Iu8Vop3p : Form :=
     "rj_arith_v_wmma_i32_16x16x64_iu8_w32"
     RjArith.Api.rj_arith_v_wmma_i32_16x16x64_iu8_w32
     (instr := false) (factor := 8) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlIu8 Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlIu8 Exec.Cdna5.Wmma.guardNone
     none none Glue.Cdna5.Wmma.diagIuModifiers
 
 /-- `V_SWMMAC_F32_16X16X128_FP8_FP8` (class 1233, `VSwmmacF3216x16x128Fp8Fp8Vop3p`),
@@ -271,7 +271,7 @@ def vSwmmacF3216x16x128Fp8Fp8Vop3p : Form :=
     "rj_arith_v_swmmac_f32_16x16x128_fp8_fp8_w32"
     RjArith.Api.rj_arith_v_swmmac_f32_16x16x128_fp8_fp8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 8) (idxRegs := 2) (cRegs := 8)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F32_16X16X128_FP8_BF8` (class 1234, `VSwmmacF3216x16x128Fp8Bf8Vop3p`),
 `rj_arith_v_swmmac_f32_16x16x128_fp8_bf8_w32`.
@@ -282,7 +282,7 @@ def vSwmmacF3216x16x128Fp8Bf8Vop3p : Form :=
     "rj_arith_v_swmmac_f32_16x16x128_fp8_bf8_w32"
     RjArith.Api.rj_arith_v_swmmac_f32_16x16x128_fp8_bf8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 8) (idxRegs := 2) (cRegs := 8)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F32_16X16X128_BF8_FP8` (class 1235, `VSwmmacF3216x16x128Bf8Fp8Vop3p`),
 `rj_arith_v_swmmac_f32_16x16x128_bf8_fp8_w32`.
@@ -293,7 +293,7 @@ def vSwmmacF3216x16x128Bf8Fp8Vop3p : Form :=
     "rj_arith_v_swmmac_f32_16x16x128_bf8_fp8_w32"
     RjArith.Api.rj_arith_v_swmmac_f32_16x16x128_bf8_fp8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 8) (idxRegs := 2) (cRegs := 8)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F32_16X16X128_BF8_BF8` (class 1236, `VSwmmacF3216x16x128Bf8Bf8Vop3p`),
 `rj_arith_v_swmmac_f32_16x16x128_bf8_bf8_w32`.
@@ -304,7 +304,7 @@ def vSwmmacF3216x16x128Bf8Bf8Vop3p : Form :=
     "rj_arith_v_swmmac_f32_16x16x128_bf8_bf8_w32"
     RjArith.Api.rj_arith_v_swmmac_f32_16x16x128_bf8_bf8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 8) (idxRegs := 2) (cRegs := 8)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F16_16X16X128_FP8_FP8` (class 1237, `VSwmmacF1616x16x128Fp8Fp8Vop3p`),
 `rj_arith_v_swmmac_f16_16x16x128_fp8_fp8_w32`.
@@ -315,7 +315,7 @@ def vSwmmacF1616x16x128Fp8Fp8Vop3p : Form :=
     "rj_arith_v_swmmac_f16_16x16x128_fp8_fp8_w32"
     RjArith.Api.rj_arith_v_swmmac_f16_16x16x128_fp8_fp8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 4) (idxRegs := 2) (cRegs := 4)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F16_16X16X128_FP8_BF8` (class 1238, `VSwmmacF1616x16x128Fp8Bf8Vop3p`),
 `rj_arith_v_swmmac_f16_16x16x128_fp8_bf8_w32`.
@@ -326,7 +326,7 @@ def vSwmmacF1616x16x128Fp8Bf8Vop3p : Form :=
     "rj_arith_v_swmmac_f16_16x16x128_fp8_bf8_w32"
     RjArith.Api.rj_arith_v_swmmac_f16_16x16x128_fp8_bf8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 4) (idxRegs := 2) (cRegs := 4)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F16_16X16X128_BF8_FP8` (class 1239, `VSwmmacF1616x16x128Bf8Fp8Vop3p`),
 `rj_arith_v_swmmac_f16_16x16x128_bf8_fp8_w32`.
@@ -337,7 +337,7 @@ def vSwmmacF1616x16x128Bf8Fp8Vop3p : Form :=
     "rj_arith_v_swmmac_f16_16x16x128_bf8_fp8_w32"
     RjArith.Api.rj_arith_v_swmmac_f16_16x16x128_bf8_fp8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 4) (idxRegs := 2) (cRegs := 4)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_F16_16X16X128_BF8_BF8` (class 1240, `VSwmmacF1616x16x128Bf8Bf8Vop3p`),
 `rj_arith_v_swmmac_f16_16x16x128_bf8_bf8_w32`.
@@ -348,7 +348,7 @@ def vSwmmacF1616x16x128Bf8Bf8Vop3p : Form :=
     "rj_arith_v_swmmac_f16_16x16x128_bf8_bf8_w32"
     RjArith.Api.rj_arith_v_swmmac_f16_16x16x128_bf8_bf8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 4) (idxRegs := 2) (cRegs := 4)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlIndexKey Exec.Cdna5.Wmma.guardNone
 
 /-- `V_SWMMAC_I32_16X16X128_IU8` (class 1241, `VSwmmacI3216x16x128Iu8Vop3p`),
 `rj_arith_v_swmmac_i32_16x16x128_iu8_w32`.
@@ -359,7 +359,7 @@ def vSwmmacI3216x16x128Iu8Vop3p : Form :=
     "rj_arith_v_swmmac_i32_16x16x128_iu8_w32"
     RjArith.Api.rj_arith_v_swmmac_i32_16x16x128_iu8_w32
     (aRegs := 8) (bRegs := 16) (dRegs := 8) (idxRegs := 2) (cRegs := 8)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlIu8 Glue.Cdna5.Wmma.guardNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlIu8 Exec.Cdna5.Wmma.guardNone
 
 /-- `V_WMMA_F32_16X16X128_FP8_FP8` (class 1242, `VWmmaF3216x16x128Fp8Fp8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x128_fp8_fp8_w32`.
@@ -370,8 +370,8 @@ def vWmmaF3216x16x128Fp8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x128_fp8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x128_fp8_fp8_w32
     (instr := true) (factor := 16) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X128_FP8_BF8` (class 1243, `VWmmaF3216x16x128Fp8Bf8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x128_fp8_bf8_w32`.
@@ -382,8 +382,8 @@ def vWmmaF3216x16x128Fp8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x128_fp8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x128_fp8_bf8_w32
     (instr := true) (factor := 16) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X128_BF8_FP8` (class 1244, `VWmmaF3216x16x128Bf8Fp8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x128_bf8_fp8_w32`.
@@ -394,8 +394,8 @@ def vWmmaF3216x16x128Bf8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x128_bf8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x128_bf8_fp8_w32
     (instr := true) (factor := 16) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_16X16X128_BF8_BF8` (class 1245, `VWmmaF3216x16x128Bf8Bf8Vop3p`),
 `rj_arith_v_wmma_f32_16x16x128_bf8_bf8_w32`.
@@ -406,8 +406,8 @@ def vWmmaF3216x16x128Bf8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f32_16x16x128_bf8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f32_16x16x128_bf8_bf8_w32
     (instr := true) (factor := 16) (result := 8) (acc := 8) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none none Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X128_FP8_FP8` (class 1246, `VWmmaF1616x16x128Fp8Fp8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x128_fp8_fp8_w32`.
@@ -418,8 +418,8 @@ def vWmmaF1616x16x128Fp8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x128_fp8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x128_fp8_fp8_w32
     (instr := true) (factor := 16) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X128_FP8_BF8` (class 1247, `VWmmaF1616x16x128Fp8Bf8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x128_fp8_bf8_w32`.
@@ -430,8 +430,8 @@ def vWmmaF1616x16x128Fp8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x128_fp8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x128_fp8_bf8_w32
     (instr := true) (factor := 16) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X128_BF8_FP8` (class 1248, `VWmmaF1616x16x128Bf8Fp8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x128_bf8_fp8_w32`.
@@ -442,8 +442,8 @@ def vWmmaF1616x16x128Bf8Fp8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x128_bf8_fp8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x128_bf8_fp8_w32
     (instr := true) (factor := 16) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F16_16X16X128_BF8_BF8` (class 1249, `VWmmaF1616x16x128Bf8Bf8Vop3p`),
 `rj_arith_v_wmma_f16_16x16x128_bf8_bf8_w32`.
@@ -454,8 +454,8 @@ def vWmmaF1616x16x128Bf8Bf8Vop3p : Form :=
     "rj_arith_v_wmma_f16_16x16x128_bf8_bf8_w32"
     RjArith.Api.rj_arith_v_wmma_f16_16x16x128_bf8_bf8_w32
     (instr := true) (factor := 16) (result := 4) (acc := 4) (packed := true)
-    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Glue.Cdna5.Wmma.guardNone
-    none (some false) Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsOvfl Glue.Cdna5.Wmma.ctlNegAbsC Exec.Cdna5.Wmma.guardNone
+    none (some false) Exec.Cdna5.Wmma.diagNone
 
 /-- `V_WMMA_F32_32X16X128_F4` (class 1250, `VWmmaF3232x16x128F4Vop3p`),
 `rj_arith_v_wmma_f32_32x16x128_f4_w32`.
@@ -466,8 +466,8 @@ def vWmmaF3232x16x128F4Vop3p : Form :=
     "rj_arith_v_wmma_f32_32x16x128_f4_w32"
     RjArith.Api.rj_arith_v_wmma_f32_32x16x128_f4_w32
     (instr := false) (factor := 16) (result := 16) (acc := 16) (packed := false)
-    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlMixedSigns Glue.Cdna5.Wmma.guardNone
-    (some Glue.Cdna5.Wmma.regsF4) none Glue.Cdna5.Wmma.diagNone
+    Glue.Cdna5.Wmma.flagsPlain Glue.Cdna5.Wmma.ctlMixedSigns Exec.Cdna5.Wmma.guardNone
+    (some Glue.Cdna5.Wmma.regsF4) none Exec.Cdna5.Wmma.diagNone
 
 /-- The generated forms by class id. -/
 def table : Nat → Option Form

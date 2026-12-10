@@ -29,14 +29,12 @@ integer `IntegerMatrix`) mirrors:
 The VOP3P modifier fields are read from the instruction words (`vop3pAt`).
 -/
 
-namespace RjIsa.Glue.Cdna5.Wmma
+namespace RjIsa.Exec.Cdna5.Wmma
 
-open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP getCell ownsVgpr)
-open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjArith
-open RjArith.Amdgpu.Matrix (wmmaNegC wmmaAbsC wmmaInlineC wmmaMixedNegC wmmaMixedAbsC)
-open RjArith.Matrix (wmmaClamp swmmacIndexKey1)
+/-! ## Model plumbing
 
-/-! ## Instruction fields -/
+The VOP3P field record, the window of the instruction words, the trivial class parameters and
+the guard report, outside the glue's provenance scope. -/
 
 /-- The VOP3P modifier fields a matrix body reads (`inst_.op`, `neg`, `neg_hi`, `opsel`,
 `opsel_hi`, `opsel_hi_2`, `clamp`, `src2`). -/
@@ -52,6 +50,27 @@ structure Vop3p where
 
 /-- The words of an instruction as one little-endian number. -/
 def window (words : Array (BitVec 32)) : Nat := words.foldr (fun w acc => w.toNat + 2 ^ 32 * acc) 0
+
+/-- No class guard. -/
+def guardNone (_f : Vop3p) : Bool := false
+
+/-- No static diagnostic flag. -/
+def diagNone (_f : Vop3p) : Bool := false
+
+/-- The `UnsupportedOperandValue` report of a rejected guard. -/
+def rejected (pre : List RjIsa.Operand.Write := []) : Result :=
+  { writes := pre ++ [.error .unsupportedOperandValue] }
+
+end RjIsa.Exec.Cdna5.Wmma
+
+namespace RjIsa.Glue.Cdna5.Wmma
+
+open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP getCell ownsVgpr)
+open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Cdna5.Wmma RjArith
+open RjArith.Amdgpu.Matrix (wmmaNegC wmmaAbsC wmmaInlineC wmmaMixedNegC wmmaMixedAbsC)
+open RjArith.Matrix (wmmaClamp swmmacIndexKey1)
+
+/-! ## Instruction fields -/
 
 /-- The VOP3P fields of the VOP3P struct at word `k` (`Decode.Cdna5.vop3pField`): word 0 for the
 WMMA classes, the scale struct at 0 and the matrix struct at 2 for VOP3PX2.
@@ -98,11 +117,16 @@ def aFmt (f : Vop3p) : Nat := f.opsel
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:875 @ e74d2436 -/
 def bFmt (f : Vop3p) : Nat := (f.opselHi2 <<< 2) ||| f.opselHi
 
+/-- `RJ_ARITH_WMMA_MIXED_NEG_C` when `neg`, `RJ_ARITH_WMMA_MIXED_ABS_C` when `abs`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:882-887 @ e74d2436 -/
+def signs (neg abs : Bool) : BitVec 64 :=
+  (if neg then wmmaMixedNegC else 0) ||| (if abs then wmmaMixedAbsC else 0)
+
 /-- `RJ_ARITH_WMMA_MIXED_NEG_C` for `neg & 4`, `RJ_ARITH_WMMA_MIXED_ABS_C` for `neg_hi & 4`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:882-887 @ e74d2436 -/
-def mixedSigns (f : Vop3p) : BitVec 64 :=
-  (if f.neg &&& 4 != 0 then wmmaMixedNegC else 0) ||| (if f.negHi &&& 4 != 0 then wmmaMixedAbsC else 0)
+def mixedSigns (f : Vop3p) : BitVec 64 := signs (f.neg &&& 4 != 0) (f.negHi &&& 4 != 0)
 
 /-- `matrix_a_fmt | (uint64_t(matrix_b_fmt) << 3)` and the mixed signs.
 
@@ -128,9 +152,6 @@ def ctlIu8 (f : Vop3p) : BitVec 64 :=
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:1499 @ e74d2436 -/
 def ctlIndexKey (f : Vop3p) : BitVec 64 := if f.opsel % 2 == 1 then swmmacIndexKey1 else 0
 
-/-- No class guard. -/
-def guardNone (_f : Vop3p) : Bool := false
-
 /-- `matrix_a_fmt > 4 || matrix_b_fmt > 4` reports `UnsupportedOperandValue`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:876-880 @ e74d2436 -/
@@ -147,9 +168,6 @@ def guardHalfSigns (f : Vop3p) : Bool := (f.neg ||| f.negHi) &&& 3 != 0
 the MMA issue path when it submits the instruction), from flags the class constructor sets; the
 cdna5 step does not, so the class body reports them first. Of the static flags only
 `INVALID_IU_MODIFIERS` is set by a matrix class (`V_WMMA_I32_16X16X64_IU8`). -/
-
-/-- No static diagnostic flag. -/
-def diagNone (_f : Vop3p) : Bool := false
 
 /-- `V_WMMA_I32_16X16X64_IU8`'s constructor sets `INVALID_IU_MODIFIERS` for
 `(inst_.neg & 4u) || inst_.neg_hi`.
@@ -350,9 +368,6 @@ def execSparse (c : WaveConfig) (name : String) (m : Mirror) (aRegs bRegs dRegs 
 
 /-! ## Body templates of `vop3p_exec.cpp` -/
 
-/-- The `UnsupportedOperandValue` report of a rejected guard. -/
-def rejected (pre : List Write := []) : Result := { writes := pre ++ [.error .unsupportedOperandValue] }
-
 /-- The dense WMMA body: the class's static diagnostic (`staticUbP`, `diag`) first; `vdst`, `src0`
 and `src1` must resolve to VGPR offsets (otherwise `UnsupportedOperandValue`); a VGPR `src2` is the
 accumulator base, otherwise `read_scalar(src2)` is the constant (with `constWord`, outside
@@ -474,7 +489,11 @@ def scaleWordP (c : WaveConfig) (o : Opnd) (scale16 : Bool) (l : Nat) :
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:3161-3175 @ e74d2436 -/
 def scalesP (c : WaveConfig) (o : Opnd) (scale16 : Bool) (use : Nat → Bool) :
     Rd ((Nat → BitVec 64) × List Write) :=
-  let rec go : List Nat → Rd ((Nat → BitVec 64) × List Write)
+  let rec
+    /-- The per-lane `scale_word` loop over the lanes `ls`.
+
+    Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:3161-3175 @ e74d2436 -/
+    go : List Nat → Rd ((Nat → BitVec 64) × List Write)
     | [] => pure (fun _ => 0, [])
     | l :: ls => do
       let r ← if use l then scaleWordP c o scale16 l else pure (0, [])
@@ -487,6 +506,16 @@ def scalesP (c : WaveConfig) (o : Opnd) (scale16 : Bool) (use : Nat → Bool) :
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:3176-3177 @ e74d2436 -/
 def scaleOp (n : Nat) (s : Nat → BitVec 64) : RjArith.Operand :=
   regsOp n fun r l => if r == 0 then (s l).setWidth 32 else (s l).extractLsb' 32 32
+
+/-- The block-scaled controls: the formats unless F4 32x16 (`wide`), the mixed signs, the scale
+formats in bits 9:8 and 11:10, the scale halves in bits 12 and 13.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3p_exec.cpp:3178-3188 @ e74d2436 -/
+def scaleCtl (wide : Bool) (ma mb : Nat) (sgn : BitVec 64) (aSfmt bSfmt aHalf bHalf : Nat) :
+    BitVec 64 :=
+  (if wide then 0 else BitVec.ofNat 64 (ma ||| (mb <<< 3))) ||| sgn |||
+    BitVec.ofNat 64 (aSfmt <<< 8) ||| BitVec.ofNat 64 (bSfmt <<< 10) |||
+    BitVec.ofNat 64 (aHalf <<< 12) ||| BitVec.ofNat 64 (bHalf <<< 13)
 
 /-- `V_WMMA_SCALE_F32_*` / `V_WMMA_SCALE16_F32_*` (VOP3PX2: the scale VOP3P struct at word 0, the
 matrix struct at word 2; sources `src0`, `src1`, `src2`, `scale_src0`, `scale_src1`): an illegal
@@ -524,11 +553,8 @@ def scaleBody (c : WaveConfig) (i : Inst) : Body := do
     return rejected ws
   let (sa, wsa) ← liftRd (scalesP c sc0 scale16 fun l => wide || l / 16 == aScale % 2)
   let (sb, wsb) ← liftRd (scalesP c sc1 scale16 fun l => l / 16 == bScale % 2)
-  let ctl : BitVec 64 :=
-    (if wide then 0 else BitVec.ofNat 64 (ma ||| (mb <<< 3))) ||| mixedSigns mi |||
-      BitVec.ofNat 64 ((if inl0 then 0 else aSfmt) <<< 8) |||
-      BitVec.ofNat 64 ((if inl1 then 0 else bSfmt) <<< 10) |||
-      BitVec.ofNat 64 ((aScale % 2) <<< 12) ||| BitVec.ofNat 64 ((bScale % 2) <<< 13)
+  let ctl := scaleCtl wide ma mb (mixedSigns mi) (if inl0 then 0 else aSfmt)
+    (if inl1 then 0 else bSfmt) (aScale % 2) (bScale % 2)
   let n := if scale16 then 2 else 1
   let extra := [("scale_a", scaleOp n sa), ("scale_b", scaleOp n sb)]
   let constC := if s2.isSome then none else some (k.setWidth 64)

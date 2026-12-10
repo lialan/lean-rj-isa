@@ -37,6 +37,14 @@ OUT = os.path.join('RjIsa', 'Exec', 'Families', 'Cdna5', 'Gen', 'Wmma.lean')
 REV = 'e74d2436'
 MIRRORS = ['Wmma1250.lean', 'IntegerMatrix.lean']
 G = 'Glue.Cdna5.Wmma.'
+# The trivial class parameters live with the model plumbing, outside the glue's provenance scope.
+M = 'Exec.Cdna5.Wmma.'
+MODEL = {'guardNone', 'diagNone'}
+
+
+def ref(name):
+    """The Lean name of a class parameter."""
+    return (M if name in MODEL else G) + name
 
 
 class GenError(Exception):
@@ -337,8 +345,8 @@ def dense_form(c, rec, form, frames):
     lean = (f'{G}denseForm {lean_str(name)}\n    {lean_str(entry)}\n    RjArith.Api.{entry}\n'
             f'    (instr := {str(instr).lower()}) (factor := {factor}) (result := {result})'
             f' (acc := {acc}) (packed := {str(packed).lower()})\n'
-            f'    {G}{flags} {G}{controls} {G}{guard}\n'
-            f'    {regs} {const_word} {G}{diag}')
+            f'    {G}{flags} {G}{controls} {ref(guard)}\n'
+            f'    {regs} {const_word} {ref(diag)}')
     return name, entry, lean
 
 
@@ -374,7 +382,7 @@ def sparse_form(c, rec, form, frames):
     lean = (f'{G}sparseForm {lean_str(name)}\n    {lean_str(entry)}\n    RjArith.Api.{entry}\n'
             f'    (aRegs := {a}) (bRegs := {b}) (dRegs := {d}) (idxRegs := {index})'
             f' (cRegs := {cregs})\n'
-            f'    {G}{flags} {G}{controls} {G}{guard}')
+            f'    {G}{flags} {G}{controls} {ref(guard)}')
     return name, entry, lean
 
 

@@ -38,49 +38,19 @@ The two-inline-zero-move fast path (`execute_dual_zero_moves`) commits the same 
 pair path (both slots move 0 with the same entry, flags and EXEC), so `dualPair` covers it.
 -/
 
-namespace RjIsa.Glue.Cdna5.Vopd
+namespace RjIsa.Exec.Cdna5.Vopd
 
-open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP vccMaskP getCell
-  resolveSrcScalarStatically)
-open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjArith
+/-! ## Model plumbing
 
-/-! ## Slot opcodes -/
+The slot record and the operand marshalling of the mirror calls, outside the glue's provenance
+scope. -/
 
-/-- The slot opcodes `kVopd*`.
+open RjIsa.Operand (Write)
+open RjIsa.Operand.Cdna5 RjArith
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:23-48 @ e74d2436 -/
-def opFmacF32 : Nat := 0
-def opFmaakF32 : Nat := 1
-def opFmamkF32 : Nat := 2
-def opMulF32 : Nat := 3
-def opAddF32 : Nat := 4
-def opSubF32 : Nat := 5
-def opSubrevF32 : Nat := 6
-def opMulDx9ZeroF32 : Nat := 7
-def opMovB32 : Nat := 8
-def opCndmaskB32 : Nat := 9
-def opMaxNumF32 : Nat := 10
-def opMinNumF32 : Nat := 11
-def opAddNcU32 : Nat := 16
-def opLshlrevB32 : Nat := 17
-def opBitop2B32 : Nat := 18
-def opFmaF32 : Nat := 19
-def opSubNcU32 : Nat := 20
-def opLshrrevB32 : Nat := 21
-def opAshrrevI32 : Nat := 22
-def opMaxI32 : Nat := 23
-def opMinI32 : Nat := 24
-def opFmaF64 : Nat := 32
-def opAddF64 : Nat := 33
-def opMulF64 : Nat := 34
-def opMaxNumF64 : Nat := 35
-def opMinNumF64 : Nat := 36
-
-/-! ## Slots -/
-
-/-- One slot of the pair (`Vopd::Slot`): its opcode, destination and three source objects,
-`src2_imm`, the source negations, whether CNDMASK reads VCC (VOPDXY) and whether the slot is
-64-bit (`is_float64_op`). -/
+/-- One slot of the pair (`Vopd::Slot`, `generated/cdna5/vopd.h`): its opcode, destination and
+three source objects, `src2_imm`, the source negations, whether CNDMASK reads VCC (VOPDXY) and
+whether the slot is 64-bit (`is_float64_op`). -/
 structure Slot where
   op : Nat
   dst : Opnd
@@ -91,6 +61,181 @@ structure Slot where
   neg : Nat
   usesVcc : Bool
   wide : Bool
+
+/-- A one-VGPR Wave32 operand. -/
+def v32 (f : Nat → BitVec 32) : RjArith.Operand := .ofVgpr (vgprOf32 f)
+
+/-- A Wave32 register pair (low words, then high words: `uint32_t *d[] = {result, result + 32}`). -/
+def v64 (f : Nat → BitVec 64) : RjArith.Operand :=
+  .ofVgprs (#v[vgprOf32 fun l => (f l).setWidth 32, vgprOf32 fun l => (f l >>> 32).setWidth 32] :
+    Vector (Vgpr 32) 2)
+
+/-- The FP status word an entry leaves in its `state` pointer: its `excp_flag_user` or `trapsts`
+status output, or the word it was given when it has none (the integer and move entries take no
+status pointer). -/
+def statusOut (m : MirrorOut) (prev : BitVec 32) : BitVec 32 :=
+  match m.outs.findSome? fun o => match o with
+    | .status n rep => if n == "excp_flag_user" || n == "trapsts" then some rep else none
+    | _ => none with
+  | some s => s
+  | none => prev
+
+/-- Word `(r, l)` of VGPR output `d` (0 outside it). -/
+def dWord (m : MirrorOut) (r l : Nat) : BitVec 32 :=
+  match outVgpr? m "d" with
+  | some v => if h : r < v.layout.regs then (v.rep[r]'h).lane l else 0
+  | none => 0
+
+/-- Call one slot's entry: the reads' writes and the outputs (`none` for an error code). -/
+def call (name : String) (m : Mirror) (flags mods : BitVec 64) (exec : BitVec 64)
+    (status : BitVec 32) (ops : List (String × RjArith.Operand)) (reads : List Write) :
+    BodyM (List Write × Option MirrorOut) := do
+  let out? ← callMirror name m
+    (.complete flags (some mods) (some exec.toNat)
+      (ops ++ [("excp_flag_user", .ofWord status)]))
+  return (reads, out?)
+
+end RjIsa.Exec.Cdna5.Vopd
+
+namespace RjIsa.Glue.Cdna5.Vopd
+
+open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP vccMaskP getCell
+  resolveSrcScalarStatically)
+open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Cdna5.Vopd RjArith
+
+/-! ## Slot opcodes (`kVopd*`) -/
+
+/-- `kVopdFmacF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:23 @ e74d2436 -/
+def opFmacF32 : Nat := 0
+
+/-- `kVopdFmaakF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:24 @ e74d2436 -/
+def opFmaakF32 : Nat := 1
+
+/-- `kVopdFmamkF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:25 @ e74d2436 -/
+def opFmamkF32 : Nat := 2
+
+/-- `kVopdMulF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:26 @ e74d2436 -/
+def opMulF32 : Nat := 3
+
+/-- `kVopdAddF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:27 @ e74d2436 -/
+def opAddF32 : Nat := 4
+
+/-- `kVopdSubF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:28 @ e74d2436 -/
+def opSubF32 : Nat := 5
+
+/-- `kVopdSubrevF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:29 @ e74d2436 -/
+def opSubrevF32 : Nat := 6
+
+/-- `kVopdMulDx9ZeroF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:30 @ e74d2436 -/
+def opMulDx9ZeroF32 : Nat := 7
+
+/-- `kVopdMovB32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:31 @ e74d2436 -/
+def opMovB32 : Nat := 8
+
+/-- `kVopdCndmaskB32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:32 @ e74d2436 -/
+def opCndmaskB32 : Nat := 9
+
+/-- `kVopdMaxNumF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:33 @ e74d2436 -/
+def opMaxNumF32 : Nat := 10
+
+/-- `kVopdMinNumF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:34 @ e74d2436 -/
+def opMinNumF32 : Nat := 11
+
+/-- `kVopdAddNcU32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:35 @ e74d2436 -/
+def opAddNcU32 : Nat := 16
+
+/-- `kVopdLshlrevB32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:36 @ e74d2436 -/
+def opLshlrevB32 : Nat := 17
+
+/-- `kVopdBitop2B32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:37 @ e74d2436 -/
+def opBitop2B32 : Nat := 18
+
+/-- `kVopdFmaF32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:38 @ e74d2436 -/
+def opFmaF32 : Nat := 19
+
+/-- `kVopdSubNcU32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:39 @ e74d2436 -/
+def opSubNcU32 : Nat := 20
+
+/-- `kVopdLshrrevB32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:40 @ e74d2436 -/
+def opLshrrevB32 : Nat := 21
+
+/-- `kVopdAshrrevI32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:41 @ e74d2436 -/
+def opAshrrevI32 : Nat := 22
+
+/-- `kVopdMaxI32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:42 @ e74d2436 -/
+def opMaxI32 : Nat := 23
+
+/-- `kVopdMinI32`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:43 @ e74d2436 -/
+def opMinI32 : Nat := 24
+
+/-- `kVopdFmaF64`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:44 @ e74d2436 -/
+def opFmaF64 : Nat := 32
+
+/-- `kVopdAddF64`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:45 @ e74d2436 -/
+def opAddF64 : Nat := 33
+
+/-- `kVopdMulF64`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:46 @ e74d2436 -/
+def opMulF64 : Nat := 34
+
+/-- `kVopdMaxNumF64`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:47 @ e74d2436 -/
+def opMaxNumF64 : Nat := 35
+
+/-- `kVopdMinNumF64`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopd_exec.cpp:48 @ e74d2436 -/
+def opMinNumF64 : Nat := 36
+
+/-! ## Slots -/
 
 /-- The two slots of a VOPD/VOPD3 window (`Vopd::Vopd`, `init_operands`): the operand objects
 of the constructor state (0 `dstx_`, 1 `dsty_`, 2-4 `srcx*_`, 5-7 `srcy*_`), `src2_imm` (the
@@ -122,21 +267,17 @@ pair leaving the block reads 0; a constant is widened as a 64-bit operand).
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:223-300 @ e74d2436 -/
 def vectorInput64P (c : WaveConfig) (o : Opnd) (exec : BitVec 64) :
     Rd ((Nat → BitVec 64) × List Write) :=
-  let rec go : List Nat → Rd ((Nat → BitVec 64) × List Write)
+  let rec
+    /-- The per-lane loop of `VectorInput64` over the lanes `ls`.
+
+    Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:223-300 @ e74d2436 -/
+    go : List Nat → Rd ((Nat → BitVec 64) × List Write)
     | [] => pure (fun _ => 0, [])
     | l :: ls => do
       let r ← if exec.getLsbD l then readLane64P c o l else pure (0, [])
       let rs ← go ls
       pure (fun k => if k = l then r.1 else rs.1 k, r.2 ++ rs.2)
   if exec == 0 then pure (fun _ => 0, []) else go (List.range c.lanes)
-
-/-- A one-VGPR Wave32 operand. -/
-def v32 (f : Nat → BitVec 32) : RjArith.Operand := .ofVgpr (vgprOf32 f)
-
-/-- A Wave32 register pair (low words, then high words: `uint32_t *d[] = {result, result + 32}`). -/
-def v64 (f : Nat → BitVec 64) : RjArith.Operand :=
-  .ofVgprs (#v[vgprOf32 fun l => (f l).setWidth 32, vgprOf32 fun l => (f l >>> 32).setWidth 32] :
-    Vector (Vgpr 32) 2)
 
 /-- `((slot.neg & 1) ? RJ_ARITH_ALU_NEG_A : 0) | ((slot.neg & 2) ? RJ_ARITH_ALU_NEG_B : 0)`.
 
@@ -162,32 +303,7 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated
 def flagsF64 (mode : BitVec 32) (arith : BitVec 64) : BitVec 64 :=
   Glue.Vfp.float16F64Flags mode arith false &&& ~~~fpDx10ClampOff
 
-/-- The FP status word an entry leaves in its `state` pointer: its `excp_flag_user` or `trapsts`
-status output, or the word it was given when it has none (the integer and move entries take no
-status pointer). -/
-def statusOut (m : MirrorOut) (prev : BitVec 32) : BitVec 32 :=
-  match m.outs.findSome? fun o => match o with
-    | .status n rep => if n == "excp_flag_user" || n == "trapsts" then some rep else none
-    | _ => none with
-  | some s => s
-  | none => prev
-
-/-- Word `(r, l)` of VGPR output `d` (0 outside it). -/
-def dWord (m : MirrorOut) (r l : Nat) : BitVec 32 :=
-  match outVgpr? m "d" with
-  | some v => if h : r < v.layout.regs then (v.rep[r]'h).lane l else 0
-  | none => 0
-
 /-! ## One slot (`invoke`) -/
-
-/-- Call one slot's entry: the reads' writes and the outputs (`none` for an error code). -/
-def call (name : String) (m : Mirror) (flags mods : BitVec 64) (exec : BitVec 64)
-    (status : BitVec 32) (ops : List (String × RjArith.Operand)) (reads : List Write) :
-    BodyM (List Write × Option MirrorOut) := do
-  let out? ← callMirror name m
-    (.complete flags (some mods) (some exec.toNat)
-      (ops ++ [("excp_flag_user", .ofWord status)]))
-  return (reads, out?)
 
 /-- One case of the `invoke` switch of `Vopd::execute_impl`: the slot's flags, modifiers and
 source reads on the EXEC lanes, and its Wave32 dual entry (`d` starts as zeros, the FMAC
@@ -322,7 +438,11 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vopd_exec.h:16-26 @ e74d2436 -/
 def commit (c : WaveConfig) (s : Slot) (mask : BitVec 64) (out : MirrorOut) : Rd (List Write) :=
   if s.wide then
-    let rec go : List Nat → Rd (List Write)
+    let rec
+      /-- The per-lane `write_operand64` store loop of a 64-bit commit over the lanes `ls`.
+
+      Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vopd_exec.h:81-90 @ e74d2436 -/
+      go : List Nat → Rd (List Write)
       | [] => pure []
       | l :: ls => do
         let w ← if mask.getLsbD l then
