@@ -23,8 +23,10 @@
 //           reason, wait target, sleep count, trap flags, messages, yield request, trap
 //           completions, instruction cache invalidations, and the memory request field by field:
 //           presence, kind and every `exact` field, per-lane fields in the exec_mask lanes); a
-//           native word inside a Lean NaN allowance is an allowed difference, any other
-//           difference a mismatch; every mismatch is counted, the first N are logged replayably.
+//           native word inside a Lean NaN allowance is an allowed difference, a clock read
+//           (s_memtime, s_memrealtime) whose native value is at or after the request's sample a
+//           clock allowance (`clock_allowance`), any other difference a mismatch; every
+//           mismatch is counted, the first N are logged replayably.
 //           Diagnostics (undefinedBehavior events against report_undefined_behavior calls) are
 //           counted per class and logged, not mismatches.
 // A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
@@ -58,6 +60,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <unistd.h>
 
 namespace rjisa {
 
@@ -177,6 +181,8 @@ enum Counter : unsigned {
   kMismatched,
   kShadowAllowed,      // compared calls whose only differences are allowed NaN payloads
   kShadowAllowedWords, // words that differed inside their allowance
+  kShadowClockAllowed, // compared clock reads (s_memtime, s_memrealtime) whose only difference is
+                       // a native clock after the request's sample (`clock_allowance`)
   kShadowEventsUncompared, // events of compared calls no wave or CU state shows (per event)
   kUbLean,                 // Lean undefinedBehavior events (lean: reported; shadow: compared)
   kUbNative,               // shadow: native report_undefined_behavior calls of compared calls
@@ -200,6 +206,7 @@ const char *const kCounterNames[kCounters] = {"calls",
                                               "shadow_mismatched",
                                               "shadow_allowed",
                                               "shadow_allowed_words",
+                                              "shadow_clock_allowed",
                                               "shadow_events_uncompared",
                                               "ub_lean",
                                               "shadow_ub_native",
@@ -221,6 +228,16 @@ struct State {
   // The same for batch misses.
   std::unique_ptr<std::atomic<bool>[]> miss_seen = std::make_unique<std::atomic<bool>[]>(kCount);
   std::vector<std::string> miss_detail = std::vector<std::string>(kCount);
+  // Every fallback detail of each class with its call count, by kind (model_gap, batch_miss,
+  // effect_unsupported): the first kMaxDetails distinct (kind, detail) pairs of a class, the calls
+  // of any further pair in `details_other` (under mu).
+  struct DetailCount {
+    const char *kind;
+    std::string detail;
+    uint64_t calls;
+  };
+  std::vector<std::vector<DetailCount>> details = std::vector<std::vector<DetailCount>>(kCount);
+  std::vector<uint64_t> details_other = std::vector<uint64_t>(kCount);
   uint64_t logged = 0;    // shadow_mismatch records
   uint64_t ub_logged = 0; // shadow_ub_differ records (their own RJISA_SHADOW_LOG_MAX budget)
   uint64_t log_max = 16;
@@ -256,6 +273,25 @@ void note_gap(size_t id, const std::string &detail) {
 
 void note_miss(size_t id, const std::string &detail) {
   note_first(state().miss_seen[id], state().miss_detail[id], detail);
+}
+
+// Count one fallback call of class `id` under its kind and detail (the report's
+// `fallback_details`).
+constexpr size_t kMaxDetails = 16;
+void note_detail(size_t id, const char *kind, const std::string &detail) {
+  State &s = state();
+  std::lock_guard<std::mutex> lock(s.mu);
+  for (State::DetailCount &d : s.details[id]) {
+    if (std::strcmp(d.kind, kind) == 0 && d.detail == detail) {
+      ++d.calls;
+      return;
+    }
+  }
+  if (s.details[id].size() < kMaxDetails) {
+    s.details[id].push_back({kind, detail, 1});
+  } else {
+    ++s.details_other[id];
+  }
 }
 
 std::string json_escape(const std::string &in) {
@@ -346,12 +382,26 @@ uint64_t literal_of(size_t id, const uint32_t *w, uint32_t nwords) {
   return wire::cdna4_literal(c.base_words, c.implied_literal, is_vop_e32(c.enc), w, nwords);
 }
 
+// The unified VGPR offset the native body accesses for a VGPR or AccVGPR operand at unified
+// offset `offset`: the wave's GPR index (MODE.GPR_IDX_EN, M0[7:0] offset, M0[15:12] roles) applied
+// for the operand's role, as Operand::read_lane_chunk_exec and the other reads do with
+// vgpr_msb_role() and write_lane_chunk_exec and the other writes with vgpr_msb_role(), Dst when
+// that is None (generated/cdna4/operand_exec.cpp:126-127, :158-160; amdgpu::apply_gpr_idx,
+// vm/amdgpu/wavefront.h:1737-1753).
+uint32_t indexed_vgpr_offset(const Wave &wf, const rj::Operand *op, bool source,
+                             uint32_t offset) {
+  const amd::VgprMsbRole role = op->vgpr_msb_role();
+  return amd::apply_gpr_idx(
+      wf, offset, !source && role == amd::VgprMsbRole::None ? amd::VgprMsbRole::Dst : role);
+}
+
 // Add the registers one decoded operand names to the batch, read from raw storage (no
 // observation callbacks): SGPRs inside the addressable allocation, whole VGPRs and AccVGPRs inside
-// their bank (one copy of the register's lanes), TTMPs. The implicit registers (EXEC, VCC, SCC,
-// M0, FLAT_SCRATCH, PC) are header fields and constants are part of the encoding. A register
-// outside the wave stays out of the batch: Lean reads 0 outside the wave's storage and reports any
-// other read of it as a batch miss.
+// their bank (one copy of the register's lanes) at the GPR-indexed offset the native body
+// accesses (`indexed_vgpr_offset`), TTMPs. The implicit registers (EXEC, VCC, SCC, M0,
+// FLAT_SCRATCH, PC) are header fields and constants are part of the encoding. A register outside
+// the wave stays out of the batch: Lean reads 0 outside the wave's storage and reports any other
+// read of it as a batch miss.
 void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request &q) {
   if (!op) {
     return;
@@ -378,11 +428,14 @@ void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request 
     break;
   case RegClass::VGPR:
   case RegClass::ACC_VGPR: {
-    const bool acc = ref->cls == RegClass::ACC_VGPR;
-    const uint32_t offset = (acc ? amd::ACC_VGPR_OFFSET : 0u) + index;
+    const uint32_t offset = indexed_vgpr_offset(
+        wf, op, source,
+        (ref->cls == RegClass::ACC_VGPR ? amd::ACC_VGPR_OFFSET : 0u) + index);
+    const bool acc = offset >= amd::ACC_VGPR_OFFSET;
     if (wf.vgpr_bank(acc).contains(offset, n)) {
       const uint32_t base = wf.vgpr_alloc().base + offset;
-      const uint32_t key = (acc ? wire::kAccKeyBase : 0u) + index;
+      const uint32_t key =
+          acc ? wire::kAccKeyBase + (offset - amd::ACC_VGPR_OFFSET) : offset;
       for (uint32_t k = 0; k < n; ++k) {
         if (uint32_t *lanes = b.add_vector(static_cast<uint16_t>(key + k))) {
           std::memcpy(lanes, cu.raw_vgpr_data(base + k), 4 * size_t{b.lanes});
@@ -860,6 +913,7 @@ Snapshot snapshot(const Wave &wf, const rj::Instruction &inst) {
 struct Diff {
   uint64_t count = 0;      // mismatching locations
   uint64_t allowed = 0;    // words that differ inside their NaN allowance
+  bool clock_allowed = false; // a clock read inside the clock allowance (`clock_allowance`)
   uint64_t uncompared = 0; // events no wave or CU state shows
   uint64_t ub_lean = 0, ub_native = 0;
   std::string details;  // JSON objects, the first few
@@ -887,6 +941,118 @@ const wire::Allowance *allowance_of(const wire::Reply &r, uint8_t kind, uint32_t
   return nullptr;
 }
 
+// A 32-bit scalar unit of a snapshot by write kind and index: an SGPR, a TTMP, M0 or a word of
+// EXEC, VCC or FLAT_SCRATCH (the destinations of write_scalar_selector); false for any other kind
+// or an index outside the snapshot.
+bool unit_get(const Snapshot &s, uint8_t kind, uint32_t index, uint32_t &out) {
+  switch (kind) {
+  case wire::kSgpr:
+    if (index >= s.sgpr.size()) {
+      return false;
+    }
+    out = s.sgpr[index];
+    return true;
+  case wire::kTtmp:
+    if (index >= 16) {
+      return false;
+    }
+    out = s.ttmp[index];
+    return true;
+  case wire::kM0:
+    out = s.m0;
+    return index == 0;
+  case wire::kExec:
+  case wire::kVcc:
+  case wire::kFlatScratch: {
+    const uint64_t v = kind == wire::kExec ? s.exec : kind == wire::kVcc ? s.vcc : s.flat_scratch;
+    out = static_cast<uint32_t>(v >> (32 * (index & 1)));
+    return index < 2;
+  }
+  default:
+    return false;
+  }
+}
+
+void unit_set(Snapshot &s, uint8_t kind, uint32_t index, uint32_t v) {
+  const auto word = [&](uint64_t &x) {
+    x = (x & ~(0xffffffffull << (32 * index))) | (uint64_t{v} << (32 * index));
+  };
+  switch (kind) {
+  case wire::kSgpr:
+    s.sgpr[index] = v;
+    break;
+  case wire::kTtmp:
+    s.ttmp[index] = v;
+    break;
+  case wire::kM0:
+    s.m0 = v;
+    break;
+  case wire::kExec:
+    word(s.exec);
+    break;
+  case wire::kVcc:
+    word(s.vcc);
+    break;
+  case wire::kFlatScratch:
+    word(s.flat_scratch);
+    break;
+  default:
+    break;
+  }
+}
+
+// The clock allowance of shadow mode (docs/ffi.md, "Shadow mode"). The cdna4 callbacks that
+// sample a clock are s_memtime (Wavefront::shader_cycles) and s_memrealtime
+// (Wavefront::realtime_clock), which write the 64-bit value to SDATA and SDATA + 1 through
+// write_scalar_selector (generated/shared/execute_shared.h:347-361, called from
+// generated/cdna4/smem_exec.cpp:516 and :520); the CDNA3/4 HWREG table has no clock register
+// (vm/amdgpu/hwreg.cpp:246, :442-443). Lean writes the request's sample of the same counter
+// (`shader_cycles`, `realtime`; RjIsa/Exec/Hand/Cdna4/Sctrl/Memory.lean sClockRead), the native
+// callback samples again later (realtime_clock is the host clock for KFD-queue dispatches,
+// vm/amdgpu/wavefront.cpp:243-251). When the reply carries the class's clock event and writes
+// exactly the sample in two 32-bit units (low word first), a native value after the sample
+// (unsigned, 64 bits; an equal value compares equal) is allowed: `want` takes the native words
+// and the call returns true. Any other difference, a Lean value other than the sample or a
+// native value before it included, stays a mismatch.
+bool clock_allowance(size_t id, const wire::RequestHeader &h, const wire::Reply &r,
+                     const Snapshot &post, Snapshot &want) {
+  constexpr size_t kMemtime = static_cast<size_t>(rj::cdna4::InstructionExecutionId::SMemtimeSmem);
+  constexpr size_t kMemrealtime =
+      static_cast<size_t>(rj::cdna4::InstructionExecutionId::SMemrealtimeSmem);
+  if (id != kMemtime && id != kMemrealtime) {
+    return false;
+  }
+  const uint16_t clock = id == kMemtime ? wire::kEvShaderCycles : wire::kEvRealtimeClock;
+  if (std::none_of(r.events.begin(), r.events.end(),
+                   [&](const wire::Event &e) { return e.kind == clock; })) {
+    return false;
+  }
+  const uint64_t sample = id == kMemtime ? h.shader_cycles : h.realtime;
+  struct Unit {
+    uint8_t kind;
+    uint32_t index, lean;
+  };
+  std::vector<Unit> units;
+  for (const auto &w : r.writes) {
+    for (uint32_t k = 0; k < w.width && k < w.values.size(); ++k) {
+      units.push_back({w.kind, uint32_t{w.index} + k, w.values[k]});
+    }
+  }
+  uint32_t lo = 0, hi = 0;
+  if (units.size() != 2 || (uint64_t{units[1].lean} << 32 | units[0].lean) != sample ||
+      !unit_get(post, units[0].kind, units[0].index, lo) ||
+      !unit_get(post, units[1].kind, units[1].index, hi)) {
+    return false;
+  }
+  const uint64_t native = uint64_t{hi} << 32 | lo;
+  if (native <= sample) {
+    return false;
+  }
+  unit_set(want, units[0].kind, units[0].index, lo);
+  unit_set(want, units[1].kind, units[1].index, hi);
+  return true;
+}
+
 uint64_t target_word(const amd::WaitTarget &t, int i) {
   const uint8_t v[10] = {t.vmcnt, t.lgkmcnt,   t.expcnt,   t.vscnt,     t.dscnt,
                          t.kmcnt, t.tensorcnt, t.asynccnt, t.samplecnt, t.bvhcnt};
@@ -905,7 +1071,8 @@ uint64_t target_word(const amd::WaitTarget &t, int i) {
 // report_undefined_behavior calls (the CU's isa_diagnostic_count delta). When the native
 // callback halted the wave (Wavefront::end with nothing outstanding frees and resets it), only
 // the halt and the CU-side events and diagnostics are compared.
-Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, uint32_t lanes,
+Diff compare(size_t id, const wire::RequestHeader &h, const Snapshot &pre,
+             const Snapshot &post, const wire::Reply &r, uint32_t lanes,
              const rj::DynamicInstState *native_req, const rj::DynamicInstState *lean_req,
              const LeanBackendAccess::CuEvents &cu) {
   Diff d;
@@ -1070,6 +1237,7 @@ Diff compare(const Snapshot &pre, const Snapshot &post, const wire::Reply &r, ui
       d.add("unsupported_write", "kind " + std::to_string(w.kind), 0, 0, 0);
     }
   }
+  d.clock_allowed = clock_allowance(id, h, r, post, want);
   auto cmp = [&](bool touched, const std::string &loc, uint64_t p, uint64_t l, uint64_t n) {
     if (l != n) {
       d.add(touched ? "value" : "unexpected", loc, p, l, n);
@@ -1238,6 +1406,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   case wire::kModelGap:
     count(id, kModelGap);
     note_gap(id, r.detail);
+    note_detail(id, r.batch_miss ? "batch_miss" : "model_gap", r.detail);
     if (r.batch_miss) {
       count(id, kBatchMiss);
       note_miss(id, r.detail);
@@ -1269,6 +1438,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
         count(id, kEffectUnsupported);
         count(id, kEffectMemory);
         note_gap(id, why);
+        note_detail(id, "effect_unsupported", why);
         run_native();
         return;
       }
@@ -1308,6 +1478,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
       count(id, kEffectUnsupported);
       count(id, kEffectMemory);
       note_gap(id, why);
+      note_detail(id, "effect_unsupported", why);
     }
   }
   const uint32_t lanes = wf.wf_size();
@@ -1315,7 +1486,7 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   const LeanBackendAccess::CuEvents cu = LeanBackendAccess::capture(wf, [&] { native(inst, ctx); });
   const Snapshot post = snapshot(wf, inst);
   const rj::DynamicInstState *native_req = post.data && !pre.data ? inst.data() : nullptr;
-  const Diff d = compare(pre, post, r, lanes, native_req, lean_req.get(), cu);
+  const Diff d = compare(id, q.h, pre, post, r, lanes, native_req, lean_req.get(), cu);
   count(id, kServed);
   count(id, kCompared);
   if (!r.allowances.empty()) {
@@ -1348,6 +1519,9 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     if (!d.count) {
       count(id, kShadowAllowed);
     }
+  }
+  if (d.clock_allowed && !d.count) {
+    count(id, kShadowClockAllowed);
   }
   if (!d.count) {
     return;
@@ -1442,7 +1616,12 @@ void load_library() {
     s.covered_count += s.covered[i];
   }
   if (const char *p = std::getenv("RJISA_FFI_REPORT"); p && *p) {
+    // `%p` stands for the process id, so that each process of a run writes its own report (the
+    // report is written once, at exit, and replaces the file).
     s.report_path = p;
+    for (size_t at; (at = s.report_path.find("%p")) != std::string::npos;) {
+      s.report_path.replace(at, 2, std::to_string(::getpid()));
+    }
   }
   if (const char *p = std::getenv("RJISA_SHADOW_LOG"); p && *p) {
     s.log_path = p;
@@ -1496,6 +1675,18 @@ void write_report() {
       std::lock_guard<std::mutex> lock(s.mu);
       row += ",\"first_batch_miss\":\"" + json_escape(s.miss_detail[id]) + "\"";
     }
+    {
+      std::lock_guard<std::mutex> lock(s.mu);
+      if (!s.details[id].empty()) {
+        row += ",\"fallback_details\":[";
+        for (size_t k = 0; k < s.details[id].size(); ++k) {
+          const State::DetailCount &d = s.details[id][k];
+          row += std::string(k ? "," : "") + "{\"kind\":\"" + d.kind + "\",\"detail\":\"" +
+                 json_escape(d.detail) + "\",\"calls\":" + std::to_string(d.calls) + "}";
+        }
+        row += "],\"fallback_details_other\":" + std::to_string(s.details_other[id]);
+      }
+    }
     rows += (rows.empty() ? "" : ",\n") + row + "}";
   }
   std::string totals = "{\"classes_executed\":" + std::to_string(classes);
@@ -1514,7 +1705,7 @@ void write_report() {
       fatal("cannot write RJISA_FFI_REPORT " + s.report_path);
     }
     std::fprintf(f,
-                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v5\",\"library\":\"%s\","
+                 "{\"schema\":\"lean-rj-isa/lean-backend-report/v6\",\"library\":\"%s\","
                  "\"modes\":[%s],\"classes\":%zu,\"covered\":%u,\"shadow_log\":\"%s\",\n"
                  "\"totals\":%s,\n\"per_class\":[\n%s\n]}\n",
                  s.lib.c_str(), modes.c_str(), kCount, s.covered_count, s.log_path.c_str(),
