@@ -9,7 +9,7 @@ time; merges the per-shard results, checks their results identity
 tools/isa_status.py evidence rows of a family (inventory/isa/cdna5/evidence/<family>.jsonl).
 
   o1.py family   FAMILY [--evidence] [--require-pass] [--records DIR] [--out DIR] [--jobs N]
-                 [--no-build] [--no-check]
+                 [--no-build] [--no-check] [--record]
       the family unit's command: replay the family's classes (inventory/isa/cdna5/families.json)
       on the full corpus that holds them (memory families: the O1 memory corpus), print the
       per-class verdicts and, with --evidence, rewrite its evidence file. Exit status 1 on a
@@ -17,7 +17,7 @@ tools/isa_status.py evidence rows of a family (inventory/isa/cdna5/evidence/<fam
       class with a form has no passing record.
   o1.py run      [--corpus full|fixtures|preserved|mem|mem-fixtures] [--family F]...
                  [--classes LIST] [--records DIR] [--out DIR] [--jobs N] [--seed KIND]
-                 [--expect-pass LIST] [--no-build] [--no-check]
+                 [--expect-pass LIST] [--no-build] [--no-check] [--record]
       replay a corpus (all classes, or the listed families/classes); writes OUT/results.json.
       --seed replays on a seeded faulty table (isatest_o1_cdna5 --seed) and succeeds only when
       the fault is detected: some record of the seeded class fails and nothing else does.
@@ -31,15 +31,19 @@ tools/isa_status.py evidence rows of a family (inventory/isa/cdna5/evidence/<fam
   o1.py nan-policy [FAMILY]...
       the NaN policy each family's replay and evidence use, and where it comes from.
 
-Corpora (`--corpus`): `full` is the full O1 corpus in --records (default $ISAREC_CDNA5_RECORDS
-or oracle/isarec/records_cdna5, gitignored); it is checked against
-inventory/isa/cdna5/o1_manifest.json first (gen.py check) and recorded there when the check
-fails (oracle/isarec/build_cdna5.sh, gen.py run; the committed manifest is not rewritten).
+Corpora (`--corpus`): `full` is the full O1 corpus in --records (default $ISAREC_CDNA5_RECORDS,
+else oracle/isarec/records_cdna5 (gitignored) of this checkout, else of the main checkout, which
+worktrees read); it is checked against inventory/isa/cdna5/o1_manifest.json first (gen.py
+check). A missing or mismatching corpus is an error naming --records; with --record it is
+recorded (oracle/isarec/build_cdna5.sh, gen.py run; the committed manifest is not rewritten)
+into the explicitly named records dir, with the recorder built in a private
+$ISAREC_CDNA5_BUILD (never the shared ~/rjisa-builds/isarec-cdna5).
 `fixtures` is oracle/isarec/fixtures/cdna5 against its manifest. `preserved` is the committed
 skeleton subset of the full corpus (oracle/o1_cdna5/preserved, preserved.json): its records
 carry the full corpus identity, so a regenerated corpus makes it stale (run `o1.py preserve`).
-`mem` / `mem-fixtures` are the O1 memory corpus (default $ISAREC_MEM_CDNA5_RECORDS or
-oracle/isarec/records_mem_cdna5) and its fixtures.
+`mem` / `mem-fixtures` are the O1 memory corpus (default $ISAREC_MEM_CDNA5_RECORDS, else
+oracle/isarec/records_mem_cdna5 as above; --record needs a private $ISAREC_MEM_CDNA5_BUILD) and
+its fixtures.
 
 Evidence rows (one per cell: class, path, mode, oracle boundary
 O1:callback|issue|sequence|deferred|tensor; control case `corpus`, on the memory corpus
@@ -91,6 +95,26 @@ BOUNDARIES = ('callback', 'issue', 'sequence', 'deferred', 'tensor')
 SEEDS = ('wrong-mask', 'no-hazard-drop')
 
 
+def main_checkout():
+    """The main checkout of this repository (a worktree's records dirs are empty), or None."""
+    r = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--path-format=absolute',
+                        '--git-common-dir'], capture_output=True, text=True)
+    return os.path.dirname(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+
+
+def full_records(records, var, rel):
+    """(records dir or None, explicit) of a full corpus: --records, else $var, else `rel` in
+    this checkout, else in the main checkout (read-only use)."""
+    if records:
+        return os.path.abspath(records), True
+    if os.environ.get(var):
+        return os.path.abspath(os.environ[var]), True
+    for base in (ROOT, main_checkout()):
+        if base and os.path.isdir(os.path.join(base, rel)):
+            return os.path.join(base, rel), False
+    return None, False
+
+
 def corpus_spec(name, records=None):
     """(manifest, records dir, exe, comparator, gen tool, corpus kind, subset) of a corpus."""
     alu = ('inventory/isa/cdna5/o1_manifest.json', 'isatest_o1_cdna5',
@@ -98,11 +122,11 @@ def corpus_spec(name, records=None):
     mem = ('inventory/isa/cdna5/o1_mem_manifest.json', 'isatest_o1_mem_cdna5',
            'oracle/isarec/comparator_mem_cdna5.json', 'tools/isarec/gen_mem.py', 'memory')
     if name == 'full':
-        d = os.path.abspath(records) if records else \
-            os.environ.get('ISAREC_CDNA5_RECORDS') or 'oracle/isarec/records_cdna5'
+        d, explicit = full_records(records, 'ISAREC_CDNA5_RECORDS', 'oracle/isarec/records_cdna5')
         m, exe, cmp, gen, kind = alu
         return dict(name=name, manifest=m, records=d, exe=exe, comparator=cmp, gen=gen, kind=kind,
-                    subset=False)
+                    subset=False, explicit=explicit, records_var='ISAREC_CDNA5_RECORDS',
+                    records_flag='--records')
     if name == 'fixtures':
         m, exe, cmp, gen, kind = alu
         return dict(name=name, manifest='oracle/isarec/fixtures/cdna5/manifest.json',
@@ -113,12 +137,12 @@ def corpus_spec(name, records=None):
         return dict(name=name, manifest=m, records=os.path.relpath(PRESERVED, ROOT), exe=exe,
                     comparator=cmp, gen=gen, kind=kind, subset=True)
     if name == 'mem':
-        d = os.path.abspath(records) if records else \
-            os.environ.get('ISAREC_MEM_CDNA5_RECORDS') or \
-            'oracle/isarec/records_mem_cdna5'
+        d, explicit = full_records(records, 'ISAREC_MEM_CDNA5_RECORDS',
+                                   'oracle/isarec/records_mem_cdna5')
         m, exe, cmp, gen, kind = mem
         return dict(name=name, manifest=m, records=d, exe=exe, comparator=cmp, gen=gen, kind=kind,
-                    subset=False)
+                    subset=False, explicit=explicit, records_var='ISAREC_MEM_CDNA5_RECORDS',
+                    records_flag='--mem-records')
     if name == 'mem-fixtures':
         m, exe, cmp, gen, kind = mem
         return dict(name=name, manifest='oracle/isarec/fixtures/cdna5/mem/manifest.json',
@@ -183,17 +207,47 @@ def forms_by_id():
 
 # ---- corpus checks ----
 
-def check_corpus(spec, jobs):
-    """The corpus in spec's records dir matches its manifest; the full corpora are recorded when
-    they do not (the committed manifest is kept)."""
+SHARED_BUILDS = {'alu': ('ISAREC_CDNA5_BUILD', '~/rjisa-builds/isarec-cdna5'),
+                 'memory': ('ISAREC_MEM_CDNA5_BUILD', '~/rjisa-builds/isarec-mem-cdna5')}
+
+
+def need_records(spec):
+    if spec['records'] is None:
+        sys.exit(f'o1.py: no {spec["name"]} corpus: pass {spec["records_flag"]} DIR (or set '
+                 f'{spec["records_var"]}) to a corpus matching {spec["manifest"]}, or record one '
+                 f'with --record (see `o1.py run -h`)')
+    return spec['records']
+
+
+def check_corpus(spec, jobs, record=False):
+    """The corpus in spec's records dir matches its manifest. A missing or mismatching full
+    corpus is an error unless `record` (--record): then it is recorded into an explicit records
+    dir (--records or $ISAREC_*_RECORDS) with a recorder built in a private $ISAREC_*_BUILD,
+    never the shared ~/rjisa-builds one (the committed manifest is kept)."""
     gen = ['python3', '-I', spec['gen'], '--arch', 'cdna5']
     if spec['name'] == 'preserved':
         return check_preserved()
+    if spec['name'] not in ('full', 'mem') or not record:
+        need_records(spec)
+    if spec['records'] is not None:
+        check = gen + ['check', '--manifest', spec['manifest'], '--records', spec['records']]
+        if sh(check).returncode == 0:
+            return
+        if spec['name'] not in ('full', 'mem'):
+            sys.exit(f'o1.py: {spec["records"]} does not match {spec["manifest"]}')
+        if not record:
+            sys.exit(f'o1.py: {spec["records"]} is missing or does not match '
+                     f'{spec["manifest"]}: pass {spec["records_flag"]} DIR (or set '
+                     f'{spec["records_var"]}) to a matching corpus, or --record to record one')
+    if not spec['explicit']:
+        sys.exit(f'o1.py: --record writes the corpus: name its directory with '
+                 f'{spec["records_flag"]} DIR or {spec["records_var"]}')
+    var, shared = SHARED_BUILDS[spec['kind']]
+    bdir = os.environ.get(var)
+    if not bdir or os.path.realpath(bdir) == os.path.realpath(os.path.expanduser(shared)):
+        sys.exit(f'o1.py: --record builds the recorder in ${var}: set it to a private directory '
+                 f'(not the shared {shared})')
     check = gen + ['check', '--manifest', spec['manifest'], '--records', spec['records']]
-    if sh(check).returncode == 0:
-        return
-    if spec['name'] not in ('full', 'mem'):
-        sys.exit(f'o1.py: {spec["records"]} does not match {spec["manifest"]}')
     build = 'oracle/isarec/build_cdna5.sh' if spec['kind'] == 'alu' else \
         'oracle/isarec/build_mem_cdna5.sh'
     with tempfile.TemporaryDirectory() as tmp:
@@ -234,10 +288,11 @@ def check_preserved():
 
 def shards_of(spec, classes):
     """The manifest shards (in the records dir) that may hold any of `classes` (None: all)."""
+    records = path(need_records(spec))
     man = load_json(spec['manifest'])
     out = []
     for s in man['shards']:
-        p = os.path.join(path(spec['records']), s['path'])
+        p = os.path.join(records, s['path'])
         if not os.path.exists(p):
             if spec['subset']:
                 continue
@@ -764,7 +819,7 @@ def cmd_run(a, fams):
     if not a.no_build:
         build(spec)
     if not a.no_check:
-        check_corpus(spec, a.jobs)
+        check_corpus(spec, a.jobs, a.record)
     out = a.out or os.path.join(ROOT, 'build', 'o1_cdna5', a.corpus)
     res = replay(spec, classes, out, a.jobs, seed=a.seed, nan=a.nan_allowance)
     print(f'NaN policy: {NAN_POLICIES[a.nan_allowance]}, '
@@ -807,7 +862,7 @@ def cmd_family(a, fams):
         if not a.no_build:
             build(spec)
         if not a.no_check:
-            check_corpus(spec, a.jobs)
+            check_corpus(spec, a.jobs, a.record)
         out = os.path.join(base, kind)
         res = replay(spec, classes, out, a.jobs, nan=nan)
         ok = check_results(spec, out) and ok
@@ -838,6 +893,10 @@ def main():
         p.add_argument('--jobs', type=int, default=8)
         p.add_argument('--no-build', action='store_true')
         p.add_argument('--no-check', action='store_true')
+        p.add_argument('--record', action='store_true',
+                       help='record a missing or mismatching full corpus into --records / '
+                            '--mem-records DIR (or $ISAREC_*_RECORDS) with a recorder built in '
+                            'a private $ISAREC_CDNA5_BUILD / $ISAREC_MEM_CDNA5_BUILD')
 
     p = sub.add_parser('run')
     common(p)
