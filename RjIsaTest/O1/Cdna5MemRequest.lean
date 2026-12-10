@@ -2,6 +2,7 @@
 import RjIsaTest.O1.MemCompare
 import RjIsaTest.O1.MemImage
 import RjIsa.Mem.Cdna5.FlatSpec
+import RjIsa.Mem.Cdna5.Tensor
 import RjIsa.Mem.Cdna5.Form
 
 /-!
@@ -18,8 +19,8 @@ cdna4, `oracle/isarec/comparator_mem_cdna5.json`; per-lane arrays keep 64 entrie
   reads (`Flat.Env`): the pre-state's scratch lane size and the record's initial LDS image
   (`ldsInitial`, absolute LDS addresses; the async stores' payload). The request is the cdna5
   request (`RjIsa.Mem.Cdna5.MemRequest`), rendered with its gfx1250 fields (`cdna5FieldVals`).
-* A tensor DMA class (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) hands over the field-less
-  `other` request.
+* A tensor DMA class (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) is replayed from its body
+  (`RjIsa.Mem.Cdna5.Tensor.body`): the field-less `other` request, or `none` when the body fails.
 * Any other class keeps the cdna4 rendering of the request its kernel hands over
   (`fx.mem`, `RjIsaTest.O1.Mem.renderRequest`), the gfx1250 fields at their initializers.
 -/
@@ -81,14 +82,15 @@ numbers are absolute (`pre.ident.vgprBase`). -/
 def replayRequest (c : WaveConfig) (_f : Exec.Cdna5.Form) (i : Exec.Cdna5.Inst) (cb : Rec)
     (pre : WaveState c) (fx : Exec.Effects) : String × Fields :=
   let base := pre.ident.vgprBase
-  match flatSpec? i.cls with
-  | some s =>
-    let st := RjIsa.Mem.Cdna5.lockedPre pre
-    match (ExceptT.run (s.body (flatEnv cb pre) c i)).run (Operand.readLoc st) with
+  let st := RjIsa.Mem.Cdna5.lockedPre pre
+  let run (b : RjIsa.Mem.Cdna5.Body) : String × Fields :=
+    match (ExceptT.run b).run (Operand.readLoc st) with
     | .ok r => renderCdna5 base r.req
     | .error _ => ("none", #[])
+  match flatSpec? i.cls with
+  | some s => run (s.body (flatEnv cb pre) c i)
   | none =>
-    if tensorDmaClasses.contains i.cls then ("other", #[])
+    if tensorDmaClasses.contains i.cls then run (RjIsa.Mem.Cdna5.Tensor.body (i.cls == 1448) c i)
     else RjIsaTest.O1.Mem.renderRequest base fx.mem
 
 end RjIsaTest.O1.Cdna5.Mem
