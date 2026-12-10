@@ -325,7 +325,10 @@ the wait passes immediately.
   edge set, `msb msb_span fp mode_reg`.
 * SMEM (loads only on gfx1250): `imm soffset both soffset_m0 neg scale_offset misaligned alias
   retry inject_fault cache_bits page_cross fault_hole fault_unmapped`, S_BUFFER `oob
-  buffer_stride`.
+  buffer_stride`; last (so the earlier cases keep their indices) the misaligned register tuples
+  that set `MISALIGNED_SCALAR_DATA` (`smem.cpp:74,112`; a static ISA diagnostic, P153):
+  `sdata_misaligned/0..1` (data at s17 / s19, multi-dword loads) and, for S_BUFFER,
+  `sbase_misaligned` (the descriptor at s[34:37], sbase field 17).
 * VIMAGE_TENSOR: 2D dense tiles, D0 in s[40:43], D1 in s[48:55], D2/D3 NULL: `tensor/0..3`
   (data sizes 1/2/4/8 bytes), `tensor_oob tensor_null tensor_fault tensor_lds_oob tensor_window
   tensor_retry`.
