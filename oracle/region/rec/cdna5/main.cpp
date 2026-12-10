@@ -445,8 +445,13 @@ bool parse_case(const Json &j, Case &c, std::string &err) {
   c.handler = words_of(j["handler"]);
   c.trap_handler = j["trap_handler"].as_bool(true);
   c.budget = static_cast<unsigned>(u64(j["budget"], 256));
-  for (const Json &r : j["releases"].items())
+  for (const Json &r : j["releases"].items()) {
     c.releases.push_back({static_cast<unsigned>(u64(r["step"])), r["counter"].as_string()});
+    if (!is_counter_name(c.releases.back().counter)) {
+      err = "unknown release counter " + c.releases.back().counter;
+      return false;
+    }
+  }
   if (j.has("cluster")) {
     const Json &cl = j["cluster"];
     c.cluster.on = true;

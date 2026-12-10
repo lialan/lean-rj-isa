@@ -7,10 +7,16 @@
 #      generator, recorder sources, rocjitsu build id, target) and the fixture shards match it;
 #   2. isatest_o2 replays every fixture record on the wave machine (RjIsa.Machine) and every
 #      record passes (tools/region/gen.py check-results);
-#   3. isatest_o2 refuses a record whose corpus identity was altered.
+#   3. isatest_o2 refuses a record whose corpus identity was altered;
+#   4. gfx1250: the cdna5 fixture manifest (inventory/isa/cdna5/o2_fixtures/manifest.json)
+#      matches the tree and its shards, and isatest_o2 --arch cdna5 replays every fixture record
+#      on the gfx1250 machine (Isa.cdna5): no record fails, every record is a pass, a decided gap
+#      or pending (RjIsaTest/O2/Cdna5Policy.lean; tools/region/gen.py --arch cdna5 check-results).
+#      scripts/ci_o2_cdna5.sh re-records, cross-checks and probes the cdna5 replay.
 #
-#   RJB          the pinned rocjitsu Release build (read-only)
-#   O2REC_BUILD  recorder build directory (optional; its build.json saves rehashing RJB)
+#   RJB           the pinned rocjitsu Release build (read-only)
+#   O2REC_BUILD   recorder build directory (optional; its build.json saves rehashing RJB)
+#   O2REC5_BUILD  cdna5 recorder build directory (optional, read-only, as O2REC_BUILD)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RJB:=$HOME/rj-arith-upstream/build-rocjitsu-e74d2436}"
@@ -42,5 +48,18 @@ if .lake/build/bin/isatest_o2 --manifest $fix/manifest.json "$tmp/bad"/*.jsonl >
   exit 1
 fi
 grep -q "corpus identity" "$tmp/bad.log"
+
+step "cdna5 O2 fixtures vs the tree and their manifest"
+python3 -I tools/region/gen.py --arch cdna5 check --fixtures
+
+step "cdna5 O2 fixture replay (isatest_o2 --arch cdna5)"
+fix5=inventory/isa/cdna5/o2_fixtures
+mkdir "$tmp/cdna5"
+for f in $fix5/*.jsonl.gz; do
+  gzip -dc "$f" > "$tmp/cdna5/$(basename "$f" .gz)"
+done
+.lake/build/bin/isatest_o2 --arch cdna5 --manifest $fix5/manifest.json \
+  --results "$tmp/cdna5/results.json" "$tmp/cdna5"/*.jsonl
+python3 -I tools/region/gen.py --arch cdna5 check-results "$tmp/cdna5/results.json" --fixtures
 
 echo "PASSED: o2"
