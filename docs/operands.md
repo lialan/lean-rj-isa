@@ -439,13 +439,14 @@ unchanged). `#guard` checks replay the p8-isarec gate facts (bank selection, the
 bank-spanning and v1023 cases), wave32 lane 40, packed halves, literal64, the BF16 inline 1.0,
 M0/NULL and the VOPD fields.
 
-The walking skeleton (`RjIsa/Exec/Families/Cdna5Pilot.lean`, `Cdna5Step.lean`,
-`RjIsa/Verify/ExecCdna5Pilot.lean`) runs `s_add_co_u32`, `v_mov_b32`, `v_add_nc_u32`, VOPD
-(`v_dual_mov_b32`, `v_dual_add_nc_u32`), `s_nop`, `s_set_vgpr_msb` and `s_setreg(_imm32)_b32`
-through this layer. `Step.Cdna5.instOfDecoded` builds the skeleton's instruction from a decoded
-one, `issueWords` decodes a word window for gfx1250 and issues it. Checks pin that the decoder's
-operands equal the hand-built ones for every skeleton word (the decoder adds a fieldless SCC
-destination to `s_add_co_u32`) and replay the twelve native gate sequences from decoded words.
+The walking skeleton (its forms in `RjIsa/Exec/Families/Cdna5/{Salu,Sctrl,Vint,Vopd}.lean`,
+`Cdna5Valu.lean`, `Cdna5Step.lean`, `RjIsa/Verify/ExecCdna5Pilot.lean`) runs `s_add_co_u32`,
+`v_mov_b32`, `v_add_nc_u32`, VOPD (`v_dual_mov_b32`, `v_dual_add_nc_u32`), `s_nop`,
+`s_set_vgpr_msb` and `s_setreg(_imm32)_b32` through this layer. `Step.Cdna5.instOfDecoded`
+builds the skeleton's instruction from a decoded one, `issueWords` decodes a word window for
+gfx1250 and issues it. Checks pin that the decoder's operands equal the hand-built ones for every
+skeleton word (the decoder adds a fieldless SCC destination to `s_add_co_u32`) and replay the
+twelve native gate sequences from decoded words.
 
 Upstream behaviours the cdna5 port keeps:
 
