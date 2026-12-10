@@ -206,8 +206,12 @@ def vdin : WaveState cfg := fill vin 4 fun _ => 1000
     { vdin with exec := 0x2 } with
   | some t => lane t 4 1 == 1 && lane t 4 0 == 1000 && lane t 5 1 == 1100 && lane t 5 0 == 0
   | none => false
--- Other slot opcodes (v_dual_add_f32 = 4) and VOPD3 are model gaps.
-#guard gaps [vopd 4 xAdd 4 (256 + 1) 0 5 (256 + 4) 2] vdin
+-- The other slot opcodes run too: v_dual_add_f32 v4, v1, v0 (v0 = 1.0; v1 holds denormals or 0,
+-- so every lane sums to 1.0) :: v_dual_add_nc_u32 v5, v4, v2.
+#guard match run [vopd 4 xAdd 4 (256 + 1) 0 5 (256 + 4) 2] (fill vdin 0 fun _ => 0x3F800000) with
+  | some t => lane t 4 0 == 0x3F800000 && lane t 4 9 == 0x3F800000 && lane t 5 9 == 1100 &&
+      t.pc == 8
+  | none => false
 -- Decoded, the pair lists X src0, Y src0, Y vsrc1 (v_dual_mov_b32 has no vsrc1) and both
 -- destinations with their MSB roles, and runs the same.
 #guard ((decoded (vopd xMov xAdd 4 (256 + 1) 0 5 (256 + 4) 2)).map fun d =>
@@ -218,7 +222,12 @@ def vdin : WaveState cfg := fill vin 4 fun _ => 1000
 #guard match run [dec (vopd xMov xAdd 4 (256 + 1) 0 5 (256 + 4) 2)] vdin with
   | some t => lane t 4 9 == 9 && lane t 5 9 == 1100 && t.pc == 8
   | none => false
-#guard gaps [{ cls := 0, words := #[0xCF000000, 0, 0, 0] }]
+-- VOPD3 runs: v_dual_fmac_f32 v0, s0, v0 :: v_dual_fmac_f32 v0, s0, v0 (s0 = 1.0, v0 = 2.0):
+-- both slots read v0 = 2.0 and compute 4.0; Y commits last.
+#guard match run [{ cls := 0, words := #[0xCF000000, 0, 0, 0] }]
+    (fill (s0.writeSgpr 0 0x3F800000) 0 fun _ => 0x40000000) with
+  | some t => lane t 0 0 == 0x40800000 && lane t 0 31 == 0x40800000
+  | none => false
 
 /-! ## The setreg hazard (p8-isarec native gate facts)
 
