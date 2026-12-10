@@ -89,7 +89,7 @@ With the SDK, all 36 programs build and run.
 
 ## Results
 
-`scripts/run_ffi_rocjitsu5.sh` at 55376af (main 76ce914 with p8-mem2's VGLOBAL, VFLAT, VSCRATCH
+`scripts/run_ffi_rocjitsu5.sh` at d3c8485 (main 76ce914 with p8-mem2's VGLOBAL, VFLAT, VSCRATCH
 and VIMAGE forms; rocjitsu e74d2436; `RJ_FORCE_SCALAR=1`; 6 jobs). The results are in
 `inventory/isa/cdna5/campaign5.json`.
 
@@ -217,14 +217,14 @@ All upstream lines are at e74d2436.
 
 The cdna4 path keeps wire version 4 byte for byte. The adapter only moved `LeanBackendAccess`
 into a header, and the version 4 codec only gained defaulted parameters (bounds, the version that
-`check_event` checks). Checks at 55376af, on CPUs 14-19:
+`check_event` checks). Checks at d3c8485, on CPUs 14-19:
 
 | Check | Command | Result |
 |---|---|---|
 | FFI CI | `scripts/ci_ffi.sh` | PASSED: the generated tables match their generators, and every contract-test section passes, on the production and the test library and with each stub injection (the last section: 177 checks, 0 failed) |
-| cdna5 FFI CI | `scripts/ci_ffi5.sh` | PASSED: both generators reproduce the cdna4 tables byte for byte (`--check`, also with `--arch cdna5`); 1,861 checks, 0 failed, among them "a version 4 request is served and a version 5 request is rejected" on the cdna4 entry |
+| cdna5 FFI CI | `scripts/ci_ffi5.sh` | PASSED: both generators reproduce the cdna4 tables byte for byte (`--check`, also with `--arch cdna5`); 1,864 checks, 0 failed, among them "a version 4 request is served and a version 5 request is rejected" on the cdna4 entry |
 | Phase 5 fixtures | `scripts/ci_campaign.sh` (`RJISA_CAMPAIGN_CI=require`, on a private `scripts/campaign_build.sh` build) | `campaign.json` invariants hold; the 81 rj_isa_diff fixtures match ce654d8c9e; the subset (simd 8 cases, fuzz base 0, isadiff, hip 2 tests) passes with 7,696 shadow comparisons, no mismatch and no new unserved path |
-| latency | `tools/perf/perf.py profile` + `bench` (CPU 31), the `.ffi_crossing_gather_scatter_ns` target | 1,478.0 ns per served call (gather 207.8 + reply 989.2 + bare 281) against 1,440.5 ns in `inventory/isa/cdna4/perf.json`: +2.60%, inside the 5% bound. nod's load was about 47 on 32 cores during the run. |
+| latency | `tools/perf/perf.py profile` + `bench` (CPU 31), the `.ffi_crossing_gather_scatter_ns` target | 1,411.7 ns per served call (gather 209.7 + reply 942.0 + bare 260) against 1,440.5 ns in `inventory/isa/cdna4/perf.json`: -2.00%, inside the 5% bound. This run was on a quiet nod (load 6, CPU 31 idle). Two runs during the integration load were slower: +2.60% at load about 47, and +13.74% at about 16. Both the gather and the reply part were slower in them, although no cdna4 code changed. |
 
 ## Triage
 

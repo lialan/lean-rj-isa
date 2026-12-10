@@ -8,8 +8,8 @@
  "generated_by": "tools/ffi/campaign5.py summary",
  "identity": {
   "build": "~/rjisa-builds/p8-ffi5-rocjitsu",
-  "lean_rj_isa": "55376afddd837533606d778fe98c53e100df1ac9",
-  "library_sha256": "1506f59bd1524c1f48da2d1b04f6882d96b2ab33d67219285c5c9b4197e8f08b",
+  "lean_rj_isa": "d3c84854539f9b8209a0325ccd76fbd712525b99",
+  "library_sha256": "27c5c83dbdf008e6bc2b7473e48a6d77c961b1c6e9d97761aa0cca9a6dfc33d1",
   "rocjitsu_test_corpus": "bd34554"
  },
  "schema": 2,
