@@ -187,3 +187,10 @@ import RjIsa.Mem.Cdna5.TensorIssue
 import RjIsa.Logic.Cdna5.Wave
 import RjIsa.Logic.Cdna5.MachineWave
 import RjIsa.Logic.Cdna5.MachineLift
+import RjIsa.Logic.Examples.Cdna5.Common
+import RjIsa.Logic.Examples.Cdna5.Insts
+import RjIsa.Logic.Examples.Cdna5.Perm
+import RjIsa.Logic.Examples.Cdna5.Bodies
+import RjIsa.Logic.Examples.Cdna5.BodyPerm
+import RjIsa.Logic.Examples.Cdna5.Pr247220
+import RjIsa.Logic.Examples.Cdna5.Machine

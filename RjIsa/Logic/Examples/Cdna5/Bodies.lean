@@ -244,6 +244,27 @@ theorem step_of {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
   rw [hi]
   simp only [Bool.false_eq_true, ↓reduceIte, hiss, bne_self_eq_false, hpl]
 
+/-- A cell other than a VGPR and the PC keeps its value across VGPR-only writes. -/
+theorem post_other {s : WaveState cfg} {ws : List Write} (n : Nat) (hv : VgprW ws) {x : Cell}
+    (hx : ∀ r l, x ≠ .vgpr r l) (h1 : x ≠ .pcLo) (h2 : x ≠ .pcHi) :
+    (issuePost s ws n).readCell x = s.readCell x :=
+  readCell_issuePost_of s ws n (fun hm => by
+    obtain ⟨r, l, he⟩ := hv _ hm
+    exact hx r l (RjIsa.Operand.Loc.cell.inj he)) h1 h2
+
+theorem execOf_post {s : WaveState cfg} {ws : List Write} (n : Nat) (hv : VgprW ws) :
+    execOf (issuePost s ws n) = execOf s := by
+  rw [execOf_eq, execOf_eq, post_other n hv (x := .execHi) (fun _ _ => by simp) (by simp) (by simp),
+    post_other n hv (x := .execLo) (fun _ _ => by simp) (by simp) (by simp)]
+
+/-- Lane `l < 32` of `v0` after the writes `vWrites 0 m f`. -/
+theorem post_v0 (s : WaveState cfg) (m : BitVec 64) (f : Nat → BitVec 32) (n : Nat) {l : Nat}
+    (hl : l < 32) :
+    (issuePost s (vWrites 0 m f (List.range 32)) n).readCell (.vgpr 0 l) =
+      if m.getLsbD l then f l else s.readCell (.vgpr 0 l) := by
+  rw [readCell_issuePost _ _ _ (by simp) (by simp), readCell_vWrites _ 0 m f (by decide) hl,
+    readCell_issuePre]
+
 /-- VGPR-only writes keep `Ready`. -/
 theorem ready_post {s : WaveState cfg} {ws : List Write} (n : Nat) (hr : Ready s) (hv : VgprW ws) :
     Ready (issuePost s ws n) := by
@@ -252,16 +273,8 @@ theorem ready_post {s : WaveState cfg} {ws : List Write} (n : Nat) (hr : Ready s
     cases h
   have hstat : (applyWrites (issuePre s) ws).status = s.status :=
     (readCell_applyWrites (x := .status) hst).trans (readCell_issuePre s .status)
-  have hcell : ∀ x : Cell, (∀ r l, x ≠ .vgpr r l) → x ≠ .pcLo → x ≠ .pcHi →
-      (issuePost s ws n).readCell x = s.readCell x := fun x hx h1 h2 =>
-    readCell_issuePost_of s ws n (fun hm => by
-      obtain ⟨r, l, he⟩ := hv _ hm
-      exact hx r l (RjIsa.Operand.Loc.cell.inj he)) h1 h2
   have hmode : (issuePost s ws n).mode = s.mode :=
-    hcell .mode (fun _ _ => by simp) (by simp) (by simp)
-  have hexec : execOf (issuePost s ws n) = execOf s := by
-    rw [execOf_eq, execOf_eq, hcell .execHi (fun _ _ => by simp) (by simp) (by simp),
-      hcell .execLo (fun _ _ => by simp) (by simp) (by simp)]
+    post_other n hv (x := .mode) (fun _ _ => by simp) (by simp) (by simp)
   have hwm : (issuePost s ws n).vgprWriteMask = s.vgprWriteMask :=
     (applyWrites_frame (issuePre s) ws).2.1
   refine ⟨?_, ?_, fun l hl => ?_, ?_⟩
@@ -269,7 +282,7 @@ theorem ready_post {s : WaveState cfg} {ws : List Write} (n : Nat) (hr : Ready s
     exact hr.iss
   · simp only [WaveState.vgprMsbMode, hmode]
     exact hr.bank
-  · rw [hexec] at hl
+  · rw [execOf_post n hv] at hl
     simp only [WaveState.vgprWriteMaskView, hwm]
     exact hr.wm l hl
   · rw [issuePost_trap]
