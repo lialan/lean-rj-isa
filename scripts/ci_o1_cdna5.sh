@@ -15,8 +15,8 @@
 #   4. the replay refuses a record of another corpus identity;
 #   5. the memory fixtures (oracle/isarec/fixtures/cdna5/mem) replay with isatest_o1_mem_cdna5:
 #      identity, decode, register and memory round trips, the callback verdict (a class without
-#      a form is a gap; the issue and deferred verdicts are not-started until the cdna5 memory
-#      pipeline exists), 0 failures, check-results;
+#      a form is a gap; the issue, deferred and tensor verdicts are not-started until the cdna5
+#      memory pipeline and tensor DMA exist), 0 failures, check-results;
 #   6. the cdna5 evidence files are well formed (tools/o1_cdna5/o1.py check-evidence).
 #
 #   RJB   the pinned rocjitsu Release build (read-only)
