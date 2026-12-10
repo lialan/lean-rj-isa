@@ -1257,13 +1257,13 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 19202, decided gaps: 23.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 19206, decided gaps: 23.
 
 | status | classes |
 |---|---|
-| not-started | 182 |
+| not-started | 180 |
 | partial | 49 |
-| passing | 1392 |
+| passing | 1394 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
@@ -1274,19 +1274,19 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | U-VFP | VALU floating point | 394 | 394 | 8 | 0 | 386 | 0 | partial |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 1 | 0 | 40 | 0 | partial |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 55 | 0 | 1172 | 23 | partial |
-| U-ADDR | memory address calculation (every memory class) | 370 | 370 | 171 | 0 | 199 | 0 | partial |
-| U-MEMSYS | functional memory (every memory class) | 370 | 370 | 171 | 0 | 199 | 0 | partial |
-| U-ATOM | atomics | 195 | 195 | 74 | 0 | 121 | 0 | partial |
+| U-ADDR | memory address calculation (every memory class) | 370 | 370 | 169 | 0 | 201 | 0 | partial |
+| U-MEMSYS | functional memory (every memory class) | 370 | 370 | 169 | 0 | 201 | 0 | partial |
+| U-ATOM | atomics | 195 | 195 | 72 | 0 | 123 | 0 | partial |
 | U-BUFFMT | buffer-format conversion | 0 | 0 | 0 | 0 | 0 | 0 | empty |
 | U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 0 | 0 | 1 | 0 | passing |
-| U-BARRIER | named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics) | 10 | 10 | 2 | 0 | 8 | 0 | partial |
+| U-BARRIER | named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics) | 10 | 10 | 0 | 0 | 10 | 0 | passing |
 | U-VIMAGE | VIMAGE tensor load/store to LDS | 2 | 2 | 2 | 0 | 0 | 0 | not-started |
 
 cdna5 by `families.json` family (one unit each; evidence rows by row status: `open-gap` is a gap no decided gap names, see `tools/o1_cdna5/o1.py`):
 
 | family | classes | not-started | partial | passing | gap | rows passing | gap | open-gap | failing | stale | rollup |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| BARRIER | 10 | 2 | 0 | 8 | 0 | 56 | 0 | 0 | 0 | 0 | partial |
+| BARRIER | 10 | 0 | 0 | 10 | 0 | 60 | 0 | 0 | 0 | 0 | passing |
 | MEM_SMEM | 20 | 0 | 0 | 20 | 0 | 40 | 0 | 0 | 0 | 0 | passing |
 | MEM_VBUFFER | 58 | 0 | 0 | 58 | 0 | 180 | 0 | 0 | 0 | 0 | passing |
 | MEM_VDS | 121 | 0 | 0 | 121 | 0 | 370 | 0 | 0 | 0 | 0 | passing |
@@ -1301,11 +1301,11 @@ cdna5 by `families.json` family (one unit each; evidence rows by row status: `op
 | VOPD | 1 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | passing |
 | WMMA | 41 | 1 | 0 | 40 | 0 | 400 | 0 | 0 | 0 | 0 | partial |
 
-O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 19202 rows are stale.
+O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 19206 rows are stale.
 
 | evidence | rows | stale |
 |---|---|---|
-| barrier | 56 | 0 |
+| barrier | 60 | 0 |
 | mem_smem | 40 | 0 |
 | mem_vbuffer | 180 | 0 |
 | mem_vds | 370 | 0 |
@@ -1330,7 +1330,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | VOP2 | 0 | 5 | 50 | 0 |
 | VOP3 | 0 | 28 | 515 | 0 |
 | VOP3P | 9 | 0 | 91 | 0 |
-| VDS | 2 | 0 | 126 | 0 |
+| VDS | 0 | 0 | 128 | 0 |
 | VBUFFER | 0 | 0 | 58 | 0 |
 | VIMAGE | 2 | 0 | 0 | 0 |
 | VFLAT | 61 | 0 | 1 | 0 |
@@ -2698,7 +2698,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1330 | DS_MIN_NUM_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1331 | DS_MAX_NUM_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1332 | DS_ADD_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
 | 1334 | DS_ADD_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1335 | DS_SUB_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1336 | DS_RSUB_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
@@ -2719,7 +2719,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1351 | DS_MIN_NUM_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1352 | DS_MAX_NUM_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1353 | DS_ADD_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1355 | DS_LOAD_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1356 | DS_LOAD_2ADDR_B64 | VDS | passing | 0 | 40 | 0 | 0 | 0 | 0 | 7 |  |
 | 1357 | DS_LOAD_2ADDR_STRIDE64_B64 | VDS | passing | 0 | 40 | 0 | 0 | 0 | 0 | 7 |  |
@@ -3073,7 +3073,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1330 | DS_MIN_NUM_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1331 | DS_MAX_NUM_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1332 | DS_ADD_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
 | 1334 | DS_ADD_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1335 | DS_SUB_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1336 | DS_RSUB_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
@@ -3094,7 +3094,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1351 | DS_MIN_NUM_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1352 | DS_MAX_NUM_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1353 | DS_ADD_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1355 | DS_LOAD_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1356 | DS_LOAD_2ADDR_B64 | VDS | passing | 0 | 40 | 0 | 0 | 0 | 0 | 7 |  |
 | 1357 | DS_LOAD_2ADDR_STRIDE64_B64 | VDS | passing | 0 | 40 | 0 | 0 | 0 | 0 | 7 |  |
@@ -3413,7 +3413,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1330 | DS_MIN_NUM_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1331 | DS_MAX_NUM_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1332 | DS_ADD_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
 | 1334 | DS_ADD_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1335 | DS_SUB_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1336 | DS_RSUB_RTN_U64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
@@ -3434,7 +3434,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1351 | DS_MIN_NUM_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1352 | DS_MAX_NUM_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1353 | DS_ADD_RTN_F64 | VDS | passing | 0 | 54 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1358 | DS_ADD_RTN_F32 | VDS | passing | 0 | 52 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1359 | DS_CONDXCHG32_RTN_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 | 1360 | DS_COND_SUB_U32 | VDS | passing | 0 | 36 | 0 | 0 | 0 | 0 | 7 |  |
@@ -3572,6 +3572,6 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 74 | S_WAKEUP_BARRIER | SOP1 | passing | 0 | 104 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 149 | S_BARRIER_WAIT | SOPP | passing | 0 | 108 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 150 | S_BARRIER_LEAVE | SOPP | passing | 0 | 108 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | passing | 0 | 38 | 0 | 0 | 0 | 0 | 7 |  |
 
