@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""The gfx1250 O2 region corpus (docs/machine.md, "O2 region oracle, cdna5"): regions of gfx1250
-assembly and their cases (`gen.py --arch cdna5`).
+"""The gfx1250 O2 region corpus (oracle/region/rec/cdna5/README.md): regions of gfx1250 assembly
+and their cases (`gen.py --arch cdna5`).
 
 A region is assembled once (`gen.py --arch cdna5 assemble`, llvm-mc -mcpu=gfx1250) and placed at
 the recorder's code PC (0x100000); a trap handler region is placed at TBA (0x200000). A case gives

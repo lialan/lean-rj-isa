@@ -2,8 +2,8 @@
 /// @file main.cpp
 /// @brief gfx1250 O2 region recorder CLI: `isarec CASES.jsonl --corpus ID [-o OUT.jsonl]`.
 ///
-/// Reads one case per line (`tools/region/gen.py --arch cdna5` writes them; docs/machine.md,
-/// "O2 region oracle, cdna5"), runs each on a fresh CU (harness.h) and writes one record per line:
+/// Reads one case per line (`tools/region/gen.py --arch cdna5` writes them; README.md),
+/// runs each on a fresh CU (harness.h) and writes one record per line:
 /// the case, then the recorded run. The record is the gfx950 region record with `"arch":"cdna5"`
 /// after `"v":1`, the register shapes of the cdna5 O1 memory record (32-lane VGPRs v0..v1023, the
 /// frame and misc extensions), the setreg hazard latch and MODE in every step record, and a

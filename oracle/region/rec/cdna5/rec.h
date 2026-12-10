@@ -8,7 +8,7 @@
 /// region recorder (oracle/region/rec), so each corpus identity moves independently. The address
 /// space, register shapes and backgrounds are the gfx1250 O1 memory recorder's
 /// (oracle/isarec/mem/cdna5/memrec.h); the trap handler's words sit at kTba as in the gfx950
-/// region recorder. docs/machine.md ("O2 region oracle, cdna5") describes the record format.
+/// region recorder. README.md describes the record format.
 #pragma once
 
 #include <array>
