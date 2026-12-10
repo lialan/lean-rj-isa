@@ -290,8 +290,9 @@ def resultCells (c : WaveConfig) (wm : BitVec 64) (dst count : Nat) : List (Nat 
 
 /-- Publish the first `count` registers of output `d` of a successful matrix call to the
 registers from `dst` (`try_bulk_write_vgprs` with a full write mask, `commit_matrix_result`
-otherwise), with the NaN allowances of the words whose element is a free NaN. A tied BF16F32
-accumulator output has more registers than are published.
+otherwise), with the NaN allowances of the words whose element is a free NaN, each with its data
+form (`nanSetOfV`, the FFI reply's). A tied BF16F32 accumulator output has more registers than
+are published.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/register_access.h:2058-2073 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_exec.h:37-61 @ e74d2436 -/
@@ -307,7 +308,9 @@ def publish (c : WaveConfig) (name : String) (out : MirrorOut) (dst count : Nat)
       let cells := resultCells c wm dst count
       return { writes := pre ++ cells.map fun (r, l) => Write.word (.vgpr (dst + r) l) (outRegLane v r l)
                allow := cells.filterMap fun (r, l) =>
-                 if wordFreeNaN v r l then some { cell := .vgpr (dst + r) l, ok := regLaneOk v r l }
+                 if wordFreeNaN v r l then
+                   some { cell := .vgpr (dst + r) l, ok := regLaneOk v r l,
+                          wire := nanSetOfV out v r l }
                  else none }
 
 /-! ## The bridge -/

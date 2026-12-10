@@ -37,6 +37,11 @@ extern "C" {
  * register batch (the values of every register the instruction names) replaces the operand
  * records, `sgprs_per_wf` is a required field, the reply's flags byte marks a batch miss. */
 #define RJISA_EXEC_WIRE_VERSION 4u
+/* Level B request/reply format of the cdna5 (gfx1250, gfx1251) backend
+ * (RjIsaFfi.Cdna5Wire.execWireVersion5; docs/ffi.md, "Wire version 5"): version 4's layout with a
+ * cdna5 target, wave32, no AccVGPRs, vector keys the physical VGPR (field + 256 x VGPR-MSB bank,
+ * below 1024) and a literal argument of 0. The cdna4 functions keep version 4. */
+#define RJISA_EXEC_WIRE_VERSION_CDNA5 5u
 
 #define RJISA_ARITH_FRAME_MAGIC 0x46414A52u /* "RJAF" */
 #define RJISA_ARITH_REPLY_MAGIC 0x52414A52u /* "RJAR" */
@@ -44,6 +49,8 @@ extern "C" {
 #define RJISA_REPLY_MAGIC 0x50524A52u       /* "RJRP" */
 
 #define RJISA_TARGET_GFX950 2u /* rj_code_target_id_t */
+#define RJISA_TARGET_GFX1250 5u
+#define RJISA_TARGET_GFX1251 6u
 
 /* Level B literal argument: bit 32 marks a present literal in bits 31:0. */
 #define RJISA_LITERAL_PRESENT (1ull << 32)
@@ -76,6 +83,15 @@ int rjisa_ffi_cdna4_table(uint32_t *count, uint64_t *digest);
 int rjisa_ffi_cdna4_coverage(rjisa_ffi_buf *out);
 /* Level B, cdna4: execute class `class_id` on a request; *reply receives the reply bytes. */
 int rjisa_ffi_exec_cdna4(uint32_t class_id, const uint32_t *words, uint32_t nwords, uint64_t literal,
+                         const uint8_t *slice, size_t size, rjisa_ffi_buf *reply);
+
+/* Level B, cdna5 (gfx1250, wire version RJISA_EXEC_WIRE_VERSION_CDNA5). ABI version 1 gained these
+ * three functions without changing the others: a host that does not use them loads the library as
+ * before; the cdna5 adapter resolves them itself (rjisa::ffi::load_cdna5) and fails without them. */
+int rjisa_ffi_cdna5_table(uint32_t *count, uint64_t *digest);
+int rjisa_ffi_cdna5_coverage(rjisa_ffi_buf *out);
+/* `literal` must be 0: cdna5 literals are encoding words. */
+int rjisa_ffi_exec_cdna5(uint32_t class_id, const uint32_t *words, uint32_t nwords, uint64_t literal,
                          const uint8_t *slice, size_t size, rjisa_ffi_buf *reply);
 
 void rjisa_ffi_buf_free(rjisa_ffi_buf *buf);

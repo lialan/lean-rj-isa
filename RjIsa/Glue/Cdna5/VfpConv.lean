@@ -182,7 +182,8 @@ def suppressedMask (x : Dpp.Ctx) : BitVec 64 :=
 
 * an empty EXEC: DIV_SCALE validates the semantics (a call with no lanes) and commits the
   condition (the old VCC when inactive lanes are preserved); the others do nothing;
-* the sources are read on EXEC (pairs for FP64);
+* the sources are read on EXEC (pairs for FP64, each reporting a crossing 64-bit scalar
+  selector, `Glue.Cdna5.vin64Ub`);
 * a write mask narrower than EXEC stages the call on all of EXEC (a failed read also reports
   `UnsupportedOperandValue`) and publishes the result on the write mask; otherwise the call
   publishes directly;
@@ -230,54 +231,57 @@ def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods
         let ws ← liftRd (commit (if preserveInactive then oldCond else outWordN out "condition"))
         return { writes := ro ++ ws }
     else return { writes := ro }
-  let rd (s : Src) : Rd (RjArith.Operand × List Write) :=
-    if width == 64 then (fun r => (pairOf32 r.1, r.2)) <$> vin64 c s exec
-    else (fun r => (w1 r.1, r.2)) <$> vin32 c s exec
-  let (va, ra) ← liftRd (rd a)
-  let (vb, rb) ← liftRd (rd b)
-  let (vc, rc) ← liftRd (rd cc)
-  let reads := ro ++ ra ++ rb ++ rc
-  let ins := [("a", va), ("b", vb), ("c", vc)]
-  let finish (out : MirrorOut) (ws : List Write) (al : List Allow) : BodyM Result := do
-    if failed ws then return { writes := reads ++ ws, allow := al }
-    if op == .scale then
-      let cond := outWordN out "condition" |||
-        (if preserveInactive then oldCond &&& ~~~exec else 0)
-      let cw ← liftRd (commit cond)
-      return { writes := reads ++ ws ++ cw, allow := al }
-    else
-      let causes := outCauses32 out
-      return { writes := reads ++ ws ++ (if causes == 0 then [] else [.bits .trapsts causes causes]),
-               causes, allow := al }
-  if writeMask != exec then
-    if failed reads then
-      return { writes := reads ++ [.error .unsupportedOperandValue] }
-    let out? ← callMirror e.name e.mirror (frameOf zeros ins exec)
-    match out? with
-    | none => return { writes := reads ++ [.error .unsupportedOperandValue] }
-    | some out =>
-      if writeMask == 0 then finish out [] []
+  -- The FP64 sources report a crossing 64-bit scalar selector (`Cdna5.vin64Ub`).
+  Diag.addEvents (if width == 64 then Cdna5.vin64Ub c [a, b, cc] exec else []) <| do
+    let rd (s : Src) : Rd (RjArith.Operand × List Write) :=
+      if width == 64 then (fun r => (pairOf32 r.1, r.2)) <$> vin64 c s exec
+      else (fun r => (w1 r.1, r.2)) <$> vin32 c s exec
+    let (va, ra) ← liftRd (rd a)
+    let (vb, rb) ← liftRd (rd b)
+    let (vc, rc) ← liftRd (rd cc)
+    let reads := ro ++ ra ++ rb ++ rc
+    let ins := [("a", va), ("b", vb), ("c", vc)]
+    let finish (out : MirrorOut) (ws : List Write) (al : List Allow) : BodyM Result := do
+      if failed ws then return { writes := reads ++ ws, allow := al }
+      if op == .scale then
+        let cond := outWordN out "condition" |||
+          (if preserveInactive then oldCond &&& ~~~exec else 0)
+        let cw ← liftRd (commit cond)
+        return { writes := reads ++ ws ++ cw, allow := al }
       else
-        let ws ← liftRd (publishWords c dst regs writeMask (outLaneReg out "d"))
-        let base ← liftRd (simdVgprBaseP c dst true)
+        let causes := outCauses32 out
+        return { writes := reads ++ ws ++
+                   (if causes == 0 then [] else [.bits .trapsts causes causes]),
+                 causes, allow := al }
+    if writeMask != exec then
+      if failed reads then
+        return { writes := reads ++ [.error .unsupportedOperandValue] }
+      let out? ← callMirror e.name e.mirror (frameOf zeros ins exec)
+      match out? with
+      | none => return { writes := reads ++ [.error .unsupportedOperandValue] }
+      | some out =>
+        if writeMask == 0 then finish out [] []
+        else
+          let ws ← liftRd (publishWords c dst regs writeMask (outLaneReg out "d"))
+          let base ← liftRd (simdVgprBaseP c dst true)
+          finish out ws (allowOf out "d" ws (base.getD 0))
+    else
+      if failed reads then return { writes := reads }
+      let direct ← liftRd (bulkWritableP c dst regs)
+      let base ← liftRd (simdVgprBaseP c dst true)
+      let (d0, m) ← if direct then do
+          let old ← liftRd (regs32 c (base.getD 0) regs)
+          pure (old, writeMask &&& wm)
+        else pure (zeros, writeMask)
+      let out? ← callMirror e.name e.mirror (frameOf d0 ins m)
+      match out? with
+      | none => return { writes := reads ++ [.error .unsupportedOperandValue] }
+      | some out =>
+        let ws ← if direct then pure (regWords32 c (base.getD 0) m (outLaneReg out "d") regs)
+          else liftRd (if regs == 2 then
+              writeLanes64P c dst m (fun l => outLaneReg out "d" 1 l ++ outLaneReg out "d" 0 l)
+            else writeLanesBytesP c dst m (outLaneReg out "d" 0) 0xF)
         finish out ws (allowOf out "d" ws (base.getD 0))
-  else
-    if failed reads then return { writes := reads }
-    let direct ← liftRd (bulkWritableP c dst regs)
-    let base ← liftRd (simdVgprBaseP c dst true)
-    let (d0, m) ← if direct then do
-        let old ← liftRd (regs32 c (base.getD 0) regs)
-        pure (old, writeMask &&& wm)
-      else pure (zeros, writeMask)
-    let out? ← callMirror e.name e.mirror (frameOf d0 ins m)
-    match out? with
-    | none => return { writes := reads ++ [.error .unsupportedOperandValue] }
-    | some out =>
-      let ws ← if direct then pure (regWords32 c (base.getD 0) m (outLaneReg out "d") regs)
-        else liftRd (if regs == 2 then
-            writeLanes64P c dst m (fun l => outLaneReg out "d" 1 l ++ outLaneReg out "d" 0 l)
-          else writeLanesBytesP c dst m (outLaneReg out "d" 0) 0xF)
-      finish out ws (allowOf out "d" ws (base.getD 0))
 
 /-! ## gfx1251 packed FP64 / U64
 

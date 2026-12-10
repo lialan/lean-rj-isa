@@ -9,7 +9,11 @@ cdna4 ports are `RjIsa.Glue.VfpFloat`). Sources are `RjIsa.Exec.Cdna5.Src` (a DP
 hands the helper its staged `src0`; `RjIsa.Exec.Families.Cdna5.Dpp`), destinations cdna5
 operands. Each helper reads its sources, builds one `Call` and runs it with `runCall`
 (`RjIsa.Glue.Cdna5.VfpCore`). The entry is the Wave32 one the instruction passes
-(`wave.wf_size() == 32 ? wave32(...) : wave64(...)`).
+(`wave.wf_size() == 32 ? wave32(...) : wave64(...)`). A helper that reads FP64 pairs
+(`VectorInput64`) reports each source whose 64-bit scalar selector crosses a register region in
+front of the call's events (`Glue.Cdna5.vin64Ub`, as the cdna4 ports do with `vin64Ub`); the
+packed FP32 helpers read `Replicate32` pairs on gfx1250 (`oldCdna = false`), which read no
+scalar pair.
 
 cdna5 has no SDWA: the helpers' SDWA branches are not reachable (`inst.sdwa_dst_sel_` does not
 exist on cdna5 instructions, so `sdwa::write_lane` is `write_lane`).
@@ -41,7 +45,7 @@ def floatConversion (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst :
     else do
       let r ← liftRd (vin32 c src exec srcBytes)
       pure (w1 r.1, r.2)
-  runCall c ra
+  Diag.addEvents (if fromDouble then Cdna5.vin64Ub c [src] exec else []) <| runCall c ra
     { entry := e, flags, mods, inputs := [("a", a)],
       dst := if toDouble then .w64 dst true else .w32 dst (dstBytes == 0xF) dstBytes false,
       mask := exec &&& wm }
@@ -191,7 +195,7 @@ def floatUnary64 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst : Op
   let flags := float16F64Flags mode flags rdna3
   let flags := if integerResult then flags &&& ~~~(fpRoundMask ||| fpDx10ClampOff) else flags
   let (a, ra) ← liftRd (vin64 c src exec)
-  runCall c ra
+  Diag.addEvents (Cdna5.vin64Ub c [src] exec) <| runCall c ra
     { entry := e, flags, mods, inputs := [("a", pairOf32 a)],
       dst := if integerResult then .w32 dst true 0xF false else .w64 dst true, mask := exec &&& wm }
 
@@ -208,7 +212,7 @@ def floatBinary64 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst : O
   let flags := float16F64Flags mode flags rdna3
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin64 c b exec)
-  runCall c (ra ++ rb)
+  Diag.addEvents (Cdna5.vin64Ub c [a, b] exec) <| runCall c (ra ++ rb)
     { entry := e, flags, mods, inputs := [("a", pairOf32 va), ("b", pairOf32 vb)],
       dst := .w64 dst true, mask := exec &&& wm }
 
@@ -227,7 +231,7 @@ def float64Word (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst : Opn
     else flags
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin32 c b exec)
-  runCall c (ra ++ rb)
+  Diag.addEvents (Cdna5.vin64Ub c [a] exec) <| runCall c (ra ++ rb)
     { entry := e, flags, mods, inputs := [("a", pairOf32 va), ("b", w1 vb)],
       dst := .w64 dst true, mask := exec &&& wm }
 
@@ -451,7 +455,7 @@ def floatTernary64 (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst : 
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin64 c b exec)
   let (vc, rc) ← liftRd (vin64 c cc exec)
-  runCall c (ra ++ rb ++ rc)
+  Diag.addEvents (Cdna5.vin64Ub c [a, b, cc] exec) <| runCall c (ra ++ rb ++ rc)
     { entry := e, flags, mods,
       inputs := [("a", pairOf32 va), ("b", pairOf32 vb), ("c", pairOf32 vc)],
       dst := .w64 dst true, mask := exec &&& wm }
@@ -584,7 +588,7 @@ def fmac64 (c : WaveConfig) (mods : BitVec 64) (dst : Opnd) (a b : Src) : Body :
   let (va, ra) ← liftRd (vin64 c a exec)
   let (vb, rb) ← liftRd (vin64 c b exec)
   let (vc, rc) ← liftRd (vin64 c { o := dst } exec)
-  runCall c (ra ++ rb ++ rc)
+  Diag.addEvents (Cdna5.vin64Ub c [a, b, { o := dst }] exec) <| runCall c (ra ++ rb ++ rc)
     { entry := ⟨"rj_arith_v_fmac_f64_w32_gfx1250", RjArith.Api.rj_arith_v_fmac_f64_w32_gfx1250⟩,
       flags, mods, inputs := [("a", pairOf32 va), ("b", pairOf32 vb)],
       dst := .w64 dst true, mask := exec &&& wm,
@@ -609,7 +613,7 @@ def literalFma64 (c : WaveConfig) (multiply : Bool) (dst : Opnd) (a b literal : 
   let e : Entry := if multiply
     then ⟨"rj_arith_v_fmamk_f64_w32_gfx1250", RjArith.Api.rj_arith_v_fmamk_f64_w32_gfx1250⟩
     else ⟨"rj_arith_v_fmaak_f64_w32_gfx1250", RjArith.Api.rj_arith_v_fmaak_f64_w32_gfx1250⟩
-  runCall c (ra ++ rb ++ rk)
+  Diag.addEvents (Cdna5.vin64Ub c [a, b] exec) <| runCall c (ra ++ rb ++ rk)
     { entry := e, flags, mods := 0,
       inputs := [("a", pairOf32 va), ("b", pairOf32 vb), ("literal", .ofWord k)],
       dst := .w64 dst true, mask := exec &&& wm }
