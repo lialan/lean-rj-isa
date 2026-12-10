@@ -87,6 +87,145 @@ The suite therefore uses the TheRock SDK of `~/venv-torch7` (`rocm-sdk-devel 7.1
 
 With the SDK, all 36 programs build and run.
 
+## Results
+
+`scripts/run_ffi_rocjitsu5.sh` at 55376af (main 76ce914 with p8-mem2's VGLOBAL, VFLAT, VSCRATCH
+and VIMAGE forms; rocjitsu e74d2436; `RJ_FORCE_SCALAR=1`; 6 jobs). The results are in
+`inventory/isa/cdna5/campaign5.json`.
+
+| Suite | cdna5 units | Calls | Shadow compared | Mismatches | Fallbacks by reason | Lean share |
+|---|---|---|---|---|---|---|
+| `gtest` | 191 of 618 | 3,370 | 2,956 | 0 | model_gap 9, not_covered 405 | 87.72% |
+| `simd` | 143 of 461 | 39,883 | 39,883 | 0 | none | 100.00% |
+| `fuzz` | 1,888 of 2,048 | 24,291 | 24,088 | 0 | model_gap 13, not_covered 190 | 99.16% |
+| `semantics` | 36 of 36 | 164,359 | 164,223 | 0 | not_covered 136 | 99.92% |
+| total | | 231,903 | 231,150 | 0 | model_gap 22, not_covered 731 | 99.68% |
+
+- Every unit passes in all three modes, except the five semantics programs that fail natively
+  ("Native failures"), and every lean and shadow run agrees with native.
+- No shadow word needed a NaN or clock allowance; no undefined-behaviour report differed.
+- Served replies carried 14,019 events (gtest 409, fuzz 2,999, semantics 10,611), and 380 served
+  replies carried a NaN allowance (simd 4, fuzz 376).
+- Shadow and lean mode have the same unserved paths.
+
+The gtest share is the lowest, because the cdna5 gtests target exactly the classes that stay
+native. Its 414 unserved calls (12.28%) are:
+
+| Calls | Classes |
+|---|---|
+| 160 | tensor DMA (W8) |
+| 143 | S_GETREG_B32 (W1) |
+| 72 | named barriers (W4) |
+| 19 | cluster multicast (W9) |
+| 8 | the gfx1251 V_PK_*_F64/U64 (W13) |
+| 7 | async stores from LDS (W10) |
+| 2 | S_SENDMSG_RTN* (W6) |
+| 1 each | S_SETREG_B32 (W2), S_SETREG_IMM32_B32 to a non-MODE HWREG (W3), class 7 (W7) |
+
+## Unserved paths
+
+Every call Lean does not serve, per class, from `unserved_paths` (lean mode; shadow mode has
+the same paths). Every path is decided in `tools/ffi/campaign5_approved.json`, whose `why`
+cites the native code.
+
+| Class | Kind | Reason | Calls per suite | Calls | Why |
+|---|---|---|---|---|---|
+| `SGetregB32Sopk` | full | not_covered | gtest 143, fuzz 8, semantics 44 | 195 | W1 |
+| `SSetregB32Sopk` | full | not_covered | gtest 1, fuzz 4 | 5 | W2 |
+| `SSetregImm32B32Sopk` | setreg | model_gap | gtest 1 | 1 | W3 |
+| `SBarrierWaitSopp` | full | not_covered | gtest 25, fuzz 1, semantics 27 | 53 | W4 |
+| `SBarrierSignalSop1` | full | not_covered | gtest 11, fuzz 7, semantics 25 | 43 | W4 |
+| `SBarrierJoinSop1` | full | not_covered | gtest 9, fuzz 13 | 22 | W4 |
+| `SBarrierSignalIsfirstSop1` | full | not_covered | gtest 11, fuzz 8, semantics 2 | 21 | W4 |
+| `SGetBarrierStateSop1` | full | not_covered | gtest 12, fuzz 3, semantics 5 | 20 | W4 |
+| `SBarrierInitSop1` | full | not_covered | gtest 3, fuzz 7 | 10 | W4 |
+| `SBarrierLeaveSopp` | full | not_covered | fuzz 2 | 2 | W4 |
+| `SWakeupBarrierSop1` | full | not_covered | gtest 1 | 1 | W4 |
+| `SSleepSopp` | full | not_covered | fuzz 10 | 10 | W5 |
+| `SSleepVarSop1` | full | not_covered | fuzz 3 | 3 | W5 |
+| `SSendmsgRtnB64Sop1` | full | not_covered | gtest 1, fuzz 8 | 9 | W6 |
+| `SSendmsgRtnB32Sop1` | full | not_covered | gtest 1, fuzz 7 | 8 | W6 |
+| `SGetShaderCyclesU64Sop1` | cuinput | not_covered | gtest 1, fuzz 4 | 5 | W7 |
+| `TensorLoadToLdsVimage` | mem | not_covered | gtest 96, fuzz 9, semantics 3 | 108 | W8 |
+| `TensorStoreFromLdsVimage` | mem | not_covered | gtest 64, fuzz 6 | 70 | W8 |
+| `ClusterLoadAsyncToLdsB32Vglobal` | mem | not_covered | gtest 13, fuzz 10, semantics 4 | 27 | W9 |
+| `ClusterLoadAsyncToLdsB64Vglobal` | mem | not_covered | gtest 1, fuzz 12, semantics 4 | 17 | W9 |
+| `ClusterLoadB32Vglobal` | mem | not_covered | gtest 1, fuzz 9, semantics 6 | 16 | W9 |
+| `ClusterLoadB64Vglobal` | mem | not_covered | gtest 1, fuzz 10, semantics 4 | 15 | W9 |
+| `ClusterLoadB128Vglobal` | mem | not_covered | gtest 1, fuzz 9, semantics 4 | 14 | W9 |
+| `ClusterLoadAsyncToLdsB128Vglobal` | mem | not_covered | gtest 1, fuzz 7, semantics 4 | 12 | W9 |
+| `ClusterLoadAsyncToLdsB8Vglobal` | mem | not_covered | gtest 1, fuzz 2, semantics 4 | 7 | W9 |
+| `GlobalStoreAsyncFromLdsB128Vglobal` | mem | not_covered | gtest 2, fuzz 12 | 14 | W10 |
+| `GlobalStoreAsyncFromLdsB32Vglobal` | mem | not_covered | gtest 5, fuzz 7 | 12 | W10 |
+| `GlobalStoreAsyncFromLdsB8Vglobal` | mem | not_covered | fuzz 8 | 8 | W10 |
+| `GlobalStoreAsyncFromLdsB64Vglobal` | mem | not_covered | fuzz 4 | 4 | W10 |
+| `VTanhBf16Vop1`, `VTanhBf16Vop3`, `VTanhF16Vop3` | body | model_gap | fuzz 2 each | 6 | W11 |
+| `VTanhF32Vop1`, `VTanhF32Vop3` | body | model_gap | fuzz 1 each | 2 | W11 |
+| `VExpF16Vop1` | body | model_gap | fuzz 3 | 3 | W12 |
+| `VExpF16Vop3`, `VExpF32Vop3` | body | model_gap | fuzz 1 each | 2 | W12 |
+| the eight gfx1251 `VPk*F64Vop3p` / `VPk*U64Vop3p` classes | body | model_gap | gtest 1 each | 8 | W13 |
+
+The unserved full-state kernels (W1, W2, W4-W6) make up 402 calls and the native memory classes
+(W8-W10) 324.
+
+- **W1**, S_GETREG_B32: `read_hwreg_field` reads HWREG state that the request does not carry
+  for most HWREGs: STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the
+  XNACK and scheduling words, HW_ID1 (sopk_exec.cpp:102-111, hwreg.cpp:974-1059).
+- **W2**, S_SETREG_B32: the HWREG write of an SGPR source on the full state
+  (sopk_exec.cpp:113-121). Only S_SETREG_IMM32_B32 to MODE is served.
+- **W3**, S_SETREG_IMM32_B32 to an HWREG other than MODE: its state (TRAP_CTRL, STATE_PRIV, the
+  exception, XNACK and scheduling words) is not in the request (hwreg.cpp:757-951, 1071-1141).
+- **W4**, named barriers: the body reads and changes the barrier state that the workgroup's
+  waves share (`Wavefront::barrier_*`, `ComputeUnit::wake_sleeping_workgroup`), outside one
+  wave's request (sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, execute_shared.h:264-330).
+- **W5**, S_SLEEP*: `Wavefront::issue_sleep_with_credit` reads and changes the wave's sleep
+  credit, which the request does not carry; the wire's `sleep_cycles` event has no credit
+  (sopp_exec.cpp:30-35, execute_shared.h:725-730).
+- **W6**, S_SENDMSG_RTN*: the returned value comes from the CU (`ComputeUnit::return_message`:
+  the doorbell, realtime and the other message returns) (execute_shared.h:604-634).
+- **W7**, class 7: the body writes the engine's global time (sop1_exec.cpp:132-136); the Lean
+  form reads `CuInputs`, which the SCTRL table fixes at its defaults (Triage).
+- **W8**, tensor DMA, native by design: the tensor data mover copies a tile between memory and
+  LDS asynchronously, outside the per-instruction request (vimage_exec.cpp:22, :32).
+- **W9**, cluster multicast, native by design: one load is delivered to the waves of several
+  workgroups of a cluster (vglobal_exec.cpp:2111-2258).
+- **W10**, async stores from LDS: the native request's store data holds the LDS source bytes
+  (vglobal_exec.cpp:2025-2035), which the request does not carry (Triage, P174).
+- **W11**, V_TANH: declared lean-rj-arith gap G1 (P148): native calls glibc `tanhf`
+  (tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44).
+- **W12**, loose V_EXP/V_LOG: declared lean-rj-arith gap G3 (P148): native calls glibc
+  `exp2f`/`log2f` (unary_impl.h:71-87); the fuzz harness picks loose semantics for some inputs.
+- **W13**, gfx1251 V_PK_*_F64/U64: not modeled by the VFP unit (`VfpConv.lean:285-303`); gfx1250
+  cannot record them, so there are no O1 records. Only the gfx1251 gtests reach them.
+
+All upstream lines are at e74d2436.
+
+## Done when
+
+`campaign5.py summary --gate` checks the brief's items, and all hold:
+
+| Item | Result |
+|---|---|
+| shadow mismatches are 0 | 0 of 231,150 compared |
+| Lean serves at least 99% of the callbacks | 231,150 of 231,903 (99.68%) |
+| every unserved path is classified | 0 unclassified; every path decided (Unserved paths) |
+| every run is clean and agrees with native | 0 unclean runs; 2,258 units agree in shadow and lean mode |
+| `inventory/isa/cdna5/v6_shadow.json` | 2,787 reports, 1,464 classes |
+| cdna4 unchanged | see below |
+
+## cdna4 unchanged
+
+The cdna4 path keeps wire version 4 byte for byte. The adapter only moved `LeanBackendAccess`
+into a header, and the version 4 codec only gained defaulted parameters (bounds, the version that
+`check_event` checks). Checks at 55376af, on CPUs 14-19:
+
+| Check | Command | Result |
+|---|---|---|
+| FFI CI | `scripts/ci_ffi.sh` | PASSED: the generated tables match their generators, and every contract-test section passes, on the production and the test library and with each stub injection (the last section: 177 checks, 0 failed) |
+| cdna5 FFI CI | `scripts/ci_ffi5.sh` | PASSED: both generators reproduce the cdna4 tables byte for byte (`--check`, also with `--arch cdna5`); 1,861 checks, 0 failed, among them "a version 4 request is served and a version 5 request is rejected" on the cdna4 entry |
+| Phase 5 fixtures | `scripts/ci_campaign.sh` (`RJISA_CAMPAIGN_CI=require`, on a private `scripts/campaign_build.sh` build) | `campaign.json` invariants hold; the 81 rj_isa_diff fixtures match ce654d8c9e; the subset (simd 8 cases, fuzz base 0, isadiff, hip 2 tests) passes with 7,696 shadow comparisons, no mismatch and no new unserved path |
+| latency | `tools/perf/perf.py profile` + `bench` (CPU 31), the `.ffi_crossing_gather_scatter_ns` target | 1,478.0 ns per served call (gather 207.8 + reply 989.2 + bare 281) against 1,440.5 ns in `inventory/isa/cdna4/perf.json`: +2.60%, inside the 5% bound. nod's load was about 47 on 32 cores during the run. |
+
 ## Triage
 
 Each difference the campaign found has a fixture or a record, and a fix or a decided gap. The
@@ -103,6 +242,7 @@ fixtures are in `ffi/test/ffi5_contract_test.cpp` (`test_campaign_fixtures`, run
 | `v_wmma_f32_16x16x128_f4` (160 calls): a model gap, "has 16 words and 16 elements" | fuzz | `#guard` on `narrowNanSet` | Fixed. A NaN allowance group wider than the wire's 8 words or 64 elements is narrowed to the 32-bit block of its own word (`narrowNanSet`); that block is the word the allowance's cell holds. |
 | `v_add_nc_u64` with `src_flat_scratch_base_hi` (231) as a 64-bit source: native reports "64-bit scalar source crosses a register region", Lean does not | semantics `flat_scratch_vector_hi_test`, 1 call | shadow log record (class 756, words `040028d5 e7040202`); class 756 fixture | Fixed. The cdna5 VINT 64-bit shapes lacked cdna4's source diagnostics (`RjIsa/Glue/Cdna5/VintSpec.lean:328, 344-351`). `Glue.Cdna5.vin64Ub` reports a crossing scalar pair once per 64-bit source (scalar_operand_resolve.h:221-226), and `withSourceUb` adds it to the cmp, fcmp, binary64, shift64, shiftAdd64, mad64, mad64nc, pairMove and qsad shapes. `ffi5_contract_test --replay` on the record: Lean 1 report, native 1. |
 | The same gap in the FP64 sources of the cdna5 VFP bodies (P158) | review of `Glue/Cdna5/Vfp*.lean` after the VINT finding | `v_add_f64 v[4:5], vcc_hi, v[2:3]` (class 725) fixture | Fixed. `VfpFloat` (conversions from FP64, unary, binary, word, ternary, `v_fmac_f64`, literal FMA) and the FP64 `VfpConv.division` add `vin64Ub` for their 64-bit sources. |
+| `global_store_async_from_lds_b{8,32,64,128}`: native `store_data` holds the LDS bytes (0xabcdef0112345678), Lean 0 | 4 gtest shadow mismatches and 4 lean-mode gtest failures (`Gfx1250ExecutionTest.GlobalStoreAsyncFromLds*`, `cdna5_cluster_test.cpp`), once p8-mem2's VGLOBAL forms were served | class 1608 fixture (not covered, with tensor DMA and cluster multicast) | Decided, not served (`nativeMemClasses`, P174). The native callback copies each lane's LDS source bytes into the request's store data (vglobal_exec.cpp:2025-2035 @ e74d2436). The request carries no LDS contents, and the Lean body leaves a zero payload that its issue boundary fills (`Mem.Cdna5.Flat.Spec.form`). |
 
 ## Native failures
 
