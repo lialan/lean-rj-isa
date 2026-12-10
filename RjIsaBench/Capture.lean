@@ -147,10 +147,16 @@ def replayMain (cap out : String) (reps maxRecords : Nat) (only : Option Nat := 
     | .error e => throw (IO.userError s!"{cap}: {e}")
   -- Group by class, keeping capture order.
   let mut byClass : Array (Array Rec) := Array.replicate 1510 #[]
+  let mut capped : Array Nat := Array.replicate 1510 0
   for r in recs do
-    if r.cls.toNat < 1510 && byClass[r.cls.toNat]!.size < maxRecords &&
-        only.all (· == r.cls.toNat) then
-      byClass := byClass.modify r.cls.toNat (·.push r)
+    if r.cls.toNat < 1510 && only.all (· == r.cls.toNat) then
+      if byClass[r.cls.toNat]!.size < maxRecords then
+        byClass := byClass.modify r.cls.toNat (·.push r)
+      else
+        capped := capped.modify r.cls.toNat (· + 1)
+  let skipped := capped.foldl (· + ·) 0
+  if skipped > 0 then
+    IO.eprintln s!"rjisa_bench: warning: --max-records {maxRecords} kept the first {maxRecords} records of {(capped.toList.filter (· > 0)).length} classes; {skipped} records not replayed"
   -- Warm up: every record once.
   let warm ← IO.mkRef 0
   for rs in byClass do
@@ -172,7 +178,7 @@ def replayMain (cap out : String) (reps maxRecords : Nat) (only : Option Nat := 
     let col (f : Row → Nat) := rows.map f
     let full := col (·.full)
     let statuses := (rows.map (·.status)).toList.eraseDups
-    let line := s!"{if first then "" else ","}\n \{\"class_id\":{cls},\"class\":{jsonStr (Gen.Cdna4Classes.names[cls]!)},\"records\":{rs.size},\"full_ns\":{median full},\"full_ns_min\":{full.foldl min full[0]!},\"full_ns_max\":{full.foldl max 0},\"parse_ns\":{median (col (·.parse))},\"decode_ns\":{median (col (·.decode))},\"execute_ns\":{median (col (·.execute))},\"encode_ns\":{median (col (·.encode))},\"lanes\":{median (col (·.lanes))},\"reply_bytes\":{median (col (·.replyBytes))},\"status\":[{", ".intercalate (statuses.map jsonStr)}],\"reply_digest\":\"{(Nat.toDigits 16 dig.toNat).asString}\"}"
+    let line := s!"{if first then "" else ","}\n \{\"class_id\":{cls},\"class\":{jsonStr (Gen.Cdna4Classes.names[cls]!)},\"records\":{rs.size},\"full_ns\":{median full},\"full_ns_min\":{full.foldl min full[0]!},\"full_ns_max\":{full.foldl max 0},\"parse_ns\":{median (col (·.parse))},\"decode_ns\":{median (col (·.decode))},\"execute_ns\":{median (col (·.execute))},\"encode_ns\":{median (col (·.encode))},\"lanes\":{median (col (·.lanes))},\"reply_bytes\":{median (col (·.replyBytes))},\"status\":[{", ".intercalate (statuses.map jsonStr)}],\"reply_digest\":\"{String.ofList (Nat.toDigits 16 dig.toNat)}\"}"
     h.putStr line
     h.flush
     first := false
