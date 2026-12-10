@@ -39,8 +39,9 @@ carry the full corpus identity, so a regenerated corpus makes it stale (run `o1.
 `mem` / `mem-fixtures` are the O1 memory corpus (default $ISAREC_MEM_CDNA5_RECORDS or
 oracle/isarec/records_mem_cdna5) and its fixtures.
 
-Evidence rows (one per cell: class, path, mode, oracle boundary O1:callback|issue|sequence;
-control case `corpus`) carry the native outcomes, coverage {corpus, corpus_kind, budget}, the
+Evidence rows (one per cell: class, path, mode, oracle boundary
+O1:callback|issue|sequence|deferred|tensor; control case `corpus`, on the memory corpus
+`memory-corpus`) carry the native outcomes, coverage {corpus, corpus_kind, budget}, the
 comparator coverage flags of the passing records (`witness`: VGPR-MSB, latch, EXEC/VCC upper
 halves, TRAP_CTRL, UB, native execution error, sequence), the comparison policy, the proof
 status and `status`:
@@ -80,7 +81,7 @@ BIN = os.path.join(ROOT, '.lake', 'build', 'bin')
 # s_setreg_b32, s_setreg_imm32_b32, s_add_co_u32, v_mov_b32, v_add_nc_u32.
 SKELETON = (0, 137, 142, 186, 187, 189, 292, 597)
 SKELETON_DUAL = ('v_dual_mov_b32', 'v_dual_add_nc_u32')
-BOUNDARIES = ('callback', 'issue', 'sequence', 'deferred')
+BOUNDARIES = ('callback', 'issue', 'sequence', 'deferred', 'tensor')
 SEEDS = ('wrong-mask', 'no-hazard-drop')
 
 

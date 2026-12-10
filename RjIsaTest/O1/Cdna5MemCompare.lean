@@ -2,6 +2,7 @@
 import RjIsaTest.O1.MemImage
 import RjIsaTest.O1.Cdna5MemRequest
 import RjIsaTest.O1.Cdna5MemIssue
+import RjIsaTest.O1.Cdna5MemTensor
 
 /-!
 # cdna5 O1 memory records: round trip and callback verdict
@@ -21,7 +22,8 @@ reused unchanged.
   boundary's pre-state;
 * `verdictCallback`: no form, `gap` (`noForm`); otherwise `Step.Cdna5.executeInstruction` on the
   pre-state with the case's memory setup and the comparison of the full register post-state, the
-  effects and the handed-over request (`replayRequest`, every `exact` field, all lanes).
+  effects and the handed-over request (`handedOver`, the locked kernel's `Result.mem`, rendered
+  by `replayRequest`; every `exact` field, all lanes).
 -/
 
 namespace RjIsaTest.O1.Cdna5.Mem
@@ -89,6 +91,13 @@ DMA (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) records it with no fields
 (`oracle/isarec/comparator_mem_cdna5.json`). -/
 def otherTag : String := "other"
 
+/-- The tensor DMA classes: their callback request is the `other` request, and
+`isatest_o1_mem_cdna5` tallies their `tensorVerdict` under boundary `tensor`. -/
+def tensorClasses : List Nat := [1447, 1448]
+
+#guard tensorClasses.map (fun k => Decode.Cdna5.Gen.classes[k]?.map (·.ir)) ==
+  [some "TENSOR_LOAD_TO_LDS", some "TENSOR_STORE_FROM_LDS"]
+
 /-- `MemRec.parse` for a cdna5 record: a boundary whose request tag is `other` must have an empty
 request (resp. request delta) and parses as a field-less request of that tag. -/
 def parseMemRec (j : Json) : Except String MemRec := do
@@ -149,25 +158,44 @@ def compareReplayRequest (wantTag : String) (want : Fields) (got : String × Fie
     | some schema => compareFields schema .exact want fields
     | none => some s!"request tag {tag}"
 
+/-- The request a form hands over at the callback boundary: `Result.mem` of its locked kernel on
+`pre` (`Step.Cdna5.executeLocked`; a cdna5 memory form puts its request's cdna4 projection
+there), `none` on a gap. `Step.Cdna5.executeInstruction`'s effects do not carry it
+(`Step.bodyEffects`). -/
+def handedOver (c : WaveConfig) (f : Exec.Cdna5.Form) (i : Exec.Cdna5.Inst) (pre : WaveState c) :
+    Option RjIsa.Mem.MemRequest :=
+  match Step.Cdna5.executeLocked c f i pre with
+  | .ok (_, r) => r.mem
+  | .error _ => none
+
 /-- The callback-boundary verdict of a cdna5 memory record: `gap` (`noForm`) without a form, the
 model's gap, else the register part (`Cdna5.compareStates`, `compareEffects`) and the request
-(`compareReplayRequest` on `replayRequest`). `pre` is the state with the case's memory setup
-(`withSetup`), `post` the recorded callback post-state on it, `cb` the callback view. -/
+(`compareReplayRequest` on `replayRequest` of the effects with the form's `handedOver` request).
+`pre` is the state with the case's memory setup (`withSetup`), `post` the recorded callback
+post-state on it, `cb` the callback view. -/
 def verdictCallback (cmp : Comparator) (hook : NanHook) (table : Table) (cb : Rec)
     (wantTag : String) (want : Fields) (pre post : WaveState c) : Verdict :=
   if (table cb.cls).isNone then .gap noForm else
-  match callback table c cb.words pre with
-  | .gap g => .gap g.reason
-  | .done got fx allow =>
-    match Cdna5.compareStates cmp hook cb allow post got with
-    | some d => .fail d
-    | none =>
-      match compareEffects cb fx got with
-      | some d => .fail d
-      | none =>
-        match compareReplayRequest wantTag want (replayRequest pre.ident.vgprBase fx) with
+  match decodeFirst cb.words with
+  | .error e => .gap s!"cdna5 decode: {e}"
+  | .ok (d, _) =>
+    let i := Step.Cdna5.instOfDecoded d
+    match table i.cls with
+    | none => .gap noForm
+    | some f =>
+      match Step.Cdna5.executeInstruction c i pre table with
+      | .gap g => .gap g.reason
+      | .done got fx allow =>
+        match Cdna5.compareStates cmp hook cb allow post got with
         | some d => .fail d
-        | none => .pass
+        | none =>
+          match compareEffects cb fx got with
+          | some d => .fail d
+          | none =>
+            let fx := { fx with mem := handedOver c f i pre }
+            match compareReplayRequest wantTag want (replayRequest pre.ident.vgprBase fx) with
+            | some d => .fail d
+            | none => .pass
 
 #guard (recordKeys false).length == 25 && (recordKeys true).length == 26
 #guard deferredKeys.length == 14 && submitKeys.length == 16
