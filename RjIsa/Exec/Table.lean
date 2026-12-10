@@ -11,8 +11,21 @@ import RjIsa.Exec.Families.MemSmem
 import RjIsa.Exec.Families.MemDs
 import RjIsa.Exec.Families.MemFlat
 import RjIsa.Exec.Families.MemBuf
-import RjIsa.Exec.Families.Cdna5Pilot
 import RjIsa.Exec.Families.Cdna5Assign
+import RjIsa.Exec.Families.Cdna5.Salu
+import RjIsa.Exec.Families.Cdna5.Sctrl
+import RjIsa.Exec.Families.Cdna5.Vint
+import RjIsa.Exec.Families.Cdna5.Vfp
+import RjIsa.Exec.Families.Cdna5.Wmma
+import RjIsa.Exec.Families.Cdna5.Vopd
+import RjIsa.Exec.Families.Cdna5.Barrier
+import RjIsa.Exec.Families.Cdna5.Vimage
+import RjIsa.Exec.Families.Cdna5.MemSmem
+import RjIsa.Exec.Families.Cdna5.MemVds
+import RjIsa.Exec.Families.Cdna5.MemVflat
+import RjIsa.Exec.Families.Cdna5.MemVglobal
+import RjIsa.Exec.Families.Cdna5.MemVscratch
+import RjIsa.Exec.Families.Cdna5.MemVbuffer
 
 /-!
 # The execution tables (cdna4, cdna5)
@@ -236,29 +249,41 @@ theorem forms_of_memFamily {t : Nat → Option Cdna4.Form} {cs : List Nat}
 
 /-! ## The cdna5 (gfx1250) table
 
-The same shape as the cdna4 table: the walking-skeleton forms (`Hand.Cdna5.pilot`,
-`RjIsa/Exec/Families/Cdna5Pilot.lean`) first, then one table per family of
-`inventory/isa/cdna5/families.json` (`Cdna5.FamilyAssign.families`). No family has a form yet,
-so every class outside the skeleton is a reported gap (`Step.Cdna5.issue`). A family unit fills
-its own entry of `families5`; the guards check that a family table covers only its assigned
-classes and that exactly the listed classes have a form. cdna5 has no PILOT family: each skeleton
-class keeps its own family, whose unit takes the skeleton form over. -/
+The same shape as the cdna4 family tables, without a pilot layer: one table per family of
+`inventory/isa/cdna5/families.json` (`Cdna5.FamilyAssign.families`), each in its own file
+`RjIsa/Exec/Families/Cdna5/<Family>.lean` that defines `table` and `classes`. A family unit edits
+only its own file. cdna5 has no PILOT family: the walking-skeleton forms sit in their classes' own
+families (VOPD, SCTRL, SALU, VINT), whose units take them over. Every class without a form is a
+reported gap (`Step.Cdna5.issue`). The guards check that every class has exactly one family, that
+a family table covers only its assigned classes, that no class is listed twice and that exactly
+the listed classes have a form. -/
 
 /-- The cdna5 family tables with their class lists, in `Cdna5.FamilyAssign.families` order. -/
 def families5 : List ((Nat → Option Cdna5.Form) × List Nat) :=
-  Cdna5.FamilyAssign.families.map fun _ => (fun _ => none, [])
+  [(Families.Cdna5.Salu.table, Families.Cdna5.Salu.classes),
+   (Families.Cdna5.Sctrl.table, Families.Cdna5.Sctrl.classes),
+   (Families.Cdna5.Vint.table, Families.Cdna5.Vint.classes),
+   (Families.Cdna5.Vfp.table, Families.Cdna5.Vfp.classes),
+   (Families.Cdna5.Wmma.table, Families.Cdna5.Wmma.classes),
+   (Families.Cdna5.Vopd.table, Families.Cdna5.Vopd.classes),
+   (Families.Cdna5.Barrier.table, Families.Cdna5.Barrier.classes),
+   (Families.Cdna5.Vimage.table, Families.Cdna5.Vimage.classes),
+   (Families.Cdna5.MemSmem.table, Families.Cdna5.MemSmem.classes),
+   (Families.Cdna5.MemVds.table, Families.Cdna5.MemVds.classes),
+   (Families.Cdna5.MemVflat.table, Families.Cdna5.MemVflat.classes),
+   (Families.Cdna5.MemVglobal.table, Families.Cdna5.MemVglobal.classes),
+   (Families.Cdna5.MemVscratch.table, Families.Cdna5.MemVscratch.classes),
+   (Families.Cdna5.MemVbuffer.table, Families.Cdna5.MemVbuffer.classes)]
 
 /-- The owning family of each cdna5 family table, in `families5` order. -/
 def familyNames5 : List String := Cdna5.FamilyAssign.families
 
-/-- The cdna5 table: the skeleton forms, then the family tables. -/
-def forms5 (cls : Nat) : Option Cdna5.Form :=
-  match Hand.Cdna5.pilot cls with
-  | some f => some f
-  | none => families5.findSome? fun (t, _) => t cls
+/-- The cdna5 table: the first family table with a form (the guards below make it the only
+one). -/
+def forms5 (cls : Nat) : Option Cdna5.Form := families5.findSome? fun q => q.1 cls
 
 /-- Every cdna5 class id with a form. -/
-def coveredClasses5 : List Nat := Hand.Cdna5.pilotClasses ++ families5.flatMap (·.2)
+def coveredClasses5 : List Nat := families5.flatMap (·.2)
 
 /-- cdna5 class ids are 0-1622 (rocjitsu's cdna5 dispatch table, `inventory/isa/cdna5`). -/
 def classCount5 : Nat := 1623
@@ -266,21 +291,71 @@ def classCount5 : Nat := 1623
 -- Every cdna5 class has a family, and only those.
 #guard (List.range classCount5).all fun c => (Cdna5.FamilyAssign.assigned c).isSome
 #guard (Cdna5.FamilyAssign.assigned classCount5).isNone
--- Each family table covers only the classes assigned to it.
+-- Each family table covers only the classes assigned to it (`families5` lists the family files
+-- in this order).
 #guard familyNames5.length == families5.length
+#guard familyNames5 == ["SALU", "SCTRL", "VINT", "VFP", "WMMA", "VOPD", "BARRIER", "VIMAGE",
+  "MEM_SMEM", "MEM_VDS", "MEM_VFLAT", "MEM_VGLOBAL", "MEM_VSCRATCH", "MEM_VBUFFER"]
 #guard (families5.zip familyNames5).all fun ((_, cs), n) =>
   cs.all fun c => Cdna5.FamilyAssign.assigned c == some n
--- The skeleton classes and their families: VOPD; S_NOP, S_SET_VGPR_MSB, S_SETREG_B32,
+-- The skeleton classes have a form in their families: VOPD; S_NOP, S_SET_VGPR_MSB, S_SETREG_B32,
 -- S_SETREG_IMM32_B32 (SCTRL); S_ADD_CO_U32 (SALU); V_MOV_B32, V_ADD_NC_U32 (VINT).
-#guard Hand.Cdna5.pilotClasses.map Cdna5.FamilyAssign.assigned ==
-  [some "VOPD", some "SCTRL", some "SCTRL", some "SCTRL", some "SCTRL", some "SALU", some "VINT",
-   some "VINT"]
+#guard [(0, "VOPD"), (137, "SCTRL"), (142, "SCTRL"), (186, "SCTRL"), (187, "SCTRL"),
+  (189, "SALU"), (292, "VINT"), (597, "VINT")].all fun (c, n) =>
+  Cdna5.FamilyAssign.assigned c == some n && (forms5 c).isSome
 -- No class is listed twice.
 #guard coveredClasses5.eraseDups.length == coveredClasses5.length
 -- Exactly the listed classes have a form.
 #guard (List.range classCount5).all fun c => (forms5 c).isSome == coveredClasses5.contains c
--- No family has a form yet: the covered classes are the skeleton's.
-#guard coveredClasses5 == Hand.Cdna5.pilotClasses
+
+/-! ### Family lookup (cdna5)
+
+The cdna5 guards as one kernel-checked fact (`listed_tables5`): a listed class has a form in its
+own family table and in exactly one family table. From it, on a class of a family the cdna5 table
+is that family's table (`forms5_of_family`), the family table covers it (`family_covers5`) and
+another family's table has no form for it (`family_none5`). As for cdna4, these lemmas name a
+family only by its membership in `families5`. -/
+
+set_option maxRecDepth 100000 in
+/-- Every listed cdna5 class has a form in its own family table and in exactly one family table
+(kernel-checked). -/
+theorem listed_tables5 : families5.all (fun p => p.2.all fun c =>
+    (p.1 c).isSome && families5.countP (fun q => (q.1 c).isSome) == 1) = true := by
+  decide +kernel
+
+/-- `listed_tables5` for one class of one family. -/
+theorem listed5 {t : Nat → Option Cdna5.Form} {cs : List Nat} (hm : (t, cs) ∈ families5)
+    {c : Nat} (hc : c ∈ cs) :
+    (t c).isSome = true ∧ families5.countP (fun q => (q.1 c).isSome) = 1 := by
+  have := List.all_eq_true.1 (List.all_eq_true.1 listed_tables5 _ hm) c hc
+  simp only [Bool.and_eq_true, beq_iff_eq] at this
+  exact this
+
+/-- A class of a cdna5 family has a form in its family table. -/
+theorem family_covers5 {t : Nat → Option Cdna5.Form} {cs : List Nat} (hm : (t, cs) ∈ families5)
+    {c : Nat} (hc : c ∈ cs) : (t c).isSome = true :=
+  (listed5 hm hc).1
+
+/-- A cdna5 family table with a form for a class of a family is that family's table. -/
+theorem family_unique5 {t t' : Nat → Option Cdna5.Form} {cs cs' : List Nat}
+    (hm : (t, cs) ∈ families5) (hm' : (t', cs') ∈ families5) {c : Nat} (hc : c ∈ cs)
+    (h : (t' c).isSome = true) : (t', cs') = (t, cs) :=
+  eq_of_countP_le_one (P := fun q => (q.1 c).isSome) hm' hm h (listed5 hm hc).1
+    (Nat.le_of_eq (listed5 hm hc).2)
+
+/-- Another cdna5 family (one with a different class list) has no form for a class of a family. -/
+theorem family_none5 {t t' : Nat → Option Cdna5.Form} {cs cs' : List Nat}
+    (hm : (t, cs) ∈ families5) (hm' : (t', cs') ∈ families5) (hne : cs' ≠ cs) {c : Nat}
+    (hc : c ∈ cs) : t' c = none := by
+  cases h : t' c with
+  | none => rfl
+  | some f => exact absurd (congrArg Prod.snd (family_unique5 hm hm' hc (by simp [h]))) hne
+
+/-- On a class of a cdna5 family the cdna5 table is the family's table. -/
+theorem forms5_of_family {t : Nat → Option Cdna5.Form} {cs : List Nat} (hm : (t, cs) ∈ families5)
+    {c : Nat} (hc : c ∈ cs) : forms5 c = t c :=
+  findSome?_eq_of_countP (F := fun q : (Nat → Option Cdna5.Form) × List Nat => q.1 c) hm
+    (listed5 hm hc).1 (Nat.le_of_eq (listed5 hm hc).2)
 
 /-- A form of the cdna4 or the cdna5 table. -/
 inductive AnyForm where

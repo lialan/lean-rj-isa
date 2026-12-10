@@ -36,7 +36,8 @@ import RjIsa.Exec.Hand.Cdna4.Pilot
 import RjIsa.Exec.Cdna4
 import RjIsa.Exec.FamilyAssign
 import RjIsa.Exec.Families.Cdna5Assign
-import RjIsa.Exec.Families.Cdna5Pilot
+import RjIsa.Exec.Families.Cdna5Form
+import RjIsa.Exec.Families.Cdna5Valu
 import RjIsa.Exec.Table
 import RjIsa.Mem.AtomicOp
 import RjIsa.Mem.BufFmt
