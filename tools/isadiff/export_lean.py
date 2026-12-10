@@ -12,7 +12,8 @@ words, the contract's precondition and observation (`RjIsa.Logic.Export.Contract
 or refuses the region with a reason when the contract has a feature without a Lean counterpart
 (the goal would otherwise be weaker than the contract, or not the contract at all).
 
-Commands (run on nod, from the repository root):
+Commands (run on nod, from the repository root; `--arch cdna5` before the command selects the
+gfx1250 export, below):
 
     export CASE_DIR --module NAME [--region ID] [--source TEXT] [--out FILE]
         one region (default: the first region) of CASE_DIR/case.json; prints the module or the
@@ -29,6 +30,14 @@ Commands (run on nod, from the repository root):
             [--provenance LINE]...
         copy CASE_DIR's case.json and results.json to oracle/isadiff/DIR and list them in the
         manifest, as a module to generate or as a refusal (its reason starts with PREFIX).
+
+--arch cdna5 (default cdna4, the gfx950 export above, unchanged): gfx1250 wave32 contracts, the
+vocabulary `RjIsa.Logic.Export.Cdna5` (RjIsa/Logic/Export/Cdna5/Basic.lean), goals over the
+cdna5 issue machine (`Logic.Cdna5.machine`), the manifest oracle/isadiff/cdna5/manifest.json,
+the modules RjIsa/Logic/Export/Cdna5/Gen/*.lean with the index RjIsa/Logic/Export/Cdna5/Gen.lean
+and the export5 block of RjIsa.lean. The lane-undef contract fields are read too:
+`vgpr_undef_inactive_old`/`_new` (inputs; the goal compares exactly) and `vgpr_keep_inactive`
+(the `keep` clause, `KeepsInactive`).
 """
 
 import argparse
@@ -48,6 +57,23 @@ BLOCK_BEGIN = "-- export:begin (tools/isadiff/export_lean.py gen writes this blo
 BLOCK_END = "-- export:end"
 FULL = 0xFFFFFFFF
 
+# The gfx1250 (cdna5) export: its manifest, modules, index and RjIsa.lean block.
+CDNA5 = {
+    "manifest": ROOT / "oracle/isadiff/cdna5/manifest.json",
+    "gen_dir": ROOT / "RjIsa/Logic/Export/Cdna5/Gen",
+    "gen_index": ROOT / "RjIsa/Logic/Export/Cdna5/Gen.lean",
+    "begin": "-- export5:begin (tools/isadiff/export_lean.py --arch cdna5 gen writes this block)",
+    "end": "-- export5:end",
+}
+
+
+def layout(arch):
+    """(manifest, module dir, index, RjIsa.lean block markers, module namespace) of `arch`."""
+    if arch == "cdna5":
+        return (CDNA5["manifest"], CDNA5["gen_dir"], CDNA5["gen_index"], CDNA5["begin"],
+                CDNA5["end"], "RjIsa.Logic.Export.Cdna5.Gen")
+    return MANIFEST, GEN_DIR, GEN_INDEX, BLOCK_BEGIN, BLOCK_END, "RjIsa.Logic.Export.Gen"
+
 # Contract fields the exporter reads, and those it knows to carry no obligation of the goal
 # (provenance and test bookkeeping). Any other field is refused: it may say something the goal
 # does not.
@@ -65,6 +91,10 @@ CONTRACT_FIELDS = {
     "exit_map",
 }
 
+# Contract fields the gfx1250 export reads besides CONTRACT_FIELDS (rj_isa_diff's lane-undef
+# contracts): undefined inactive input lanes, and the VGPRs whose inactive lanes reach the caller.
+CDNA5_FIELDS = {"vgpr_undef_inactive_old", "vgpr_undef_inactive_new", "vgpr_keep_inactive"}
+
 # frame_preserved entries -> RjIsa.Logic.Export.FrameItem
 FRAME_ITEMS = {
     "status_except_scc": ".statusExceptScc",
@@ -78,8 +108,9 @@ FRAME_ITEMS = {
     "sleep_cycles": ".sleepCycles",
 }
 
-# SGPRs per target (rj_isa_diff Target::sgprs()); the exporter only accepts gfx950.
-TARGET_SGPRS = {"gfx950": 102}
+# SGPRs per target (rj_isa_diff Target::sgprs()); the exporter accepts gfx950 (cdna4) and
+# gfx1250 (--arch cdna5).
+TARGET_SGPRS = {"gfx950": 102, "gfx1250": 106}
 
 SCALAR_CELLS = {
     "exec_lo": ".execLo", "exec_hi": ".execHi", "vcc_lo": ".vccLo", "vcc_hi": ".vccHi",
@@ -168,8 +199,8 @@ def side_code(region, side):
     return pc0, words, lines
 
 
-def plan(case, results, rid):
-    """The goal data of region `rid`, or Refused."""
+def plan(case, results, rid, arch="cdna4"):
+    """The goal data of region `rid` (gfx950, or gfx1250 for `arch` cdna5), or Refused."""
     regs = {r.get("id"): r for r in all_regions(case)}
     if rid not in regs:
         raise Refused(f"no region {rid!r}")
@@ -179,15 +210,20 @@ def plan(case, results, rid):
     if reg.get("synthetic"):
         raise Refused("synthetic region (an injected or mutated side)")
     c = reg.get("contract") or {}
-    unknown = sorted(set(c) - CONTRACT_FIELDS)
+    unknown = sorted(set(c) - CONTRACT_FIELDS - (CDNA5_FIELDS if arch == "cdna5" else set()))
     if unknown:
         raise Refused(f"contract fields the exporter does not know: {', '.join(unknown)}")
     if c.get("status") == "UNRESOLVED":
         raise Refused("contract UNRESOLVED")
-    if c.get("target") != "gfx950":
+    if arch == "cdna5":
+        if c.get("target") != "gfx1250":
+            raise Refused(f"target {c.get('target')}: the cdna5 export is gfx1250 only")
+        if c.get("wave") != "wave32":
+            raise Refused(f"{c.get('wave')}: the exported configuration is gfx1250 wave32")
+    elif c.get("target") != "gfx950":
         raise Refused(f"target {c.get('target')}: the Lean instruction table is CDNA4 "
                       "(gfx950) only")
-    if c.get("wave") != "wave64":
+    elif c.get("wave") != "wave64":
         raise Refused(f"{c.get('wave')}: the exported configuration is gfx950 wave64")
     if c.get("arithmetic") != "default":
         raise Refused(f"arithmetic {c.get('arithmetic')}")
@@ -312,6 +348,16 @@ def plan(case, results, rid):
                      f"undefined input through ({counts.get('undef_masked', 0)} case(s), "
                      "`undef_masked`) and no case needed its per-bit don't-care mask, so the "
                      "goal is at least as strong as the contract.")
+    keep = []
+    if arch == "cdna5":
+        uil = [f"{n} {c[f]}" for f, n in (("vgpr_undef_inactive_old", "old"),
+                                          ("vgpr_undef_inactive_new", "new")) if c.get(f)]
+        if uil:
+            notes.append("Undefined inactive input lanes (" + "; ".join(uil) + "): the goal "
+                         "compares the observed lanes exactly whatever the inactive lanes hold "
+                         f"({counts.get('undef_lane_masked', 0)} case(s) `undef_lane_masked`), "
+                         "so it is at least as strong as the contract.")
+        keep = [vgpr(r) for r in locs(c.get("vgpr_keep_inactive"))]
     return {
         "region": rid,
         "old": (old_pc, old_words, old_lines),
@@ -328,6 +374,8 @@ def plan(case, results, rid):
         "status": c.get("status"),
         "valid": res.get("counts", {}).get("valid_pairs"),
         "target": c.get("target"),
+        "wave": c.get("wave"),
+        "keep": keep,
     }
 
 
@@ -368,7 +416,9 @@ def wrap(text, width=100):
     return textwrap.wrap(text, width=width, break_long_words=False, break_on_hyphens=False)
 
 
-def render(g, module, source):
+def render(g, module, source, arch="cdna4"):
+    if arch == "cdna5":
+        return render5(g, module, source)
     ns = f"RjIsa.Logic.Export.Gen.{module}"
     doc = [f"# rj_isa_diff export: {source['title']}", ""]
     doc += wrap(f"Generated by `tools/isadiff/export_lean.py` from `{source['case']}` (region "
@@ -461,6 +511,110 @@ end {ns}
 """
 
 
+def render5(g, module, source):
+    """The gfx1250 module: the vocabulary of RjIsa.Logic.Export.Cdna5 over the cdna5 issue
+    machine, with the `keep` clause."""
+    ns = f"RjIsa.Logic.Export.Cdna5.Gen.{module}"
+    doc = [f"# rj_isa_diff export: {source['title']}", ""]
+    doc += wrap(f"Generated by `tools/isadiff/export_lean.py --arch cdna5` from `{source['case']}` "
+                f"(region `{g['region']}`); do not edit.")
+    for line in source.get("provenance", []):
+        doc += [""] + wrap(line)
+    doc += [""] + wrap(f"Contract {g['status']}, target {g['target']} {g['wave']}; rj_isa_diff "
+                       f"test: NO_MISMATCH_FOUND on {g['valid']} valid case(s).") + [""]
+    for side in ("old", "new"):
+        pc, _, lines = g[side]
+        doc.append(f"{side} (from 0x{pc:x}):")
+        doc.append("")
+        if not lines:
+            doc.append("    (empty)")
+        for p, ws, asm in lines:
+            doc.append(f"    {p}  {ws:<18} {asm}")
+        doc.append("")
+    for n in g["notes"]:
+        doc += wrap(n) + [""]
+    while doc and doc[-1] == "":
+        doc.pop()
+    body = "\n".join(doc)
+    (old_pc, old_words, _), (new_pc, new_words, _) = g["old"], g["new"]
+    con = (f"  mode := {bv32(g['mode'])}\n"
+           f"  execNonzero := {'true' if g['exec_nonzero'] else 'false'}\n")
+    if g["constraints"]:
+        con += f"  constraints := {lean_list(g['constraints'], 4)}\n"
+    if g["in_masks"]:
+        con += "  inputMasks := [" + ", ".join(f"({r}, {bv32(m)})" for r, m in g["in_masks"]) + "]\n"
+    con += f"  liveOut := {lean_list(g['items'], 4)}"
+    if g["canary"]:
+        con += f"\n  canary := {lean_list(g['canary'], 4)}"
+    if g["vcanary"]:
+        con += "\n  vgprCanary := [" + ", ".join(str(r) for r in g["vcanary"]) + "]"
+    keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
+    return f"""-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Export.Cdna5.Basic
+
+/-!
+{body}
+-/
+
+namespace {ns}
+
+open RjIsa RjIsa.Logic RjIsa.Logic.Export.Cdna5
+open RjIsa.Logic.Export (Contract FrameItem)
+
+/-- The old side's words. -/
+def oldCode : Array (BitVec 32) :={lean_words(old_words)}
+
+/-- The new side's words. -/
+def newCode : Array (BitVec 32) :={lean_words(new_words)}
+
+/-- The old region's first PC. -/
+def oldBase : BitVec 64 := 0x{old_pc:x}#64
+
+/-- The new region's first PC. -/
+def newBase : BitVec 64 := 0x{new_pc:x}#64
+
+/-- The region's contract. -/
+def contract : Contract where
+{con}
+
+/-- The old region: entered at `oldBase`, left at its end. -/
+def rOld : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
+  Wave.Region.ofRange oldBase oldCode (Pre contract)
+
+/-- The new region. -/
+def rNew : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
+  Wave.Region.ofRange newBase newCode (Pre contract)
+
+/-- The contract's `frame_preserved`. -/
+def frameItems : List FrameItem := {lean_list(g['frame'], 4)}
+
+/-- The contract's `vgpr_keep_inactive`. -/
+def keepInactive : List Nat := {keep}
+
+/-- **The exported goal.** From every state satisfying the contract's precondition both regions
+reach their exit, and the exit states permit the same live-out observations. -/
+def goal : Prop := Equiv machine (Pre contract) (Obs contract) rOld rNew
+
+/-- The rest of the contract's entry relation: the old side's observation does not depend on
+the canaries (`relational`). -/
+def inputs : Prop := InputsOnly machine contract rOld
+
+/-- The contract's frame clause: each side keeps `frameItems`. -/
+def frame : Prop :=
+  Preserves machine (Pre contract) frameItems rOld ∧
+    Preserves machine (Pre contract) frameItems rNew
+
+/-- The contract's keep-inactive clause: off the entry EXEC, new's exit agrees with old's on
+`keepInactive`. -/
+def keep : Prop := KeepsInactive machine (Pre contract) keepInactive rOld rNew
+
+/-- The whole contract. -/
+def full : Prop := goal ∧ inputs ∧ frame ∧ keep
+
+end {ns}
+"""
+
+
 def load(case_dir):
     d = Path(case_dir)
     case = json.loads((d / "case.json").read_text())
@@ -477,12 +631,12 @@ def cmd_export(a):
     case, results = load(a.case_dir)
     rid = a.region or (all_regions(case)[0]["id"] if all_regions(case) else "r0")
     try:
-        g = plan(case, results, rid)
+        g = plan(case, results, rid, a.arch)
     except Refused as e:
         print(f"refused: {e}")
         return 1
     text = render(g, a.module, {"title": a.source or a.module, "case": a.case_dir,
-                                "provenance": []})
+                                "provenance": []}, a.arch)
     if a.out:
         Path(a.out).write_text(text)
     else:
@@ -503,7 +657,7 @@ def cmd_scan(a):
             case, results = load(cdir)
             for reg in all_regions(case):
                 try:
-                    g = plan(case, results, reg["id"])
+                    g = plan(case, results, reg["id"], a.arch)
                     rows.append((root, name, reg["id"], "exported",
                                  f"{len(g['old'][1])}/{len(g['new'][1])} words"))
                 except Refused as e:
@@ -530,7 +684,8 @@ def cmd_scan(a):
 
 
 def cmd_gen(a):
-    man = json.loads(MANIFEST.read_text())
+    manifest, gen_dir, gen_index, begin, end, gen_ns = layout(a.arch)
+    man = json.loads(manifest.read_text())
     bad = []
     want = {}
     modules = []
@@ -542,7 +697,7 @@ def cmd_gen(a):
             if h != e["sha256"][f]:
                 bad.append(f"{e['case']}/{f}: sha256 {h} is not the manifest's")
         try:
-            g = plan(case, results, e["region"])
+            g = plan(case, results, e["region"], a.arch)
             got = None
         except Refused as ex:
             g, got = None, str(ex)
@@ -556,22 +711,25 @@ def cmd_gen(a):
             continue
         src = {"title": e["title"], "case": e["case"] + "/case.json",
                "provenance": e.get("provenance", [])}
-        want[GEN_DIR / f"{e['module']}.lean"] = render(g, e["module"], src)
+        want[gen_dir / f"{e['module']}.lean"] = render(g, e["module"], src, a.arch)
         modules.append(e["module"])
+    if a.arch == "cdna5":
+        what = "gfx1250 rj_isa_diff goals (`tools/isadiff/export_lean.py --arch cdna5 gen`)"
+    else:
+        what = "rj_isa_diff goals (`tools/isadiff/export_lean.py gen`)"
     index = ("-- SPDX-License-Identifier: MIT\n"
-             + "".join(f"import RjIsa.Logic.Export.Gen.{m}\n" for m in sorted(modules))
-             + "\n/-! The exported rj_isa_diff goals (`tools/isadiff/export_lean.py gen`); do "
-             "not edit. -/\n")
-    want[GEN_INDEX] = index
+             + "".join(f"import {gen_ns}.{m}\n" for m in sorted(modules))
+             + f"\n/-! The exported {what}; do not edit. -/\n")
+    want[gen_index] = index
     # RjIsa.lean imports every module (isalint and scripts/ci_logic.sh cover them through it).
-    block = (f"{BLOCK_BEGIN}\nimport RjIsa.Logic.Export.Gen\n"
-             + "".join(f"import RjIsa.Logic.Export.Gen.{m}\n" for m in sorted(modules))
-             + f"{BLOCK_END}\n")
+    block = (f"{begin}\nimport {gen_ns}\n"
+             + "".join(f"import {gen_ns}.{m}\n" for m in sorted(modules))
+             + f"{end}\n")
     top = ROOT_MODULE.read_text()
-    m = re.search(rf"^{re.escape(BLOCK_BEGIN)}\n.*?^{re.escape(BLOCK_END)}\n", top, re.S | re.M)
+    m = re.search(rf"^{re.escape(begin)}\n.*?^{re.escape(end)}\n", top, re.S | re.M)
     want[ROOT_MODULE] = (top[:m.start()] + block + top[m.end():] if m
                          else top + ("" if top.endswith("\n") else "\n") + block)
-    stale = sorted(p for p in GEN_DIR.glob("*.lean") if p not in want)
+    stale = sorted(p for p in gen_dir.glob("*.lean") if p not in want)
     for p in stale:
         bad.append(f"{p.relative_to(ROOT)}: not in the manifest")
     for p, text in sorted(want.items()):
@@ -590,15 +748,16 @@ def cmd_gen(a):
 
 def cmd_add(a):
     """Copy a case dir's JSON into oracle/isadiff/NAME and add (or replace) its manifest entry."""
+    manifest = layout(a.arch)[0]
     src = Path(a.case_dir)
-    dst = MANIFEST.parent / a.name
+    dst = manifest.parent / a.name
     dst.mkdir(parents=True, exist_ok=True)
     hashes = {}
     for f in ("case.json", "results.json"):
         data = (src / f).read_bytes()
         (dst / f).write_bytes(data)
         hashes[f] = hashlib.sha256(data).hexdigest()
-    man = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"entries": []}
+    man = json.loads(manifest.read_text()) if manifest.exists() else {"entries": []}
     e = {"case": str(dst.relative_to(ROOT)), "region": a.region, "sha256": hashes,
          "provenance": a.provenance or []}
     if a.refused:
@@ -607,12 +766,14 @@ def cmd_add(a):
         e["module"], e["title"] = a.module, a.title or a.module
     man["entries"] = [x for x in man["entries"]
                       if (x["case"], x["region"]) != (e["case"], e["region"])] + [e]
-    MANIFEST.write_text(json.dumps(man, indent=1) + "\n")
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(man, indent=1) + "\n")
     return 0
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--arch", choices=("cdna4", "cdna5"), default="cdna4")
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export")
     e.add_argument("case_dir")

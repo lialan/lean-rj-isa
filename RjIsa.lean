@@ -189,3 +189,24 @@ import RjIsa.Machine.Cdna5.Barrier
 import RjIsa.Machine.Cdna5.BarrierCu
 import RjIsa.Machine.Cdna5.ClusterDispatch
 import RjIsa.Machine.Cdna5.ClusterMem
+import RjIsa.Logic.Cdna5.Wave
+import RjIsa.Logic.Cdna5.MachineWave
+import RjIsa.Logic.Cdna5.MachineLift
+import RjIsa.Logic.Examples.Cdna5.Common
+import RjIsa.Logic.Examples.Cdna5.Insts
+import RjIsa.Logic.Examples.Cdna5.Perm
+import RjIsa.Logic.Examples.Cdna5.Bodies
+import RjIsa.Logic.Examples.Cdna5.BodyPerm
+import RjIsa.Logic.Examples.Cdna5.Pr247220
+import RjIsa.Logic.Examples.Cdna5.Machine
+import RjIsa.Logic.Export.Cdna5.Basic
+import RjIsa.Logic.Export.Cdna5.Adapt
+import RjIsa.Logic.Export.Cdna5.Proofs
+import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
+import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220_permlane16_uniform
+import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220_permlanex16_uniform
+-- export5:begin (tools/isadiff/export_lean.py --arch cdna5 gen writes this block)
+import RjIsa.Logic.Export.Cdna5.Gen
+import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlane16_uniform
+import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlanex16_uniform
+-- export5:end

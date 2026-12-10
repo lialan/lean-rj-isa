@@ -3,8 +3,9 @@
 """V6 status of the V5 case studies (docs/v5.md): does each theorem (the PR equivalences and the
 loop spec) apply to rocjitsu?
 
-  v6_report.py [--root DIR] [--out FILE] [--o2-results FILE] [--check]
-  v6_report.py --refresh-snapshot [--runs-root DIR]...
+  v6_report.py [--arch cdna4|cdna5] [--root DIR] [--out FILE] [--o2-results FILE] [--check]
+  v6_report.py [--arch cdna4|cdna5] --refresh-snapshot [--runs-root DIR]... [--kernels-root DIR]
+  v6_report.py --arch cdna5 --check-kernels DIR
 
 Every input of the report and of --check is in the tree; nothing outside it is read:
 
@@ -42,6 +43,26 @@ theorem's file lacks the theorem or one of its class ids, a form has no O1 evide
 depends on an axiom other than propext, Classical.choice and Quot.sound, the snapshot or the O2
 fixtures are unusable, or the committed report's verdicts or axioms differ from the recomputed
 ones. Counts may drift without failing the check; verdicts and axioms may not.
+
+--arch cdna5 (default cdna4, everything above, unchanged) reports the gfx1250 theorems
+(`THEOREMS5`) to reports/v6_cdna5.md by the same rule, with the gfx1250 inputs:
+
+* O1: the cdna5 status (`build("cdna5")`); names from inventory/isa/cdna5/forms.jsonl.
+* shadow comparisons: the sum of two committed snapshots. `SNAPSHOT5` holds p8-ffi5's campaign
+  (`PRODUCTION5`: the suites of tools/ffi/campaign5.py, docs/campaign5.md, summed by
+  `campaign5.py v6`). `KSNAPSHOT5` holds the shadow kernels `KERNELS5`
+  (oracle/v6/cdna5/<name>.hip, run by scripts/v6_kernels5.sh on the same patched rocjitsu and
+  production library). `--arch cdna5 --refresh-snapshot [--runs-root CAMPAIGN] [--kernels-root
+  DIR]` rewrites both: `SNAPSHOT5` by `campaign5.py v6` over the campaign run root (default
+  ~/rjisa-builds/p8-ffi5-campaign), `KSNAPSHOT5` from DIR/<name>/shadow/report.json (default
+  ~/rjisa-builds/v6-kernels5). `--check-kernels DIR` fails unless the shadow reports under DIR
+  (a rerun of scripts/v6_kernels5.sh) have the per-class counters of `KSNAPSHOT5`.
+* O2: the gfx1250 region fixtures (inventory/isa/cdna5/o2_fixtures, checked by `gen.py --arch
+  cdna5 check --fixtures`) replayed on the gfx1250 machine `Isa.cdna5` by `isatest_o2 --arch
+  cdna5` (results checked by `gen.py --arch cdna5 check-results`: no failing record). The
+  results count the outcomes per region, not per record, so a record counts when every record
+  of its region passes (no pending record, no decided gap); the machine paths are those of
+  `MPATHS` read from its `executed` trace with the cdna5 forms (`o2_coverage`).
 """
 
 import argparse
@@ -94,6 +115,17 @@ ARITH = ("rj_arith_direct", "rj_arith_helper")
 
 V5 = "RjIsa/Logic/Examples/V5/"
 MV5 = "RjIsa/Logic/Examples/Machine/V5.lean"
+
+# gfx1250 (`--arch cdna5`): p8-ffi5's campaign snapshot and its production shadow runs (the
+# campaign5.py suites, docs/campaign5.md "Suites"); the snapshot of the shadow kernels of
+# scripts/v6_kernels5.sh; the O2 fixtures.
+SNAPSHOT5 = "inventory/isa/cdna5/v6_shadow.json"
+PRODUCTION5 = ["fuzz", "gtest", "semantics", "simd"]
+KSNAPSHOT5 = "inventory/isa/cdna5/v6_shadow_kernels.json"
+KERNELS5 = ["permlane16"]
+FIXTURES5 = "inventory/isa/cdna5/o2_fixtures"
+FORMS5 = "inventory/isa/cdna5/forms.jsonl"
+C5 = "RjIsa/Logic/Examples/Cdna5/"
 
 
 def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=(), loop=None):
@@ -209,6 +241,21 @@ THEOREMS = (
 )
 
 
+# PR #247220 on gfx1250: v_mov_b32_e32, s_delay_alu, v_permlane16_b32 (v_permlanex16_b32) to the
+# v_mov_b32_e32 alone.
+PR247220 = [(292, E), (143, E), (842, E), (843, E)]
+PR247220_TITLE = ("`permlane16_uniform`/`permlanex16_uniform` (gfx1250): `V_PERMLANE16`/"
+                  "`V_PERMLANEX16` of a uniform value to its source")
+
+THEOREMS5 = [
+    thm(C5 + "Pr247220.lean", "RjIsa.Logic.Examples.Cdna5.Pr247220.equiv", 247220,
+        PR247220_TITLE, PR247220, [(292, E)]),
+    thm(C5 + "Machine.lean", "RjIsa.Logic.Examples.Cdna5.Machine.equiv247220", 247220,
+        PR247220_TITLE, PR247220, [(292, E)], "machine", C5 + "Pr247220.lean",
+        LIFT + ("two-dword",)),
+]
+
+
 def load_tool(root, rel, name):
     spec = importlib.util.spec_from_file_location(name, os.path.join(root, rel))
     mod = importlib.util.module_from_spec(spec)
@@ -222,13 +269,13 @@ def sha256(data):
 
 # ---- O1 ----
 
-def load_o1(root):
-    """class id -> the class of tools/isa_status.py's build (paths with their status and rows,
-    stale rows marked; `memory` for a memory class)."""
+def load_o1(root, arch="cdna4"):
+    """class id -> the class of tools/isa_status.py's build of `arch` (paths with their status
+    and rows, stale rows marked; `memory` for a memory class)."""
     st = load_tool(root, "tools/isa_status.py", "isa_status")
     with open(os.path.join(root, "inventory/upstream.lock.json")) as f:
         lock = json.load(f)
-    doc = st.build("cdna4", lock, root)
+    doc = st.build(arch, lock, root)
     return {c["id"]: c for c in doc["classes"]}, doc["evidence_identity"]
 
 
@@ -300,17 +347,17 @@ def refresh_snapshot(root, runs_roots):
     print(f"v6_report: wrote {SNAPSHOT}: {len(reports)} reports, {len(classes)} classes")
 
 
-def load_snapshot(root):
-    p = os.path.join(root, SNAPSHOT)
+def load_snapshot(root, snapshot=SNAPSHOT):
+    p = os.path.join(root, snapshot)
     if not os.path.exists(p):
-        return None, [f"{SNAPSHOT} missing (run --refresh-snapshot)"]
+        return None, [f"{snapshot} missing (run --refresh-snapshot)"]
     with open(p) as f:
         snap = json.load(f)
     bad = []
     if snap.get("schema") != 1 or not isinstance(snap.get("classes"), dict):
-        bad.append(f"{SNAPSHOT}: not a schema 1 snapshot")
+        bad.append(f"{snapshot}: not a schema 1 snapshot")
     elif not snap.get("reports"):
-        bad.append(f"{SNAPSHOT}: no reports")
+        bad.append(f"{snapshot}: no reports")
     return snap, bad
 
 
@@ -330,6 +377,118 @@ def shadow_of(snap, form):
     elif path == SDWA:
         note += "; SDWA calls (served_sdwa), mismatches of the class"
     return comp, t["mismatched"], note
+
+
+def write_snapshot(path, head, classes):
+    """A snapshot in the schema of `SNAPSHOT` (one line per class)."""
+    text = json.dumps(head, indent=1, sort_keys=True)
+    rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, sort_keys=True)}"
+                      for k, v in sorted(classes.items(), key=lambda kv: int(kv[0])))
+    text = text[:-2] + ',\n "classes": {\n' + rows + "\n }\n}\n"
+    json.loads(text)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def kernel_counters(kernels_root):
+    """(reports, per-class counters) of the shadow reports of `KERNELS5` under `kernels_root`
+    (scripts/v6_kernels5.sh), summed as `campaign5.py v6` sums (`modifier:dpp` the served DPP
+    calls, `execute_impl` the rest)."""
+    classes, reports = {}, []
+    for name in KERNELS5:
+        p = os.path.join(os.path.expanduser(kernels_root), name, "shadow", "report.json")
+        if not os.path.exists(p):
+            sys.exit(f"v6_report: no shadow report {p} (scripts/v6_kernels5.sh)")
+        with open(p, "rb") as f:
+            raw = f.read()
+        r = json.loads(raw)
+        if r.get("arch") != "cdna5" or "shadow" not in r.get("modes", []):
+            sys.exit(f"v6_report: {p} is not a cdna5 shadow report")
+        reports.append({"path": f"{name}/shadow/report.json", "sha256": sha256(raw),
+                        "schema": r.get("schema")})
+        for row in r.get("per_class", []):
+            t = classes.setdefault(str(row["class_id"]), {
+                "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
+            comp, dpp = row.get("shadow_compared", 0), row.get("served_dpp", 0)
+            t["reports"] += 1
+            t["mismatched"] += row.get("shadow_mismatched", 0)
+            t["compared"][E] += comp - dpp
+            t["compared"][DPP] += dpp
+    return reports, classes
+
+
+def check_kernels(root, kernels_root):
+    """Whether the kernel reports under `kernels_root` have `KSNAPSHOT5`'s per-class counters."""
+    ks, bad = load_snapshot(root, KSNAPSHOT5)
+    if ks is None or bad:
+        for b in bad:
+            print("v6_report:", b, file=sys.stderr)
+        return False
+    _reports, classes = kernel_counters(kernels_root)
+    diff = sorted((k for k in set(classes) | set(ks["classes"])
+                   if classes.get(k) != ks["classes"].get(k)), key=int)
+    for k in diff:
+        print(f"v6_report: {KSNAPSHOT5}: class {k}: committed {ks['classes'].get(k)}, rerun "
+              f"{classes.get(k)}", file=sys.stderr)
+    return not diff
+
+
+def refresh_snapshot5(root, runs_roots, kernels_root):
+    """`SNAPSHOT5` by `tools/ffi/campaign5.py v6` over the campaign run root, `KSNAPSHOT5` from the
+    shadow reports of `KERNELS5` under `kernels_root` (`kernel_counters`)."""
+    tilde = lambda d: os.path.abspath(os.path.expanduser(d)).replace(os.path.expanduser("~"), "~")
+    if len(runs_roots) != 1:
+        sys.exit("v6_report: --arch cdna5 takes one campaign run root (--runs-root)")
+    env = dict(os.environ, RJISA_CAMPAIGN5_OUT=os.path.abspath(os.path.expanduser(runs_roots[0])))
+    subprocess.run([sys.executable, "-I", "tools/ffi/campaign5.py", "v6"], cwd=root, env=env,
+                   check=True)
+    with open(os.path.join(root, SNAPSHOT5)) as f:
+        snap = json.load(f)
+    if snap.get("production") != sorted(PRODUCTION5):
+        sys.exit(f"v6_report: {SNAPSHOT5} sums the suites {snap.get('production')}, not "
+                 f"PRODUCTION5 {sorted(PRODUCTION5)}")
+    reports, classes = kernel_counters(kernels_root)
+    head = {"schema": 1, "arch": "cdna5",
+            "generated_by": "tools/v6_report.py --arch cdna5 --refresh-snapshot",
+            "runs_roots": [tilde(kernels_root)], "production": [f"kernels/{n}" for n in KERNELS5],
+            "sources": {n: f"oracle/v6/cdna5/{n}.hip" for n in KERNELS5}, "reports": reports}
+    write_snapshot(os.path.join(root, KSNAPSHOT5), head, classes)
+    print(f"v6_report: wrote {KSNAPSHOT5}: {len(reports)} reports, {len(classes)} classes")
+
+
+def load_snapshot5(root):
+    """The gfx1250 counters: `SNAPSHOT5` plus `KSNAPSHOT5`, summed per class and path."""
+    snap, bad = load_snapshot(root, SNAPSHOT5)
+    ks, kbad = load_snapshot(root, KSNAPSHOT5)
+    bad += kbad
+    if snap is None or ks is None or bad:
+        return snap, bad
+    if snap.get("production") != sorted(PRODUCTION5):
+        bad.append(f"{SNAPSHOT5}: suites {snap.get('production')}, not PRODUCTION5")
+    if ks.get("production") != [f"kernels/{n}" for n in KERNELS5]:
+        bad.append(f"{KSNAPSHOT5}: kernels {ks.get('production')}, not KERNELS5")
+    classes = json.loads(json.dumps(snap["classes"]))
+    for k, v in ks["classes"].items():
+        t = classes.setdefault(k, {"reports": 0, "mismatched": 0,
+                                   "compared": {E: 0, DPP: 0, SDWA: 0}})
+        t["reports"] += v["reports"]
+        t["mismatched"] += v["mismatched"]
+        for p, n in v["compared"].items():
+            t["compared"][p] = t["compared"].get(p, 0) + n
+    return {"campaign": snap, "kernels": ks, "classes": classes}, bad
+
+
+def shadow_of5(snap, form):
+    """`shadow_of` on the summed gfx1250 counters, the note split by snapshot."""
+    comp, mis, _ = shadow_of(snap, form)
+    cls, path = form
+    parts = []
+    for key, what in (("campaign", "campaign"), ("kernels", "kernels")):
+        t = ((snap or {}).get(key) or {}).get("classes", {}).get(str(cls))
+        if t is not None:
+            parts.append(f"{what} {t['compared'].get(path, 0)} ({t['reports']} "
+                         f"report{'s' if t['reports'] != 1 else ''})")
+    return comp, mis, "; ".join(parts) or "class in no production shadow report"
 
 
 # ---- O2 ----
@@ -406,10 +565,62 @@ def load_o2(root, results_path):
             "corpus": m.get("corpus_identity"), "problems": bad}
 
 
-def o2_coverage(root, passing):
-    """machine path -> passing records covering it; class id -> passing records executing it."""
+def load_o2_5(root, results_path):
+    """The counted gfx1250 fixture records: the manifest matches the tree and its shards
+    (`gen.py --arch cdna5 check --fixtures`); the replay (`isatest_o2 --arch cdna5`, or
+    `results_path`) has the manifest's results identity and no failing record (`gen.py --arch
+    cdna5 check-results`). The results count outcomes per region, so a record counts when every
+    record of its region passes; `held` lists the other regions with their outcomes."""
+    gen = [sys.executable, "-I", "tools/region/gen.py", "--arch", "cdna5"]
+    with open(os.path.join(root, FIXTURES5, "manifest.json")) as f:
+        m = json.load(f)
+    bad = []
+    p = subprocess.run(gen + ["check", "--fixtures"], cwd=root, capture_output=True, text=True)
+    if p.returncode:
+        bad.append(f"gen.py --arch cdna5 check --fixtures: {(p.stderr or p.stdout).strip()}")
+    records = []
+    with tempfile.TemporaryDirectory() as tmp:
+        files = []
+        for sh in m.get("shards", []):
+            with open(os.path.join(root, FIXTURES5, sh["path"]), "rb") as f:
+                data = gzip.decompress(f.read())
+            records += [json.loads(l) for l in data.decode().splitlines() if l]
+            files.append(os.path.join(tmp, sh["path"][:-len(".gz")]))
+            with open(files[-1], "wb") as f:
+                f.write(data)
+        res_path = results_path
+        if not res_path:
+            subprocess.run(["lake", "build", "isatest_o2"], cwd=root, check=True,
+                           stdout=subprocess.DEVNULL)
+            res_path = os.path.join(tmp, "results.json")
+            subprocess.run([os.path.join(root, ".lake/build/bin/isatest_o2"), "--arch", "cdna5",
+                            "--manifest", os.path.join(root, FIXTURES5, "manifest.json"),
+                            "--results", res_path] + files, cwd=root, stdout=subprocess.DEVNULL)
+        if not os.path.exists(res_path):
+            bad.append("isatest_o2 --arch cdna5 wrote no results")
+            res = {}
+        else:
+            p = subprocess.run(gen + ["check-results", res_path, "--fixtures"], cwd=root,
+                               capture_output=True, text=True)
+            if p.returncode:
+                bad.append(f"gen.py --arch cdna5 check-results: {(p.stderr or p.stdout).strip()}")
+            with open(res_path) as f:
+                res = json.load(f)
+    regions = res.get("regions", {})
+    held = {k: v for k, v in sorted(regions.items()) if set(v) != {"pass"}}
+    passing = [] if bad else [r for r in records
+                              if r.get("region") in regions and r.get("region") not in held]
+    return {"passing": passing, "records": len(records), "fail": sorted(res.get("fail", [])),
+            "pass": res.get("pass"), "pending": res.get("pending"),
+            "decided": res.get("decided_gaps"), "held": held,
+            "corpus": m.get("corpus_identity"), "problems": bad}
+
+
+def o2_coverage(root, passing, forms="inventory/isa/cdna4/forms.jsonl"):
+    """machine path -> passing records covering it; class id -> passing records executing it
+    (`forms`: the forms.jsonl of the records' architecture, mapping a mnemonic to its classes)."""
     by_mnem, kind = collections.defaultdict(set), {}
-    with open(os.path.join(root, "inventory/isa/cdna4/forms.jsonl")) as f:
+    with open(os.path.join(root, forms)) as f:
         for line in f:
             r = json.loads(line)
             kind[r["id"]] = r["kind"]
@@ -481,7 +692,9 @@ def load_axioms(root, res):
 
 # ---- evaluation ----
 
-def evaluate(root, o2_results):
+def evaluate(root, o2_results, arch="cdna4"):
+    if arch == "cdna5":
+        return evaluate5(root, o2_results)
     names = {}
     with open(os.path.join(root, "inventory/isa/cdna4/forms.jsonl")) as f:
         for line in f:
@@ -522,6 +735,116 @@ def evaluate(root, o2_results):
                         verdict="applies to rocjitsu" if not missing else "Lean-only"))
     info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2}
     return out, info
+
+
+def evaluate5(root, o2_results):
+    """`evaluate` for gfx1250: O1 of the cdna5 build, the summed gfx1250 snapshots
+    (`load_snapshot5`), the gfx1250 O2 fixture replay (`load_o2_5`) and its coverage with the
+    cdna5 forms."""
+    names = {}
+    with open(os.path.join(root, FORMS5)) as f:
+        for line in f:
+            r = json.loads(line)
+            names[r["id"]] = r["mnemonic"]
+    o1, o1_ident = load_o1(root, "cdna5")
+    snap, snap_bad = load_snapshot5(root)
+    o2 = load_o2_5(root, o2_results)
+    cov, per_class = o2_coverage(root, o2["passing"], FORMS5)
+    ax = load_axioms(root, THEOREMS5)
+    out = []
+    for t in THEOREMS5:
+        forms = []
+        for fm in t["before"] + t["after"]:
+            if fm not in forms:
+                forms.append(fm)
+        rows, missing = [], []
+        for fm in forms:
+            cls, p = fm
+            ok, o1t = o1_status(o1, fm)
+            comp, mis, note = shadow_of5(snap, fm)
+            name = names.get(cls, "?")
+            if not ok:
+                missing.append(f"class {cls} {name} ({p}) not O1-passing")
+            if comp == 0:
+                missing.append(f"class {cls} {name} ({p}) never shadow-compared")
+            if mis:
+                missing.append(f"class {cls} {name} ({p}) has {mis} shadow mismatches")
+            rows.append((cls, name, p, o1t, comp, mis, note, per_class.get(cls, 0)))
+        mrows = []
+        for mp in t["mpaths"]:
+            n = len(cov[mp])
+            mrows.append((mp, n, cov[mp][:3]))
+            if n == 0:
+                missing.append(f"machine path {mp} not covered by a passing O2 fixture record")
+        axioms = ax.get(t["thm"])
+        out.append(dict(t, rows=rows, mrows=mrows, missing=missing, axioms=axioms,
+                        verdict="applies to rocjitsu" if not missing else "Lean-only"))
+    info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2}
+    return out, info
+
+
+def render5(res, info):
+    """The gfx1250 report (`render` with the gfx1250 inputs)."""
+    snap = info["snapshot"] or {}
+    o1, o2 = info["o1"], info["o2"]
+    camp, kern = snap.get("campaign") or {}, snap.get("kernels") or {}
+    roots = lambda s: ", ".join(f"`{d}`" for d in s.get("runs_roots", []))
+    nrep = sum(r.get("reports", 0) for r in camp.get("reports", []))
+    suites = ", ".join(sorted(r["suite"] for r in camp.get("reports", [])))
+    kernels = ", ".join(f"`{s}`" for s in (kern.get("sources") or {}).values())
+    nk = len(kern.get("reports", []))
+    held = "; ".join(f"`{k}` ({', '.join(f'{n} {o}' for o, n in sorted(v.items()))})"
+                     for k, v in o2.get("held", {}).items())
+    lines = [
+        "# V6 on gfx1250: do the gfx1250 V5 equivalences apply to rocjitsu?", "",
+        "Generated by `tools/v6_report.py --arch cdna5`; see `docs/v5.md` (\"V6 on gfx1250\") for "
+        "the theorems, the rule and the evidence. The rule is the gfx950 one: an issue-level "
+        "theorem applies to rocjitsu when every form its regions use is O1-passing (current "
+        "corpus identity, no stale row) and shadow-compared with zero mismatches; a machine-level "
+        "theorem when, in addition, every machine path it uses is covered by a passing O2 fixture "
+        "record replayed on the gfx1250 wave machine. Otherwise it is Lean-only.", "",
+        f"* O1: `tools/isa_status.py` cdna5 path status; {o1['rows']} evidence rows of the pin, "
+        f"{o1['stale']} stale.",
+        f"* Shadow counters: the campaign snapshot `{SNAPSHOT5}` ({nrep} production shadow reports "
+        f"of the suites {suites}, run root {roots(camp)}) plus the kernel snapshot "
+        f"`{KSNAPSHOT5}` ({nk} shadow report{'s' if nk != 1 else ''} of {kernels}, "
+        f"scripts/v6_kernels5.sh, run root {roots(kern)}), summed per class.",
+        f"* O2: the gfx1250 region fixtures (`{FIXTURES5}`, corpus `{o2['corpus']}`, "
+        f"{o2['records']} records) replayed on `Isa.cdna5` by `isatest_o2 --arch cdna5`: "
+        f"{o2['pass']} pass, {o2['pending']} pending, {o2['decided']} decided gaps, "
+        f"{len(o2['fail'])} failing. Counted: the {len(o2['passing'])} records of the regions "
+        "whose every record passes" + (f"; not counted: {held}" if held else "")
+        + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", "",
+        "| theorem | level | PR or loop | verdict | axioms |", "|---|---|---|---|---|"]
+    for t in res:
+        ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "?"
+        lines.append(f"| `{t['thm']}` | {t['level']} | {subject(t)} | {t['verdict']} | {ax} |")
+    lines.append("")
+    for t in res:
+        ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "not reported"
+        lines += [f"## PR #{t['pr']}: {t['title']} ({t['level']})", "",
+                  f"`{t['thm']}` (`{t['path']}`)", "", f"**Axioms:** {ax}", ""]
+        if t["level"] == "machine":
+            lines += ["| class | mnemonic | path | O1 | shadow compared | mismatched | O2 records "
+                      "| note |", "|---|---|---|---|---|---|---|---|"]
+            for (cls, name, p, o1t, comp, mis, note, n2) in t["rows"]:
+                lines.append(f"| {cls} | {name} | {p} | {o1t} | {comp} | {mis} | {n2} | {note} |")
+            lines += ["", "| machine path | O2 records | e.g. |", "|---|---|---|"]
+            for (mp, n, eg) in t["mrows"]:
+                lines.append(f"| {mp} | {n} | {', '.join(f'`{c}`' for c in eg)} |")
+        else:
+            lines += ["| class | mnemonic | path | O1 | shadow compared | mismatched | note |",
+                      "|---|---|---|---|---|---|---|"]
+            for (cls, name, p, o1t, comp, mis, note, _) in t["rows"]:
+                lines.append(f"| {cls} | {name} | {p} | {o1t} | {comp} | {mis} | {note} |")
+        lines += ["", f"**Verdict:** {t['verdict']}", ""]
+        if t["missing"]:
+            lines += ["Missing:", ""] + [f"* {m}" for m in t["missing"]] + [""]
+    used = [k for k in MPATHS if any(k in t["mpaths"] for t in res)]
+    lines += ["## Machine paths", "", "| path | covered by |", "|---|---|"]
+    lines += [f"| {k} | {MPATHS[k]} |" for k in used]
+    lines.append("")
+    return "\n".join(lines)
 
 
 def render(res, info):
@@ -639,31 +962,50 @@ def check(root, res, info, report):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--arch", choices=("cdna4", "cdna5"), default="cdna4")
     ap.add_argument("--root", default=".")
-    ap.add_argument("--out", default="reports/v6.md")
+    ap.add_argument("--out", default=None, help="default reports/v6.md (cdna5: "
+                    "reports/v6_cdna5.md)")
     ap.add_argument("--o2-results", default=None)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--refresh-snapshot", action="store_true")
     ap.add_argument("--runs-root", action="append", default=None,
                     help="an FFI run root (RJISA_FFI_OUT of scripts/run_ffi_rocjitsu.sh) whose "
                     "runs/ hold production shadow reports; repeatable; default "
-                    "~/rjisa-builds/ffi-runs only")
+                    "~/rjisa-builds/ffi-runs only (cdna5: the campaign run root, default "
+                    "~/rjisa-builds/p8-ffi5-campaign)")
+    ap.add_argument("--kernels-root", default="~/rjisa-builds/v6-kernels5",
+                    help="cdna5: the OUT of scripts/v6_kernels5.sh (default %(default)s)")
+    ap.add_argument("--check-kernels", default=None, metavar="DIR",
+                    help="cdna5: fail unless the kernel shadow reports under DIR have the "
+                    "counters of the kernel snapshot")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
+    out = a.out or ("reports/v6_cdna5.md" if a.arch == "cdna5" else "reports/v6.md")
+    if a.check_kernels:
+        if a.arch != "cdna5":
+            sys.exit("v6_report: --check-kernels is a cdna5 check")
+        ok = check_kernels(root, a.check_kernels)
+        print(f"v6_report: kernel counters {'match' if ok else 'DIFFER from'} {KSNAPSHOT5}")
+        sys.exit(0 if ok else 1)
+    if a.refresh_snapshot and a.arch == "cdna5":
+        refresh_snapshot5(root, a.runs_root or ["~/rjisa-builds/p8-ffi5-campaign"],
+                          a.kernels_root)
+        return
     if a.refresh_snapshot:
         refresh_snapshot(root, a.runs_root or [os.path.expanduser("~/rjisa-builds/ffi-runs")])
         return
-    res, info = evaluate(root, a.o2_results)
+    res, info = evaluate(root, a.o2_results, a.arch)
     for t in res:
         print(f"{t['thm']}: {t['verdict']}" + (f" ({len(t['missing'])} missing)"
                                                 if t["missing"] else ""))
     if a.check:
-        ok = check(root, res, info, a.out)
+        ok = check(root, res, info, out)
         print("v6_report: check", "ok" if ok else "FAILED")
         sys.exit(0 if ok else 1)
-    with open(os.path.join(root, a.out), "w") as f:
-        f.write(render(res, info))
-    print("v6_report: wrote", a.out)
+    with open(os.path.join(root, out), "w") as f:
+        f.write((render5 if a.arch == "cdna5" else render)(res, info))
+    print("v6_report: wrote", out)
 
 
 if __name__ == "__main__":
