@@ -1,6 +1,9 @@
 -- SPDX-License-Identifier: MIT
 import Lean
 import RjIsa
+import RjIsaLint.Provenance
+import RjIsaLint.SelfTest
+import RjIsaLint.Fixture
 
 /-!
 `isalint`: mechanical rules for every constant declared in an `RjIsa` module (`docs/plan.md` §2.1).
@@ -13,7 +16,9 @@ import RjIsa
   native certificates of `bv_decide` and `native_decide` (`Lean.ofReduceBool`);
 * explicit theorem premises listed in `premises` are reported for every theorem that states them;
 * the FFI library (`RjIsaFfi`) is outside the import closure of `RjIsa`;
-* hand-written semantics carry an `Upstream:` provenance line (`provenanceScopes`).
+* hand-written semantics carry an `Upstream:` provenance line (`provenanceScopes`); the
+  auxiliaries Lean generates for inductive types are exempt (`RjIsaLint.Provenance`), and the
+  rule is tested on `RjIsaLint.Fixture` before the library check (`RjIsaLint.SelfTest`).
 -/
 
 open Lean
@@ -32,9 +37,6 @@ def forbidden : List Name := [``Float, ``Float32, ``sorryAx]
 /-- Explicit premises from lean-rj-arith that a theorem may take as hypotheses; reported. -/
 def premises : List Name := [`RjArith.Amdgpu.Fp.MixedBf16Compat.MixedBf16CompatRoundOdd]
 
-/-- Namespaces whose definitions are hand-written ports of upstream code and need provenance. -/
-def provenanceScopes : List Name := [`RjIsa.Glue, `RjIsa.Exec.Hand]
-
 partial def closure (env : Environment) (root : Name) : NameSet := Id.run do
   let mut seen : NameSet := {}
   let mut todo : Array Name := #[root]
@@ -52,17 +54,18 @@ partial def closure (env : Environment) (root : Name) : NameSet := Id.run do
 
 def isCoreModule (m : Name) : Bool := m == `RjIsa || (`RjIsa).isPrefixOf m
 
-def moduleOf? (env : Environment) (n : Name) : Option Name := do
-  let idx ← env.getModuleIdxFor? n
-  env.header.moduleNames[idx.toNat]?
-
 end RjIsaLint
 
 open RjIsaLint in
 def main : IO UInt32 := do
   initSearchPath (← findSysroot)
-  let env ← importModules #[{ module := `RjIsa }] {} (trustLevel := 0)
-  let mut errors : Array String := #[]
+  let env ← importModules #[{ module := `RjIsa }, { module := SelfTest.fixtureModule }] {}
+    (trustLevel := 0)
+  let (selfErrors, nFixture) ← SelfTest.run env
+  IO.println s!"isalint self-test: {nFixture} fixture definitions, \
+    {SelfTest.expectedFlagged.length} expected reports, {selfErrors.size} failure(s)"
+  let mut errors : Array String := selfErrors
+  let inds := inductiveRanges env
   let mut trust : Array String := #[]
   let mut nDefs := 0
   let mut nThms := 0
@@ -98,12 +101,7 @@ def main : IO UInt32 := do
     if ci matches .thmInfo _ then
       for p in premises do
         if ci.type.getUsedConstants.contains p then trust := trust.push s!"{n} assumes {p}"
-    let aux := internal || isAuxRecursor env n || isNoConfusion env n ||
-      Meta.isMatcherCore env n || n.isInternalDetail
-    if ci matches .defnInfo _ && !aux && provenanceScopes.any (·.isPrefixOf n) then
-      let doc := (← findDocString? env n).getD ""
-      unless (doc.splitOn "Upstream").length > 1 do
-        errors := errors.push s!"{n}: missing Upstream: provenance line"
+    if let some e ← provenanceError? env inds n ci then errors := errors.push e
   IO.println s!"isalint: {nDefs} definitions, {nThms} theorems checked ({allowlistToolchain})"
   for t in trust do IO.println s!"premise: {t}"
   for e in errors do IO.eprintln s!"error: {e}"
