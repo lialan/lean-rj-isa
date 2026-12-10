@@ -1257,13 +1257,13 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 16715, decided gaps: 0.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 16715, decided gaps: 23.
 
 | status | classes |
 |---|---|
 | not-started | 652 |
-| partial | 72 |
-| passing | 899 |
+| partial | 49 |
+| passing | 922 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
@@ -1273,7 +1273,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | U-VINT | VALU integer/bit/move/lane and compares | 539 | 539 | 0 | 0 | 539 | 0 | passing |
 | U-VFP | VALU floating point | 394 | 394 | 8 | 0 | 386 | 0 | partial |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 1 | 0 | 40 | 0 | partial |
-| U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 78 | 0 | 1172 | 0 | partial |
+| U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 55 | 0 | 1172 | 23 | partial |
 | U-ADDR | memory address calculation (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-MEMSYS | functional memory (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-ATOM | atomics | 195 | 195 | 195 | 0 | 0 | 0 | not-started |
@@ -1297,7 +1297,7 @@ cdna5 by `families.json` family (one unit each; evidence rows by row status: `op
 | SCTRL | 67 | 63 | 0 | 4 | 0 | 31 | 0 | 0 | 0 | 0 | partial |
 | VFP | 394 | 8 | 43 | 343 | 0 | 6428 | 60 | 0 | 0 | 0 | partial |
 | VIMAGE | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
-| VINT | 539 | 0 | 29 | 510 | 0 | 9782 | 0 | 0 | 0 | 0 | partial |
+| VINT | 539 | 0 | 6 | 533 | 0 | 9782 | 0 | 0 | 0 | 0 | partial |
 | VOPD | 1 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | passing |
 | WMMA | 41 | 1 | 0 | 40 | 0 | 400 | 0 | 0 | 0 | 0 | partial |
 
@@ -1321,10 +1321,10 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | SOPK | 7 | 0 | 2 | 0 |
 | SOP2 | 73 | 0 | 1 | 0 |
 | SMEM | 28 | 0 | 0 | 0 |
-| VOP1 | 0 | 17 | 93 | 0 |
+| VOP1 | 0 | 16 | 94 | 0 |
 | VOPC | 0 | 0 | 162 | 0 |
-| VOP2 | 0 | 8 | 47 | 0 |
-| VOP3 | 0 | 47 | 496 | 0 |
+| VOP2 | 0 | 5 | 50 | 0 |
+| VOP3 | 0 | 28 | 515 | 0 |
 | VOP3P | 9 | 0 | 91 | 0 |
 | VDS | 124 | 0 | 4 | 0 |
 | VBUFFER | 58 | 0 | 0 | 0 |
@@ -1620,7 +1620,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 293 | V_READFIRSTLANE_B32 | VOP1 | passing | 0 | 121 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 317 | V_PIPEFLUSH | VOP1 | passing | 0 | 114 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 318 | V_MOV_B16 | VOP1 | passing | 0 | 185 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 319 | V_MOV_B64 | VOP1 | partial | 0 | 116 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 319 | V_MOV_B64 | VOP1 | passing | 0 | 116 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 338 | V_NOT_B32 | VOP1 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 339 | V_BFREV_B32 | VOP1 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 340 | V_CLZ_I32_U32 | VOP1 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1820,22 +1820,22 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 588 | V_OR_B32 | VOP2 | passing | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 589 | V_XOR_B32 | VOP2 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 590 | V_XNOR_B32 | VOP2 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 591 | V_LSHLREV_B64 | VOP2 | partial | 0 | 118 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 591 | V_LSHLREV_B64 | VOP2 | passing | 0 | 118 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 592 | V_ADD_CO_CI_U32 | VOP2 | passing | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 593 | V_SUB_CO_CI_U32 | VOP2 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 594 | V_SUBREV_CO_CI_U32 | VOP2 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 597 | V_ADD_NC_U32 | VOP2 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 598 | V_SUB_NC_U32 | VOP2 | passing | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 599 | V_SUBREV_NC_U32 | VOP2 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 600 | V_ADD_NC_U64 | VOP2 | partial | 0 | 112 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 601 | V_SUB_NC_U64 | VOP2 | partial | 0 | 112 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 600 | V_ADD_NC_U64 | VOP2 | passing | 0 | 112 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 601 | V_SUB_NC_U64 | VOP2 | passing | 0 | 112 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 602 | V_MUL_U64 | VOP2 | passing | 0 | 112 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 618 | V_NOP | VOP3 | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 619 | V_MOV_B32 | VOP3 | passing | 0 | 217 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 620 | V_READFIRSTLANE_B32 | VOP3 | passing | 0 | 147 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 644 | V_PIPEFLUSH | VOP3 | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 645 | V_MOV_B16 | VOP3 | passing | 0 | 210 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 646 | V_MOV_B64 | VOP3 | partial | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 646 | V_MOV_B64 | VOP3 | passing | 0 | 140 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 665 | V_NOT_B32 | VOP3 | passing | 0 | 217 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 666 | V_BFREV_B32 | VOP3 | passing | 0 | 217 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 667 | V_CLZ_I32_U32 | VOP3 | passing | 0 | 217 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1869,12 +1869,12 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 749 | V_OR_B32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 750 | V_XOR_B32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 751 | V_XNOR_B32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 752 | V_LSHLREV_B64 | VOP3 | partial | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 752 | V_LSHLREV_B64 | VOP3 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 753 | V_ADD_NC_U32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 754 | V_SUB_NC_U32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 755 | V_SUBREV_NC_U32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 756 | V_ADD_NC_U64 | VOP3 | partial | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 757 | V_SUB_NC_U64 | VOP3 | partial | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 756 | V_ADD_NC_U64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 757 | V_SUB_NC_U64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 758 | V_MUL_U64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 770 | V_MAD_I32_I24 | VOP3 | passing | 0 | 265 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 771 | V_MAD_U32_U24 | VOP3 | passing | 0 | 265 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1896,7 +1896,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 794 | V_SAD_U32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 808 | V_BITOP3_B16 | VOP3 | passing | 0 | 232 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 809 | V_BITOP3_B32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 810 | V_MAD_U32 | VOP3 | partial | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 810 | V_MAD_U32 | VOP3 | passing | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 813 | V_MSAD_U8 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 814 | V_QSAD_PK_U16_U8 | VOP3 | passing | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 815 | V_MQSAD_PK_U16_U8 | VOP3 | passing | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1916,7 +1916,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 830 | V_MAX3_U16 | VOP3 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 831 | V_MED3_I16 | VOP3 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 832 | V_MED3_U16 | VOP3 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 833 | V_LSHL_ADD_U64 | VOP3 | partial | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 833 | V_LSHL_ADD_U64 | VOP3 | passing | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 834 | V_MAD_I16 | VOP3 | passing | 0 | 233 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 836 | V_ADD3_U32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 837 | V_LSHL_OR_B32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1941,8 +1941,8 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 864 | V_PERMLANE_XOR_B32 | VOP3 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 875 | V_ASHR_PK_I8_I32 | VOP3 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 876 | V_ASHR_PK_U8_I32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 922 | V_MAD_NC_U64_U32 | VOP3 | partial | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 923 | V_MAD_NC_I64_I32 | VOP3 | partial | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 922 | V_MAD_NC_U64_U32 | VOP3 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 923 | V_MAD_NC_I64_I32 | VOP3 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 924 | V_ADD_NC_U16 | VOP3 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 925 | V_SUB_NC_U16 | VOP3 | passing | 0 | 232 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 926 | V_MUL_LO_U16 | VOP3 | passing | 0 | 233 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1955,10 +1955,10 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 935 | V_PERMLANE16_VAR_B32 | VOP3 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 936 | V_PERMLANEX16_VAR_B32 | VOP3 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 940 | V_PERMLANE_IDX_GEN_B32 | VOP3 | passing | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 941 | V_MIN_U64 | VOP3 | partial | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 942 | V_MAX_U64 | VOP3 | partial | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 943 | V_MIN_I64 | VOP3 | partial | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 944 | V_MAX_I64 | VOP3 | partial | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 941 | V_MIN_U64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 942 | V_MAX_U64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 943 | V_MIN_I64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 944 | V_MAX_I64 | VOP3 | passing | 0 | 158 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 946 | V_BFM_B32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 947 | V_BCNT_U32_B32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 948 | V_MBCNT_LO_U32_B32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -1967,14 +1967,14 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 953 | V_CVT_PK_I16_I32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 954 | V_SUB_NC_I32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 955 | V_ADD_NC_I32 | VOP3 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 957 | V_MUL_LO_U32 | VOP3 | partial | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 958 | V_MUL_HI_U32 | VOP3 | partial | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 959 | V_MUL_HI_I32 | VOP3 | partial | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 957 | V_MUL_LO_U32 | VOP3 | passing | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 958 | V_MUL_HI_U32 | VOP3 | passing | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 959 | V_MUL_HI_I32 | VOP3 | passing | 0 | 189 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 961 | V_LSHLREV_B16 | VOP3 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 962 | V_LSHRREV_B16 | VOP3 | passing | 0 | 233 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 963 | V_ASHRREV_I16 | VOP3 | passing | 0 | 233 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 964 | V_LSHRREV_B64 | VOP3 | partial | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 965 | V_ASHRREV_I64 | VOP3 | partial | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 964 | V_LSHRREV_B64 | VOP3 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 965 | V_ASHRREV_I64 | VOP3 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 968 | V_READLANE_B32 | VOP3 | passing | 0 | 139 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 969 | V_WRITELANE_B32 | VOP3 | passing | 0 | 137 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 970 | V_AND_B16 | VOP3 | passing | 0 | 234 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
@@ -2145,8 +2145,8 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1151 | V_ADD_CO_CI_U32 | VOP3 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1152 | V_SUB_CO_CI_U32 | VOP3 | passing | 0 | 269 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1153 | V_SUBREV_CO_CI_U32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1156 | V_MAD_CO_U64_U32 | VOP3 | partial | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1157 | V_MAD_CO_I64_I32 | VOP3 | partial | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1156 | V_MAD_CO_U64_U32 | VOP3 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1157 | V_MAD_CO_I64_I32 | VOP3 | passing | 0 | 192 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1158 | V_ADD_CO_U32 | VOP3 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1159 | V_SUB_CO_U32 | VOP3 | passing | 0 | 267 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1160 | V_SUBREV_CO_U32 | VOP3 | passing | 0 | 268 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
