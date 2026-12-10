@@ -11,7 +11,8 @@
 #      --require-pass); the evidence file it writes equals the committed one.
 #
 #   RJ                     emulation/rocjitsu of the pinned rocm-systems checkout
-#   ISAREC_CDNA5_RECORDS   the full cdna5 O1 corpus (default oracle/isarec/records_cdna5)
+#   ISAREC_CDNA5_RECORDS   the full cdna5 O1 corpus (default: o1.py's, oracle/isarec/records_cdna5
+#                          of this checkout, else of the main checkout)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RJ:=$HOME/rj-arith-upstream/rocm-systems/emulation/rocjitsu}"
@@ -27,12 +28,12 @@ lake build RjIsa.Exec.Families.Cdna5.Vint RjIsa.Verify.Cdna5Vint RjIsa.Exec.Tabl
   RjIsa.Verify.ExecVint RjIsa.Verify.ExecCdna5Pilot
 
 step "O1: VINT family on the full cdna5 corpus"
-records=${ISAREC_CDNA5_RECORDS:-oracle/isarec/records_cdna5}
+records=${ISAREC_CDNA5_RECORDS:-}
 ev=inventory/isa/cdna5/evidence/vint.jsonl
 cp "$ev" "$ev.ci"
 trap 'mv -f "$ev.ci" "$ev"' EXIT
-python3 -I tools/o1_cdna5/o1.py family VINT --records "$records" --jobs 8 --evidence --require-pass \
-  | tail -5
+python3 -I tools/o1_cdna5/o1.py family VINT ${records:+--records "$records"} --jobs 8 --evidence \
+  --require-pass | tail -5
 cmp -s "$ev" "$ev.ci" || { echo "FAIL: $ev differs from a fresh run"; exit 1; }
 
 echo "PASSED: cdna5 vint"
