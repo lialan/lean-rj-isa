@@ -33,9 +33,10 @@ families. What differs on gfx1250, and is modeled here:
 * the completion (`complete`): the gfx1250 transposes (`RjIsa.Mem.Cdna5.Transpose`), and an
   LDS-destination load writes its request lanes, not EXEC (`ldsDstLanes`).
 
-The gfx1250-only request fields (block transfers, LDS sources, cluster multicast, the forced L1
-bypass) are not modeled: `unmodeled` names them, and the issue boundary reports such a request
-as a gap.
+Of the gfx1250-only request fields, the forced L1 bypass only selects the (unmodeled) L1 cache
+path and is reported in the routed observation; an async store from the LDS gets its payload
+from the LDS at issue (`ldsSourceData`); block transfers and cluster multicast are not modeled:
+`unmodeled` names them, and the issue boundary reports such a request as a gap.
 -/
 
 namespace RjIsa.Mem.Cdna5.Pipe
@@ -56,10 +57,28 @@ structure Inflight where
 /-- What the model does not cover of a gfx1250 vector request (`none`: everything is modeled). -/
 def unmodeled (d : Cdna5.VectorReq) : Option String :=
   if d.isBlockTransfer || d.blockDwordMask != 0xffffffff then some "block transfer"
-  else if d.ldsSrc then some "LDS-source store"
   else if d.clusterMulticast || d.clusterMcastMask != 0 then some "cluster multicast"
-  else if d.requestForceL1Bypass then some "forced L1 bypass"
   else none
+
+/-- The payload of an async store from the LDS (`lds_src`): each EXEC lane's leading
+`per_lane_lds_src_bytes` bytes of the LDS at its source address (`Lds::read`: zeros when the
+range is outside the LDS), the rest of its `elem_size * num_elems` bytes zero; other lanes zero.
+The class bodies read the LDS, which is outside the register-level read locations (the forms run
+on an all-zero LDS): the issue boundary, which holds the LDS, rebuilds the payload from the
+request's source addresses before routing. `wf` is the wave size, `exec` the wave's EXEC.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vglobal_exec.cpp:1967-2109 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/lds.h:165-174 @ e74d2436 -/
+def ldsSourceData (wf : Nat) (exec : BitVec 64) (lds : Array (BitVec 8))
+    (d : Cdna5.VectorReq) : Cdna5.VectorReq :=
+  if !d.ldsSrc then d
+  else
+    let bpl := d.elemSize * d.numElems
+    let data := (List.range wf).foldl (fun acc l =>
+      let n := min bpl (d.perLaneLdsSrcBytes.toArray.getD l 0).toNat
+      let a := (d.perLaneLdsAddr.toArray.getD l 0).toNat
+      acc ++ (if exec.getLsbD l then ldsRead lds a n ++ zeros (bpl - n) else zeros bpl)) #[]
+    { d with storeData := data }
 
 /-- `flat_offset_is_dds`: gfx1250 partitions the shared aperture at offset bit 31.
 
@@ -150,22 +169,20 @@ def routeVector (s : WaveState c) (vt : Option Variant) (pipe : Pipeline) (d : M
 
 /-- `report_routed_access` for a vector request on gfx1250: `shared` and `dds` are the FLAT
 local-LDS and DDS lanes before masking, `pre` the pre-routing addresses, `ldsBytes` the CU's LDS
-size. A `ds_memviol` request or a 64-bit private atomic reports no valid or requesting lane.
-`none` when the observation carries a field the cdna4 schema fixes (DDS lanes).
+size. A `ds_memviol` request or a 64-bit private atomic reports no valid or requesting lane. The
+cdna4 observation has no DDS lanes and no forced L1 bypass: `observedDds` reports the former.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2716-2740 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2776-2872 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/mem_state.h:612-614 @ e74d2436 -/
 def observeVector (s : WaveState c) (i : InstInfo) (decodedTag : String) (st : VState)
-    (normalized : Bool) (shared dds : BitVec 64) (pre : Array Nat) (ldsBytes : Nat)
-    (memviol : Bool) : Option Observation :=
+    (normalized : Bool) (shared : BitVec 64) (pre : Array Nat) (ldsBytes : Nat)
+    (memviol : Bool) : Observation :=
   let d := st.req
   let wf := c.waveSize.lanes
   let wfMask : BitVec 64 := if wf ≥ 64 then BitVec.allOnes 64 else (1#64 <<< wf) - 1
   let rejected := memviol || rejectsPrivateAtomic d d.laneMask
   let request := if rejected then 0 else d.laneMask
-  if (dds &&& request) != 0 then none
-  else
   let routeLocal := st.pipe == .local
   let alloc := match st.ldsAlloc with
     | some a => some a
@@ -175,7 +192,6 @@ def observeVector (s : WaveState c) (i : InstInfo) (decodedTag : String) (st : V
   let flatLocal := shared &&& request
   let second := hasSecondDsAddress d request
   let ds2Addrs := d.ds2PerLaneAddr.toArray.map (·.toNat)
-  some
   { mnemonic := i.mnemonic, operation := (i.vt.map (·.operation)).getD 0,
     addressing := (i.vt.map (·.addressing.value)).getD 0, pc := i.pc,
     processId := i.processId, wavefrontId := i.wavefrontId,
@@ -197,6 +213,14 @@ def observeVector (s : WaveState c) (i : InstInfo) (decodedTag : String) (st : V
     ldsAllocation := alloc,
     ldsSourceAddresses := if !d.isLoad && d.ldsPerLaneAddr && !d.ldsDst then
         (d.perLaneLdsAddr.toArray.map (·.toNat)).extract 0 wf else #[] }
+
+/-- The DDS lanes a routed vector observation reports (`flat_dds_lane_mask`): the DDS lanes
+before masking (`routeVector`) among its requesting lanes, none for a `ds_memviol` request or a
+64-bit private atomic.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2802-2811 @ e74d2436 -/
+def observedDds (d : Mem.VectorReq) (dds : BitVec 64) (memviol : Bool) : BitVec 64 :=
+  if memviol || rejectsPrivateAtomic d d.laneMask then 0 else dds &&& d.laneMask
 
 /-- The operands of a `BARRIER_ARRIVE` as cdna4's `ldsAtomic` reads them (eight bytes a lane, the
 update in the low dword): a lane's update is the low dword of its payload, or 1 where the payload

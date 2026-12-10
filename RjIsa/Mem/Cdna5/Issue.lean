@@ -10,13 +10,13 @@ import RjIsa.Mem.Cdna5.Gen.Meta
 
 The issue boundary of a gfx1250 memory instruction (`ComputeUnitCore::issue_instruction_impl`
 and `MemoryPipeline::issue_impl`), step by step as the O1 recorder drives it (`issue`), for every
-cdna5 memory form (`Exec.Cdna5.Form.mem`): the cdna4 boundary (`RjIsa.Mem.Issue`) on the cdna5
+cdna5 memory form (`Exec.Cdna5.Form.memAt` or `mem`): the cdna4 boundary (`RjIsa.Mem.Issue`) on the cdna5
 decoder, table and locked step, with the gfx1250 routing and pipelines (`RjIsa.Mem.Cdna5.Pipe`):
 
 1. fetch the window at PC through the instruction cache and decode it for gfx1250;
 2. run the form locked (`Step.Cdna5.executeLocked`: no VSKIP, no cdna4 destination
    qualification); an execution error fails the instruction: PC stays at it and the dispatch is
-   cancelled; the request is the one the form hands over (`RjIsa.Mem.Cdna5.request`);
+   cancelled; the request is the one the form hands over (`RjIsa.Mem.Cdna5.formRequest`);
 3. route the request (`Pipe.routeVector`, `Pipe.observeVector`, `observeScalar`) and issue it to
    its pipeline: acquire the wait counters (the routed issue info, else the class's
    `RjIsa.Mem.Cdna5.Gen.Meta` variant at its TH, else the request's counter), initiate the
@@ -32,8 +32,9 @@ decoder, table and locked step, with the gfx1250 routing and pipelines (`RjIsa.M
    * any other failure: the counters are released, PC advances, and the failure is handled as on
      cdna4 (`RjIsa.Mem.Issue.terminalFault`).
 
-A request the model does not cover (`Pipe.unmodeled`, a FLAT DDS observation, the tensor DMA) is a
-gap, and so is a memory class (one with `Gen.Meta` metadata) whose form has no memory body.
+A request the model does not cover (`Pipe.unmodeled`, the tensor DMA) is a gap, and so is a memory
+class (one with `Gen.Meta` metadata) whose form has no memory body. The routed observations are
+cdna4's; what gfx1250 adds to them (DDS lanes, forced L1 bypass) comes with the result (`Ext`).
 `issueWithEvents` adds the class body's events to the effects, as on cdna4.
 -/
 
@@ -142,13 +143,24 @@ def issueRouted (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat) (vt : 
     | some (.memviol _) => .ok (memoryViolation { s with pc := pc + size } (stamp s m) t {})
     | _ => .ok (terminalFault { s with pc := pc + size } o rj pc (stamp s m) t {})
 
+/-- What a gfx1250 routed observation reports beyond cdna4's (`RjIsa.Mem.Observation`, which has
+no DDS lanes and no forced L1 bypass): per observation of the trace, `flat_dds_lane_mask` and
+`force_l1_bypass`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2751 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2811 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2856 @ e74d2436 -/
+structure Ext where
+  routed : Array (Nat × Bool) := #[]
+
 /-- Route a request and issue it: the observation, the request tag and the issue PC of a global
-request (the request delta), then `issueRouted`.
+request (the request delta), then `issueRouted`. An async store from the LDS first gets its
+payload from the LDS (`Pipe.ldsSourceData`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1857-2036 @ e74d2436 -/
 def issueRequest (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
     (d : Decode.Cdna5.DecodedInst) (i : Exec.Cdna5.Inst) (pc size : BitVec 64) (s : WaveState c)
-    (req : MemRequest) (m : MemSys) : Except Gap (Done c) :=
+    (req : MemRequest) (m : MemSys) : Except Gap (Done c × Ext) :=
   let vt := metaOf i
   let info : InstInfo :=
     { mnemonic := d.mnemonic, fam := famOf d, vt := vt, pc := pc.toNat, processId := m.vmid,
@@ -157,28 +169,31 @@ def issueRequest (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
   match req with
   | .tensor _ => .error { reason := "the tensor DMA issue is not modeled here" }
   | .scalar q =>
-    issueRouted table maxSteps vt pc size s { p := .scalar { req := q } }
-      { requestTag := tag, routed := #[observeScalar info tag q] } m
+    (issueRouted table maxSteps vt pc size s { p := .scalar { req := q } }
+      { requestTag := tag, routed := #[observeScalar info tag q] } m).map
+      fun dn => (dn, { routed := #[(0, false)] })
   | .global q | .local q =>
+    let q := Pipe.ldsSourceData c.waveSize.lanes s.exec m.lds q
     match Pipe.unmodeled q with
     | some w => .error { reason := s!"cdna5 {w} is not modeled at issue" }
     | none =>
       let pipe : Pipeline := if tag == "local" then .local else .global
       let (st, normalized, shared, dds, pre, memviol) := Pipe.routeVector s vt pipe q.toVectorReq pc
-      match Pipe.observeVector s info tag st normalized shared dds pre m.lds.size memviol with
-      | none => .error { reason := "a FLAT DDS access is not modeled at issue" }
-      | some obs =>
-        issueRouted table maxSteps vt pc size s { p := .vector st, dds, memviol }
-          { requestTag := tag, issuePc := if pipe == .global then some pc else none,
-            routed := #[obs] } m
+      let obs := Pipe.observeVector s info tag st normalized shared pre m.lds.size memviol
+      let x : Ext :=
+        { routed := #[((Pipe.observedDds st.req dds memviol).toNat, q.requestForceL1Bypass)] }
+      (issueRouted table maxSteps vt pc size s { p := .vector st, dds, memviol }
+        { requestTag := tag, issuePc := if pipe == .global then some pc else none,
+          routed := #[obs] } m).map fun dn => (dn, x)
 
 /-- The issue boundary of one gfx1250 instruction at PC (module docstring), `maxSteps` `step()`
-calls at most. An instruction without a memory request issues as `Step.Cdna5.issue` does.
+calls at most. An instruction without a memory request issues as `Step.Cdna5.issue` does. With the
+gfx1250 fields of its routed observations (`Ext`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3368-3406 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4084-4134 @ e74d2436 -/
 def issue (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
-    (s : WaveState c) (m : MemSys) : Except Gap (Done c) :=
+    (s : WaveState c) (m : MemSys) : Except Gap (Done c × Ext) :=
   let (window, vm) := m.vm.fetch s.pc.toNat
   let m := { m with vm }
   match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features window with
@@ -196,20 +211,20 @@ def issue (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (maxSteps : 
       | .error g => .error g
       | .ok (t, r) =>
         let t := Step.raiseAluCauses t r.causes
-        if t.execError.isSome then .ok (failInstruction t s.pc m { detail := none })
+        if t.execError.isSome then .ok (failInstruction t s.pc m { detail := none }, {})
         else if t.trap.pendingAluCauses &&& t.aluExceptionTrapEnables != 0 then
           .error { reason := "ALU exception delivery is not modeled" }
-        else if f.mem.isNone && (Gen.Meta.classMeta i.cls).isSome then
+        else if f.mem.isNone && f.memAt.isNone && (Gen.Meta.classMeta i.cls).isSome then
           .error { reason := s!"cdna5 memory class {i.cls} has a form without a memory body" }
         else
-          match f.mem.bind fun b => request c b i s with
+          match formRequest f i s with
           | none =>
             let t := { t with pc := s.pc + size }
-            .ok { post := t, fx := { step := true }, allow := r.allow, mem := m,
-                  trace := { steps := #[stepOf true t] } }
+            .ok ({ post := t, fx := { step := true }, allow := r.allow, mem := m,
+                   trace := { steps := #[stepOf true t] } }, {})
           | some req =>
-            (issueRequest table maxSteps d i s.pc size t req m).map fun dn =>
-              { dn with allow := r.allow ++ dn.allow }
+            (issueRequest table maxSteps d i s.pc size t req m).map fun (dn, x) =>
+              ({ dn with allow := r.allow ++ dn.allow }, x)
 
 /-- The events of the class body `issue` runs (once, in its first step): its undefined-behavior
 reports. None when `issue` stops before it. -/
@@ -230,8 +245,8 @@ def bodyEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : Wa
 
 /-- `issue` with the class body's events (`bodyEvents`) on its effects. -/
 def issueWithEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
-    (s : WaveState c) (m : MemSys) : Except Gap (Done c) :=
-  (issue c table maxSteps s m).map fun d =>
-    { d with fx := { d.fx with events := bodyEvents c table s m ++ d.fx.events } }
+    (s : WaveState c) (m : MemSys) : Except Gap (Done c × Ext) :=
+  (issue c table maxSteps s m).map fun (d, x) =>
+    ({ d with fx := { d.fx with events := bodyEvents c table s m ++ d.fx.events } }, x)
 
 end RjIsa.Mem.Cdna5.Issue
