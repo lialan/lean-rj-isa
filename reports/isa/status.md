@@ -1262,8 +1262,8 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | status | classes |
 |---|---|
 | not-started | 1245 |
-| partial | 13 |
-| passing | 365 |
+| partial | 9 |
+| passing | 369 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
@@ -1274,8 +1274,8 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | U-VFP | VALU floating point | 394 | 394 | 394 | 0 | 0 | 0 | not-started |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 41 | 0 | 0 | 0 | not-started |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 1246 | 4 | 0 | 0 | partial |
-| U-ADDR | memory address calculation (every memory class) | 370 | 370 | 2 | 8 | 360 | 0 | partial |
-| U-MEMSYS | functional memory (every memory class) | 370 | 370 | 2 | 8 | 360 | 0 | partial |
+| U-ADDR | memory address calculation (every memory class) | 370 | 370 | 2 | 4 | 364 | 0 | partial |
+| U-MEMSYS | functional memory (every memory class) | 370 | 370 | 2 | 4 | 364 | 0 | partial |
 | U-ATOM | atomics | 195 | 195 | 2 | 0 | 193 | 0 | partial |
 | U-BUFFMT | buffer-format conversion | 0 | 0 | 0 | 0 | 0 | 0 | empty |
 | U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 0 | 1 | 0 | 0 | partial |
@@ -1291,7 +1291,7 @@ cdna5 by `families.json` family (one unit each; evidence rows by row status: `op
 | MEM_VBUFFER | 58 | 0 | 0 | 58 | 0 | 180 | 0 | 0 | 0 | 0 | passing |
 | MEM_VDS | 121 | 0 | 0 | 121 | 0 | 370 | 0 | 0 | 0 | 0 | passing |
 | MEM_VFLAT | 61 | 0 | 0 | 61 | 0 | 186 | 0 | 0 | 0 | 0 | passing |
-| MEM_VGLOBAL | 84 | 0 | 6 | 78 | 0 | 230 | 0 | 6 | 0 | 0 | partial |
+| MEM_VGLOBAL | 84 | 0 | 2 | 82 | 0 | 230 | 4 | 2 | 0 | 0 | partial |
 | MEM_VSCRATCH | 24 | 0 | 2 | 22 | 0 | 46 | 0 | 2 | 0 | 0 | partial |
 | SALU | 201 | 200 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | partial |
 | SCTRL | 67 | 63 | 0 | 4 | 0 | 31 | 0 | 0 | 0 | 0 | partial |
@@ -1336,7 +1336,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | VIMAGE | 0 | 2 | 0 | 0 |
 | VFLAT | 1 | 0 | 61 | 0 |
 | VSCRATCH | 0 | 2 | 22 | 0 |
-| VGLOBAL | 4 | 6 | 78 | 0 |
+| VGLOBAL | 4 | 2 | 82 | 0 |
 
 ### cdna5 U-SALU classes
 
@@ -2525,10 +2525,10 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1611 | CLUSTER_LOAD_B32 | VGLOBAL | passing | 0 | 54 | 0 | 0 | 0 | 0 | 7 |  |
 | 1612 | CLUSTER_LOAD_B64 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
 | 1613 | CLUSTER_LOAD_B128 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
-| 1614 | CLUSTER_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | partial | 0 | 52 | 0 | 0 | 0 | 0 | 7 |  |
-| 1615 | CLUSTER_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | partial | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
-| 1616 | CLUSTER_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | partial | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
-| 1617 | CLUSTER_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | partial | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
+| 1614 | CLUSTER_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | passing | 0 | 52 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
+| 1615 | CLUSTER_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
+| 1616 | CLUSTER_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
+| 1617 | CLUSTER_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
 | 1618 | GLOBAL_LOAD_MONITOR_B32 | VGLOBAL | passing | 0 | 54 | 0 | 0 | 0 | 0 | 7 |  |
 | 1619 | GLOBAL_LOAD_MONITOR_B64 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
 | 1620 | GLOBAL_LOAD_MONITOR_B128 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
@@ -2900,10 +2900,10 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1611 | CLUSTER_LOAD_B32 | VGLOBAL | passing | 0 | 54 | 0 | 0 | 0 | 0 | 7 |  |
 | 1612 | CLUSTER_LOAD_B64 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
 | 1613 | CLUSTER_LOAD_B128 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
-| 1614 | CLUSTER_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | partial | 0 | 52 | 0 | 0 | 0 | 0 | 7 |  |
-| 1615 | CLUSTER_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | partial | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
-| 1616 | CLUSTER_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | partial | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
-| 1617 | CLUSTER_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | partial | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
+| 1614 | CLUSTER_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | passing | 0 | 52 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
+| 1615 | CLUSTER_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
+| 1616 | CLUSTER_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
+| 1617 | CLUSTER_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 | P150 (O1:issue m7) |
 | 1618 | GLOBAL_LOAD_MONITOR_B32 | VGLOBAL | passing | 0 | 54 | 0 | 0 | 0 | 0 | 7 |  |
 | 1619 | GLOBAL_LOAD_MONITOR_B64 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
 | 1620 | GLOBAL_LOAD_MONITOR_B128 | VGLOBAL | passing | 0 | 56 | 0 | 0 | 0 | 0 | 7 |  |
