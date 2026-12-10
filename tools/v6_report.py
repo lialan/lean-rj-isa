@@ -3,8 +3,8 @@
 """V6 status of the V5 case studies (docs/v5.md): does each theorem (the PR equivalences and the
 loop spec) apply to rocjitsu?
 
-  v6_report.py [--root DIR] [--out FILE] [--o2-results FILE] [--check]
-  v6_report.py --refresh-snapshot [--runs-root DIR]...
+  v6_report.py [--arch cdna4|cdna5] [--root DIR] [--out FILE] [--o2-results FILE] [--check]
+  v6_report.py [--arch cdna4|cdna5] --refresh-snapshot [--runs-root DIR]...
 
 Every input of the report and of --check is in the tree; nothing outside it is read:
 
@@ -42,6 +42,14 @@ theorem's file lacks the theorem or one of its class ids, a form has no O1 evide
 depends on an axiom other than propext, Classical.choice and Quot.sound, the snapshot or the O2
 fixtures are unusable, or the committed report's verdicts or axioms differ from the recomputed
 ones. Counts may drift without failing the check; verdicts and axioms may not.
+
+--arch cdna5 (default cdna4, everything above, unchanged) reports the gfx1250 theorems
+(`THEOREMS5`) to reports/v6_cdna5.md with the cdna5 O1 status (`build("cdna5")`), the cdna5
+forms (inventory/isa/cdna5/forms.jsonl) and the snapshot `SNAPSHOT5`. Until p8-ffi5 lands that
+snapshot (and names the gfx1250 production shadow runs, `PRODUCTION5`) the shadow columns and
+every verdict not already Lean-only for another reason are `pending (p8-ffi5)`; until a Lean
+replay of the gfx1250 O2 fixtures exists (p8-o2, Lean part) a machine-level theorem's machine
+paths are pending too (`pending (p8-o2)`). A missing snapshot is no --check failure for cdna5.
 """
 
 import argparse
@@ -94,6 +102,12 @@ ARITH = ("rj_arith_direct", "rj_arith_helper")
 
 V5 = "RjIsa/Logic/Examples/V5/"
 MV5 = "RjIsa/Logic/Examples/Machine/V5.lean"
+
+# gfx1250 (`--arch cdna5`): the snapshot p8-ffi5 writes, and its production shadow runs (named
+# when p8-ffi5 lands; until then --refresh-snapshot refuses).
+SNAPSHOT5 = "inventory/isa/cdna5/v6_shadow.json"
+PRODUCTION5 = []
+C5 = "RjIsa/Logic/Examples/Cdna5/"
 
 
 def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=(), loop=None):
@@ -209,6 +223,30 @@ THEOREMS = (
 )
 
 
+# PR #247220 on gfx1250: v_mov_b32_e32, s_delay_alu, v_permlane16_b32 (v_permlanex16_b32) to the
+# v_mov_b32_e32 alone.
+PR247220 = [(292, E), (143, E), (842, E), (843, E)]
+PR247220_TITLE = ("`permlane16_uniform`/`permlanex16_uniform` (gfx1250): `V_PERMLANE16`/"
+                  "`V_PERMLANEX16` of a uniform value to its source")
+
+THEOREMS5 = [
+    thm(C5 + "Pr247220.lean", "RjIsa.Logic.Examples.Cdna5.Pr247220.equiv", 247220,
+        PR247220_TITLE, PR247220, [(292, E)]),
+    thm(C5 + "Machine.lean", "RjIsa.Logic.Examples.Cdna5.Machine.equiv247220", 247220,
+        PR247220_TITLE, PR247220, [(292, E)], "machine", C5 + "Pr247220.lean",
+        LIFT + ("two-dword",)),
+]
+
+
+def arch_conf(arch):
+    """The report inputs and output of `arch`."""
+    if arch == "cdna5":
+        return {"snapshot": SNAPSHOT5, "production": PRODUCTION5, "theorems": THEOREMS5,
+                "forms": "inventory/isa/cdna5/forms.jsonl", "out": "reports/v6_cdna5.md"}
+    return {"snapshot": SNAPSHOT, "production": PRODUCTION, "theorems": THEOREMS,
+            "forms": "inventory/isa/cdna4/forms.jsonl", "out": "reports/v6.md"}
+
+
 def load_tool(root, rel, name):
     spec = importlib.util.spec_from_file_location(name, os.path.join(root, rel))
     mod = importlib.util.module_from_spec(spec)
@@ -222,13 +260,13 @@ def sha256(data):
 
 # ---- O1 ----
 
-def load_o1(root):
-    """class id -> the class of tools/isa_status.py's build (paths with their status and rows,
-    stale rows marked; `memory` for a memory class)."""
+def load_o1(root, arch="cdna4"):
+    """class id -> the class of tools/isa_status.py's build of `arch` (paths with their status
+    and rows, stale rows marked; `memory` for a memory class)."""
     st = load_tool(root, "tools/isa_status.py", "isa_status")
     with open(os.path.join(root, "inventory/upstream.lock.json")) as f:
         lock = json.load(f)
-    doc = st.build("cdna4", lock, root)
+    doc = st.build(arch, lock, root)
     return {c["id"]: c for c in doc["classes"]}, doc["evidence_identity"]
 
 
@@ -256,12 +294,17 @@ def o1_status(classes, form):
 
 # ---- shadow snapshot ----
 
-def refresh_snapshot(root, runs_roots):
+def refresh_snapshot(root, runs_roots, arch="cdna4"):
+    conf = arch_conf(arch)
+    production, snapshot = conf["production"], conf["snapshot"]
+    if not production:
+        sys.exit(f"v6_report: no {arch} production shadow runs are named (PRODUCTION5, p8-ffi5); "
+                 "snapshot not written")
     classes, reports = {}, []
     for d in runs_roots:
         d = os.path.abspath(os.path.expanduser(d))
         found = 0
-        for n in PRODUCTION:
+        for n in production:
             p = os.path.join(d, "runs", n + ".report.json")
             if not os.path.exists(p):
                 continue
@@ -289,28 +332,28 @@ def refresh_snapshot(root, runs_roots):
     tilde = lambda d: os.path.abspath(os.path.expanduser(d)).replace(os.path.expanduser("~"), "~")
     head = {"schema": 1, "generated_by": "tools/v6_report.py --refresh-snapshot",
             "runs_roots": [tilde(d) for d in runs_roots],
-            "production": PRODUCTION, "reports": reports}
+            "production": production, "reports": reports}
     text = json.dumps(head, indent=1, sort_keys=True)
     rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, sort_keys=True)}"
                       for k, v in sorted(classes.items(), key=lambda kv: int(kv[0])))
     text = text[:-2] + ',\n "classes": {\n' + rows + "\n }\n}\n"
     json.loads(text)
-    with open(os.path.join(root, SNAPSHOT), "w") as f:
+    with open(os.path.join(root, snapshot), "w") as f:
         f.write(text)
-    print(f"v6_report: wrote {SNAPSHOT}: {len(reports)} reports, {len(classes)} classes")
+    print(f"v6_report: wrote {snapshot}: {len(reports)} reports, {len(classes)} classes")
 
 
-def load_snapshot(root):
-    p = os.path.join(root, SNAPSHOT)
+def load_snapshot(root, snapshot=SNAPSHOT):
+    p = os.path.join(root, snapshot)
     if not os.path.exists(p):
-        return None, [f"{SNAPSHOT} missing (run --refresh-snapshot)"]
+        return None, [f"{snapshot} missing (run --refresh-snapshot)"]
     with open(p) as f:
         snap = json.load(f)
     bad = []
     if snap.get("schema") != 1 or not isinstance(snap.get("classes"), dict):
-        bad.append(f"{SNAPSHOT}: not a schema 1 snapshot")
+        bad.append(f"{snapshot}: not a schema 1 snapshot")
     elif not snap.get("reports"):
-        bad.append(f"{SNAPSHOT}: no reports")
+        bad.append(f"{snapshot}: no reports")
     return snap, bad
 
 
@@ -481,7 +524,9 @@ def load_axioms(root, res):
 
 # ---- evaluation ----
 
-def evaluate(root, o2_results):
+def evaluate(root, o2_results, arch="cdna4"):
+    if arch == "cdna5":
+        return evaluate5(root)
     names = {}
     with open(os.path.join(root, "inventory/isa/cdna4/forms.jsonl")) as f:
         for line in f:
@@ -522,6 +567,114 @@ def evaluate(root, o2_results):
                         verdict="applies to rocjitsu" if not missing else "Lean-only"))
     info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2}
     return out, info
+
+
+def evaluate5(root):
+    """`evaluate` for gfx1250: O1 of the cdna5 build, the cdna5 snapshot when p8-ffi5 has
+    written it (else every shadow column pending), no O2 replay yet (machine paths pending)."""
+    conf = arch_conf("cdna5")
+    names = {}
+    with open(os.path.join(root, conf["forms"])) as f:
+        for line in f:
+            r = json.loads(line)
+            names[r["id"]] = r["mnemonic"]
+    o1, o1_ident = load_o1(root, "cdna5")
+    snap, snap_bad = load_snapshot(root, SNAPSHOT5)
+    if snap is None:
+        snap_bad = []
+    ax = load_axioms(root, THEOREMS5)
+    out = []
+    for t in THEOREMS5:
+        forms = []
+        for fm in t["before"] + t["after"]:
+            if fm not in forms:
+                forms.append(fm)
+        rows, missing, pend = [], [], []
+        for fm in forms:
+            cls, p = fm
+            ok, o1t = o1_status(o1, fm)
+            name = names.get(cls, "?")
+            if not ok:
+                missing.append(f"class {cls} {name} ({p}) not O1-passing")
+            if snap is None:
+                comp, mis, note = 0, 0, "pending (p8-ffi5): no gfx1250 shadow snapshot"
+            else:
+                comp, mis, note = shadow_of(snap, fm)
+                if comp == 0:
+                    missing.append(f"class {cls} {name} ({p}) never shadow-compared")
+                if mis:
+                    missing.append(f"class {cls} {name} ({p}) has {mis} shadow mismatches")
+            rows.append((cls, name, p, o1t, comp, mis, note, 0))
+        if snap is None:
+            pend.append("p8-ffi5")
+        mrows = [(mp, 0, []) for mp in t["mpaths"]]
+        if t["mpaths"]:
+            pend.append("p8-o2")
+        axioms = ax.get(t["thm"])
+        if missing:
+            verdict = "Lean-only"
+        elif pend:
+            verdict = f"pending ({', '.join(pend)})"
+        else:
+            verdict = "applies to rocjitsu"
+        out.append(dict(t, rows=rows, mrows=mrows, missing=missing, axioms=axioms,
+                        verdict=verdict, pending=pend))
+    o2 = {"passing": [], "records": 0, "fail": [], "corpus": None, "problems": []}
+    info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2}
+    return out, info
+
+
+def render5(res, info):
+    """The gfx1250 report (`render` with the gfx1250 inputs and the pending pieces)."""
+    snap = info["snapshot"]
+    o1 = info["o1"]
+    if snap is None:
+        shadow = (f"* Shadow counters: pending (p8-ffi5): no gfx1250 production shadow snapshot "
+                  f"`{SNAPSHOT5}` yet.")
+    else:
+        roots = ", ".join(f"`{d}`" for d in snap.get("runs_roots", []))
+        shadow = (f"* Shadow counters: the snapshot `{SNAPSHOT5}` ({len(snap.get('reports', []))} "
+                  f"production shadow reports from the run roots {roots}), summed per class.")
+    lines = [
+        "# V6 on gfx1250: do the gfx1250 V5 equivalences apply to rocjitsu?", "",
+        "Generated by `tools/v6_report.py --arch cdna5`; see `docs/v5.md` (\"V5 on gfx1250\") for "
+        "the theorems and the rule, which is the gfx950 one: an issue-level theorem applies to "
+        "rocjitsu when every form its regions use is O1-passing (current corpus identity, no stale "
+        "row) and shadow-compared with zero mismatches; a machine-level theorem when, in addition, "
+        "every machine path it uses is covered by a passing O2 fixture record replayed on the wave "
+        "machine. A verdict is pending while a piece it needs does not exist yet: the gfx1250 "
+        "shadow snapshot (p8-ffi5) or a Lean replay of the gfx1250 O2 fixtures (p8-o2).", "",
+        f"* O1: `tools/isa_status.py` cdna5 path status; {o1['rows']} evidence rows of the pin, "
+        f"{o1['stale']} stale.",
+        shadow,
+        "* O2: pending (p8-o2): no Lean replay of the gfx1250 region fixtures "
+        "(`inventory/isa/cdna5/o2_fixtures`, cross-checked against `rj_region_run` only) on the "
+        "wave machine yet.", "",
+        "| theorem | level | PR or loop | verdict | axioms |", "|---|---|---|---|---|"]
+    for t in res:
+        ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "?"
+        lines.append(f"| `{t['thm']}` | {t['level']} | {subject(t)} | {t['verdict']} | {ax} |")
+    lines.append("")
+    for t in res:
+        ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "not reported"
+        lines += [f"## PR #{t['pr']}: {t['title']} ({t['level']})", "",
+                  f"`{t['thm']}` (`{t['path']}`)", "", f"**Axioms:** {ax}", "",
+                  "| class | mnemonic | path | O1 | shadow compared | mismatched | note |",
+                  "|---|---|---|---|---|---|---|"]
+        for (cls, name, p, o1t, comp, mis, note, _) in t["rows"]:
+            lines.append(f"| {cls} | {name} | {p} | {o1t} | {comp} | {mis} | {note} |")
+        if t["level"] == "machine":
+            lines += ["", "| machine path | O2 records | e.g. |", "|---|---|---|"]
+            for (mp, n, eg) in t["mrows"]:
+                lines.append(f"| {mp} | pending (p8-o2) | |")
+        lines += ["", f"**Verdict:** {t['verdict']}", ""]
+        if t["missing"]:
+            lines += ["Missing:", ""] + [f"* {m}" for m in t["missing"]] + [""]
+    used = [k for k in MPATHS if any(k in t["mpaths"] for t in res)]
+    lines += ["## Machine paths", "", "| path | covered by |", "|---|---|"]
+    lines += [f"| {k} | {MPATHS[k]} |" for k in used]
+    lines.append("")
+    return "\n".join(lines)
 
 
 def render(res, info):
@@ -639,8 +792,10 @@ def check(root, res, info, report):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--arch", choices=("cdna4", "cdna5"), default="cdna4")
     ap.add_argument("--root", default=".")
-    ap.add_argument("--out", default="reports/v6.md")
+    ap.add_argument("--out", default=None, help="default reports/v6.md (cdna5: "
+                    "reports/v6_cdna5.md)")
     ap.add_argument("--o2-results", default=None)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--refresh-snapshot", action="store_true")
@@ -650,20 +805,22 @@ def main():
                     "~/rjisa-builds/ffi-runs only")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
+    out = a.out or arch_conf(a.arch)["out"]
     if a.refresh_snapshot:
-        refresh_snapshot(root, a.runs_root or [os.path.expanduser("~/rjisa-builds/ffi-runs")])
+        refresh_snapshot(root, a.runs_root or [os.path.expanduser("~/rjisa-builds/ffi-runs")],
+                         a.arch)
         return
-    res, info = evaluate(root, a.o2_results)
+    res, info = evaluate(root, a.o2_results, a.arch)
     for t in res:
         print(f"{t['thm']}: {t['verdict']}" + (f" ({len(t['missing'])} missing)"
                                                 if t["missing"] else ""))
     if a.check:
-        ok = check(root, res, info, a.out)
+        ok = check(root, res, info, out)
         print("v6_report: check", "ok" if ok else "FAILED")
         sys.exit(0 if ok else 1)
-    with open(os.path.join(root, a.out), "w") as f:
-        f.write(render(res, info))
-    print("v6_report: wrote", a.out)
+    with open(os.path.join(root, out), "w") as f:
+        f.write((render5 if a.arch == "cdna5" else render)(res, info))
+    print("v6_report: wrote", out)
 
 
 if __name__ == "__main__":

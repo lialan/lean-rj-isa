@@ -22,7 +22,7 @@ the gfx1250 issue boundary, `Step.Cdna5.issueWords` (decode with the gfx1250 fea
   the next fetch. `Equiv.of_alu` carries an equivalence over `aluMachine` to `machine`, and
   `RjIsa.Logic.Cdna5.MachineLift` to the gfx1250 wave machine.
 
-The plain ALU path (`issue_alu_step`): a covered class that is neither a software trap, an
+The plain ALU path (`issue_alu`): a covered class that is neither a software trap, an
 `s_code_end` nor an indirect PC write, whose kernel is a body that yields writes without an error
 report, ALU causes, events or PC writes, issues to `issuePost`: the writes on `issuePre` (the
 error, the pending ALU causes and the setreg VGPR-MSB latch cleared, as `Step.Cdna5.issue` and
