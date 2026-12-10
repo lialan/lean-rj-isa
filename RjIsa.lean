@@ -1,4 +1,6 @@
 -- SPDX-License-Identifier: MIT
+import RjIsa.Verify.Cdna5Scalar
+import RjIsa.Verify.Cdna5ScalarCtrl
 import RjIsa.Basic
 import RjIsa.Arch
 import RjIsa.State.Config

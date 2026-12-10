@@ -1,0 +1,117 @@
+{
+  "319": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "591": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "600": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "601": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "646": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "752": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "756": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "757": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "810": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "833": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "922": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "923": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "941": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "942": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "943": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "944": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "957": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "958": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "959": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "964": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "965": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "1156": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "1157": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  }
+}
