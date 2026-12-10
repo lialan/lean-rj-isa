@@ -193,7 +193,7 @@ def verdictCallback (cmp : Comparator) (hook : NanHook) (table : Table) (cb : Re
           | some d => .fail d
           | none =>
             let fx := { fx with mem := handedOver c f i pre }
-            match compareReplayRequest wantTag want (replayRequest pre.ident.vgprBase fx) with
+            match compareReplayRequest wantTag want (replayRequest c f i cb pre fx) with
             | some d => .fail d
             | none => .pass
 

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Families.Cdna5Form
+import RjIsa.Mem.Cdna5.FlatSpec
 
 /-!
 # cdna5 family MEM_VGLOBAL (Phase 8)
@@ -9,15 +10,22 @@ Owned by the p8-mem2 unit. `table` maps a cdna5 class id to its form (`RjIsa.Exe
 `inventory/isa/cdna5/families.json` (`RjIsa.Exec.Cdna5.FamilyAssign`). `RjIsa.Exec.Table` joins
 the family tables (`families5`) and checks that the lists are disjoint and match the tables.
 
-No class has a form yet.
+Covered: all 84 classes, each the form of its descriptor (`RjIsa.Mem.Cdna5.Flat.vglobal`,
+generated from the class bodies; `Flat.Spec.form`): loads (sign-extending, D16, transpose,
+monitor, cluster), stores, `ADDTID`, block, atomics, the async loads to LDS and stores from LDS
+and the cluster multicast loads to LDS. Every form but the async stores is a memory form with
+its request (`RjIsa.Mem.Cdna5.memForm`); the async stores' payload is LDS bytes
+(`Flat.Env.ldsByte`), outside the read locations.
 -/
 
 namespace RjIsa.Exec.Families.Cdna5.MemVglobal
 
+open RjIsa.Mem.Cdna5
+
 /-- The forms of this family, by cdna5 class id. -/
-def table : Nat → Option RjIsa.Exec.Cdna5.Form := fun _ => none
+def table (c : Nat) : Option RjIsa.Exec.Cdna5.Form := (Flat.vglobal c).map Flat.Spec.form
 
 /-- The class ids `table` covers. -/
-def classes : List Nat := []
+def classes : List Nat := Flat.vglobalClasses
 
 end RjIsa.Exec.Families.Cdna5.MemVglobal
