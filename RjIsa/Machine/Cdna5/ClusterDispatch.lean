@@ -20,7 +20,7 @@ steps: `runAtB` applies the inbox's rounds for `k'` first. Native serial mode ap
 the signal (`complete_cluster_barrier_round` calls `complete_barrier` on every peer CU); `k'` does
 not step in between, so the two agree.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2930-2936 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2932-2936 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2440-2453 @ e74d2436
 -/
 

@@ -26,7 +26,7 @@ every member workgroup's waves get the completion bit (`complete_barrier` on the
 `Completion`). A workgroup that completes leaves the cluster and may complete a round
 (`mark_cluster_workgroup_complete`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2427-2662 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2427-2664 @ e74d2436
 -/
 
 namespace RjIsa.Machine.Cdna5.Barrier
@@ -49,7 +49,7 @@ def aerase {α : Type} (l : List (WgKey × α)) (k : WgKey) : List (WgKey × α)
 /-- A barrier round completed on the waves of one workgroup of CU `cu` (`complete_barrier`):
 completion bit `bit`, the round's generation, and for a named round (bit 0) the named barrier.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1309-1338 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1303-1334 @ e74d2436 -/
 structure Completion where
   cu : Nat
   did : BitVec 32
@@ -61,7 +61,7 @@ structure Completion where
 
 /-- A workgroup of a clustered dispatch (`ClusterWorkgroupPlacement`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2456-2484 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2455-2484 @ e74d2436 -/
 structure Placement where
   clusterKey : WgKey
   /-- The cluster's workgroup ids in rank order (`peer_wg_ids`). -/
@@ -104,7 +104,7 @@ namespace Clusters
 `size` workgroups `peers`) runs on CU `cu` with its LDS allocation at `ldsBase`; the cluster's
 barrier expects `size` members.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2456-2484 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2455-2484 @ e74d2436 -/
 def register (cl : Clusters) (did wg base : BitVec 32) (peers : List (BitVec 32)) (cu : Nat)
     (ldsBase : Nat := 0) : Clusters :=
   let key : WgKey := (did, base)
@@ -151,7 +151,7 @@ def state (cl : Clusters) (did wg : BitVec 32) (id : Int) (blocks : Nat) : BitVe
 /-- The completions of a round on the cluster's member workgroups that have a placement
 (`peers` in rank order).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2440-2454 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2440-2453 @ e74d2436 -/
 def roundOn (cl : Clusters) (did : BitVec 32) (peers : List (BitVec 32)) (bit gen : Nat)
     (keep : Placement → Bool := fun _ => true) : List Completion :=
   peers.filterMap fun w =>
@@ -166,7 +166,7 @@ workgroups signalled as the cluster has members the round completes (the set is 
 generation advances) on every member workgroup. In serial mode (one dispatch thread) the
 completion is delivered at once.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2549-2603 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2549-2602 @ e74d2436 -/
 def signal (cl : Clusters) (did wg : BitVec 32) (id : Int) :
     Clusters × List Completion × Bool :=
   match find cl did wg id with
@@ -192,7 +192,7 @@ fewer, its signals dropped); a round that now has every member signalled complet
 members that have not completed (barrier -3 first). When every member completed, the cluster's
 placements and barriers are dropped.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2605-2662 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2604-2664 @ e74d2436 -/
 def wgComplete (cl : Clusters) (did wg : BitVec 32) : Clusters × List Completion :=
   match alookup cl.placements (did, wg) with
   | none => (cl, [])
@@ -230,7 +230,7 @@ def wgComplete (cl : Clusters) (did wg : BitVec 32) : Clusters × List Completio
 
 /-- `erase_cluster_workgroups`: drop the placements and barriers of dispatch `did`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2683-2701 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2697-2714 @ e74d2436 -/
 def eraseDispatch (cl : Clusters) (did : BitVec 32) : Clusters :=
   let keys := (cl.placements.filter (·.1.1 == did)).map (·.2.clusterKey)
   { placements := cl.placements.filter (·.1.1 != did),

@@ -26,7 +26,7 @@ returns what the issuing wave sees (`Out`: is-first, the state value, the bit a 
 wake-ups it sends (`Wake`, `wakeSlots`). `kernel` is the issuing wave's body given `Out`: the
 same operand read as the instruction-level body, then the wave-local result.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1089-1453 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1089-1454 @ e74d2436
 -/
 
 namespace RjIsa.Machine.Cdna5.Barrier
@@ -67,7 +67,7 @@ structure Group where
 on the CU (`active_wgs_`), and the workgroups that completed in the current step
 (`pending_wg_completions_`, handed to the command processor when the step ends).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:2136-2155 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:2137-2155 @ e74d2436 -/
 structure CuBarriers where
   groups : List (WgKey × Group) := []
   active : List (WgKey × Nat) := []
@@ -81,7 +81,7 @@ def keyOf (s : WaveState c) : WgKey := (s.ident.dispatchId, s.ident.wgId)
 `wfCount` live waves; a multi-wave workgroup gets a fresh group with `min(numNamed, 16)` named
 barriers and both workgroup barriers at `wfCount` members; a one-wave workgroup none.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1137-1164 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1138-1163 @ e74d2436 -/
 def CuBarriers.begin (b : CuBarriers) (did wg : BitVec 32) (wfCount numNamed : Nat) :
     CuBarriers :=
   let key : WgKey := (did, wg)
@@ -95,7 +95,7 @@ def CuBarriers.begin (b : CuBarriers) (did wg : BitVec 32) (wfCount numNamed : N
 /-- `abort_dispatch` on the barrier state: the groups, live counts and pending completions of
 dispatch `did` are dropped.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1572-1590 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1571-1590 @ e74d2436 -/
 def CuBarriers.abort (b : CuBarriers) (did : BitVec 32) : CuBarriers :=
   { groups := b.groups.filter (·.1.1 != did), active := b.active.filter (·.1.1 != did),
     completedWgs := b.completedWgs.filter (·.1 != did) }
@@ -107,7 +107,7 @@ wave of the workgroup (for a named round, joined to that named barrier) gets the
 (its generation recorded when the bit was clear: a wave that has not waited on an earlier round
 keeps it); a member waiting in `BARRIER` on that bit consumes it and runs.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1309-1338 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1303-1334 @ e74d2436 -/
 def completeSlots {P : Type} (k : Completion) (slots : Array (Option (SlotOf P c))) :
     Array (Option (SlotOf P c)) :=
   let j : Fin 5 := ⟨k.bit % 5, Nat.mod_lt _ (by decide)⟩
@@ -146,7 +146,7 @@ def isPeer (i : Nat) (pid qid did wg : BitVec 32) (j : Nat) (w : WaveState c) : 
 selected) receives a wake-up with credit (`receive_wakeup_with_credit`: the credit is kept when
 it was not sleeping, the sleep ends).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1101-1135 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1089-1136 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:990-993 @ e74d2436 -/
 def wakeSlots {P : Type} (k : Wake) (slots : Array (Option (SlotOf P c))) :
     Array (Option (SlotOf P c)) :=
@@ -172,7 +172,7 @@ generation, named barrier) and is-first; `none` when the signal is ignored (no c
 A named barrier takes a nonzero M0 member count (`mc`) first, even when the signal is then
 ignored for want of members.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1237-1275 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1230-1276 @ e74d2436 -/
 def Group.signal (g : Group) (id : Int) (mc : Nat) (priv : Bool) :
     Option (Group × Option (Nat × Nat × Nat) × Bool) :=
   if id == 0 || id < -2 then none
@@ -252,7 +252,7 @@ def joinOf (g : Option Group) (id : Int) : Option Nat :=
 /-- The wave's barrier state after joining named barrier `n` (0: leaving it): the id, the named
 completion bit cleared, a wait on it dropped.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1212-1227 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1207-1228 @ e74d2436 -/
 def joinTo (n : Nat) (b : BarrierState) : BarrierState :=
   { b with namedBarrierId := BitVec.ofNat 32 n,
            complete := b.complete.set 0 false,
@@ -314,7 +314,7 @@ def Group.leave (g : Group) (n : Nat) : Group × Option Nat × Bool :=
 /-- The recipients check of `wake_sleeping_workgroup` for a positive named barrier: a peer with
 no named barrier that sleeps or holds no credit makes the recipients undeterminable.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1110-1121 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1108-1120 @ e74d2436 -/
 def wakeBlocked {P : Type} (slots : Array (Option (SlotOf P c))) (i : Nat) (s : WaveState c) :
     Bool :=
   (List.range slots.size).any fun j =>
@@ -333,8 +333,8 @@ issue): `barrier_signal` (`Group.signal`, `Clusters.signal`), `barrier_state`,
 `named_barrier_leave`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1089-1135 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1191-1259 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1359-1453 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1191-1276 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1359-1454 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sop1_exec.cpp:1236-1281 @ e74d2436 -/
 def commit {P : Type} (k i : Nat) (slots : Array (Option (SlotOf P c))) (bars : CuBarriers)
     (cl : Clusters) (s : WaveState c) (op : Op) : Commit :=
@@ -413,7 +413,7 @@ on): the id (`barrier_operand_id`: M0 gives bits 4:0, other sources a signed 32-
 sign-extended `simm16`), the member count of a signal (M0 bits 22:16 when the source is M0) and
 of an init (always M0 bits 22:16). `s_wakeup` (class 161) is a wake-up of the whole workgroup.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/execute_shared.h:264-280 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/execute_shared.h:264-279 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/execute_shared.h:321-328 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/execute_shared.h:758-760 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sop1_exec.cpp:1236-1281 @ e74d2436 -/
@@ -445,7 +445,7 @@ in `BARRIER` on it), the leave (named barrier left, SCC the result).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sop1_exec.cpp:1236-1281 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sopp_exec.cpp:89-93 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1102-1108 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1100-1107 @ e74d2436 -/
 def kernel (cls : Nat) (out : Out) (c : WaveConfig) (i : Exec.Cdna5.Inst) (s : WaveState c) :
     Except Gap (WaveState c × Result) :=
   let rd : Unit → WaveState c := fun _ => (readSrc c (Exec.Cdna5.opnd i.srcs 0) s).2

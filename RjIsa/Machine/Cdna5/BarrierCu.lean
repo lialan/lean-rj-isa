@@ -36,7 +36,7 @@ serial mode does (the round reaches the other CU's waves at once; that CU does n
 meanwhile).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4204-4356 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1487-1527 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1487-1526 @ e74d2436
 -/
 
 namespace RjIsa.Machine.Cdna5.Barrier
@@ -64,7 +64,7 @@ def applyComps (k : Nat) (comps : List Completion) (st : BCu c) (out : Array Com
 (a round that is then complete completes, -1 before -2); the workgroup's live count drops, and at
 0 its group is dropped and the workgroup is queued for the command processor.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1487-1527 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1487-1526 @ e74d2436 -/
 def retire (k : Nat) (s : WaveState c) (st : BCu c) (out : Array Completion) :
     BCu c × Array Completion :=
   let key := keyOf s
