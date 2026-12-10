@@ -391,6 +391,20 @@ void test_campaign_fixtures() {
           "v_add_nc_u64 with src_flat_scratch_base_hi: one crossing-pair report, v[4:5] = v[2:3] "
           "(" + std::to_string(ub) + " reports; " + r.detail + why + ")");
   }
+  // v_add_f64 v[4:5], vcc_hi, v[2:3] (class 725): the FP64 sources go through the same
+  // VectorInput64 read, so VCC_HI as a 64-bit source reports the crossing pair once.
+  {
+    const uint32_t cls = 725, words[2] = {0xd5020004u, 0x0002046bu};
+    const bool ok = exec_call(cls, words, 2, 0, keyed_request(cls, 2, 0, {2, 3, 4, 5}), rep) &&
+                    parse(rep, cls, r, why);
+    unsigned ub = 0;
+    for (const auto &e : r.events) {
+      ub += e.kind == wire::kEvUndefinedBehavior;
+    }
+    check(ok && r.status == wire::kServed && ub == 1,
+          "v_add_f64 with vcc_hi: one crossing-pair report (" + std::to_string(ub) + " reports; " +
+              r.detail + why + ")");
+  }
 }
 
 void test_requests() {
