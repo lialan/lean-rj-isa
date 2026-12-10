@@ -1,5 +1,5 @@
 {
- "comment": "The text of every line range an `Upstream:` citation in RjIsa/ cites. Written by `python3 tools/check_lean_citations.py \"$RJ\" --update`, checked by tools/check_lean_citations.py.",
+ "comment": "The text of every line range an `Upstream:` citation in RjIsa/ or RjIsaTest/ cites. Written by `python3 tools/check_lean_citations.py \"$RJ\" --update`, checked by tools/check_lean_citations.py.",
  "normalisation": "sha256 of the cited lines joined with newlines, every run of white space replaced by one space, stripped",
  "upstream_commit": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
  "ranges": {
@@ -3324,7 +3324,8 @@
    "176-178": "fd6a94abfb5150645c33240755439890077e8ae1e669af903d116bfeeb255b64",
    "180": "77ce4d0cee8bb859c4e231113c0dbd382ab35ef8fde55002aac71301455de68d",
    "182-224": "8cbe42d4856cc450377e0522d33e7e502365fb19a5692bbef8f6f31e14a0b406",
-   "192": "67b921be0437df0ac83c033a77406e1966918946ec8d806dfaaa701c2ffe9338"
+   "192": "67b921be0437df0ac83c033a77406e1966918946ec8d806dfaaa701c2ffe9338",
+   "216-219": "da3ca70bcf7d99e8adf46549f0a4f3b6a1d35a67f2247d39426d3c710353b68e"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vbuffer.cpp": {
    "28-57": "2fe1afabef854a392032e20b095b2ba881e8ca73eb901026d9ee54d1e4a276ea",
@@ -6533,10 +6534,14 @@
    "4787-4904": "1039ff7ee7d04d85b3dbd5219b52889bdf4ecf55eaa7775b1a7f7ee897b705a0",
    "4815-4830": "a3971de37ec88d64d1a7ff8cf60d8bcc56e2577c16ec8737543905fb9dbadd90",
    "4827-4830": "5f1994ddc6d338b9fdf4191c7e4b47aa02edc704f64aed00ba8b369c290a0796",
-   "4915-4929": "d5e29c2dd88fa48f7ac95c8f7c5fe288cbba65232a5fec473f1e8a3a12e1d06d"
+   "4915-4929": "d5e29c2dd88fa48f7ac95c8f7c5fe288cbba65232a5fec473f1e8a3a12e1d06d",
+   "4930-4952": "5716828aa364c63d9654299c078331d975424d338ac9593cf94dedd3607144e6"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.h": {
    "320-323": "430d64699392f8b45f6f1fb5d6134cb841b350abf3249f1947e36388639f4c19"
+  },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/completion_tracker.cpp": {
+   "214-264": "80fb3176449922075d5251180bd26ed7856617a998f604eff202d811ecc9d208"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp": {
    "111": "963d7b1807c3b1a4d23b2e698d1333dec59bd81e0d4e47bd86b3979f58d580c3",
