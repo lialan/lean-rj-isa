@@ -24,7 +24,8 @@ families. What differs on gfx1250, and is modeled here:
   carry the default 64, U86); a latched `ds_memviol` raises a memory violation; a native DS
   access is checked per granule, not per tuple (`checks_entire_native_ds_address` is false): a
   load's granule is its element up to a dword, a store's a byte, and a lane that runs past the
-  window keeps its whole granules; a dual access always performs its second access;
+  window keeps its whole granules; a dual access always performs its second access; a
+  `BARRIER_ARRIVE` lane without a payload updates by 1 (`arrivalStore`);
 * the global pipeline (`initiateGlobal`): a misaligned FLAT local-LDS atomic raises a memory
   violation, a DDS lane fails unreported ("CDNA5 FLAT DDS backing is not implemented"), and a
   64-bit atomic to swizzled private lanes completes without access as a MEMVIOL
@@ -197,6 +198,17 @@ def observeVector (s : WaveState c) (i : InstInfo) (decodedTag : String) (st : V
     ldsSourceAddresses := if !d.isLoad && d.ldsPerLaneAddr && !d.ldsDst then
         (d.perLaneLdsAddr.toArray.map (·.toNat)).extract 0 wf else #[] }
 
+/-- The operands of a `BARRIER_ARRIVE` as cdna4's `ldsAtomic` reads them (eight bytes a lane, the
+update in the low dword): a lane's update is the low dword of its payload, or 1 where the payload
+does not reach it (the asynchronous arrive has none).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:1913-1921 @ e74d2436 -/
+def arrivalStore (d : Mem.VectorReq) (store : Array (BitVec 8)) : Array (BitVec 8) :=
+  let ss := atomicSourceStride d store
+  (List.range d.wfSize).foldl (fun acc l =>
+    acc ++ (if store.size ≥ l * ss + 4 then slice store (l * ss) 4 else leBytes 1 4) ++ zeros 4)
+    #[]
+
 /-- `execute_lds_access` on the gfx1250 LDS: lanes outside the window are rejected and return
 zeros. A native DS lane is checked against its granule (a load's element up to a dword, a store's
 byte; an atomic's whole tuple), a FLAT lane against its element; a lane that fits keeps its
@@ -232,6 +244,7 @@ def ldsAccess (s : WaveState c) (st : VState) (lds : Array (BitVec 8)) (addrs : 
         else (rej, resp, ldsWrite lds (a % 2 ^ 32) (slice store off bytes)))
     (rejected0, resp, lds)
   let live := lanes &&& ~~~rejected
+  let store := if d.atomicOp == .barrierArrive then arrivalStore d store else store
   let (resp, lds) := if atomic then ldsAtomic d addrs store resp lds live else (resp, lds)
   let resp := if d.isLoad || atomic then
       (lanesOf rejected d.wfSize).foldl (fun r l => writeAt r (l * bpl) (zeros bpl)) resp

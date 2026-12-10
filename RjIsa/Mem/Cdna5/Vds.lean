@@ -313,4 +313,15 @@ def condxchg : MemFn := body fun c f => do
     perLaneAddr := Vector.ofFn fun l =>
       if l.val < c.lanes then base + ((d.perLaneAddr[l] - base) &&& 0xfff8) else d.perLaneAddr[l] }
 
+/-- `ds_atomic_async_barrier_arrive_b64`: the 64-bit `BARRIER_ARRIVE` at the EXEC lanes'
+addresses, with no destination and no payload (the LDS pipeline then updates by 1,
+`Pipe.arrivalStore`), on `ASYNCCNT`. The returning `ds_atomic_barrier_arrive_rtn_b64` is
+`data true 8 1 .barrierArrive .none false` (UPDATE_VAL is DATA0's low dword).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vds_exec.cpp:2131-2141 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vds_exec.cpp:2808-2836 @ e74d2436 -/
+def asyncArrive : MemFn := body fun c f =>
+  calculateP c f false
+    { req 8 1 false with atomicOp := .barrierArrive, waitCounterType := .asynccnt }
+
 end RjIsa.Mem.Cdna5.Vds
