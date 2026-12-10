@@ -49,7 +49,8 @@ abbrev permStep (k : PermKind) (e : BitVec 64) (sel : Nat → Nat) :=
     else
       let s := Glue.Cdna5.permSource k lane (sel lane) 16 32
       if 32 ≤ s then p
-      else if (true && !false && !e.getLsbD s) = true then (p.1, if false = true then p.2 ||| BitVec.twoPow 64 lane else p.2)
+      else if (true && !false && !e.getLsbD s) = true then
+        (p.1, if false = true then p.2 ||| BitVec.twoPow 64 lane else p.2)
       else (p.1 ||| BitVec.twoPow 64 s, p.2 ||| BitVec.twoPow 64 lane)
 
 theorem permLanes_eq (k : PermKind) (e : BitVec 64) (sel : Nat → Nat) :
@@ -72,7 +73,8 @@ theorem permWr_prefix (cross : Bool) (e : BitVec 64) (sel : Nat → Nat) :
     by_cases hen : e.getLsbD n = true
     · by_cases hes : e.getLsbD (Glue.Cdna5.permSource (permKind cross) n (sel n) 16 32) = true
       · simp only [permStep, hen, hes, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
-          Bool.and_false, show ¬ 32 ≤ Glue.Cdna5.permSource (permKind cross) n (sel n) 16 32 by omega]
+          Bool.and_false,
+          show ¬ 32 ≤ Glue.Cdna5.permSource (permKind cross) n (sel n) 16 32 by omega]
         simp only [BitVec.getLsbD_or, BitVec.getLsbD_twoPow, ih l]
         by_cases hln : l = n
         · subst hln; simp [hen, hes]; omega
@@ -136,7 +138,8 @@ theorem lowHalf : ∀ l < 32, (l &&& 8 != 0) = false →
 theorem highHalf : ∀ l < 32, (l &&& 8 != 0) = true →
     (0xff00ff00ff00ff00 : BitVec 64).getLsbD l = true := by decide
 
-theorem and_ne_zero {e c : BitVec 64} {l : Nat} (he : e.getLsbD l = true) (hc : c.getLsbD l = true) :
+theorem and_ne_zero {e c : BitVec 64} {l : Nat} (he : e.getLsbD l = true)
+    (hc : c.getLsbD l = true) :
     (e &&& c != 0) = true := by
   simp only [bne_iff_ne, ne_eq]
   intro h0
@@ -154,18 +157,12 @@ theorem selOf_agree (e : BitVec 64) (L H : BitVec 32) {l : Nat} (hl : l < 32)
       and_ne_zero he (lowHalf l hl h8)]
   · simp only [↓reduceIte, Bool.not_false, Bool.true_and, and_ne_zero he (highHalf l hl h8)]
 
-
-theorem vWrites_eq_of {r : Nat} {M M' : BitVec 64} {F F' : Nat → BitVec 32} {ls : List Nat}
-    (hM : M = M') (hF : ∀ l ∈ ls, M.getLsbD l = true → F l = F' l) :
-    vWrites r M F ls = vWrites r M' F' ls := by
-  subst hM
-  exact vWrites_congr r M F F' ls hF
-
 section
 variable {s : WaveState cfg}
 
 theorem scalar_sel {o : Opnd} {k : Nat} (h : ssrcOf? o = some k) (c : Bool) :
-    ∃ v, (if (!false && c) = true then srcScalar32P cfg { o := o } else pure (0, [])).run (readLoc s) =
+    ∃ v, (if (!false && c) = true then srcScalar32P cfg { o := o } else pure (0, [])).run
+        (readLoc s) =
       (v, []) ∧ (c = true → v = s.readCell (.sgpr k)) := by
   cases c
   · exact ⟨0, rfl, fun h => by cases h⟩
@@ -207,7 +204,8 @@ theorem exec_permlane (cross : Bool) (hb : s.vgprMsbMode = 0)
       · simp only [↓reduceIte, hhiV (and_ne_zero he (highHalf l hl h8))]
     have hpw : permWr (permKind cross) (execOf s)
         (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) =
-        (Glue.Cdna5.permLanes (permKind cross) (execOf s) 32 16 true false false (selOf lo hi)).2 := by
+        (Glue.Cdna5.permLanes (permKind cross) (execOf s) 32 16 true false false
+          (selOf lo hi)).2 := by
       rw [permWr, permLanes_congr _ _ hagree]
     have hps : ∀ l < 32, (execOf s).getLsbD l = true →
         permSrc (permKind cross) (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l =

@@ -24,9 +24,21 @@ Commands (run on nod, from the repository root):
   auto5.py gen [--check]
       regenerate the goal modules, the proof modules of the entries the status file lists as
       PROVED and the index, without elaborating; --check compares them with the tree.
+  auto5.py negative [--negative F]
+      the negative checks (oracle/isadiff/cdna5/auto/negative.json): each entry is a corpus pair
+      with a mutated new side; rj_isa_diff test must report a mismatch (LOCAL_MISMATCH), and the
+      proof the generator writes for the goal the exporter would state for a passing pair (the
+      region and contract of the case) must fail with `FAILED compare <live-out>: <residual
+      goal>`. The goal and proof go to one file under .lake/auto5-neg/ (never into the tree).
+
+The status file also records each entry's forms (class id and length in words of every
+instruction of the two sides, from the describe helper): tools/v6_report.py --arch cdna5
+registers the PROVED entries' `equiv` and `machine` theorems with them, and
+tools/isadiff/auto5_v6.py writes their V6 kernels.
 """
 
 import argparse
+import copy
 import json
 import re
 import subprocess
@@ -40,6 +52,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export_lean  # noqa: E402
 
 MANIFEST = ROOT / "oracle/isadiff/cdna5/auto/manifest.json"
+NEGATIVE = ROOT / "oracle/isadiff/cdna5/auto/negative.json"
+NEG_DIR = ROOT / ".lake/auto5-neg"
 STATUS = ROOT / "oracle/isadiff/cdna5/auto/status.json"
 OUT_DIR = ROOT / "RjIsa/Logic/Export/Cdna5/Auto"
 GEN_DIR = OUT_DIR / "Gen"
@@ -102,6 +116,32 @@ def bv(v):
     return f"0x{int(v, 16):x}#32"
 
 
+def split_top(text):
+    """`text` split at its spaces outside brackets."""
+    out, cur, depth = [], "", 0
+    for ch in text:
+        depth += (ch in "([{⟨") - (ch in ")]}⟩")
+        if ch == " " and depth == 0:
+            if cur:
+                out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return out + ([cur] if cur else [])
+
+
+def fill(text, first=2, rest=4, width=100):
+    """A term on lines of at most `width` columns, split at its top-level spaces: the first line
+    indented by `first`, the others by `rest` (a longer piece stays whole)."""
+    lines, line = [], " " * first
+    for p in split_top(text):
+        if line.strip() and len(line) + 1 + len(p) > width:
+            lines.append(line)
+            line = " " * rest
+        line += (" " if line.strip() else "") + p
+    return "\n".join(lines + [line])
+
+
 def src_term(o):
     """(SrcK term, SrcIs proof) of a decoded source, or None."""
     if o["vgpr"] is not None:
@@ -113,11 +153,11 @@ def src_term(o):
     return None
 
 
-def family(i, asm):
+def family(i, asm, tag):
     """(writes term, InstOk proof text, written VGPRs) of one described instruction."""
     k, n = i["k"], i.get("n")
     mn = asm.split()[0] if asm else f"class {i.get('cls')}"
-    where = f"instruction {k} {mn}"
+    where = f"instruction {k} ({tag}) {mn}"
     if "error" in i:
         raise Fail(f"{where}: does not decode")
     if not i["plain"]:
@@ -177,24 +217,31 @@ def side(desc, lines, tag, code):
     thms, prog, vg = [], [], set()
     for idx, i in enumerate(desc):
         asm = asms[idx] if idx < len(asms) else ""
-        w, proof, rs = family(i, asm)
+        w, proof, rs = family(i, asm, tag)
         vg.update(rs)
-        thms.append(f"/-- `{asm}` -/\ntheorem {tag}{i['k']} (b : BitVec 64) :\n"
-                    f"    InstOk b {code} {i['k']} {i['n']} {w} :=\n  {proof}\n")
+        thms.append(f"/-- `{asm}` (class {i['cls']}) -/\n"
+                    f"theorem {tag}{i['k']} (b : BitVec 64) :\n"
+                    f"    InstOk b {code} {i['k']} {i['n']} {w} :=\n{fill(proof)}\n")
         prog.append((i["n"], w, f"{tag}{i['k']}"))
     return thms, prog, sorted(vg)
 
 
 def prog_text(tag, code, prog):
-    items = ", ".join(f"({n}, {w})" for n, w, _ in prog)
+    head = f"def {tag}Prog : RjIsa.Logic.Cdna5.Auto.Prog := "
+    items = [f"({n}, {w})" for n, w, _ in prog]
+    lst = "[" + ", ".join(items) + "]"
+    if len(head) + len(lst) > 100:
+        lst = export_lean.lean_list(items, 4)
     oks = "".join(f"{t} b, " for _, _, t in prog)
-    fp = " ".join(f"(fpOk_cons (nw_{'wNone' if w == 'wNone' else w.split()[0][1:]}{nw_args(w)})"
-                  for _, w, _ in prog)
-    return (f"/-- The {tag} program. -/\ndef {tag}Prog : RjIsa.Logic.Cdna5.Auto.Prog := [{items}]\n\n"
+    fp = [f"{'  ' * (j + 1)}(fpOk_cons (nw_{'wNone' if w == 'wNone' else w.split()[0][1:]}"
+          f"{nw_args(w)})" for j, (_, w, _) in enumerate(prog)]
+    fp = ("\n".join(fp) + " (fpOk_nil _)" + ")" * len(prog)) if prog else "  (fpOk_nil _)"
+    return (f"/-- The {tag} program. -/\n"
+            f"{head}{lst}\n\n"
             f"theorem {tag}Prog_ok (b : BitVec 64) : ProgOk b {code} 0 {tag}Prog :=\n"
-            f"  ⟨{oks}rfl⟩\n\n"
+            f"{fill(f'⟨{oks}rfl⟩' if prog else 'rfl')}\n\n"
             f"theorem {tag}Prog_fp : FpOk {tag}Fp {tag}Prog :=\n"
-            f"  {fp} (fpOk_nil _){')' * len(prog)}\n")
+            f"{fp}\n")
 
 
 def nw_args(w):
@@ -215,7 +262,7 @@ def footprint(tag, vgprs):
     return (f"/-- The {tag} side's footprint: the PC and the VGPRs it writes. -/\n"
             f"def {tag}Fp : RjIsa.Logic.Export.Footprint\n"
             f"  | .pcLo | .pcHi => true\n"
-            f"  | .vgpr r _ => {cond}\n"
+            f"  | .vgpr {'r' if vgprs else '_'} _ => {cond}\n"
             f"  | _ => false\n")
 
 
@@ -237,9 +284,19 @@ def goal_module(g, module, entry):
     return text
 
 
-def proof_module(g, module, entry, goal_ns, goal_import):
+def describe_sides(g):
+    """The describe objects of the two sides."""
+    return describe(g["old"][1]), describe(g["new"][1])
+
+
+def forms_of(desc):
+    """{"old": [[class id, words], ...], "new": ...} of the described sides."""
+    return {s: [[i.get("cls"), i.get("n")] for i in d] for s, d in zip(("old", "new"), desc)}
+
+
+def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     (old_pc, old_words, old_lines), (new_pc, new_words, new_lines) = g["old"], g["new"]
-    d_old, d_new = describe(old_words), describe(new_words)
+    d_old, d_new = desc or describe_sides(g)
     t_old, p_old, v_old = side(d_old, old_lines, "old", "oldCode")
     t_new, p_new, v_new = side(d_new, new_lines, "new", "newCode")
     rs = lane_regs(g)
@@ -251,11 +308,21 @@ def proof_module(g, module, entry, goal_ns, goal_import):
     rsl = "[" + ", ".join(str(r) for r in rs) + "]"
     keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
     pick = " | ".join("rfl" for _ in rs)
-    doc = (f"# Automated proof: {entry['title']}\n\n"
-           f"Generated by `tools/isadiff/auto5.py` from `{entry['case']}` (region "
-           f"`{g['region']}`); do not edit. The goal is `{goal_ns}.goal`.\n\n"
-           f"old: {len(d_old)} instruction(s), new: {len(d_new)}; live-out lanes of "
-           f"{', '.join('v' + str(r) for r in rs)}.")
+    doc = "\n".join([
+        f"# Automated proof: {entry['title']}", "",
+        *export_lean.wrap(f"Generated by `tools/isadiff/auto5.py` from `{entry['case']}` (region "
+                          f"`{g['region']}`); do not edit. The goal is `{goal_ns}.goal`."), "",
+        *export_lean.wrap(f"old: {len(d_old)} instruction(s), new: {len(d_new)}; live-out lanes "
+                          f"of {', '.join('v' + str(r) for r in rs)}.")])
+    opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase goal keep)", 0, 2)
+    goal_pf = fill("goal_of_auto (equivAt oldBase newBase) rfl rfl (Proofs.Pr247220.msb_f0 rfl) "
+                   "(lanesOf_cover _) (progA_of (oldProg_ok oldBase) oldProg_fp (by decide) "
+                   "⟨rfl, rfl⟩) (progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩) "
+                   "(by decide)")
+    keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
+                   "(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) (progA_of (oldProg_ok oldBase) "
+                   "oldProg_fp (by decide) ⟨rfl, rfl⟩) (progA_of (newProg_ok newBase) newProg_fp "
+                   "(by decide) ⟨rfl, rfl⟩) (by decide)")
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
@@ -274,7 +341,7 @@ namespace {NS}.{module}
 
 open RjIsa RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5 RjIsa.Logic.Cdna5.Auto
 open RjIsa.Logic.Export.Cdna5.Auto
-open {goal_ns} (oldCode newCode oldBase newBase goal keep)
+{opens}
 
 {chr(10).join(t_old)}
 {chr(10).join(t_new)}
@@ -306,16 +373,11 @@ theorem machine {{inp : RjIsa.Machine.Inputs}} (hrel : ∀ k, inp.releases k = [
 
 /-- **The exported goal holds.** -/
 theorem goal_holds : goal :=
-  goal_of_auto (equivAt oldBase newBase) rfl rfl (Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _)
-    (progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩)
-    (progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩) (by decide)
+{goal_pf}
 
 /-- **The keep-inactive clause holds.** -/
 theorem keep_holds : keep :=
-  keep_of_auto (ks := {keep}) (equivAt oldBase newBase) (Proofs.Pr247220.msb_f0 rfl)
-    (lanesOf_cover _)
-    (progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩)
-    (progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩) (by decide)
+{keep_pf}
 
 end {NS}.{module}
 """
@@ -380,7 +442,8 @@ def index_text(entries, status):
         if status.get(e["module"], {}).get("status") == "PROVED":
             mods.append(f"{NS}.{e['module']}")
     body = "\n".join(f"import {m}" for m in mods)
-    return (f"-- SPDX-License-Identifier: MIT\n-- Generated by tools/isadiff/auto5.py; do not edit.\n"
+    return ("-- SPDX-License-Identifier: MIT\n"
+            "-- Generated by tools/isadiff/auto5.py; do not edit.\n"
             f"{body}\n")
 
 
@@ -403,13 +466,16 @@ def cmd_prove(a):
             continue
         mod = e["module"]
         path = OUT_DIR / f"{mod}.lean"
+        forms = None
         try:
             g = plan_of(e)
             goal_ns, goal_import = goal_names(e)
             if not e.get("goal"):
                 (GEN_DIR / f"{mod}.lean").write_text(goal_module(g, mod, e))
             build([goal_import])
-            text = proof_module(g, mod, e, goal_ns, goal_import)
+            desc = describe_sides(g)
+            forms = forms_of(desc)
+            text = proof_module(g, mod, e, goal_ns, goal_import, desc)
         except (Fail, export_lean.Refused) as ex:
             line, secs = f"FAILED {ex}", 0.0
             if path.exists():
@@ -430,7 +496,11 @@ def cmd_prove(a):
         if st != e.get("expect", st):
             worst = 1
         status[mod] = {"status": st, "line": line, "seconds": round(secs, 1)}
+        if forms is not None:
+            status[mod]["forms"] = forms
         print(f"{mod}: {line} ({secs:.1f}s)", flush=True)
+    listed = {e["module"] for e in entries}
+    status = {m: v for m, v in status.items() if m in listed}
     status_path.write_text(json.dumps(status, indent=1, sort_keys=True) + "\n")
     if not a.out_status:
         INDEX.write_text(index_text(entries, status))
@@ -466,6 +536,61 @@ def cmd_gen(a):
     return 0
 
 
+def neg_file(gm, pm, goal_import):
+    """The goal and proof modules as one file (imports first)."""
+    imps, body = [], []
+    for text in (gm, pm):
+        for line in text.splitlines():
+            if line.startswith("import "):
+                if line != f"import {goal_import}" and line not in imps:
+                    imps.append(line)
+            elif not line.startswith("-- SPDX"):
+                body.append(line)
+    return "-- SPDX-License-Identifier: MIT\n" + "\n".join(imps) + "\n" + "\n".join(body) + "\n"
+
+
+def cmd_negative(a):
+    """The negative checks: rj_isa_diff mismatch, and the generated proof fails on a lane."""
+    NEG_DIR.mkdir(parents=True, exist_ok=True)
+    worst = 0
+    for e in load_entries(a.negative):
+        mod, rid = e["module"], e.get("region", "r0")
+        case, results = export_lean.load(ROOT / e["case"])
+        res = export_lean.region_result(results, rid) or {}
+        ts, mism = res.get("test_status"), res.get("counts", {}).get("mismatches", 0)
+        problems = []
+        if not (ts or "").endswith("MISMATCH") or not mism:
+            problems.append(f"rj_isa_diff test status {ts} ({mism} mismatching case(s)), not a "
+                            "mismatch")
+        # The goal of a passing pair: the exporter's plan with the tester's verdict replaced.
+        passing = copy.deepcopy(results)
+        export_lean.region_result(passing, rid)["test_status"] = "NO_MISMATCH_FOUND"
+        line, secs = "", 0.0
+        try:
+            g = export_lean.plan(case, passing, rid, "cdna5")
+            goal_ns = f"{NS}.Gen.{mod}"
+            gm = goal_module(g, mod, e).replace(
+                "rj_isa_diff test: NO_MISMATCH_FOUND",
+                f"rj_isa_diff test: {ts} (negative check; goal stated as for a passing pair)")
+            pm = proof_module(g, mod, e, goal_ns, goal_ns)
+        except (Fail, export_lean.Refused) as ex:
+            line = f"FAILED {ex}"
+        else:
+            path = NEG_DIR / f"{mod}.lean"
+            path.write_text(neg_file(gm, pm, goal_ns))
+            ok, out, secs = run_lean(path)
+            (NEG_DIR / f"{mod}.log").write_text(out)
+            line = "PROVED" if ok else classify(out, neg_file(gm, pm, goal_ns), g)
+        if not line.startswith("FAILED compare ") or len(line.split(": ", 1)[-1].strip()) < 8:
+            problems.append(f"Lean: {line or 'no result'} (expected FAILED compare with a "
+                            "residual)")
+        verdict = "ok" if not problems else "BAD: " + "; ".join(problems)
+        print(f"{mod} (mutates {e.get('mutates')}): rj_isa_diff {ts} ({mism} mismatching "
+              f"case(s)); Lean {line} ({secs:.1f}s): {verdict}", flush=True)
+        worst |= bool(problems)
+    return int(worst)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--manifest", default=str(MANIFEST))
@@ -475,8 +600,10 @@ def main(argv=None):
     p.add_argument("--out-status")
     g = sub.add_parser("gen")
     g.add_argument("--check", action="store_true")
+    n = sub.add_parser("negative")
+    n.add_argument("--negative", default=str(NEGATIVE))
     a = ap.parse_args(argv)
-    return cmd_prove(a) if a.cmd == "prove" else cmd_gen(a)
+    return {"prove": cmd_prove, "gen": cmd_gen, "negative": cmd_negative}[a.cmd](a)
 
 
 if __name__ == "__main__":

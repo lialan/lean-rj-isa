@@ -1,0 +1,34 @@
+{
+ "entries": [
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_or_wrong_sgpr",
+   "region": "r0",
+   "module": "Neg_or_wrong_sgpr",
+   "mutates": "or_sgpr_vop3",
+   "title": "negative neg_or_wrong_sgpr (gfx1250): wrong register: the new V_OR_B32 reads s1 for s0",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_or_wrong_sgpr.json (corpus pair or_sgpr_vop3 with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_and_wrong_mask",
+   "region": "r0",
+   "module": "Neg_and_wrong_mask",
+   "mutates": "and_commute",
+   "title": "negative neg_and_wrong_mask (gfx1250): wrong mask: the new V_AND_B32 masks with 3 for 1",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_and_wrong_mask.json (corpus pair and_commute with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_permlane_lanes",
+   "region": "r0",
+   "module": "Neg_permlane_lanes",
+   "mutates": "permlane_uniform_sel",
+   "title": "negative neg_permlane_lanes (gfx1250): wrong lanes: the new side permutes the per-lane entry v0 (the uniform move dropped)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_permlane_lanes.json (corpus pair permlane_uniform_sel with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  }
+ ]
+}

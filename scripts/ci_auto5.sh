@@ -1,0 +1,89 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Automated gfx1250 region proofs (docs/auto.md), on nod. Reads only the tree:
+#   1. cdna4 unchanged: export_lean.py --arch cdna4 gen --check and v6_report.py --arch cdna4
+#      regenerate the gfx950 modules and reports/v6.md byte for byte;
+#   2. build the automation layer (RjIsa/Logic/Cdna5/Auto, Export/Cdna5/Auto/Adapt);
+#   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries and the index
+#      are byte-identical to a regeneration, and auto5_v6.py --check: so are the V6 kernels;
+#   4. build the generated proofs (RjIsa.Logic.Export.Cdna5.Auto);
+#   5. auto5.py prove over the whole manifest into a temporary status file: every entry has the
+#      committed status and report line (PROVED, or the same FAILED reason), and the generated
+#      modules are unchanged afterwards;
+#   6. auto5.py negative: the three mutated pairs are rj_isa_diff mismatches and their generated
+#      proofs fail with a residual lane goal;
+#   7. the generated theorems depend only on propext, Classical.choice and Quot.sound.
+# The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
+# and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
+export LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-6}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+step() { echo "-- $*"; }
+
+step "cdna4 unchanged (export_lean.py --arch cdna4 gen --check, v6_report.py --arch cdna4)"
+python3 -I tools/isadiff/export_lean.py --arch cdna4 gen --check
+python3 -I tools/v6_report.py --arch cdna4 --out "$tmp/v6.md" > /dev/null
+cmp "$tmp/v6.md" reports/v6.md
+
+step "build the automation layer"
+lake build RjIsa.Logic.Cdna5.Auto.Tactic RjIsa.Logic.Cdna5.Auto.Describe \
+  RjIsa.Logic.Export.Cdna5.Auto.Adapt
+
+step "regenerate the proofs and kernels (auto5.py gen --check, auto5_v6.py --check)"
+python3 -I tools/isadiff/auto5.py gen --check
+python3 -I tools/isadiff/auto5_v6.py --check
+
+step "build the generated proofs"
+lake build RjIsa.Logic.Export.Cdna5.Auto
+
+step "rerun the generator over the manifest (auto5.py prove)"
+gen=(RjIsa/Logic/Export/Cdna5/Auto RjIsa/Logic/Export/Cdna5/Auto.lean)
+before=$(find "${gen[@]}" -type f -name '*.lean' -print0 | sort -z | xargs -0 sha256sum)
+python3 -I tools/isadiff/auto5.py prove --out-status "$tmp/status.json"
+python3 -I - "$tmp/status.json" oracle/isadiff/cdna5/auto/status.json <<'EOF'
+import json
+import sys
+new, old = (json.load(open(p)) for p in sys.argv[1:3])
+key = lambda s: {m: (v["status"], v["line"], v.get("forms")) for m, v in s.items()}
+bad = sorted(m for m in set(key(new)) | set(key(old)) if key(new).get(m) != key(old).get(m))
+for m in bad:
+    print(f"{m}: committed {key(old).get(m)}, rerun {key(new).get(m)}")
+sys.exit(1 if bad else 0)
+EOF
+after=$(find "${gen[@]}" -type f -name '*.lean' -print0 | sort -z | xargs -0 sha256sum)
+[ "$before" = "$after" ] || { echo "auto5.py prove changed the generated modules"; exit 1; }
+
+step "negative checks (auto5.py negative)"
+python3 -I tools/isadiff/auto5.py negative
+
+step "axioms of the generated theorems"
+python3 -I - > "$tmp/Axioms.lean" <<'EOF'
+import json
+m = json.load(open("oracle/isadiff/cdna5/auto/manifest.json"))["entries"]
+s = json.load(open("oracle/isadiff/cdna5/auto/status.json"))
+mods = [e["module"] for e in m if s.get(e["module"], {}).get("status") == "PROVED"]
+print("import RjIsa.Logic.Export.Cdna5.Auto")
+for mod in mods:
+    for t in ("equivAt", "equiv", "machine", "goal_holds", "keep_holds"):
+        print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.{mod}.{t}")
+EOF
+lake env lean "$tmp/Axioms.lean" > "$tmp/axioms.out" 2>&1
+python3 -I - "$tmp/axioms.out" <<'EOF'
+import re
+import sys
+out = open(sys.argv[1]).read()
+ok = {"propext", "Classical.choice", "Quot.sound"}
+found = re.findall(r"'([\w.]+)' depends on axioms: \[(.*?)\]", out, re.S)
+none = re.findall(r"'([\w.]+)' does not depend on any axioms", out)
+bad = [(n, a) for n, a in found if not {x.strip() for x in a.split(",")} <= ok]
+for n, a in bad:
+    print(f"{n} depends on {a}")
+if "error" in out or not found:
+    print(out[:2000])
+    sys.exit(1)
+print(f"{len(found) + len(none)} theorems, core axioms only" if not bad else "")
+sys.exit(1 if bad else 0)
+EOF

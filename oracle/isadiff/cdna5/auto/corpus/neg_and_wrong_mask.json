@@ -1,0 +1,12 @@
+{
+ "name": "neg_and_wrong_mask",
+ "title": "negative check of and_commute: wrong mask: the new V_AND_B32 masks with 3 for 1",
+ "old": [
+  "v_and_b32_e32 v0, 1, v0"
+ ],
+ "new": [
+  "v_and_b32_e64 v0, v0, 3"
+ ],
+ "entry_vgprs": 1,
+ "negative": true
+}

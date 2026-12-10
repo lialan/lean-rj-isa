@@ -210,3 +210,12 @@ import RjIsa.Logic.Export.Cdna5.Gen
 import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlane16_uniform
 import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlanex16_uniform
 -- export5:end
+import RjIsa.Logic.Cdna5.Auto.Step
+import RjIsa.Logic.Cdna5.Auto.Vint
+import RjIsa.Logic.Cdna5.Auto.Perm
+import RjIsa.Logic.Cdna5.Auto.Prog
+import RjIsa.Logic.Cdna5.Auto.Family
+import RjIsa.Logic.Cdna5.Auto.Tactic
+import RjIsa.Logic.Cdna5.Auto.Describe
+import RjIsa.Logic.Export.Cdna5.Auto.Adapt
+import RjIsa.Logic.Export.Cdna5.Auto

@@ -178,7 +178,8 @@ theorem status_applyWrites {ws : List Write} (h : PlainW ws) (u : WaveState cfg)
         rcases hi with rfl | rfl | rfl <;>
           simp only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, h5, h13, h23] <;>
           simp
-      · show ((applyWrite u (.bits x m v)).readCell .status).getLsbD i = (u.readCell .status).getLsbD i
+      · show ((applyWrite u (.bits x m v)).readCell .status).getLsbD i =
+          (u.readCell .status).getLsbD i
         rw [readCell_applyWrite (by simp [Write.locs, Ne.symm hx])]
     | error e => simp [okWrite] at hw
     | clearError => simp [okWrite] at hw
@@ -308,7 +309,8 @@ theorem readCell_issuePost_eq (s : WaveState cfg) (ws : List Write) (n : Nat) {x
 
 @[simp] theorem cellAfter_nil (x : Cell) (v : BitVec 32) : cellAfter x [] v = v := rfl
 
-@[simp] theorem cellAfter_cons_bits (x y : Cell) (m w : BitVec 32) (ws : List Write) (v : BitVec 32) :
+@[simp] theorem cellAfter_cons_bits (x y : Cell) (m w : BitVec 32) (ws : List Write)
+    (v : BitVec 32) :
     cellAfter x (.bits y m w :: ws) v =
       cellAfter x ws (if y = x ∧ x.InBounds cfg then (v &&& ~~~m) ||| (w &&& m) else v) := rfl
 
@@ -350,15 +352,15 @@ theorem cellAfter_vWrites_vgpr (r : Nat) (M : BitVec 64) (F : Nat → BitVec 32)
         by_cases hc : r = r' ∧ l ∈ ls ∧ l < 32 ∧ M.getLsbD l = true
         · simp [hc]
         · simp only [hc, ↓reduceIte]
-          rw [if_neg]
+          rw [ite_eq_right]
           intro ⟨h1, h2, h3, h4⟩
           rcases h2 with h2 | h2
           · exact this h2.symm
           · exact hc ⟨h1, h2, h3, h4⟩
     · simp only [hk, Bool.false_eq_true, ↓reduceIte, cellAfter_nil, List.mem_cons]
       by_cases hc : r = r' ∧ l ∈ ls ∧ l < 32 ∧ M.getLsbD l = true
-      · rw [if_pos hc, if_pos ⟨hc.1, .inr hc.2.1, hc.2.2⟩]
-      · rw [if_neg hc, if_neg]
+      · rw [ite_eq_left hc, ite_eq_left ⟨hc.1, .inr hc.2.1, hc.2.2⟩]
+      · rw [ite_eq_right hc, ite_eq_right]
         intro ⟨h1, h2, h3, h4⟩
         rcases h2 with rfl | h2
         · exact hk h4
@@ -372,8 +374,8 @@ theorem cellAfter_vWrites_vgpr (r : Nat) (M : BitVec 64) (F : Nat → BitVec 32)
   rw [cellAfter_vWrites_vgpr r M F r' l hr v _ List.nodup_range]
   simp only [List.mem_range]
   by_cases h : r = r' ∧ l < 32 ∧ M.getLsbD l = true
-  · rw [if_pos ⟨h.1, h.2.1, h.2.1, h.2.2⟩, if_pos h]
-  · rw [if_neg (fun h' => h ⟨h'.1, h'.2.1, h'.2.2.2⟩), if_neg h]
+  · rw [ite_eq_left ⟨h.1, h.2.1, h.2.1, h.2.2⟩, ite_eq_left h]
+  · rw [ite_eq_right (fun h' => h ⟨h'.1, h'.2.1, h'.2.2.2⟩), ite_eq_right h]
 
 /-- Lane writes of a VGPR leave every other cell. -/
 theorem cellAfter_vWrites_other (r : Nat) (M : BitVec 64) (F : Nat → BitVec 32) {x : Cell}
@@ -384,7 +386,7 @@ theorem cellAfter_vWrites_other (r : Nat) (M : BitVec 64) (F : Nat → BitVec 32
     rw [vWrites_cons, cellAfter_append, cellAfter_vWrites_other r M F hx _ ls]
     by_cases hk : M.getLsbD k = true
     · simp only [hk, ↓reduceIte, cellAfter_cons_word, cellAfter_nil]
-      rw [if_neg]
+      rw [ite_eq_right]
       intro ⟨h, _⟩
       exact hx r k h.symm
     · simp [hk]

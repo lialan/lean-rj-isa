@@ -89,7 +89,8 @@ def wUnary (r : Nat) (F : BitVec 32 → BitVec 32) (a : SrcK) (s : WaveState cfg
 /-- PERMLANE16 (`cross` false) or PERMLANEX16 of VGPR `a` into VGPR `r`, selectors `s[k1]`,
 `s[k2]`. -/
 def wPerm (cross : Bool) (r a k1 k2 : Nat) (s : WaveState cfg) : List Write :=
-  vWrites r (permWr (permKind cross) (execOf s) (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))))
+  vWrites r
+    (permWr (permKind cross) (execOf s) (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))))
     (fun l => s.readCell (.vgpr a (permSrc (permKind cross)
       (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l)))
     (List.range 32)

@@ -1,0 +1,12 @@
+{
+ "name": "neg_or_wrong_sgpr",
+ "title": "negative check of or_sgpr_vop3: wrong register: the new V_OR_B32 reads s1 for s0",
+ "old": [
+  "v_or_b32_e32 v0, s0, v0"
+ ],
+ "new": [
+  "v_or_b32_e64 v0, v0, s1"
+ ],
+ "entry_vgprs": 1,
+ "negative": true
+}

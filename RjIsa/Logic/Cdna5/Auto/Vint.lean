@@ -101,7 +101,8 @@ theorem laneSrc_sgpr {o : Opnd} {k : Nat} (h : sgprOf? o = some k) :
     LaneSrc s o fun _ => s.readCell (.sgpr k) := by
   obtain ⟨hr, hp, hpd, hst, hi, hsz, -, hev, hk⟩ := sgprOf?_spec h
   intro l
-  have e : (readLane32P cfg o l).run (readLoc s) = (resolveSrcScalarP cfg o.ev m0Ev).run (readLoc s) := by
+  have e : (readLane32P cfg o l).run (readLoc s) =
+      (resolveSrcScalarP cfg o.ev m0Ev).run (readLoc s) := by
     simp [readLane32P, simdVgprBaseP, resolvedVgprOffsetExecP, hr, hp, resolvedVgprOffsetP, hst,
       readLaneExecP, hi, hsz, hpd]
   rw [e, hev]
@@ -228,7 +229,8 @@ theorem exec_unary (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMaskV
       apply vWrites_congr
       intro l hl he
       have hl' : l < 32 := List.mem_range.mp hl
-      rw [Examples.Cdna5.outLane_out1, lane_mapExec _ _ _ hl', setWidth_getLsbD hl', he, ← hw2 l hl' he]
+      rw [Examples.Cdna5.outLane_out1, lane_mapExec _ _ _ hl', setWidth_getLsbD hl', he,
+        ← hw2 l hl' he]
       simp [vgprOf32]
     have hws : (if D = true then writeLanes32P cfg dst (execOf s)
         (outLane (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (BitVec.setWidth 32 (execOf s))

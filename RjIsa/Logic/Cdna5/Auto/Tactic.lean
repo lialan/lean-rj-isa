@@ -1,5 +1,4 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Logic.Cdna5.Auto.SimpAttr
 import RjIsa.Logic.Cdna5.Auto.Family
 import RjIsa.Verify.Cdna5Vint
 
@@ -51,17 +50,25 @@ theorem and_left_comm' {n : Nat} (x y z : BitVec n) : x &&& (y &&& z) = y &&& (x
 theorem or_left_comm' {n : Nat} (x y z : BitVec n) : x ||| (y ||| z) = y ||| (x ||| z) := by
   rw [← BitVec.or_assoc, BitVec.or_comm x y, BitVec.or_assoc]
 
-attribute [auto5_lane] runW_cons runW_nil wUnary wBinary wPerm wNone srcV_vgpr srcV_sgpr srcV_const id
-  readCell_issuePost_eq execOf_post' plainW_vWrites_range plainW_nil readCell_init execOf_init
-  permWr_getLsbD permSrc cellAfter_vWrites_other permSource_lt cellAfter_vWrites_range
-  cellAfter_nil addNc_eq BitVec.add_comm BitVec.add_assoc add_left_comm' BitVec.and_comm
-  BitVec.and_assoc and_left_comm' BitVec.or_comm BitVec.or_assoc or_left_comm' BitVec.xor_comm
-  BitVec.xor_assoc xor_left_comm' BitVec.xor_self BitVec.xor_zero
-
-/-- Close the comparison of a live-out lane at two exit states, or fail with the residual goal. -/
+/-- Close the comparison of a live-out lane at two exit states, or fail with the residual goal.
+The rewrite set: the programs (`runW`), the families' writes and closed forms, reads through
+plain issues and at the region entry, and commutativity/associativity of the lane functions
+(`addNc_eq` and the BitVec `+`, `&&&`, `|||`, `^^^` laws, `x ^^^ x = 0`). -/
 macro "lane_equiv" : tactic => `(tactic| first
-  | (simp +contextual [auto5_lane, *]; done)
-  | (try simp +contextual [auto5_lane, *]
+  | (simp +contextual [runW_cons, runW_nil, wUnary, wBinary, wPerm, wNone, srcV_vgpr, srcV_sgpr,
+      srcV_const, id, readCell_issuePost_eq, execOf_post', plainW_vWrites_range, plainW_nil,
+      readCell_init, execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other,
+      permSource_lt, cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm,
+      BitVec.add_assoc, add_left_comm', BitVec.and_comm, BitVec.and_assoc, and_left_comm',
+      BitVec.or_comm, BitVec.or_assoc, or_left_comm', BitVec.xor_comm, BitVec.xor_assoc,
+      xor_left_comm', BitVec.xor_self, BitVec.xor_zero, *]; done)
+  | (try simp +contextual [runW_cons, runW_nil, wUnary, wBinary, wPerm, wNone, srcV_vgpr,
+      srcV_sgpr, srcV_const, id, readCell_issuePost_eq, execOf_post', plainW_vWrites_range,
+      plainW_nil, readCell_init, execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other,
+      permSource_lt, cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm,
+      BitVec.add_assoc, add_left_comm', BitVec.and_comm, BitVec.and_assoc, and_left_comm',
+      BitVec.or_comm, BitVec.or_assoc, or_left_comm', BitVec.xor_comm, BitVec.xor_assoc,
+      xor_left_comm', BitVec.xor_self, BitVec.xor_zero, *]
      fail "lane_equiv: the exit states may differ on this live-out lane; residual goal:"))
 
 /-- A VINT body is its shape's helper on the decoded operands (no DPP/SDWA modifier path). -/

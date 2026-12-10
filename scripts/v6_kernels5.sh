@@ -9,8 +9,12 @@
 # `tools/v6_report.py --arch cdna5 --refresh-snapshot --kernels-root $OUT` writes their counters to
 # inventory/isa/cdna5/v6_shadow_kernels.json; scripts/ci_v5_cdna5.sh reruns the kernels and
 # checks those counters (`--check-kernels`).
+# The generated kernels oracle/v6/cdna5/auto/<Module>.hip (tools/isadiff/auto5_v6.py, docs/auto.md)
+# run the same way into $OUT/auto/<Module>/; `tools/v6_report.py --arch cdna5 --refresh-auto
+# --kernels-root $OUT` writes their counters to oracle/v6/cdna5/auto/v6_shadow.json.
 #
-#   OUT    output root (default ~/rjisa-builds/v6-kernels5)
+#   OUT      output root (default ~/rjisa-builds/v6-kernels5)
+#   KERNELS  only these kernels (names as under $OUT: `permlane16`, `auto/<Module>`; default all)
 #   RJ, RJISA_CAMPAIGN5_BUILD, RJISA_CAMPAIGN5_ROCM   as tools/ffi/campaign5.py
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,10 +30,15 @@ shared=$(lean --print-libdir)/libleanshared.so
 
 lake build RjIsaFfi:shared > /dev/null
 fail=0
-for src in oracle/v6/cdna5/*.hip; do
-  name=$(basename "$src" .hip)
+for src in oracle/v6/cdna5/*.hip oracle/v6/cdna5/auto/*.hip; do
+  [ -e "$src" ] || continue
+  name=${src#oracle/v6/cdna5/}
+  name=${name%.hip}
+  if [ -n "${KERNELS:-}" ] && [[ " $KERNELS " != *" $name "* ]]; then
+    continue
+  fi
   mkdir -p "$OUT/$name"
-  exe=$OUT/$name/$name
+  exe=$OUT/$name/$(basename "$name")
   "$RJISA_CAMPAIGN5_ROCM/bin/hipcc" -std=c++20 -O2 --offload-arch=gfx1250 "$src" -o "$exe"
   for mode in native shadow; do
     d=$OUT/$name/$mode
