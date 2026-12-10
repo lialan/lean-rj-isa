@@ -28,6 +28,8 @@ tools/isa_status.py evidence rows of a family (inventory/isa/cdna5/evidence/<fam
       rewrite the preserved skeleton subset (oracle/o1_cdna5/preserved) from the full corpus.
   o1.py check-evidence
       the evidence files and configs are well formed (scripts/ci_o1_cdna5.sh).
+  o1.py nan-policy [FAMILY]...
+      the NaN policy each family's replay and evidence use, and where it comes from.
 
 Corpora (`--corpus`): `full` is the full O1 corpus in --records (default $ISAREC_CDNA5_RECORDS
 or oracle/isarec/records_cdna5, gitignored); it is checked against
@@ -53,6 +55,10 @@ A family's decided gaps, proof status and NaN policy live in
 inventory/isa/cdna5/evidence/config/<family>.json (optional):
   {"proof_status": "V1 ...", "nan_allowance": false,
    "decided_gaps": [{"match": "REGEX on the gap reason", "gap": "P140: DPP16/DPP8 ..."}]}
+`family` and `evidence` take the NaN policy from the config's `nan_allowance`: true replays
+with the NaN allowance hook (modes 0, 1, 7), false or a missing key compares NaNs exactly; a
+missing key (or config) is warned about, naming the config, and every summary states the policy
+used and its source (`run` takes it from --nan-allowance instead).
 Classes without a form get no rows (isa_status: not-started).
 """
 
@@ -363,12 +369,37 @@ def cells(res):
     return out
 
 
+def config_path(family):
+    return os.path.join(CONFIG, family.lower() + '.json')
+
+
 def config_of(family):
-    p = os.path.join(CONFIG, family.lower() + '.json')
+    p = config_path(family)
     if not os.path.exists(p):
         return {}
     with open(p) as f:
         return json.load(f)
+
+
+NAN_POLICIES = {True: 'NaN allowance hook (modes 0, 1, 7)', False: 'exact (NaN payloads compared)'}
+_nan_warned = set()
+
+
+def nan_policy(family):
+    """(allowance, description) of a family's NaN policy: its config's `nan_allowance` when the
+    key is there, else exact comparison; a missing key is warned about once, naming the config."""
+    p = os.path.relpath(config_path(family), ROOT)
+    cfg = config_of(family)
+    if 'nan_allowance' in cfg:
+        nan = bool(cfg['nan_allowance'])
+        return nan, f'{NAN_POLICIES[nan]}, from {p} "nan_allowance": {json.dumps(cfg["nan_allowance"])}'
+    missing = f'{p} has no "nan_allowance" key' if os.path.exists(config_path(family)) else \
+        f'{p} does not exist'
+    if family not in _nan_warned:
+        _nan_warned.add(family)
+        print(f'warning: {missing}: {family} compares NaNs exactly (set "nan_allowance": true '
+              f'or false)', file=sys.stderr, flush=True)
+    return False, f'{NAN_POLICIES[False]}, default: {missing}'
 
 
 def decided(cfg, reason):
@@ -577,7 +608,7 @@ def write_evidence(results, family, fams, forms):
             f.write(json.dumps(r, sort_keys=True) + '\n')
     st = collections.Counter(r['status'] for r in rows)
     print(f'wrote {len(rows)} evidence rows to {os.path.relpath(p, ROOT)}: '
-          f'{json.dumps(dict(sorted(st.items())))}')
+          f'{json.dumps(dict(sorted(st.items())))}; NaN policy: {nan_policy(family)[1]}')
 
 
 ROW_KEYS = {'pin', 'arch', 'class_id', 'path', 'mode', 'control_case', 'oracle_boundary',
@@ -736,6 +767,9 @@ def cmd_run(a, fams):
         check_corpus(spec, a.jobs)
     out = a.out or os.path.join(ROOT, 'build', 'o1_cdna5', a.corpus)
     res = replay(spec, classes, out, a.jobs, seed=a.seed, nan=a.nan_allowance)
+    print(f'NaN policy: {NAN_POLICIES[a.nan_allowance]}, '
+          + ('from --nan-allowance' if a.nan_allowance else
+             'default of `run` without --nan-allowance (family configs are not read)'))
     ok = check_results(spec, out)
     if a.seed:
         s = res.get('seed', {'hits': 0, 'other': 0})
@@ -762,6 +796,7 @@ def cmd_family(a, fams):
         sys.exit(f'o1.py: unknown family {fam}')
     forms = forms_by_id()
     base = a.out or os.path.join(ROOT, 'build', 'o1_cdna5', fam.lower())
+    nan, policy = nan_policy(fam)
     ok, results = True, []
     for kind, corpus in (('alu', 'full'), ('memory', 'mem')):
         classes = [c for c in family_classes(fams, [fam]) if in_corpus(forms[c], kind)]
@@ -774,9 +809,10 @@ def cmd_family(a, fams):
         if not a.no_check:
             check_corpus(spec, a.jobs)
         out = os.path.join(base, kind)
-        res = replay(spec, classes, out, a.jobs, nan=bool(config_of(fam).get('nan_allowance')))
+        res = replay(spec, classes, out, a.jobs, nan=nan)
         ok = check_results(spec, out) and ok
         report(res, fams, [fam], table=True, forms=forms, classes=classes)
+        print(f'NaN policy: {policy}')
         if res['failures']:
             print(f'FAILED: {res["failures"]} failures (records: {out}/failed.jsonl)')
             ok = False
@@ -828,10 +864,18 @@ def main():
     p = sub.add_parser('preserve')
     p.add_argument('--records')
     sub.add_parser('check-evidence')
+    p = sub.add_parser('nan-policy')
+    p.add_argument('family', nargs='*')
     a = ap.parse_args()
     fams = families()
     if a.cmd == 'check-evidence':
         return check_evidence(fams)
+    if a.cmd == 'nan-policy':
+        for fam in a.family or sorted(set(fams.values())):
+            if fam not in set(fams.values()):
+                sys.exit(f'o1.py: unknown family {fam}')
+            print(f'{fam:13} {nan_policy(fam)[1]}', flush=True)
+        return 0
     if a.cmd == 'run':
         return cmd_run(a, fams)
     if a.cmd == 'family':
