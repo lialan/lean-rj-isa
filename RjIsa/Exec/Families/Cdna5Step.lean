@@ -16,8 +16,9 @@ the instruction carrier `Exec.Cdna5.Inst` (built by hand, or from the cdna5 deco
   counter; clear the pending ALU causes; `s_trap` / `s_code_end` take the trap path (`trapIssue`:
   trap entry with the GFX12.5 wave-state layout, `enterTrapHandler5`, or `s_code_end`'s fatal
   halt, or `s_trap`'s PC advance); an indirect PC write checks its target (`indirect`);
-  otherwise execute locked and finish like cdna4 (`Step.finish`: a failed instruction halts with
-  PC at the instruction, else PC advances).
+  otherwise execute locked and finish (`finish`: a failed instruction halts with PC at the
+  instruction, else PC advances; pending ALU causes under the trap enables are offered to the ALU
+  exception handler, which declines, as the wave machine does on cdna4: `Machine.finishD`).
 
 Differences from the cdna4 locked step (`Step.lockedX`):
 
@@ -30,9 +31,19 @@ Differences from the cdna4 locked step (`Step.lockedX`):
 `s_trap` and `s_code_end` never reach `execute_instruction_locked` at issue: the trap path
 clears the hazard latch itself (`begin_trap`) when the instruction proceeds.
 
-Not modeled here: static ISA diagnostics, memory, the async window (whose submit clears the
-latch), ALU exception delivery, an illegal-instruction handler for `s_code_end` (the CU has none:
-the wave takes the fatal halt).
+Static ISA diagnostics (`check_static_isa_diagnostics`, the first check of
+`execute_instruction_locked` after the setreg drop) are reported where the flags are: the families
+whose bodies check them report them first in their body's events (VOPD
+`INVALID_VOPD_OPERANDS`; WMMA IU8 and the VFP `V_DOT4_I32_IU8` `INVALID_IU_MODIFIERS`; the VFP
+conversions `RESERVED_CVT_SCALE_SELECTOR`, `CHECK_CVT_SCALE_OVERLAP`); `staticUb` reports the rest
+(`MISALIGNED_SCALAR_DATA`, set by `S_MOV_B64` and 15 SMEM loads) in front of the body's events at
+both boundaries. No class is in both sets (`RjIsa.Verify.MachineCdna5`).
+
+Not modeled here: memory, an illegal-instruction handler for `s_code_end` (the CU has none: the
+wave takes the fatal halt). The async window does not exist at the pin (`async_mma_policy::
+supported` is false for every family, so no CU runs `step_impl<true>` and nothing is submitted).
+Handlers decline (`docs/machine.md`, "Handlers"): an ALU exception offer is recorded in
+`Effects.aluExceptions` and the PC advances.
 -/
 
 namespace RjIsa.Step.Cdna5
@@ -96,8 +107,89 @@ def wrongFamily (c : WaveConfig) : Option Gap :=
   if c.family == .cdna5 then none
   else some { reason := s!"the cdna5 table needs a cdna5 wave, not {repr c.family}" }
 
+/-- The cdna5 classes whose constructor sets `MISALIGNED_SCALAR_DATA`: `S_MOV_B64` (2), the
+`S_LOAD_B64..B512` loads (264-268) and the `S_BUFFER_LOAD_*` loads (273-282). -/
+def misalignedClasses : List Nat := [2, 264, 265, 266, 267, 268] ++ (List.range 10).map (273 + ·)
+
+/-- `MISALIGNED_SCALAR_DATA` of a cdna5 instruction of class `k` and first word `w`, as its
+constructor computes it from the encoding: an SGPR tuple that starts on an odd register (a 64-bit
+tuple) or off a four-register boundary (a wider one), when it ends below VCC (`sdata + n <= 106`;
+for `S_MOV_B64` a selector below 105). `S_LOAD_*` check SDATA,
+`S_BUFFER_LOAD_B32/I8/U8/I16/U16` the SBASE pair (`sbase` in register pairs), the wider buffer
+loads both.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sop1.cpp:73-75 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:73-75 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:111-113 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:149-151 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:187-189 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:225-227 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:399-401 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:437-442 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:479-484 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:521-526 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:563-568 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:605-610 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:647-649 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:685-687 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:723-725 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/smem.cpp:761-763 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/machine_insts.h:28-41 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/machine_insts_scalar.h:28-33 @ e74d2436 -/
+def misalignedAt (k w : Nat) : Bool :=
+  let sdst := (w >>> 16) % 128
+  let ssrc0 := w % 256
+  let sbase := w % 64
+  let sdata := (w >>> 6) % 128
+  let data (n mask : Nat) : Bool := sdata + n ≤ 106 && sdata &&& mask != 0
+  let base : Bool := sbase * 2 + 4 ≤ 106 && sbase % 2 == 1
+  match k with
+  | 2 => (sdst < 105 && sdst % 2 == 1) || (ssrc0 < 105 && ssrc0 % 2 == 1)
+  | 264 => data 2 1
+  | 265 => data 4 3
+  | 266 => data 8 3
+  | 267 => data 16 3
+  | 268 => data 3 3
+  | 274 => data 2 1 || base
+  | 275 => data 4 3 || base
+  | 276 => data 8 3 || base
+  | 277 => data 16 3 || base
+  | 278 => data 3 3 || base
+  | 273 | 279 | 280 | 281 | 282 => base
+  | _ => false
+
+/-- `misalignedAt` on the class and first word of `i`. -/
+def misalignedScalarData (i : Inst) : Bool := misalignedAt i.cls (i.words.getD 0 0).toNat
+
+/-- The reason `report_static_isa_diagnostics` gives `MISALIGNED_SCALAR_DATA`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2062-2064 @ e74d2436 -/
+def misalignedReason : String := "misaligned scalar data tuple"
+
+/-- `check_static_isa_diagnostics` for the flags no family body reports (module docstring):
+`MISALIGNED_SCALAR_DATA`, which does not look at EXEC.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:198-205 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1688 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2050-2064 @ e74d2436 -/
+def staticUb (i : Inst) : List Event :=
+  if misalignedScalarData i then Glue.Diag.ub misalignedReason else []
+
+theorem misalignedAt_classes (k w : Nat) (h : misalignedAt k w = true) :
+    k ∈ misalignedClasses := by
+  unfold misalignedAt at h
+  split at h <;> first | decide | simp at h
+
+/-- Only the classes of `misalignedClasses` report a shared static diagnostic. -/
+theorem staticUb_classes (i : Inst) (h : staticUb i ≠ []) : i.cls ∈ misalignedClasses := by
+  unfold staticUb at h
+  by_cases hm : misalignedScalarData i = true
+  · exact misalignedAt_classes _ _ hm
+  · simp [hm] at h
+
 /-- `ComputeUnitCore::execute_instruction` on a cdna5 instruction: the locked kernel, its causes
-and events; the callback result is failure when the instruction reported an execution error.
+and events after the shared static diagnostics (`staticUb`); the callback result is failure when
+the instruction reported an execution error.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1668-1677 @ e74d2436 -/
 def executeInstruction (c : WaveConfig) (i : Inst) (s : WaveState c)
@@ -110,7 +202,8 @@ def executeInstruction (c : WaveConfig) (i : Inst) (s : WaveState c)
     | .error g => .gap g
     | .ok (t, r) =>
       let t := afterBody t r
-      .done t { bodyEffects s t r with result := t.execError.isNone } r.allow
+      .done t { bodyEffects s t r with
+        result := t.execError.isNone, events := staticUb i ++ r.events } r.allow
 
 /-- `ComputeUnitCore::enter_trap_handler` with the GFX12.5 wave-state layout (gfx1250, whose
 workgroup ids live in the TTMPs, so TTMP8-10 are left alone): TTMP0/1 the PC (57 bits) with the
@@ -172,6 +265,36 @@ def trapIssue (f : Form) (i : Inst) (s : WaveState c) (size : BitVec 64) (enters
     let t := { s with pc := s.pc + size }
     .done t { step := runnable t } []
 
+/-- The tail of an issue after the locked body ran on `s` (the state at the instruction) and its
+writes gave `t` (`Step.finish` with the ALU exception handler of the wave machine,
+`Machine.finishD`):
+
+1. on an execution error, `fail_current_instruction`: PC back at the instruction and the dispatch
+   cancelled (the wave halts; the error stays visible);
+2. a halted wave (`s_endpgm` with nothing outstanding) stops: no PC advance;
+3. otherwise the PC advances by the size (onto a written target); pending causes under the trap
+   enables (`alu_exception_trap_enables`: TRAP_CTRL on gfx1250) are offered to the ALU exception
+   handler, which declines (`Effects.aluExceptions`); a return from the trap handler that leaves the
+   wave debug-halted after MSG_INTERRUPT notifies the trap completion.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3759-3782 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4136-4164 @ e74d2436 -/
+def finish (s : WaveState c) (size : BitVec 64) (t : WaveState c) (r : Result) : Outcome c :=
+  let t := afterBody t r
+  let fx : Effects := { sendmsg := Event.sendmsgs r.events, events := r.events }
+  if t.execError.isSome then
+    .done { t with pc := s.pc, run := .halted } { fx with cancelled := true } []
+  else if t.isHalted then
+    .done t { fx with halted := true } r.allow
+  else
+    let u := { t with pc := t.pc + size }
+    let offered := if t.trap.pendingAluCauses &&& t.aluExceptionTrapEnables != 0 then
+      [t.trap.pendingAluCauses.toNat] else []
+    let ret := s.trap.inTrapHandler && !u.trap.inTrapHandler && u.trap.debugHalted &&
+      u.trap.interruptSent
+    .done u { fx with step := runnable u, aluExceptions := offered,
+                      events := r.events ++ (if ret then [.notifyTrapComplete] else []) } r.allow
+
 /-- An indirect PC write (`s_set_pc_i64`, `s_swap_pc_i64`) reads its target first
 (`src_operand(0)`, 64 bits, with its diagnostics): a failed read fails the instruction, target 0
 ends the program like `s_endpgm` (no PC advance, the hazard latch untouched), any other target
@@ -202,7 +325,8 @@ def indirect (c : WaveConfig) (f : Form) (i : Inst) (s : WaveState c) (size : Bi
 3. clear the pending ALU causes;
 4. `s_trap` / `s_code_end` take the trap path (`trapIssue`); their bodies never run;
 5. an indirect PC write checks its target (`indirect`);
-6. otherwise execute locked and finish (`Step.finish`).
+6. otherwise execute locked and finish (`finish`), the shared static diagnostics (`staticUb`)
+   in front of the events.
 
 No cdna5 class is VSKIP-affected, so MODE.VSKIP skips nothing.
 
@@ -230,7 +354,7 @@ def issue (c : WaveConfig) (i : Inst) (s : WaveState c)
       else
         match executeLocked c f i s with
         | .error g => .gap g
-        | .ok (t, r) => finish s size t r
+        | .ok (t, r) => prependEvents (staticUb i) (finish s size t r)
 
 /-- Issue a straight-line sequence: the state after the last instruction, or the first gap. -/
 def issueAll (c : WaveConfig) (is : List Inst) (s : WaveState c)

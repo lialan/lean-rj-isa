@@ -48,20 +48,27 @@ structure Seed (c : WaveConfig) where
   wave : WaveState c
 
 /-- A retired wave: its seed, its slot state at retirement and how it ended (`halted` or
-`cancelled`). -/
-structure Retired (c : WaveConfig) where
+`cancelled`). `P` is the ISA's retained request; `Retired` is the cdna4 one. -/
+structure RetiredOf (P : Type) (c : WaveConfig) where
   seed : Nat
-  final : Slot c
+  final : SlotOf P c
   status : Status
 
-/-- A dispatch in flight (module docstring). -/
-structure DState (c : WaveConfig) where
-  cus : Array (CuState c)
+/-- The cdna4 retired wave. -/
+abbrev Retired (c : WaveConfig) := RetiredOf Pending c
+
+/-- A dispatch in flight (module docstring). `P` is the ISA's retained request; `DState` is the
+cdna4 one. -/
+structure DStateOf (P : Type) (c : WaveConfig) where
+  cus : Array (CuStateOf P c)
   vm : Vm
   owner : Std.HashMap (Nat × Nat) Nat := {}
   /-- Waves dispatched so far. -/
   placed : Nat := 0
-  retired : Array (Retired c) := #[]
+  retired : Array (RetiredOf P c) := #[]
+
+/-- The cdna4 dispatch state. -/
+abbrev DState (c : WaveConfig) := DStateOf Pending c
 
 /-- `kFunctionalQuantum`: `step()` calls per CU turn.
 

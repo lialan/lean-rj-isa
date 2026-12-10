@@ -45,22 +45,29 @@ barrier is not an input: the CU computes it. -/
 structure WgInputs where
   env : Env := Env.default
   releases : Nat → Nat → List WaitCounterType := fun _ _ => []
+  /-- The gfx1250 CU values outside `CuView` (`Inputs.cuValues`). -/
+  cuValues : Nat → WaveIdent → Option Exec.Cdna5.CuInputs := fun _ _ => none
 
 /-- The inputs of a single-wave machine in slot `k`. -/
 def WgInputs.ofInputs (k : Nat) (inp : Inputs) : WgInputs :=
-  { env := inp.env, releases := fun n i => if i = k then inp.releases n else [] }
+  { env := inp.env, releases := fun n i => if i = k then inp.releases n else [],
+    cuValues := inp.cuValues }
 
-/-- The issue's view of the inputs: the clock streams. -/
-def WgInputs.issueInputs (inp : WgInputs) : Inputs := { env := inp.env }
+/-- The issue's view of the inputs: the clock streams and the gfx1250 CU values. -/
+def WgInputs.issueInputs (inp : WgInputs) : Inputs := { env := inp.env, cuValues := inp.cuValues }
 
 /-- A CU with its resident waves and the retained-request queues of its scalar and global memory
 pipelines (slot ids in queue order; an entry whose slot no longer retains a request is dropped
-when it is reached, as an entry of a freed wave generation is). -/
-structure CuState (c : WaveConfig) where
-  slots : Array (Option (Slot c))
+when it is reached, as an entry of a freed wave generation is). `P` is the ISA's retained request
+(`Machine.Isa.Pend`); `CuState` is the cdna4 one. -/
+structure CuStateOf (P : Type) (c : WaveConfig) where
+  slots : Array (Option (SlotOf P c))
   cu : Cu
   scalarQ : List Nat := []
   globalQ : List Nat := []
+
+/-- The cdna4 CU state. -/
+abbrev CuState (c : WaveConfig) := CuStateOf Pending c
 
 /-- What one `step()` did: its return value (`has_runnable_wfs`) and the slots whose wave halted
 or was cancelled in it, in order, with the status. -/
@@ -70,6 +77,54 @@ structure CuStep where
   deriving Repr
 
 instance : Inhabited Cu := ⟨{ mem := default }⟩
+
+/-! The CU state over any retained request (`RjIsa.Machine.Isa`): the slot accessors of
+`CuState` below, for `CuStateOf P c`. -/
+
+section
+variable {P : Type}
+
+namespace CuStateOf
+
+/-- The wave in slot `i` (`CuState.slot?`). -/
+def slot? (st : CuStateOf P c) (i : Nat) : Option (SlotOf P c) := st.slots[i]?.bind id
+
+/-- Replace slot `i` (`CuState.setSlot`). -/
+def setSlot (st : CuStateOf P c) (i : Nat) (sl : SlotOf P c) : CuStateOf P c :=
+  { st with slots := st.slots.set! i (some sl) }
+
+/-- Slot ids in slot order (`CuState.ids`). -/
+def ids (st : CuStateOf P c) : List Nat := List.range st.slots.size
+
+/-- `has_runnable_wfs` (`CuState.runnable`). -/
+def runnable (st : CuStateOf P c) : Bool :=
+  st.slots.any fun o => match o with
+    | some sl => Step.runnable sl.wave
+    | none => false
+
+/-- Every dispatched wave has halted (`CuState.allHalted`). -/
+def allHalted (st : CuStateOf P c) : Bool :=
+  st.slots.all fun o => match o with
+    | some sl => sl.wave.isHalted
+    | none => true
+
+/-- The CU state and slot `i` out of `st` for an issue (`CuState.takeForIssue`). -/
+@[noinline] def takeForIssue (st : CuStateOf P c) (i : Nat) : Cu × CuStateOf P c :=
+  (st.cu, { st with slots := st.slots.set! i none, cu := default })
+
+/-- The step count of a CU state, with the state (`CuState.stepsOf`). -/
+@[noinline] def stepsOf (st : CuStateOf P c) : Nat × CuStateOf P c := (st.cu.steps, st)
+
+end CuStateOf
+
+instance (priority := low) : Inhabited (CuStateOf P c) :=
+  ⟨{ slots := #[], cu := { mem := default } }⟩
+
+/-- The slot's dispatch id and whether it retains a request, with the slot (`Slot.keys`). -/
+@[noinline] def SlotOf.keys (sl : SlotOf P c) : BitVec 32 × Bool × SlotOf P c :=
+  (sl.wave.ident.dispatchId, sl.retained.isSome, sl)
+
+end
 
 namespace CuState
 
@@ -164,7 +219,8 @@ def retryPass : Nat → List Nat → List Nat → CuState c → Array (Nat × St
         -- place.
         let did := sl.wave.ident.dispatchId
         let mem := st.cu.mem
-        let st := { st with slots := st.slots.set! i none, cu := { st.cu with mem := default } }
+        let st : CuState c :=
+          { st with slots := st.slots.set! i none, cu := { st.cu with mem := default } }
         match tick sl mem with
         | .error g => .error (i, g)
         | .ok (sl', mem, s) =>
@@ -258,7 +314,7 @@ def issueSlots (table : Nat → Option Form) (inp : Inputs) (n : Nat) :
           let did := sl.wave.ident.dispatchId
           let held := sl.retained.isSome
           let cu := st.cu
-          let st := { st with slots := st.slots.set! i none, cu := default }
+          let st : CuState c := { st with slots := st.slots.set! i none, cu := default }
           match issue table inp n sl cu with
           | .error g => .error (i, g)
           | .ok (sl', cu, s) =>
