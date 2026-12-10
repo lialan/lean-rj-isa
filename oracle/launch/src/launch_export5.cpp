@@ -23,6 +23,15 @@
 // group sizes, remainders, grid dims, dynamic LDS size; all others zero); --kernarg-hex replaces
 // the whole segment. The metadata comes from rocjitsu's own parser (amdhsa::MetadataDocument).
 //
+// launch_export5 is launch_export.cpp generalised to gfx1250 (docs/launch.md, "gfx1250"); the
+// cdna4 manifest pins launch_export.cpp, which stays as it is. Targets: --target gfx950 (the
+// default: every gfx950 record is byte-identical to launch_export's, scripts/ci_launch_cdna5.sh)
+// or gfx1250 (the mi455x config; wave32, so ⌈items / 32⌉ waves per workgroup). For gfx1250 the
+// inputs name the target, each dispatch adds its cluster shape and code target, each wave its
+// GFX12 wait counters and targets and its VGPR-MSB mode; --cluster X,Y,Z submits the AMD extended
+// kernel dispatch packet (the HIP runtime's clustered launch: cluster counts = workgroups /
+// cluster size per dimension).
+//
 // Built against the object files of the pinned Release build by tools/baseline/build_harness.py
 // (scripts/launch_full.sh); never against a modified tree.
 
@@ -34,6 +43,7 @@
 #include "rocjitsu/code/kernel_descriptor_abi.h"
 #include "rocjitsu/config/config_loader.h"
 #include "rocjitsu/isa/instruction.h"
+#include "rocjitsu/vm/amdgpu/aql/amd_vendor_packets.h"
 #include "rocjitsu/vm/amdgpu/compute_unit.h"
 #include "rocjitsu/vm/amdgpu/gpu_memory.h"
 #include "rocjitsu/vm/amdgpu/register_access.h"
@@ -146,8 +156,9 @@ bool parse_hex_bytes(const std::string &hex, std::vector<uint8_t> &out) {
   return true;
 }
 
-// The state of one wave, read while it is resident and before its first instruction.
-std::string capture(amdgpu::Wavefront &wf, uint64_t instructions_before) {
+// The state of one wave, read while it is resident and before its first instruction; gfx12 adds
+// the GFX12 wait counters and the VGPR-MSB mode.
+std::string capture(amdgpu::Wavefront &wf, uint64_t instructions_before, bool gfx12) {
   std::ostringstream o;
   const auto &cu = wf.cu();
   o << "{\"wf_id\":" << wf.wf_id() << ",\"generation\":" << wf.dispatch_generation()
@@ -200,6 +211,15 @@ std::string capture(amdgpu::Wavefront &wf, uint64_t instructions_before) {
   const auto &wt = wf.wait_target();
   o << ",\"wait_target\":[" << unsigned(wt.vmcnt) << "," << unsigned(wt.lgkmcnt) << ","
     << unsigned(wt.expcnt) << "," << unsigned(wt.vscnt) << "]";
+  if (gfx12) {
+    // dscnt, kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt.
+    o << ",\"wait_gfx12\":[" << unsigned(wc.dscnt) << "," << unsigned(wc.kmcnt) << ","
+      << unsigned(wc.tensorcnt) << "," << unsigned(wc.asynccnt) << "," << unsigned(wc.samplecnt)
+      << "," << unsigned(wc.bvhcnt) << "],\"wait_target_gfx12\":[" << unsigned(wt.dscnt) << ","
+      << unsigned(wt.kmcnt) << "," << unsigned(wt.tensorcnt) << "," << unsigned(wt.asynccnt)
+      << "," << unsigned(wt.samplecnt) << "," << unsigned(wt.bvhcnt)
+      << "],\"vgpr_msb_mode\":" << unsigned(wf.vgpr_msb_mode());
+  }
   o << ",\"state\":" << static_cast<uint32_t>(wf.state())
     << ",\"end_reason\":" << static_cast<uint32_t>(wf.end_reason())
     << ",\"sleep_cycles\":" << wf.sleep_cycles()
@@ -250,7 +270,7 @@ std::string capture(amdgpu::Wavefront &wf, uint64_t instructions_before) {
   {
     bool first = true;
     for (uint32_t r = 0; r < vblock; ++r) {
-      for (uint32_t lane = 0; lane < 64; ++lane) {
+      for (uint32_t lane = 0; lane < wf.wf_size(); ++lane) {
         const uint32_t v = regs.read_vgpr(vbase + r, lane);
         if (v != 0) {
           o << (first ? "" : ",") << "[" << r << "," << lane << "," << quote(hex32(v)) << "]";
@@ -299,13 +319,17 @@ public:
       << "],\"workgroup\":[" << info.workgroup_size_x << "," << info.workgroup_size_y << ","
       << info.workgroup_size_z << "],\"workgroup_count\":" << info.workgroup_count
       << ",\"wfs_per_workgroup\":" << info.wfs_per_workgroup
-      << ",\"sgprs_per_wf\":" << info.sgprs_per_wf << ",\"vgprs_per_wf\":" << info.vgprs_per_wf
-      << "}";
+      << ",\"sgprs_per_wf\":" << info.sgprs_per_wf << ",\"vgprs_per_wf\":" << info.vgprs_per_wf;
+    if (gfx12_) {
+      o << ",\"cluster\":[" << info.cluster_size_x << "," << info.cluster_size_y << ","
+        << info.cluster_size_z << "],\"code_target\":" << static_cast<uint32_t>(info.code_target);
+    }
+    o << "}";
     dispatches_.push_back(o.str());
   }
   void onAmdgpuWavefrontDispatched(amdgpu::Wavefront &wf) override {
     std::lock_guard<std::mutex> lk(mu_);
-    waves_.push_back(capture(wf, instructions_));
+    waves_.push_back(capture(wf, instructions_, gfx12_));
     if (waves_.size() == expected_waves_ && instructions_ != 0) {
       finish_locked("all waves dispatched after execution began");
     }
@@ -366,12 +390,15 @@ public:
   uint64_t instructions_ = 0;
   uint32_t cancelled_ = 0;
   bool have_memory_ = false;
+  bool gfx12_ = false;
   Snapshot memory_;
   std::vector<std::string> dispatches_, waves_;
 };
 
 struct Args {
   std::string kernel_object, kernel, config, out;
+  std::string target = "gfx950";
+  uint32_t cluster[3] = {0, 0, 0};
   uint32_t grid[3] = {64, 1, 1}, block[3] = {64, 1, 1};
   uint32_t dims = 0;
   uint64_t code_base = 0x10000, kernarg_addr = 0x400000;
@@ -444,13 +471,20 @@ bool parse_args(int argc, char **argv, Args &a) {
       a.group_segment_size = static_cast<uint32_t>(std::stoul(v));
     } else if (k == "--private-segment-size") {
       a.private_segment_size = static_cast<uint32_t>(std::stoul(v));
+    } else if (k == "--target") {
+      a.target = v;
+    } else if (k == "--cluster") {
+      if (!parse_triple(v, a.cluster))
+        return false;
     } else {
       std::fprintf(stderr, "bad argument: %s\n", k.c_str());
       return false;
     }
   }
   return !a.kernel_object.empty() && !a.kernel.empty() && !a.config.empty() && !a.out.empty() &&
-         (a.hidden == "clr" || a.hidden == "zero");
+         (a.hidden == "clr" || a.hidden == "zero") &&
+         (a.target == "gfx950" || a.target == "gfx1250") &&
+         (a.cluster[0] == 0 || (a.target == "gfx1250" && a.cluster[1] != 0 && a.cluster[2] != 0));
 }
 
 // JSON of one metadata value (rocjitsu's parse), integers as numbers.
@@ -538,7 +572,16 @@ int run(const Args &args) {
     << ",\"kernarg_address\":" << quote(hex64(args.kernarg_addr))
     << ",\"hidden\":" << quote(args.hidden)
     << ",\"group_segment_size\":" << args.group_segment_size
-    << ",\"private_segment_size\":" << args.private_segment_size << "},\n";
+    << ",\"private_segment_size\":" << args.private_segment_size;
+  const bool gfx12 = args.target == "gfx1250";
+  if (gfx12) {
+    h << ",\"target\":" << quote(args.target);
+    if (args.cluster[0] != 0) {
+      h << ",\"cluster\":[" << args.cluster[0] << "," << args.cluster[1] << "," << args.cluster[2]
+        << "]";
+    }
+  }
+  h << "},\n";
 
   Executable exec(args.kernel_object);
   if (!exec.is_valid()) {
@@ -546,14 +589,16 @@ int run(const Args &args) {
     f << h.str() << "\"load\":{\"outcome\":\"invalid executable\"}\n}\n";
     return 3;
   }
-  const uint32_t count = exec.num_code_objects(ROCJITSU_CODE_TARGET_GFX950);
-  h << "\"load\":{\"gfx950_code_objects\":" << count;
+  const rj_code_target_id_t code_target =
+      gfx12 ? ROCJITSU_CODE_TARGET_GFX1250 : ROCJITSU_CODE_TARGET_GFX950;
+  const uint32_t count = exec.num_code_objects(code_target);
+  h << "\"load\":{\"" << args.target << "_code_objects\":" << count;
   if (count == 0) {
     std::ofstream f(args.out + "/launch.json");
-    f << h.str() << ",\"outcome\":\"no gfx950 code object\"}\n}\n";
+    f << h.str() << ",\"outcome\":\"no " << args.target << " code object\"}\n}\n";
     return 3;
   }
-  auto *co = exec.code_object(ROCJITSU_CODE_TARGET_GFX950, 0);
+  auto *co = exec.code_object(code_target, 0);
   {
     std::ofstream f(args.out + "/code_object.elf", std::ios::binary);
     f.write(co->image_data(), static_cast<std::streamsize>(co->image_size()));
@@ -695,15 +740,18 @@ int run(const Args &args) {
   LaunchObserver *observer = observer_owned.get();
   observer->mem_ = mem;
   observer->out_ = args.out;
+  observer->gfx12_ = gfx12;
   const uint32_t dims = args.dims != 0 ? args.dims : 1;
   {
-    // Waves the dispatch places: every workgroup of the grid, ceil(items / 64) waves each.
+    // Waves the dispatch places: every workgroup of the grid, ceil(items / wave size) waves each
+    // (gfx950 wave64, gfx1250 wave32: kernel_wavefront_size in amdgpu_code_object.cpp).
     auto ceil_div = [](uint64_t a, uint64_t b) { return b == 0 ? 1 : (a + b - 1) / b; };
     const uint64_t gx = ceil_div(args.grid[0], args.block[0] ? args.block[0] : 1);
     const uint64_t gy = dims >= 2 ? ceil_div(args.grid[1], args.block[1] ? args.block[1] : 1) : 1;
     const uint64_t gz = dims >= 3 ? ceil_div(args.grid[2], args.block[2] ? args.block[2] : 1) : 1;
     const uint64_t items = uint64_t{args.block[0]} * args.block[1] * args.block[2];
-    observer->expected_waves_ = static_cast<size_t>(gx * gy * gz * ceil_div(items, 64));
+    observer->expected_waves_ =
+        static_cast<size_t>(gx * gy * gz * ceil_div(items, gfx12 ? 32 : 64));
   }
   auto group = std::make_shared<ExecutionPluginGroup>(PluginSinkConfig{});
   if (!group->add(std::move(observer_owned))) {
@@ -716,31 +764,65 @@ int run(const Args &args) {
   cp->set_workgroup_id_offset(0);
   test::AqlQueue queue(mem, cp, RING_ADDR, RING_SIZE, RING_ADDR + 0x10000, RING_ADDR + 0x10008,
                        RING_ADDR + 0x10010);
+  const uint16_t header_bits =
+      static_cast<uint16_t>((HSA_FENCE_SCOPE_SYSTEM << HSA_PACKET_HEADER_SCACQUIRE_FENCE_SCOPE) |
+                            (HSA_FENCE_SCOPE_SYSTEM << HSA_PACKET_HEADER_SCRELEASE_FENCE_SCOPE));
   hsa_kernel_dispatch_packet_t pkt{};
-  pkt.header = HSA_PACKET_TYPE_KERNEL_DISPATCH |
-               (HSA_FENCE_SCOPE_SYSTEM << HSA_PACKET_HEADER_SCACQUIRE_FENCE_SCOPE) |
-               (HSA_FENCE_SCOPE_SYSTEM << HSA_PACKET_HEADER_SCRELEASE_FENCE_SCOPE);
-  pkt.setup = static_cast<uint16_t>(dims);
-  pkt.workgroup_size_x = static_cast<uint16_t>(args.block[0]);
-  pkt.workgroup_size_y = static_cast<uint16_t>(args.block[1]);
-  pkt.workgroup_size_z = static_cast<uint16_t>(args.block[2]);
-  pkt.grid_size_x = args.grid[0];
-  pkt.grid_size_y = args.grid[1];
-  pkt.grid_size_z = args.grid[2];
-  pkt.private_segment_size = args.private_segment_size;
-  pkt.group_segment_size = args.group_segment_size;
-  pkt.kernel_object = kernel_object;
-  pkt.kernarg_address = reinterpret_cast<void *>(args.kernarg_addr);
-  pkt.completion_signal.handle = SIGNAL_ADDR_DEFAULT;
+  amdgpu::AmdExtKernelDispatchPacket ext{};
+  std::string packet_hex;
+  if (args.cluster[0] != 0) {
+    ext.header = static_cast<uint16_t>(HSA_PACKET_TYPE_VENDOR_SPECIFIC | header_bits);
+    ext.amd_format = amdgpu::kHsaAmdPacketTypeExtKernelDispatch;
+    ext.setup = static_cast<uint8_t>(dims);
+    ext.workgroup_size_x = static_cast<uint16_t>(args.block[0]);
+    ext.workgroup_size_y = static_cast<uint16_t>(args.block[1]);
+    ext.workgroup_size_z = static_cast<uint16_t>(args.block[2]);
+    uint32_t counts[3] = {};
+    for (int d = 0; d < 3; ++d) {
+      const uint32_t wgs = args.block[d] ? args.grid[d] / args.block[d] : 0;
+      counts[d] = wgs / args.cluster[d];
+    }
+    ext.cluster_count_x = counts[0];
+    ext.cluster_count_y = static_cast<uint16_t>(counts[1]);
+    ext.cluster_count_z = static_cast<uint16_t>(counts[2]);
+    ext.cluster_size_x = static_cast<uint8_t>(args.cluster[0]);
+    ext.cluster_size_y = static_cast<uint8_t>(args.cluster[1]);
+    ext.cluster_size_z = static_cast<uint8_t>(args.cluster[2]);
+    ext.private_segment_size = args.private_segment_size;
+    ext.group_segment_size = args.group_segment_size;
+    ext.kernel_object = kernel_object;
+    ext.kernarg_address = reinterpret_cast<void *>(args.kernarg_addr);
+    ext.completion_signal.handle = SIGNAL_ADDR_DEFAULT;
+    packet_hex = hex_bytes(&ext, sizeof(ext));
+  } else {
+    pkt.header = HSA_PACKET_TYPE_KERNEL_DISPATCH | header_bits;
+    pkt.setup = static_cast<uint16_t>(dims);
+    pkt.workgroup_size_x = static_cast<uint16_t>(args.block[0]);
+    pkt.workgroup_size_y = static_cast<uint16_t>(args.block[1]);
+    pkt.workgroup_size_z = static_cast<uint16_t>(args.block[2]);
+    pkt.grid_size_x = args.grid[0];
+    pkt.grid_size_y = args.grid[1];
+    pkt.grid_size_z = args.grid[2];
+    pkt.private_segment_size = args.private_segment_size;
+    pkt.group_segment_size = args.group_segment_size;
+    pkt.kernel_object = kernel_object;
+    pkt.kernarg_address = reinterpret_cast<void *>(args.kernarg_addr);
+    pkt.completion_signal.handle = SIGNAL_ADDR_DEFAULT;
+    packet_hex = hex_bytes(&pkt, sizeof(pkt));
+  }
   h << ",\n\"queue\":{\"xcd\":0,\"ring\":" << quote(hex64(RING_ADDR)) << ",\"ring_size\":" << RING_SIZE
     << ",\"read_ptr\":" << quote(hex64(RING_ADDR + 0x10000))
     << ",\"write_ptr\":" << quote(hex64(RING_ADDR + 0x10008))
     << ",\"doorbell\":" << quote(hex64(RING_ADDR + 0x10010))
     << ",\"signal\":" << quote(hex64(SIGNAL_ADDR_DEFAULT))
-    << ",\"aql_packet\":" << quote(hex_bytes(&pkt, sizeof(pkt))) << "}";
+    << ",\"aql_packet\":" << quote(packet_hex) << "}";
   observer->header_ = h.str();
 
-  queue.submit(pkt);
+  if (args.cluster[0] != 0) {
+    queue.submit(ext);
+  } else {
+    queue.submit(pkt);
+  }
   engine->run();
   // The engine stopped without the observer ending the process: no instruction executed after
   // every expected wave was dispatched (an admission failure, or fewer waves than expected).
@@ -758,7 +840,8 @@ int main(int argc, char **argv) {
                  "usage: launch_export --kernel-object PATH --kernel NAME --config PATH --out DIR "
                  "[--grid X,Y,Z] [--block X,Y,Z] [--dims N] [--code-base A] [--kernarg-addr A] "
                  "[--arg I:HEX]... [--hidden clr|zero] [--kernarg-hex HEX] [--buffer A:HEX]... "
-                 "[--group-segment-size N] [--private-segment-size N]\n");
+                 "[--group-segment-size N] [--private-segment-size N] [--target gfx950|gfx1250] "
+                 "[--cluster X,Y,Z (gfx1250)]\n");
     return 64;
   }
   return run(args);
