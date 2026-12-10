@@ -214,6 +214,19 @@ MEM_CASES = [
              's_barrier_signal -3', 's_barrier_wait -3', 'ds_load_b32 v3, v2', 's_wait_dscnt 0',
              's_lshl_b32 s5, s3, 7', 'v_add_nc_u32 v4, s5, v1',
              'global_store_b32 v4, v3, s[8:9] offset:2048', 's_wait_storecnt 0', 's_endpgm']),
+    # Two clusters of two two-wave workgroups: wave 0 multicasts to both ranks, wave 1 to the
+    # other rank only (its own window stays empty); after the workgroup and cluster barriers each
+    # wave reads both windows.
+    dict(name='cluster_mcast_multi', waves=2, wgs=4, cluster=2, lds=1024, data=GDATA,
+         asm=WAVE_ID + RANK + GBASE + [
+             'v_and_b32 v1, 31, v0', 'v_lshlrev_b32 v1, 2, v1', 's_lshl_b32 s5, s4, 7',
+             'v_add_nc_u32 v7, s5, v1', 'v_add_nc_u32 v2, 0x100, v7', 's_cmp_eq_u32 s4, 0',
+             's_cbranch_scc1 both', 's_xor_b32 s6, s3, 1', 's_lshl_b32 m0, 1, s6', 's_branch go',
+             'both:', 's_mov_b32 m0, 3', 'go:', 'cluster_load_async_to_lds_b32 v2, v7, s[8:9]',
+             's_wait_asynccnt 0', 's_barrier_signal -1', 's_barrier_wait -1',
+             's_barrier_signal -3', 's_barrier_wait -3', 'v_add_nc_u32 v3, 0x100, v1',
+             'ds_load_b32 v4, v3', 'v_add_nc_u32 v3, 0x180, v1', 'ds_load_b32 v5, v3',
+             's_wait_dscnt 0', 's_endpgm']),
     # The same load outside a cluster: an ordinary async load.
     dict(name='cluster_mcast_single', waves=1, wgs=2, lds=1024, data=GDATA, asm=GBASE + [
         'v_lshlrev_b32 v1, 2, v0', 'v_add_nc_u32 v2, 0x100, v1', 's_mov_b32 m0, 2',

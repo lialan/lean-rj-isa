@@ -3,7 +3,7 @@
  "schema": "lean-rj-isa/barrier5-manifest/v1",
  "config": "configs/gfx1250_mi455x.json",
  "recorder_source": "747a9535214f6c898f6f270f229dbd9f59c693bf2764d014e63cb5cca5998c95",
- "generator": "b636bbd01d043fca4d6bbbde80d896eca205ce2bb2e08a395cb1f6bbc17bf75e",
+ "generator": "2225882427318506cbec6677fec50ecbfc6bb68a15e8915edb034ef6aedd6a70",
  "cases": [
   {
    "case": "wg_isfirst",
@@ -632,6 +632,47 @@
    "waves": 2,
    "ends": {
     "halted": 2
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "cluster_mcast_multi",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_and_b32 s3, ttmp6, 15",
+    "s_mov_b32 s8, 0x200000",
+    "s_mov_b32 s9, 0",
+    "v_and_b32 v1, 31, v0",
+    "v_lshlrev_b32 v1, 2, v1",
+    "s_lshl_b32 s5, s4, 7",
+    "v_add_nc_u32 v7, s5, v1",
+    "v_add_nc_u32 v2, 0x100, v7",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc1 both",
+    "s_xor_b32 s6, s3, 1",
+    "s_lshl_b32 m0, 1, s6",
+    "s_branch go",
+    "both:",
+    "s_mov_b32 m0, 3",
+    "go:",
+    "cluster_load_async_to_lds_b32 v2, v7, s[8:9]",
+    "s_wait_asynccnt 0",
+    "s_barrier_signal -1",
+    "s_barrier_wait -1",
+    "s_barrier_signal -3",
+    "s_barrier_wait -3",
+    "v_add_nc_u32 v3, 0x100, v1",
+    "ds_load_b32 v4, v3",
+    "v_add_nc_u32 v3, 0x180, v1",
+    "ds_load_b32 v5, v3",
+    "s_wait_dscnt 0",
+    "s_endpgm"
+   ],
+   "sha256": "da5733c9a009df7c7038bce272ec91f867923d4eb0d4f1be0d0059677c7ceb89",
+   "waves": 8,
+   "ends": {
+    "halted": 8
    },
    "engine": "completed"
   },
