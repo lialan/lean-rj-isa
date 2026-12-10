@@ -83,9 +83,10 @@ state is `{ slot := { wave }, cu := { mem } }` with everything else at its defau
 
 The step's status: `live`, `halted`, `cancelled fault` (`fault` = a memory or fetch fault the VM
 reported) or `gap` (a case the model does not cover; the state is the one that could not be
-stepped). `run table inp n st` takes at most `n` steps and stops on a status that is not `live`,
-on a gap, or when the step returns false (`has_runnable_wfs`: no runnable wave, e.g. paused by
-`s_sethalt`); it keeps one `StepRec` (return value, run state, PC, counters, sleep) per step.
+stepped; the CU machine does not keep it, "Workgroups"). `run table inp n st` takes at most `n`
+steps and stops on a status that is not `live`, on a gap, or when the step returns false
+(`has_runnable_wfs`: no runnable wave, e.g. paused by `s_sethalt`); it keeps one `StepRec`
+(return value, run state, PC, counters, sleep) per step.
 
 ### Handlers
 
@@ -228,8 +229,8 @@ replaying the full corpus takes about 10 s on nod.
   ALU-exception, memory-violation and execution-failure paths take the decline branch.
 * `Step.issue` gaps stay gaps (`Status.gap`): what it does not model (ALU-exception delivery
   apart from the declining handler, classes without a form) stops the run with the state that
-  could not be stepped. `Mem.Issue` gaps likewise (a completion not modeled, an execution error
-  on retry).
+  could not be stepped (on the CU machine with an empty CU, "Workgroups"). `Mem.Issue` gaps
+  likewise (a completion not modeled, an execution error on retry).
 * Asynchronous (`EnableAsync`) stepping, GWS, debugger single-step and the PM4 paths are not
   modeled.
 * Aperture violations are not raised by the model; the replay requires the recorded count to be
@@ -264,6 +265,17 @@ window (`WaveState.lds`: base and size from the placement); a workgroup placed i
 by retired waves reuses the CU's LDS as native does. The issue moves the slot and the memory
 system out of the CU state while it runs (`issueSlots`, `retryPass`, `Machine.issue`), so the
 memory system, the access log and the LDS are updated in place.
+
+For the same reason a gap ends `runCu` with an empty CU (`default`) in place of the CU that
+stopped: the state at the gap is the slot and memory system the issue took out, which the gap
+does not return, and keeping the state before each step would make every step copy the register
+files, the LDS and the memory system it updates. The result keeps the gap's slot and reason and
+the slots that ended in earlier steps; a dispatch (`runAt`) keeps its other CUs, but its global
+address space, which the run moves into the CU, is the empty CU's. Unlike the single-wave `run`,
+the CU machine therefore does not keep the stopped wave's registers and PC; the machine is a
+function, so a diagnostic can run the same start again with a `stop` that ends it before the
+gap. The generic machine (`Isa.runCu`, "The machine for gfx1250") does the same:
+`cdna4_runCu` states that at `Isa.cdna4` it is this `runCu`.
 
 ## Dispatch (p4-wg)
 
@@ -447,7 +459,8 @@ LDS and FLAT load; `tensor_load_to_lds` of a dense 2D tile (completed at issue, 
 `unavailable` access with TENSORcnt held), and a NULL descriptor. The P149 records (8 VFP, 1 VOPD)
 pass the O1 issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
 
-**Gaps.** Everything listed for gfx950, plus: the machine's memory step drops what `Mem.Cdna5.Issue`
+**Gaps.** Everything listed for gfx950 (a gap ends `runCu` and `runDispatch` with an empty CU,
+"Workgroups"), plus: the machine's memory step drops what `Mem.Cdna5.Issue`
 returns besides the step (`Ext`: the routed accesses' DDS lane masks and forced L1 bypass), which
 changes no state (decided); memory classes on `memIssue` stop at a gap when pending ALU-exception
 causes meet the trap enables (as on gfx950); named and cluster barriers and multicast are

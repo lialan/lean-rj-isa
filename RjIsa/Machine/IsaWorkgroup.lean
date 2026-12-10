@@ -238,7 +238,9 @@ def stepCu (table : Nat → Option I.Form) (inp : WgInputs) (st : I.CuState c) :
   let (st, ev) ← I.issueSlots table inp.issueInputs n st.ids st ev
   return (st, { ret := st.runnable, ended := ev })
 
-/-- At most `fuel` steps of the CU (`Machine.runCu`). -/
+/-- At most `fuel` steps of the CU (`Machine.runCu`). A gap ends the run with an empty CU, as
+`Machine.runCu`'s does: the step moves the slot and the memory system out of the CU state, and
+keeping the state before each step would copy what every step updates. -/
 def runCu (table : Nat → Option I.Form) (inp : WgInputs) (stop : I.CuState c → Bool) :
     Nat → I.CuState c → Array (Nat × Nat × Status) →
     I.CuState c × CuEnd × Array (Nat × Nat × Status)
