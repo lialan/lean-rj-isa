@@ -11,8 +11,10 @@ cluster_barriers_`) and the CU reaches it through `ComputeUnitCore::ClusterOpera
 
 * `placements`: per workgroup (`wg_key(dispatch, workgroup)`) of a clustered dispatch, its
   cluster's key (the dispatch and the cluster's first workgroup), the workgroup ids of the
-  cluster's members in rank order (`peer_wg_ids`), the CU it runs on, and whether it completed
-  (`register_cluster_workgroup`, `ClusterWorkgroupPlacement`);
+  cluster's members in rank order (`peer_wg_ids`), the CU it runs on, the base of its LDS
+  allocation there, and whether it completed (`register_cluster_workgroup`,
+  `ClusterWorkgroupPlacement`; the multicast loads find their targets in it,
+  `RjIsa.Machine.Cdna5.ClusterMem`);
 * `barriers`: per cluster, the expected and current member counts (workgroups; a completed
   workgroup leaves), the registered workgroups, and per barrier (-3 at index 0, -4 at index 1)
   the workgroups that signalled in the current round and the round's generation
@@ -65,6 +67,8 @@ structure Placement where
   /-- The cluster's workgroup ids in rank order (`peer_wg_ids`). -/
   peers : List (BitVec 32)
   cu : Nat
+  /-- The base of the workgroup's LDS allocation on its CU (`lds_base`). -/
+  ldsBase : Nat := 0
   completed : Bool := false
   deriving DecidableEq, Repr
 
@@ -97,13 +101,15 @@ def pack (members signals blocks : Nat) : BitVec 32 :=
 namespace Clusters
 
 /-- `register_cluster_workgroup`: workgroup `wg` (its cluster starting at workgroup `base`, of
-`size` workgroups `peers`) runs on CU `cu`; the cluster's barrier expects `size` members.
+`size` workgroups `peers`) runs on CU `cu` with its LDS allocation at `ldsBase`; the cluster's
+barrier expects `size` members.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2456-2484 @ e74d2436 -/
-def register (cl : Clusters) (did wg base : BitVec 32) (peers : List (BitVec 32)) (cu : Nat) :
-    Clusters :=
+def register (cl : Clusters) (did wg base : BitVec 32) (peers : List (BitVec 32)) (cu : Nat)
+    (ldsBase : Nat := 0) : Clusters :=
   let key : WgKey := (did, base)
-  let cl := { cl with placements := aset cl.placements (did, wg) { clusterKey := key, peers, cu } }
+  let cl := { cl with
+    placements := aset cl.placements (did, wg) { clusterKey := key, peers, cu, ldsBase } }
   let b := (alookup cl.barriers key).getD {}
   let b := if b.expected == 0 then { b with expected := peers.length, members := peers.length }
     else b

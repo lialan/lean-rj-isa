@@ -30,14 +30,16 @@ open RjIsa.Exec RjIsa.Mem
 
 variable {c : WaveConfig}
 
-/-- A workgroup's launch terms: its CU, `wfs_per_workgroup`, `num_named_barriers`, and for a
-clustered dispatch its cluster's first workgroup and the cluster's workgroups in rank order. -/
+/-- A workgroup's launch terms: its CU, `wfs_per_workgroup`, `num_named_barriers`, the base of
+its LDS allocation, and for a clustered dispatch its cluster's first workgroup and the cluster's
+workgroups in rank order. -/
 structure WgPlan where
   cu : Nat
   did : BitVec 32
   wg : BitVec 32
   waves : Nat
   named : Nat := 0
+  ldsBase : Nat := 0
   cluster : Option (BitVec 32 × List (BitVec 32)) := none
   deriving DecidableEq, Repr
 
@@ -59,7 +61,7 @@ def ofD (ds : Isa.cdna5.DState c) : BDState c :=
 def begin (p : WgPlan) (b : BDState c) : BDState c :=
   let bars := b.bars.modify p.cu (·.begin p.did p.wg p.waves p.named)
   let cl := match p.cluster with
-    | some (base, peers) => b.cl.register p.did p.wg base peers p.cu
+    | some (base, peers) => b.cl.register p.did p.wg base peers p.cu p.ldsBase
     | none => b.cl
   { b with bars, cl }
 

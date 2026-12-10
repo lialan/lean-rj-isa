@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Machine.Cdna5.Barrier
+import RjIsa.Machine.Cdna5.ClusterMem
 
 /-!
 # A gfx1250 CU with its barrier groups
@@ -11,15 +12,17 @@ resident wave) with the CU's barrier work in native order:
 0. the inputs' wait-counter completions (a wave that halts releases its workgroup membership,
    `release_wf`: below);
 1. `tick_pipelines` (`Isa.cdna5.tickCu`); a wave that halts or is cancelled there is handled after
-   the pass (memory classes do not issue on this machine yet, so the pass retries nothing);
+   the pass;
 2. `update_wf_states`: per slot a satisfied `WAITCNT` runs, a drained `ENDING` halts (and
    releases), then the barrier pass of the single-instruction barrier (no gfx1250 class waits that
    way: `Isa.barrierPass` leaves every gfx1250 wave alone);
 3. the slot loop: before a wave issues, the instruction it will execute is found (`peek`); a
    barrier instruction (`opOf`) is performed on the CU (`commit`) and the wave issues with the
-   barrier class's body taking the CU's answer (`withOut`); after the issue the rounds it completed
-   reach their members (`completeSlots`) and its wake-up the peers (`wakeSlots`); a wave that
-   halted releases its membership, a cancel aborts its dispatch (and drops the dispatch's groups);
+   barrier class's body taking the CU's answer (`withOut`); a cluster multicast load issues on
+   the cluster state (`cdna5B`, `RjIsa.Machine.Cdna5.ClusterMem`); after the issue the rounds it
+   completed reach their members (`completeSlots`) and its wake-up the peers (`wakeSlots`); a
+   wave that halted releases its membership, a cancel aborts its dispatch (and drops the
+   dispatch's groups);
 4. the end of the step (the wave-state lock's flush): every workgroup whose last wave halted in
    the step completes for the command processor (`Clusters.wgComplete`).
 
@@ -182,7 +185,7 @@ def issueSlotsB (table : Nat → Option Exec.Cdna5.Form) (inp : Inputs) (n k : N
             | none => table
           let cu := st.cs.cu
           let cs := { st.cs with slots := st.cs.slots.set! i none, cu := default }
-          match Isa.cdna5.issue table inp n sl cu with
+          match (cdna5B cl k).issue table inp n sl cu with
           | .error g => .error (i, g)
           | .ok (sl', cu, s) =>
             let cs := { cs.setSlot i sl' with cu }
