@@ -14,10 +14,12 @@
 #      fails;
 #   4. the replay refuses a record of another corpus identity;
 #   5. the memory fixtures (oracle/isarec/fixtures/cdna5/mem) replay with isatest_o1_mem_cdna5:
-#      identity, decode, register and memory round trips, the callback verdict (a class without
-#      a form is a gap; the issue, deferred and tensor verdicts are not-started until the cdna5
-#      memory pipeline and tensor DMA exist), 0 failures, check-results;
+#      identity, decode, register and memory round trips, the callback, issue, deferred and
+#      tensor verdicts (a class without a form is a gap; a verdict whose model has not landed
+#      is not-started, e.g. the tensor issue verdict until p8-mem2), 0 failures, check-results;
 #   6. the cdna5 evidence files are well formed (tools/o1_cdna5/o1.py check-evidence).
+#   7. o1.py's corpus resolution and recording guard (tools/o1_cdna5/test_corpus_paths.py):
+#      no implicit recording, never into the shared recorder build.
 #
 #   RJB   the pinned rocjitsu Release build (read-only)
 set -euo pipefail
@@ -69,5 +71,8 @@ grep "^replayed\|^records" "$tmp/mem-fixtures.log"
 
 step "cdna5 evidence files"
 o1 check-evidence
+
+step "o1.py corpus resolution and recording guard"
+python3 -I tools/o1_cdna5/test_corpus_paths.py 2>&1 | tail -1
 
 echo "PASSED: o1_cdna5"
