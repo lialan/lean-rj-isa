@@ -1,7 +1,97 @@
 {
+  "294": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "295": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "305": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "306": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "311": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "312": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "313": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "314": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "315": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "316": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
   "319": {
     "unreachable": {
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "343": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "344": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "345": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "564": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "568": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "575": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "576": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "583": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
     }
   },
   "591": {
@@ -19,9 +109,99 @@
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
     }
   },
+  "621": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "622": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "632": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "633": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "638": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "639": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "640": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "641": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "642": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "643": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
   "646": {
     "unreachable": {
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "670": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "671": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "672": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "725": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "729": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "736": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "737": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "744": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
     }
   },
   "752": {
@@ -39,9 +219,24 @@
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
     }
   },
+  "780": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "797": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
   "810": {
     "unreachable": {
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "812": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
     }
   },
   "833": {
@@ -79,6 +274,11 @@
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
     }
   },
+  "956": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
   "957": {
     "unreachable": {
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
@@ -102,6 +302,21 @@
   "965": {
     "unreachable": {
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
+    }
+  },
+  "966": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "967": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
+    }
+  },
+  "1155": {
+    "unreachable": {
+      "modifier:dpp": "gfx1250 cannot decode F64 DPP16: controls outside row-share 0x150-0x15f are rejected (rocjitsu generated/cdna5/vop2.cpp:140-148) and in-range ones require the 64-bit DPP feature (vop2.cpp:117), absent on gfx1250 (isa_features.h:14,20; decoder.h:149-152) (P163)"
     }
   },
   "1156": {
