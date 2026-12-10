@@ -21,7 +21,10 @@ signals return false, the state is 0, waits pass, a leave reports 0), and on a m
 workgroup the wave-local parts (`s_barrier_wait` on -1 or -2: consume the completion bit or wait in
 `BARRIER` on it; `s_barrier_join 0`; `s_barrier_leave` with no named barrier joined). Everything
 else (the group's counters, round completion and its fan-out to the members, the cluster barrier,
-wake recipients) is the machine's (wave C) and a model gap.
+wake recipients) is the machine's: `RjIsa.Machine.Cdna5.Barrier` performs the operation on the CU
+(`commit`) and the issuing wave runs `kernel` with the CU's answer in place of these bodies
+(`withOut`), whenever its workgroup has a group or its dispatch a cluster; these bodies return
+`machineGap` for it only when they run without that machine.
 -/
 
 namespace RjIsa.Glue.Cdna5.ScalarBarrier
@@ -75,7 +78,8 @@ def countersNeeded (s : WaveState c) (id : Int) : Bool :=
   if isClusterId id then (id != -4 || privileged s) && hasCluster s
   else hasGroup s && id != 0 && id ≥ -2 && (id != -2 || privileged s)
 
-/-- The gap of an instruction that needs CU barrier state.
+/-- The gap of an instruction that needs CU barrier state, outside the machine (on the machine
+`RjIsa.Machine.Cdna5.Barrier.withOut` replaces the body).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1191-1453 @ e74d2436 -/
 def machineGap {α : Type} (what : String) : Except Gap α :=

@@ -2,6 +2,7 @@
 import RjIsa.Exec.Table
 import RjIsa.Machine.IsaDispatch
 import RjIsa.Machine.Cdna5.Isa
+import RjIsa.Machine.Cdna5.ClusterDispatch
 import RjIsa.Glue.Cdna5.ScalarBarrier
 import RjIsaTest.O3.Compare
 import RjIsaTest.O3.Run
@@ -23,9 +24,11 @@ The gfx1250 counterpart of `RjIsaTest.O3.Run` (`docs/o3.md`, "gfx1250", "The Lea
 3. one seed per schedule entry with `initWaveGfx1250At` at the recorded placement (XCD, SE, CU,
    slot, generation, LDS base, raw dispatch id, global and relative workgroup ids); the seed's
    register bases and cluster rank and size must be the recorded ones;
-4. the run: `Isa.cdna5.runDispatch` over the CUs the schedule uses (one coherent global memory,
-   `Sched.ofSequence` as on gfx950), and the result (`resultOf`) with each retired wave's `ext`
-   registers and cluster placement (`WaveExt.ofWaveState`).
+4. the run: `runDispatchB` (`RjIsa.Machine.Cdna5.ClusterDispatch`: `Isa.cdna5` with the CUs'
+   barrier groups, the command processor's cluster state and the cluster multicast loads) over
+   the CUs the schedule uses (one coherent global memory, `Sched.ofSequence` as on gfx950), every
+   workgroup of the schedule dispatched first (`plans5`), and the result (`resultOf`) with each
+   retired wave's `ext` registers and cluster placement (`WaveExt.ofWaveState`).
 
 A run that stops at a model gap is `pending` on what the gap needs (`gapKind`): `memory` (a
 memory class the machine does not issue yet: the cdna5 memory issue itself before p8-mach5's
@@ -299,6 +302,41 @@ def withExitRequest {P : Type} {c : WaveConfig} (l : Launch) (ds : DStateOf P c)
         signalAfter := match l.signal with | none => -1 | some s => s.initial } }
   else r
 
+/-- The workgroups of a prepared gfx1250 launch (`WgPlan`), one per workgroup of the schedule
+(`begin_workgroup`, `register_cluster_workgroup`): its CU and LDS base and the dispatch and
+workgroup ids its waves carry (its first wave's seed), `wfs_per_workgroup`, the descriptor's
+named-barrier count and, in a dispatch with workgroup clusters (`has_workgroup_clusters`: more
+than one workgroup per cluster), the cluster's first workgroup and its workgroups in rank order
+(`cluster_base_local_wg_id`, `cluster_peer_local_wg_id`, offset by the dispatch's first
+workgroup id).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2932-2936 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2455-2484 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/dispatch_entry.h:531 @ e74d2436 -/
+def plans5 (l : Launch) (sched : Array ScheduleEntry) (p : Prep) :
+    Except String (List RjIsa.Machine.Cdna5.Barrier.WgPlan) := do
+  let kd := KernelDescriptor.decode l.code.kernelDescriptor
+  let mut out : Array RjIsa.Machine.Cdna5.Barrier.WgPlan := #[]
+  for (en, sd) in sched.zip p.seeds do
+    let s := sd.wave
+    unless s.ident.wgId.toNat == en.key.wg do
+      throw s!"wave {en.key}: workgroup id {s.ident.wgId.toNat}, scheduled {en.key.wg}"
+    if out.any fun g => g.did == s.ident.dispatchId && g.wg == s.ident.wgId then continue
+    let some k := l.dispatches.findIdx? (·.ordinal == en.key.dispatch)
+      | throw s!"wave {en.key}: no dispatch {en.key.dispatch}"
+    let some (d : Dispatch) := l.dispatches[k]? | throw s!"wave {en.key}: no dispatch"
+    let some pkt := p.packets[k]? | throw s!"wave {en.key}: no packet"
+    let e ← (admitGfx1250 p.dev pkt.aql kd).mapError fun e => s!"admission: {repr e}"
+    let loc := en.key.wg - d.wgIdOffset
+    let size := e.clusterSize.prod
+    let cluster := if size ≤ 1 then none
+      else some (BitVec.ofNat 32 (e.clusterBaseOf loc + d.wgIdOffset),
+        (List.range size).map fun r => BitVec.ofNat 32 (e.clusterPeer loc r + d.wgIdOffset))
+    out := out.push { cu := sd.cu, did := s.ident.dispatchId, wg := s.ident.wgId,
+                      waves := e.wfsPerWg, named := e.namedBarriers, ldsBase := s.lds.base.toNat,
+                      cluster }
+  return out.toList
+
 /-- Run a gfx1250 fixture (module docstring). -/
 def runO3Cdna5 (i : Input) (ext : Array WaveExt) : Run5 :=
   match i.launch.dispatches.mapM (decodePacket5 ·.packet) with
@@ -307,11 +345,16 @@ def runO3Cdna5 (i : Input) (ext : Array WaveExt) : Run5 :=
     match prepare5 i.launch i.schedule ext pkts with
     | .error why => .refused s!"launch: {why}"
     | .ok p =>
+    match plans5 i.launch i.schedule p with
+    | .error why => .refused s!"launch: {why}"
+    | .ok plans =>
       let lds : Array (BitVec 8) := Array.replicate (p.dev.ldsSizeKb * 1024) 0
       let ds : Isa.cdna5.DState p.cfg :=
         DStateOf.init p.cus.size p.dev.wfSlots (fun _ => lds) (p.image.vm true)
       let sched := Sched.ofSequence (i.schedule.map fun en => (en.dispatchSeq, en.endSeq))
-      let (ds, e) := Isa.cdna5.runDispatch Isa.cdna5.table {} p.seeds sched stepFuel roundFuel ds
+      let (b, e) := RjIsa.Machine.Cdna5.Barrier.runDispatchB Isa.cdna5.table {} plans p.seeds
+        sched stepFuel roundFuel ds
+      let ds := b.ds
       let where_ (k slot : Nat) : String := s!"CU {p.cus[k]?.getD (0, 0, 0)} slot {slot}"
       match e with
       | .gap k slot g =>

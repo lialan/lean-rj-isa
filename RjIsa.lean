@@ -184,6 +184,11 @@ import RjIsa.Mem.Cdna5.Cluster
 import RjIsa.Verify.Cdna5Mem2
 import RjIsa.Mem.Cdna5.TensorIssue
 import RjIsa.Verify.MachineCdna5Mem
+import RjIsa.Machine.Cdna5.Cluster
+import RjIsa.Machine.Cdna5.Barrier
+import RjIsa.Machine.Cdna5.BarrierCu
+import RjIsa.Machine.Cdna5.ClusterDispatch
+import RjIsa.Machine.Cdna5.ClusterMem
 import RjIsa.Logic.Cdna5.Wave
 import RjIsa.Logic.Cdna5.MachineWave
 import RjIsa.Logic.Cdna5.MachineLift
