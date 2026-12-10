@@ -34,10 +34,29 @@ theorem lanesOf_cover (rs : List Nat) : ∀ r ∈ rs, ∀ l < 32, Cell.vgpr r l 
   simp only [lanesOf, List.mem_flatMap]
   exact ⟨r, hr, List.mem_map.2 ⟨l, List.mem_range.2 hl, rfl⟩⟩
 
-attribute [auto5_lane] runW_cons runW_nil wUnary wPerm wNone srcV_vgpr srcV_sgpr srcV_const id
+/-- `V_ADD_NC_U32`'s lane function is the 32-bit sum. -/
+theorem addNc_eq (x y : BitVec 32) : addNc x y = x + y := by
+  apply BitVec.eq_of_toNat_eq
+  simp [addNc, RjArith.Int.Add.value, BitVec.toNat_add]
+
+theorem add_left_comm' {n : Nat} (x y z : BitVec n) : x + (y + z) = y + (x + z) := by
+  rw [← BitVec.add_assoc, BitVec.add_comm x y, BitVec.add_assoc]
+
+theorem xor_left_comm' {n : Nat} (x y z : BitVec n) : x ^^^ (y ^^^ z) = y ^^^ (x ^^^ z) := by
+  rw [← BitVec.xor_assoc, BitVec.xor_comm x y, BitVec.xor_assoc]
+
+theorem and_left_comm' {n : Nat} (x y z : BitVec n) : x &&& (y &&& z) = y &&& (x &&& z) := by
+  rw [← BitVec.and_assoc, BitVec.and_comm x y, BitVec.and_assoc]
+
+theorem or_left_comm' {n : Nat} (x y z : BitVec n) : x ||| (y ||| z) = y ||| (x ||| z) := by
+  rw [← BitVec.or_assoc, BitVec.or_comm x y, BitVec.or_assoc]
+
+attribute [auto5_lane] runW_cons runW_nil wUnary wBinary wPerm wNone srcV_vgpr srcV_sgpr srcV_const id
   readCell_issuePost_eq execOf_post' plainW_vWrites_range plainW_nil readCell_init execOf_init
   permWr_getLsbD permSrc cellAfter_vWrites_other permSource_lt cellAfter_vWrites_range
-  cellAfter_nil
+  cellAfter_nil addNc_eq BitVec.add_comm BitVec.add_assoc add_left_comm' BitVec.and_comm
+  BitVec.and_assoc and_left_comm' BitVec.or_comm BitVec.or_assoc or_left_comm' BitVec.xor_comm
+  BitVec.xor_assoc xor_left_comm' BitVec.xor_self BitVec.xor_zero
 
 /-- Close the comparison of a live-out lane at two exit states, or fail with the residual goal. -/
 macro "lane_equiv" : tactic => `(tactic| first

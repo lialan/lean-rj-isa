@@ -175,13 +175,6 @@ def MirrorU (m : RjArith.Mirror) (F : BitVec 32 → BitVec 32) : Prop :=
       .ok (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
         fun i => F ((vgprOf32 a)[i])))
 
-/-- A binary Wave32 entry that writes `F a b` on the EXEC lanes and keeps `d` elsewhere. -/
-def MirrorB (m : RjArith.Mirror) (F : BitVec 32 → BitVec 32 → BitVec 32) : Prop :=
-  ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-    m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a), ("b", lanes32 b)]) =
-      .ok (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
-        fun i => F ((vgprOf32 a)[i]) ((vgprOf32 b)[i])))
-
 theorem mirrorU_mov : MirrorU RjArith.Api.rj_arith_v_mov_b32_w32 id :=
   fun e d a he hne => mov_mirror e d a he hne
 
@@ -244,6 +237,133 @@ theorem exec_unary (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMaskV
         (outLane (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (BitVec.setWidth 32 (execOf s))
           (vgprOf32 zeroLanes) fun i => F ((vgprOf32 va')[i]))) "d") 15).run (readLoc s) =
         vWrites r (execOf s) (fun l => F (va l)) (List.range 32) := by
+      cases D
+      · simp only [Bool.false_eq_true, ↓reduceIte, writeLanesBytesP_vgpr hb hd]
+        exact hv
+      · simp only [↓reduceIte, writeLanes32P_vgpr hb hd]
+        exact hv
+    simp only [run_bindX, run_liftRd, run_pureX, hws, List.nil_append]
+
+end
+
+
+/-! ## Binary lane-wise entries -/
+
+/-- A binary Wave32 entry whose `d` is `F a b` on the EXEC lanes and `d` elsewhere. -/
+def MirrorB (m : RjArith.Mirror) (F : BitVec 32 → BitVec 32 → BitVec 32) : Prop :=
+  ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
+    ∃ out, m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+      ("b", lanes32 b)]) = .ok out ∧
+      ∀ l < 32, outLane out "d" l = if (e.setWidth 32).getLsbD l then F (a l) (b l) else d l
+
+theorem outLane_vgprOut (v : RjArith.Vgpr 32) (l : Nat) :
+    outLane (RjArith.MirrorOut.vgpr "d" .int v) "d" l = v.lane l := by
+  simp [outLane, outVgpr?, RjArith.MirrorOut.vgpr, RjArith.MirrorOut.single,
+    RjArith.Output.vgpr, RjArith.OutOperand.exact]
+
+/-- An entry whose result is the integer VGPR `d` of `mapExec` with `F`. -/
+theorem mirrorB_of {m : RjArith.Mirror} {F : BitVec 32 → BitVec 32 → BitVec 32}
+    (h : ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
+      m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+        ("b", lanes32 b)]) =
+        .ok (RjArith.MirrorOut.vgpr "d" .int (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
+          fun i => F ((vgprOf32 a)[i]) ((vgprOf32 b)[i])))) :
+    MirrorB m F := by
+  intro e d a b he hne
+  refine ⟨_, h e d a b he hne, fun l hl => ?_⟩
+  rw [outLane_vgprOut, lane_mapExec _ _ _ hl]
+  simp [vgprOf32, RjArith.Vgpr.lane, hl]
+
+theorem validate0 : RjArith.validate 131072#64 0#64 0#64 = .ok () := rfl
+
+theorem mirrorB_and : MirrorB RjArith.Api.rj_arith_v_and_b32_w32 (· &&& ·) := by
+  refine mirrorB_of fun e d a b he hne => ?_
+  simp only [frame32]
+  frame_simp [RjArith.Api.rj_arith_v_and_b32_w32, flags5, readExec32 he]
+  unfold RjArith.Int.boolean RjArith.Dpp.dispatch
+  simp [hne, RjArith.Int.BooleanOp.apply, RjArith.Int.BooleanOp.readsB, validate0]
+  rfl
+
+theorem mirrorB_or : MirrorB RjArith.Api.rj_arith_v_or_b32_w32 (· ||| ·) := by
+  refine mirrorB_of fun e d a b he hne => ?_
+  simp only [frame32]
+  frame_simp [RjArith.Api.rj_arith_v_or_b32_w32, flags5, readExec32 he]
+  unfold RjArith.Int.boolean RjArith.Dpp.dispatch
+  simp [hne, RjArith.Int.BooleanOp.apply, RjArith.Int.BooleanOp.readsB, validate0]
+  rfl
+
+theorem mirrorB_xor : MirrorB RjArith.Api.rj_arith_v_xor_b32_w32 (· ^^^ ·) := by
+  refine mirrorB_of fun e d a b he hne => ?_
+  simp only [frame32]
+  frame_simp [RjArith.Api.rj_arith_v_xor_b32_w32, flags5, readExec32 he]
+  unfold RjArith.Int.boolean RjArith.Dpp.dispatch
+  simp [hne, RjArith.Int.BooleanOp.apply, RjArith.Int.BooleanOp.readsB, validate0]
+  rfl
+
+/-- `V_ADD_NC_U32`'s lane function (the entry's own form). -/
+def addNc (x y : BitVec 32) : BitVec 32 :=
+  BitVec.setWidth 32 (RjArith.Int.Add.value false x + RjArith.Int.Add.value false y)
+
+theorem mirrorB_add : MirrorB RjArith.Api.rj_arith_v_add_nc_u32_w32 addNc := by
+  refine mirrorB_of fun e d a b he hne => ?_
+  simp only [frame32]
+  frame_simp [RjArith.Api.rj_arith_v_add_nc_u32_w32, RjArith.Api.IntegerArith.vop2,
+    RjArith.Api.IntegerArith.prologue, flags5, readExec32 he]
+  unfold RjArith.Int.Add.binary RjArith.Int.Add.arithmetic RjArith.Dpp.dispatch
+  simp [hne, RjArith.Int.Add.lane, validate0]
+  rfl
+
+section
+variable {s : WaveState cfg}
+
+/-- `execute_binary32` of a lane-wise entry: `F` of the sources on the EXEC lanes of the
+destination. -/
+theorem exec_binary (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
+    {name : String} {m : RjArith.Mirror} {F : BitVec 32 → BitVec 32 → BitVec 32}
+    {dst a b : Opnd} {r : Nat} {va vb : Nat → BitVec 32} (hd : vgprOf? dst = some r)
+    (ha : LaneSrc s a va) (hbs : LaneSrc s b vb) (hm : MirrorB m F) :
+    (ExceptT.run (Glue.Cdna5.executeBinary32 cfg name m cfg.arithmeticFlags 0 dst { o := a }
+      { o := b } 0xF 0xF false)).run (readLoc s) =
+        .ok { writes := vWrites r (execOf s) (fun l => F (va l) (vb l)) (List.range 32) } := by
+  have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl
+  by_cases h0 : execOf s = 0
+  · have hz : vWrites r (execOf s) (fun l => F (va l) (vb l)) (List.range 32) = [] :=
+      vWrites_zero _ _ _ _ fun l => by rw [h0]; simp
+    rw [hz]
+    unfold Glue.Cdna5.executeBinary32
+    simp only [run_bindX, run_liftRd, hex, h0]
+    rfl
+  · have h0' : (execOf s == 0) = false := by simpa using h0
+    obtain ⟨hw1, hw2⟩ := srcInput_lane ha (execOf s)
+    obtain ⟨hv1, hv2⟩ := srcInput_lane hbs (execOf s)
+    generalize hva : (srcInput32P cfg { o := a } (execOf s)).run (readLoc s) = va' at hw1 hw2
+    generalize hvb : (srcInput32P cfg { o := b } (execOf s)).run (readLoc s) = vb' at hv1 hv2
+    obtain ⟨va', wa⟩ := va'
+    obtain ⟨vb', wb⟩ := vb'
+    simp only at hw1 hw2 hv1 hv2
+    subst hw1 hv1
+    generalize hD : (Glue.Cdna5.bulkWritableP cfg dst 1).run (readLoc s) = D
+    have hx : (if D then execOf s &&& s.vgprWriteMaskView else execOf s) = execOf s := by
+      cases D <;> simp [hwm]
+    obtain ⟨out, hout, hlane⟩ := hm (execOf s) zeroLanes va' vb' (execOf_lt s)
+      (setWidth_ne (execOf_lt s) h0)
+    unfold Glue.Cdna5.executeBinary32 Glue.Cdna5.vector32ResultP
+    simp only [run_bindX, run_liftRd, hex, h0', Bool.false_eq_true, ↓reduceIte,
+      srcInput32BytesP_F, hva, hvb, List.append_nil, failed_nil, hD,
+      RjIsa.Operand.vgprWriteMaskP_run_state, hx, Bool.not_false, Rd.run_pure', run_pureX, bm15,
+      Bool.true_and, Bool.true_or, Option.getD_none, Bool.or_false]
+    rw [callMirror_ok hout]
+    have hv : vWrites r (execOf s &&& s.vgprWriteMaskView) (outLane out "d") (List.range 32) =
+        vWrites r (execOf s) (fun l => F (va l) (vb l)) (List.range 32) := by
+      rw [hwm]
+      apply vWrites_congr
+      intro l hl he
+      have hl' : l < 32 := List.mem_range.mp hl
+      rw [hlane l hl', setWidth_getLsbD hl', he, ← hw2 l hl' he, ← hv2 l hl' he]
+      rfl
+    have hws : (if D = true then writeLanes32P cfg dst (execOf s) (outLane out "d")
+        else Glue.Cdna5.writeLanesBytesP cfg dst (execOf s) (outLane out "d") 15).run
+          (readLoc s) = vWrites r (execOf s) (fun l => F (va l) (vb l)) (List.range 32) := by
       cases D
       · simp only [Bool.false_eq_true, ↓reduceIte, writeLanesBytesP_vgpr hb hd]
         exact hv

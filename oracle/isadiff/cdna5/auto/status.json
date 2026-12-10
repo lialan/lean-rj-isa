@@ -1,12 +1,67 @@
 {
+ "Corpus_add_reassoc": {
+  "line": "PROVED",
+  "seconds": 26.0,
+  "status": "PROVED"
+ },
+ "Corpus_add_vop3": {
+  "line": "PROVED",
+  "seconds": 12.3,
+  "status": "PROVED"
+ },
+ "Corpus_and_commute": {
+  "line": "PROVED",
+  "seconds": 12.0,
+  "status": "PROVED"
+ },
+ "Corpus_cndmask_vop3": {
+  "line": "FAILED instruction 1 v_cndmask_b32: no family lemma for VINT shape cndmask (rj_arith_v_cndmask_b32_w32)",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Corpus_mov_or_fold": {
+  "line": "PROVED",
+  "seconds": 26.2,
+  "status": "PROVED"
+ },
+ "Corpus_or_sgpr_vop3": {
+  "line": "PROVED",
+  "seconds": 12.3,
+  "status": "PROVED"
+ },
+ "Corpus_permlane_uniform_sel": {
+  "line": "PROVED",
+  "seconds": 17.7,
+  "status": "PROVED"
+ },
+ "Corpus_salu_add_commute": {
+  "line": "FAILED instruction 0 s_add_co_i32: no family lemma for form s_add_co_i32 (SALU)",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Corpus_vfp_add_commute": {
+  "line": "FAILED 1506 case(s) equal only as NaNs of one format: the loose NaN observation needs each output's FP format (FpTag), which the JSON does not carry",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Corpus_vfp_add_vop3": {
+  "line": "FAILED instruction 0 v_add_f32_e32: no family lemma for form v_add_f32_e32 (not VINT)",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Corpus_xor_twice": {
+  "line": "PROVED",
+  "seconds": 19.2,
+  "status": "PROVED"
+ },
  "Pr247220_permlane16_uniform": {
   "line": "PROVED",
-  "seconds": 16.7,
+  "seconds": 16.6,
   "status": "PROVED"
  },
  "Pr247220_permlanex16_uniform": {
   "line": "PROVED",
-  "seconds": 17.1,
+  "seconds": 16.7,
   "status": "PROVED"
  }
 }

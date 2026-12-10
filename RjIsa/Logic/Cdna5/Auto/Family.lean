@@ -94,6 +94,12 @@ def wPerm (cross : Bool) (r a k1 k2 : Nat) (s : WaveState cfg) : List Write :=
       (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l)))
     (List.range 32)
 
+/-- `execute_binary32` of the lane function `F` of sources `a`, `b` into VGPR `r`: the EXEC
+lanes. -/
+def wBinary (r : Nat) (F : BitVec 32 → BitVec 32 → BitVec 32) (a b : SrcK) (s : WaveState cfg) :
+    List Write :=
+  vWrites r (execOf s) (fun l => F (srcV s a l) (srcV s b l)) (List.range 32)
+
 /-- No writes. -/
 def wNone (_ : WaveState cfg) : List Write := []
 
@@ -103,6 +109,10 @@ theorem plain_wUnary {r : Nat} (hr : r < 1024) (F : BitVec 32 → BitVec 32) (a 
 
 theorem plain_wPerm (cross : Bool) {r : Nat} (hr : r < 1024) (a k1 k2 : Nat) (s : WaveState cfg) :
     PlainW (wPerm cross r a k1 k2 s) :=
+  plainW_vWrites_range hr _ _
+
+theorem plain_wBinary {r : Nat} (hr : r < 1024) (F : BitVec 32 → BitVec 32 → BitVec 32)
+    (a b : SrcK) (s : WaveState cfg) : PlainW (wBinary r F a b s) :=
   plainW_vWrites_range hr _ _
 
 theorem plain_wNone (s : WaveState cfg) : PlainW (wNone s) := plainW_nil
@@ -147,6 +157,28 @@ theorem instOk_unary {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
       rw [hbody]
       exact exec_unary hr.bank hr.wmEq hdst (laneSrc_srcIs hr.bank ha) hm))
     (plain_wUnary (vgprOf?_lt hdst) F ka)
+
+/-- An `execute_binary32` instruction of a lane-wise entry. -/
+theorem instOk_binary {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
+    {d : Decode.Cdna5.DecodedInst} {f : Cdna5.Form} {bd : WaveConfig → Cdna5.Inst → Body}
+    {name : String} {m : RjArith.Mirror} {F : BitVec 32 → BitVec 32 → BitVec 32}
+    {dst a c : Opnd} {r : Nat} {ka kc : SrcK}
+    (hp : PlainAlu d.cls = true) (hk : k < code.size) (hs : code.size < 2 ^ 32)
+    (hd : Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (code.extract k code.size) =
+      .ok (d, n))
+    (hsz : d.words.size = n) (hf : Table.forms5 d.cls = some f) (hkern : f.kernel = .body bd)
+    (hsalu : f.isSalu = false) (hm : MirrorB m F)
+    (hbody : bd cfg (Step.Cdna5.instOfDecoded d) =
+      Glue.Cdna5.executeBinary32 cfg name m cfg.arithmeticFlags 0 dst { o := a } { o := c } 0xF
+        0xF false)
+    (hdst : vgprOf? dst = some r) (ha : SrcIs a ka) (hc : SrcIs c kc) :
+    InstOk b code k n (wBinary r F ka kc) :=
+  instOk_of_body hp hk hs hd hsz
+    (fun s hr => bodyRun_of hf hkern hsalu (by
+      rw [hbody]
+      exact exec_binary hr.bank hr.wmEq hdst (laneSrc_srcIs hr.bank ha) (laneSrc_srcIs hr.bank hc)
+        hm))
+    (plain_wBinary (vgprOf?_lt hdst) F ka kc)
 
 /-- A PERMLANE16/X16 instruction without FI and BOUND_CTRL. -/
 theorem instOk_perm (cross : Bool) {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}

@@ -51,7 +51,12 @@ MIRROR_U = {
     "rj_arith_v_mov_b32_w32": ("mirrorU_mov", "id"),
 }
 # Lane-wise binary entries: entry -> (MirrorB lemma, lane function).
-MIRROR_B = {}
+MIRROR_B = {
+    "rj_arith_v_and_b32_w32": ("mirrorB_and", "(· &&& ·)"),
+    "rj_arith_v_or_b32_w32": ("mirrorB_or", "(· ||| ·)"),
+    "rj_arith_v_xor_b32_w32": ("mirrorB_xor", "(· ^^^ ·)"),
+    "rj_arith_v_add_nc_u32_w32": ("mirrorB_add", "addNc"),
+}
 
 
 class Fail(Exception):
@@ -141,6 +146,18 @@ def family(i, asm):
                        "source not a VGPR, SGPR s0-s101 or constant)")
         return (f"(wUnary {r} {fn} {a[0]})",
                 f"instOk_unary {common} rfl rfl rfl {lem} (by body_rfl) rfl {a[1]}", [r])
+    if shape == "binary":
+        if entry not in MIRROR_B:
+            raise Fail(f"{where}: no lane-wise lemma (MirrorB) for {entry}")
+        lem, fn = MIRROR_B[entry]
+        r = dsts[0]["vgpr"] if dsts else None
+        a = src_term(srcs[0]) if len(srcs) > 0 else None
+        c = src_term(srcs[1]) if len(srcs) > 1 else None
+        if r is None or a is None or c is None:
+            raise Fail(f"{where}: operands outside the binary family (destination not a VGPR or "
+                       "a source not a VGPR, SGPR s0-s101 or constant)")
+        return (f"(wBinary {r} {fn} {a[0]} {c[0]})",
+                f"instOk_binary {common} rfl rfl rfl {lem} (by body_rfl) rfl {a[1]} {c[1]}", [r])
     if shape in ("permlane16", "permlane16_x"):
         cross = "true" if shape.endswith("_x") else "false"
         r = dsts[0]["vgpr"] if dsts else None
@@ -186,6 +203,8 @@ def nw_args(w):
     parts = w.strip("()").split()
     if parts[0] == "wUnary":
         return " (fun _ => rfl) _ _"
+    if parts[0] == "wBinary":
+        return " (fun _ => rfl) _ _ _"
     if parts[0] == "wPerm":
         return " _ (fun _ => rfl) _ _ _"
     raise Fail(f"no footprint lemma for {w}")

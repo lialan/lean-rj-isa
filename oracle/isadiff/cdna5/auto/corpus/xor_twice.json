@@ -1,0 +1,13 @@
+{
+ "name": "xor_twice",
+ "title": "VINT, EXEC-dependent writes, different lengths: XOR twice is a move",
+ "old": [
+  "v_xor_b32_e32 v0, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_xor_b32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, v0"
+ ],
+ "entry_vgprs": 2
+}

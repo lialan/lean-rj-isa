@@ -1,0 +1,11 @@
+{
+ "name": "add_vop3",
+ "title": "VINT, 64-bit (VOP3) encoding: V_ADD_NC_U32 e32 vs e64",
+ "old": [
+  "v_add_nc_u32_e32 v0, v1, v0"
+ ],
+ "new": [
+  "v_add_nc_u32_e64 v0, v1, v0"
+ ],
+ "entry_vgprs": 2
+}

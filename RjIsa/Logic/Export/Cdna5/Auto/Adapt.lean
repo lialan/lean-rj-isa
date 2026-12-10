@@ -39,6 +39,11 @@ theorem nw_wUnary {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wUnary r F a s) :=
   fun _ => nw_vWrites r _ _ _ hW
 
+theorem nw_wBinary {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (F : BitVec 32 → BitVec 32 → BitVec 32) (a b : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wBinary r F a b s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
 theorem nw_wPerm {W : Footprint} (cross : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
     (a k1 k2 : Nat) :
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wPerm cross r a k1 k2 s) :=
