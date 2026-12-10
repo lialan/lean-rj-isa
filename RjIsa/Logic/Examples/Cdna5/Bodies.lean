@@ -190,4 +190,104 @@ theorem body_delay (g : RjIsa.Operand.Loc → BitVec 64) :
   rfl
 end
 
+/-! ## The issue step -/
+
+/-- A VGPR-only write list. -/
+def VgprW (ws : List Write) : Prop := ∀ x ∈ writeSet ws, ∃ r l, x = .cell (.vgpr r l)
+
+theorem vgprW_vWrites (r : Nat) (m : BitVec 64) (f : Nat → BitVec 32) (ls : List Nat) :
+    VgprW (vWrites r m f ls) := fun _ hx => by
+  obtain ⟨l, -, -, he⟩ := mem_writeSet_vWrites hx
+  exact ⟨r, l, he⟩
+
+theorem vgprW_nil : VgprW [] := fun _ hx => by simp [writeSet] at hx
+
+/-- A covered ALU class at a fetched window, neither a trap, a code end, an indirect PC write nor
+an `S_SET_VGPR_MSB`, whose locked body runs the VGPR writes `ws`. -/
+theorem step_of {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
+    {d : Decode.Cdna5.DecodedInst} {n : Nat} {f : Cdna5.Form}
+    {bd : WaveConfig → Cdna5.Inst → Body} {ws : List Write} (hr : Ready s)
+    (hfetch : Wave.fetch b code s.pc = some w)
+    (hd : Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features w = .ok (d, n))
+    (hmem : Machine.Cdna5.isMemClass d.cls = false) (hcv : cuValueClass d.cls = false)
+    (hf : Table.forms5 d.cls = some f) (htrap : f.softwareTrap = false)
+    (hend : f.codeEnd = false) (hind : f.indirectPc = false) (hmsb : f.setVgprMsb = false)
+    (hk : f.kernel = .body bd) (hub : d.cls ∉ Step.Cdna5.misalignedClasses)
+    (hsz : d.words.size = n)
+    (hb : (ExceptT.run (Step.Cdna5.lockedBody f (Step.Cdna5.instOfDecoded d)
+      (bd cfg (Step.Cdna5.instOfDecoded d)))).run (readLoc s) = .ok { writes := ws })
+    (hv : VgprW ws) (hnf : failed ws = false) :
+    (aluMachine cfg).step b code s = .next (issuePost s ws n) := by
+  have hpc : ∀ x ∈ writeSet ws, ¬ PcLoc x := by
+    intro x hx hp
+    obtain ⟨r, l, rfl⟩ := hv x hx
+    rcases hp with h | h <;> cases h
+  have hst : RjIsa.Operand.Loc.cell .status ∉ writeSet ws := fun hx => by
+    obtain ⟨r, l, h⟩ := hv _ hx
+    cases h
+  have hstat : (applyWrites (issuePre s) ws).status = s.status :=
+    (readCell_applyWrites (x := .status) hst).trans (readCell_issuePre s .status)
+  have hiss : Step.issuable (issuePost s ws n) = true := by
+    rw [issuable_issuePost n (by rw [hstat]) (by rw [hstat]) (by rw [hstat])]
+    exact hr.iss
+  have hi := issue_alu (c := cfg) (table := Table.forms5) (r := { writes := ws }) rfl hd hf htrap
+    hend hind hmsb hk hub hsz hb rfl hnf rfl hpc hiss
+  rw [Wave.machine_step hfetch]
+  show aluStep cfg Table.forms5 w s = _
+  have hpl : plainIssue cfg Table.forms5 w s (issuePost s ws n) = true := by
+    unfold plainIssue
+    rw [show Machine.Cdna5.decode w = .ok (d, n) from hd, hi]
+    simp only [hmem, hcv, Bool.not_false, Bool.and_true, issuePost_sleep, issuePost_cu,
+      issuePost_trap, hr.pend, beq_self_eq_true]
+    rfl
+  unfold aluStep issueStep
+  rw [hi]
+  simp only [Bool.false_eq_true, ↓reduceIte, hiss, bne_self_eq_false, hpl]
+
+/-- VGPR-only writes keep `Ready`. -/
+theorem ready_post {s : WaveState cfg} {ws : List Write} (n : Nat) (hr : Ready s) (hv : VgprW ws) :
+    Ready (issuePost s ws n) := by
+  have hst : RjIsa.Operand.Loc.cell .status ∉ writeSet ws := fun hx => by
+    obtain ⟨r, l, h⟩ := hv _ hx
+    cases h
+  have hstat : (applyWrites (issuePre s) ws).status = s.status :=
+    (readCell_applyWrites (x := .status) hst).trans (readCell_issuePre s .status)
+  have hcell : ∀ x : Cell, (∀ r l, x ≠ .vgpr r l) → x ≠ .pcLo → x ≠ .pcHi →
+      (issuePost s ws n).readCell x = s.readCell x := fun x hx h1 h2 =>
+    readCell_issuePost_of s ws n (fun hm => by
+      obtain ⟨r, l, he⟩ := hv _ hm
+      exact hx r l (RjIsa.Operand.Loc.cell.inj he)) h1 h2
+  have hmode : (issuePost s ws n).mode = s.mode :=
+    hcell .mode (fun _ _ => by simp) (by simp) (by simp)
+  have hexec : execOf (issuePost s ws n) = execOf s := by
+    rw [execOf_eq, execOf_eq, hcell .execHi (fun _ _ => by simp) (by simp) (by simp),
+      hcell .execLo (fun _ _ => by simp) (by simp) (by simp)]
+  have hwm : (issuePost s ws n).vgprWriteMask = s.vgprWriteMask :=
+    (applyWrites_frame (issuePre s) ws).2.1
+  refine ⟨?_, ?_, fun l hl => ?_, ?_⟩
+  · rw [issuable_issuePost n (by rw [hstat]) (by rw [hstat]) (by rw [hstat])]
+    exact hr.iss
+  · simp only [WaveState.vgprMsbMode, hmode]
+    exact hr.bank
+  · rw [hexec] at hl
+    simp only [WaveState.vgprWriteMaskView, hwm]
+    exact hr.wm l hl
+  · rw [issuePost_trap]
+    exact hr.pend
+
+theorem step_mov {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg} (hr : Ready s)
+    (hfetch : Wave.fetch b code s.pc = some w)
+    (hd : Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features w = .ok (dMov, 1)) :
+    (aluMachine cfg).step b code s = .next (issuePost s (movWrites s) 1) :=
+  step_of (bd := Vint.specBody Families.Cdna5.Gen.VintAlu.c292) hr hfetch hd rfl rfl forms_mov
+    rfl rfl rfl rfl rfl (by decide) rfl (body_mov hr) (vgprW_vWrites _ _ _ _)
+    (failed_vWrites _ _ _ _)
+
+theorem step_delay {b : BitVec 64} {code w : Array (BitVec 32)} {s : WaveState cfg}
+    (hr : Ready s) (hfetch : Wave.fetch b code s.pc = some w)
+    (hd : Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features w = .ok (dDelay, 1)) :
+    (aluMachine cfg).step b code s = .next (issuePost s [] 1) :=
+  step_of (bd := fun _ _ => Glue.Cdna5.ScalarCtrl.emptyBody) hr hfetch hd rfl rfl forms_delay
+    rfl rfl rfl rfl rfl (by decide) rfl (body_delay _) vgprW_nil rfl
+
 end RjIsa.Logic.Examples.Cdna5
