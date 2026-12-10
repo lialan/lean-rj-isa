@@ -1257,43 +1257,71 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 0, decided gaps: 0.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 89, decided gaps: 0.
 
 | status | classes |
 |---|---|
-| not-started | 1623 |
-| partial | 0 |
-| passing | 0 |
+| not-started | 1615 |
+| partial | 3 |
+| passing | 5 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
 |---|---|---|---|---|---|---|---|---|
-| U-SALU | scalar ALU reaching rj-arith | 201 | 201 | 201 | 0 | 0 | 0 | not-started |
-| U-SCTRL | control, program state, cache and no-op bodies | 67 | 67 | 67 | 0 | 0 | 0 | not-started |
-| U-VINT | VALU integer/bit/move/lane and compares | 539 | 539 | 539 | 0 | 0 | 0 | not-started |
+| U-SALU | scalar ALU reaching rj-arith | 201 | 201 | 200 | 0 | 1 | 0 | partial |
+| U-SCTRL | control, program state, cache and no-op bodies | 67 | 67 | 63 | 0 | 4 | 0 | partial |
+| U-VINT | VALU integer/bit/move/lane and compares | 539 | 539 | 537 | 0 | 2 | 0 | partial |
 | U-VFP | VALU floating point | 394 | 394 | 394 | 0 | 0 | 0 | not-started |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 41 | 0 | 0 | 0 | not-started |
-| U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 1250 | 0 | 0 | 0 | not-started |
+| U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 1246 | 4 | 0 | 0 | partial |
 | U-ADDR | memory address calculation (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-MEMSYS | functional memory (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-ATOM | atomics | 195 | 195 | 195 | 0 | 0 | 0 | not-started |
 | U-BUFFMT | buffer-format conversion | 0 | 0 | 0 | 0 | 0 | 0 | empty |
-| U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 1 | 0 | 0 | 0 | not-started |
+| U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 0 | 1 | 0 | 0 | partial |
 | U-BARRIER | named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics) | 10 | 10 | 10 | 0 | 0 | 0 | not-started |
 | U-VIMAGE | VIMAGE tensor load/store to LDS | 2 | 2 | 2 | 0 | 0 | 0 | not-started |
 
+cdna5 by `families.json` family (one unit each; evidence rows by row status: `open-gap` is a gap no decided gap names, see `tools/o1_cdna5/o1.py`):
+
+| family | classes | not-started | partial | passing | gap | rows passing | gap | open-gap | failing | stale | rollup |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| BARRIER | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_SMEM | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_VBUFFER | 58 | 58 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_VDS | 121 | 121 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_VFLAT | 61 | 61 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_VGLOBAL | 84 | 84 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_VSCRATCH | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| SALU | 201 | 200 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | partial |
+| SCTRL | 67 | 63 | 0 | 4 | 0 | 31 | 0 | 0 | 0 | 0 | partial |
+| VFP | 394 | 394 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| VIMAGE | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| VINT | 539 | 537 | 2 | 0 | 0 | 20 | 0 | 24 | 0 | 0 | partial |
+| VOPD | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | partial |
+| WMMA | 41 | 41 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+
+O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 89 rows are stale.
+
+| evidence | rows | stale |
+|---|---|---|
+| salu | 7 | 0 |
+| sctrl | 31 | 0 |
+| vint | 44 | 0 |
+| vopd | 7 | 0 |
+
 | encoding | not-started | partial | passing | gap |
 |---|---|---|---|---|
-| VOPD | 1 | 0 | 0 | 0 |
+| VOPD | 0 | 1 | 0 | 0 |
 | SOP1 | 90 | 0 | 0 | 0 |
 | SOPC | 46 | 0 | 0 | 0 |
-| SOPP | 43 | 0 | 0 | 0 |
-| SOPK | 9 | 0 | 0 | 0 |
-| SOP2 | 74 | 0 | 0 | 0 |
+| SOPP | 41 | 0 | 2 | 0 |
+| SOPK | 7 | 0 | 2 | 0 |
+| SOP2 | 73 | 0 | 1 | 0 |
 | SMEM | 28 | 0 | 0 | 0 |
-| VOP1 | 110 | 0 | 0 | 0 |
+| VOP1 | 109 | 1 | 0 | 0 |
 | VOPC | 162 | 0 | 0 | 0 |
-| VOP2 | 55 | 0 | 0 | 0 |
+| VOP2 | 54 | 1 | 0 | 0 |
 | VOP3 | 543 | 0 | 0 | 0 |
 | VOP3P | 100 | 0 | 0 | 0 |
 | VDS | 128 | 0 | 0 | 0 |
@@ -1302,4 +1330,832 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | VFLAT | 62 | 0 | 0 | 0 |
 | VSCRATCH | 24 | 0 | 0 | 0 |
 | VGLOBAL | 88 | 0 | 0 | 0 |
+
+### cdna5 U-SALU classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | S_MOV_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 2 | S_MOV_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 3 | S_CMOV_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 4 | S_CMOV_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 5 | S_BREV_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 6 | S_BREV_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 8 | S_CTZ_I32_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 9 | S_CTZ_I32_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 10 | S_CLZ_I32_U32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 11 | S_CLZ_I32_U64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 12 | S_CLS_I32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 13 | S_CLS_I32_I64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 14 | S_SEXT_I32_I8 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 15 | S_SEXT_I32_I16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 16 | S_BITSET0_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 17 | S_BITSET0_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 18 | S_BITSET1_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 19 | S_BITSET1_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 20 | S_BITREPLICATE_B64_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 21 | S_ABS_I32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 22 | S_BCNT0_I32_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 23 | S_BCNT0_I32_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 24 | S_BCNT1_I32_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 25 | S_BCNT1_I32_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 26 | S_QUADMASK_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 27 | S_QUADMASK_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 28 | S_WQM_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 29 | S_WQM_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 30 | S_NOT_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 31 | S_NOT_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 32 | S_AND_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 33 | S_AND_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 34 | S_OR_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 35 | S_OR_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 36 | S_XOR_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 37 | S_XOR_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 38 | S_NAND_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 39 | S_NAND_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 40 | S_NOR_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 41 | S_NOR_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 42 | S_XNOR_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 43 | S_XNOR_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 44 | S_AND_NOT0_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 45 | S_AND_NOT0_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 46 | S_OR_NOT0_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 47 | S_OR_NOT0_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 48 | S_AND_NOT1_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 49 | S_AND_NOT1_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 50 | S_OR_NOT1_SAVEEXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 51 | S_OR_NOT1_SAVEEXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 52 | S_AND_NOT0_WREXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 53 | S_AND_NOT0_WREXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 54 | S_AND_NOT1_WREXEC_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 55 | S_AND_NOT1_WREXEC_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 56 | S_MOVRELS_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 57 | S_MOVRELS_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 58 | S_MOVRELD_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 59 | S_MOVRELD_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 60 | S_MOVRELSD_2_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 61 | S_GET_PC_I64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 76 | S_CEIL_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 77 | S_FLOOR_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 78 | S_TRUNC_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 79 | S_RNDNE_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 80 | S_CVT_F32_I32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 81 | S_CVT_F32_U32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 82 | S_CVT_I32_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 83 | S_CVT_U32_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 84 | S_CVT_F16_F32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 85 | S_CVT_F32_F16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 86 | S_CVT_HI_F32_F16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 87 | S_CEIL_F16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 88 | S_FLOOR_F16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 89 | S_TRUNC_F16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 90 | S_RNDNE_F16 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 91 | S_CMP_EQ_I32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 92 | S_CMP_LG_I32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 93 | S_CMP_GT_I32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 94 | S_CMP_GE_I32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 95 | S_CMP_LT_I32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 96 | S_CMP_LE_I32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 97 | S_CMP_EQ_U32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 98 | S_CMP_LG_U32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 99 | S_CMP_GT_U32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 100 | S_CMP_GE_U32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 101 | S_CMP_LT_U32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 102 | S_CMP_LE_U32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 103 | S_BITCMP0_B32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 104 | S_BITCMP1_B32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 105 | S_BITCMP0_B64 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 106 | S_BITCMP1_B64 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 107 | S_CMP_EQ_U64 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 108 | S_CMP_LG_U64 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 109 | S_CMP_LT_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 110 | S_CMP_LT_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 111 | S_CMP_EQ_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 112 | S_CMP_EQ_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 113 | S_CMP_LE_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 114 | S_CMP_LE_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 115 | S_CMP_GT_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 116 | S_CMP_GT_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 117 | S_CMP_LG_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 118 | S_CMP_LG_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 119 | S_CMP_GE_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 120 | S_CMP_GE_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 121 | S_CMP_O_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 122 | S_CMP_O_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 123 | S_CMP_U_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 124 | S_CMP_U_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 125 | S_CMP_NGE_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 126 | S_CMP_NGE_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 127 | S_CMP_NLG_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 128 | S_CMP_NLG_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 129 | S_CMP_NGT_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 130 | S_CMP_NGT_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 131 | S_CMP_NLE_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 132 | S_CMP_NLE_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 133 | S_CMP_NEQ_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 134 | S_CMP_NEQ_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 135 | S_CMP_NLT_F32 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 136 | S_CMP_NLT_F16 | SOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 147 | S_ROUND_MODE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 148 | S_DENORM_MODE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 180 | S_MOVK_I32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 182 | S_CMOVK_I32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 183 | S_ADDK_CO_I32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 184 | S_MULK_I32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 189 | S_ADD_CO_U32 | SOP2 | passing | 0 | 196 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 190 | S_SUB_CO_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 191 | S_ADD_CO_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 192 | S_SUB_CO_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 193 | S_ADD_CO_CI_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 194 | S_SUB_CO_CI_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 195 | S_ABSDIFF_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 196 | S_LSHL_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 197 | S_LSHL_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 198 | S_LSHR_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 199 | S_LSHR_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 200 | S_ASHR_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 201 | S_ASHR_I64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 202 | S_LSHL1_ADD_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 203 | S_LSHL2_ADD_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 204 | S_LSHL3_ADD_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 205 | S_LSHL4_ADD_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 206 | S_MIN_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 207 | S_MIN_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 208 | S_MAX_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 209 | S_MAX_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 210 | S_AND_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 211 | S_AND_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 212 | S_OR_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 213 | S_OR_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 214 | S_XOR_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 215 | S_XOR_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 216 | S_NAND_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 217 | S_NAND_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 218 | S_NOR_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 219 | S_NOR_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 220 | S_XNOR_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 221 | S_XNOR_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 222 | S_AND_NOT1_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 223 | S_AND_NOT1_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 224 | S_OR_NOT1_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 225 | S_OR_NOT1_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 226 | S_BFE_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 227 | S_BFE_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 228 | S_BFE_U64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 229 | S_BFE_I64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 230 | S_BFM_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 231 | S_BFM_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 232 | S_MUL_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 233 | S_MUL_HI_U32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 234 | S_MUL_HI_I32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 235 | S_CSELECT_B32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 236 | S_CSELECT_B64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 237 | S_PACK_LL_B32_B16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 238 | S_PACK_LH_B32_B16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 239 | S_PACK_HH_B32_B16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 240 | S_PACK_HL_B32_B16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 241 | S_ADD_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 242 | S_SUB_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 243 | S_MIN_NUM_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 244 | S_MAX_NUM_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 245 | S_MUL_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 246 | S_FMAAK_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 247 | S_FMAMK_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 248 | S_FMAC_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 249 | S_CVT_PK_RTZ_F16_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 250 | S_ADD_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 251 | S_SUB_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 252 | S_MIN_NUM_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 253 | S_MAX_NUM_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 254 | S_MUL_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 255 | S_FMAC_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 256 | S_MINIMUM_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 257 | S_MAXIMUM_F32 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 258 | S_MINIMUM_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 259 | S_MAXIMUM_F16 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 260 | S_ADD_NC_U64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 261 | S_SUB_NC_U64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 262 | S_MUL_U64 | SOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+
+### cdna5 U-SCTRL classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 7 | S_GET_SHADER_CYCLES_U64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 62 | S_SET_PC_I64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 63 | S_SWAP_PC_I64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 64 | S_RFE_I64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 65 | S_ADD_PC_I64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 66 | S_SENDMSG_RTN_B32 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 67 | S_SENDMSG_RTN_B64 | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 73 | S_ALLOC_VGPR | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 75 | S_SLEEP_VAR | SOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 137 | S_NOP | SOPP | passing | 0 | 90 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 138 | S_SETHALT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 139 | S_SLEEP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 140 | S_MONITOR_SLEEP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 141 | S_CLAUSE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 142 | S_SET_VGPR_MSB | SOPP | passing | 0 | 176 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 143 | S_DELAY_ALU | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 144 | S_WAIT_ALU | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 145 | S_WAIT_IDLE | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 146 | S_TRAP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 151 | S_CODE_END | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 152 | S_BRANCH | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 153 | S_CBRANCH_SCC0 | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 154 | S_CBRANCH_SCC1 | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 155 | S_CBRANCH_VCCZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 156 | S_CBRANCH_VCCNZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 157 | S_CBRANCH_EXECZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 158 | S_CBRANCH_EXECNZ | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 159 | S_ENDPGM | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 160 | S_ENDPGM_SAVED | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 161 | S_WAKEUP | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 162 | S_SETPRIO | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 163 | S_SENDMSG | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 164 | S_SENDMSGHALT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 165 | S_INCPERFLEVEL | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 166 | S_DECPERFLEVEL | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 167 | S_TTRACEDATA | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 168 | S_TTRACEDATA_IMM | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 169 | S_ICACHE_INV | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 170 | S_SETPRIO_INC_WG | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 171 | S_WAIT_LOADCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 172 | S_WAIT_STORECNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 173 | S_WAIT_XCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 174 | S_WAIT_DSCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 175 | S_WAIT_KMCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 176 | S_WAIT_LOADCNT_DSCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 177 | S_WAIT_STORECNT_DSCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 178 | S_WAIT_ASYNCCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 179 | S_WAIT_TENSORCNT | SOPP | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 181 | S_VERSION | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 185 | S_GETREG_B32 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 186 | S_SETREG_B32 | SOPK | passing | 0 | 422 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 187 | S_SETREG_IMM32_B32 | SOPK | passing | 0 | 427 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 188 | S_CALL_I64 | SOPK | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 283 | S_DCACHE_INV | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 284 | S_ATC_PROBE | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 285 | S_ATC_PROBE_BUFFER | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 286 | S_PREFETCH_INST | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 287 | S_PREFETCH_INST_PC_REL | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 288 | S_PREFETCH_DATA | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 289 | S_BUFFER_PREFETCH_DATA | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 290 | S_PREFETCH_DATA_PC_REL | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1280 | DS_NOP | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1507 | FLAT_PREFETCH_B8 | VFLAT | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1559 | GLOBAL_INV | VGLOBAL | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1560 | GLOBAL_WB | VGLOBAL | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1588 | GLOBAL_WBINV | VGLOBAL | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1602 | GLOBAL_PREFETCH_B8 | VGLOBAL | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+
+### cdna5 U-VINT classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 291 | V_NOP | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 292 | V_MOV_B32 | VOP1 | partial | 0 | 190 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 293 | V_READFIRSTLANE_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 317 | V_PIPEFLUSH | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 318 | V_MOV_B16 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 319 | V_MOV_B64 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 338 | V_NOT_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 339 | V_BFREV_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 340 | V_CLZ_I32_U32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 341 | V_CTZ_I32_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 342 | V_CLS_I32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 348 | V_MOVRELD_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 349 | V_MOVRELS_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 350 | V_MOVRELSD_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 351 | V_MOVRELSD_2_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 352 | V_PERMLANE16_SWAP_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 354 | V_PRNG_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 373 | V_SAT_PK_U8_I16 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 376 | V_SWAP_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 377 | V_SWAP_B16 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 378 | V_PERMLANE64_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 379 | V_SWAPREL_B32 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 380 | V_NOT_B16 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 381 | V_CVT_I32_I16 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 382 | V_CVT_U32_U16 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 388 | V_SAT_PK4_I4_I8 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 389 | V_SAT_PK4_U4_U8 | VOP1 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 401 | V_CMP_LT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 402 | V_CMP_EQ_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 403 | V_CMP_LE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 404 | V_CMP_GT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 405 | V_CMP_LG_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 406 | V_CMP_GE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 407 | V_CMP_O_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 408 | V_CMP_U_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 409 | V_CMP_NGE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 410 | V_CMP_NLG_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 411 | V_CMP_NGT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 412 | V_CMP_NLE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 413 | V_CMP_NEQ_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 414 | V_CMP_NLT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 415 | V_CMP_LT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 416 | V_CMP_EQ_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 417 | V_CMP_LE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 418 | V_CMP_GT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 419 | V_CMP_LG_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 420 | V_CMP_GE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 421 | V_CMP_O_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 422 | V_CMP_U_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 423 | V_CMP_NGE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 424 | V_CMP_NLG_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 425 | V_CMP_NGT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 426 | V_CMP_NLE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 427 | V_CMP_NEQ_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 428 | V_CMP_NLT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 429 | V_CMP_LT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 430 | V_CMP_EQ_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 431 | V_CMP_LE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 432 | V_CMP_GT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 433 | V_CMP_LG_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 434 | V_CMP_GE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 435 | V_CMP_O_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 436 | V_CMP_U_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 437 | V_CMP_NGE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 438 | V_CMP_NLG_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 439 | V_CMP_NGT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 440 | V_CMP_NLE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 441 | V_CMP_NEQ_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 442 | V_CMP_NLT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 443 | V_CMP_LT_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 444 | V_CMP_EQ_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 445 | V_CMP_LE_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 446 | V_CMP_GT_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 447 | V_CMP_NE_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 448 | V_CMP_GE_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 449 | V_CMP_LT_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 450 | V_CMP_EQ_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 451 | V_CMP_LE_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 452 | V_CMP_GT_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 453 | V_CMP_NE_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 454 | V_CMP_GE_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 455 | V_CMP_LT_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 456 | V_CMP_EQ_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 457 | V_CMP_LE_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 458 | V_CMP_GT_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 459 | V_CMP_NE_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 460 | V_CMP_GE_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 461 | V_CMP_LT_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 462 | V_CMP_EQ_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 463 | V_CMP_LE_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 464 | V_CMP_GT_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 465 | V_CMP_NE_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 466 | V_CMP_GE_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 467 | V_CMP_LT_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 468 | V_CMP_EQ_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 469 | V_CMP_LE_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 470 | V_CMP_GT_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 471 | V_CMP_NE_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 472 | V_CMP_GE_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 473 | V_CMP_LT_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 474 | V_CMP_EQ_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 475 | V_CMP_LE_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 476 | V_CMP_GT_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 477 | V_CMP_NE_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 478 | V_CMP_GE_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 479 | V_CMP_CLASS_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 480 | V_CMP_CLASS_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 481 | V_CMP_CLASS_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 482 | V_CMPX_LT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 483 | V_CMPX_EQ_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 484 | V_CMPX_LE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 485 | V_CMPX_GT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 486 | V_CMPX_LG_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 487 | V_CMPX_GE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 488 | V_CMPX_O_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 489 | V_CMPX_U_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 490 | V_CMPX_NGE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 491 | V_CMPX_NLG_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 492 | V_CMPX_NGT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 493 | V_CMPX_NLE_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 494 | V_CMPX_NEQ_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 495 | V_CMPX_NLT_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 496 | V_CMPX_LT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 497 | V_CMPX_EQ_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 498 | V_CMPX_LE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 499 | V_CMPX_GT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 500 | V_CMPX_LG_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 501 | V_CMPX_GE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 502 | V_CMPX_O_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 503 | V_CMPX_U_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 504 | V_CMPX_NGE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 505 | V_CMPX_NLG_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 506 | V_CMPX_NGT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 507 | V_CMPX_NLE_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 508 | V_CMPX_NEQ_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 509 | V_CMPX_NLT_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 510 | V_CMPX_LT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 511 | V_CMPX_EQ_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 512 | V_CMPX_LE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 513 | V_CMPX_GT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 514 | V_CMPX_LG_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 515 | V_CMPX_GE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 516 | V_CMPX_O_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 517 | V_CMPX_U_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 518 | V_CMPX_NGE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 519 | V_CMPX_NLG_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 520 | V_CMPX_NGT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 521 | V_CMPX_NLE_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 522 | V_CMPX_NEQ_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 523 | V_CMPX_NLT_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 524 | V_CMPX_LT_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 525 | V_CMPX_EQ_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 526 | V_CMPX_LE_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 527 | V_CMPX_GT_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 528 | V_CMPX_NE_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 529 | V_CMPX_GE_I16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 530 | V_CMPX_LT_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 531 | V_CMPX_EQ_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 532 | V_CMPX_LE_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 533 | V_CMPX_GT_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 534 | V_CMPX_NE_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 535 | V_CMPX_GE_U16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 536 | V_CMPX_LT_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 537 | V_CMPX_EQ_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 538 | V_CMPX_LE_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 539 | V_CMPX_GT_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 540 | V_CMPX_NE_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 541 | V_CMPX_GE_I32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 542 | V_CMPX_LT_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 543 | V_CMPX_EQ_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 544 | V_CMPX_LE_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 545 | V_CMPX_GT_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 546 | V_CMPX_NE_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 547 | V_CMPX_GE_U32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 548 | V_CMPX_LT_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 549 | V_CMPX_EQ_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 550 | V_CMPX_LE_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 551 | V_CMPX_GT_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 552 | V_CMPX_NE_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 553 | V_CMPX_GE_I64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 554 | V_CMPX_LT_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 555 | V_CMPX_EQ_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 556 | V_CMPX_LE_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 557 | V_CMPX_GT_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 558 | V_CMPX_NE_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 559 | V_CMPX_GE_U64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 560 | V_CMPX_CLASS_F16 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 561 | V_CMPX_CLASS_F32 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 562 | V_CMPX_CLASS_F64 | VOPC | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 563 | V_CNDMASK_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 571 | V_MUL_I32_I24 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 572 | V_MUL_HI_I32_I24 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 573 | V_MUL_U32_U24 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 574 | V_MUL_HI_U32_U24 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 577 | V_MIN_I32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 578 | V_MAX_I32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 579 | V_MIN_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 580 | V_MAX_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 584 | V_LSHLREV_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 585 | V_LSHRREV_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 586 | V_ASHRREV_I32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 587 | V_AND_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 588 | V_OR_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 589 | V_XOR_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 590 | V_XNOR_B32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 591 | V_LSHLREV_B64 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 592 | V_ADD_CO_CI_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 593 | V_SUB_CO_CI_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 594 | V_SUBREV_CO_CI_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 597 | V_ADD_NC_U32 | VOP2 | partial | 0 | 191 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 598 | V_SUB_NC_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 599 | V_SUBREV_NC_U32 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 600 | V_ADD_NC_U64 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 601 | V_SUB_NC_U64 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 602 | V_MUL_U64 | VOP2 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 618 | V_NOP | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 619 | V_MOV_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 620 | V_READFIRSTLANE_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 644 | V_PIPEFLUSH | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 645 | V_MOV_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 646 | V_MOV_B64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 665 | V_NOT_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 666 | V_BFREV_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 667 | V_CLZ_I32_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 668 | V_CTZ_I32_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 669 | V_CLS_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 675 | V_MOVRELD_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 676 | V_MOVRELS_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 677 | V_MOVRELSD_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 678 | V_MOVRELSD_2_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 679 | V_PERMLANE16_SWAP_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 681 | V_PRNG_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 700 | V_SAT_PK_U8_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 703 | V_NOT_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 704 | V_CVT_I32_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 705 | V_CVT_U32_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 711 | V_SAT_PK4_I4_I8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 712 | V_SAT_PK4_U4_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 724 | V_CNDMASK_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 732 | V_MUL_I32_I24 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 733 | V_MUL_HI_I32_I24 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 734 | V_MUL_U32_U24 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 735 | V_MUL_HI_U32_U24 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 738 | V_MIN_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 739 | V_MAX_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 740 | V_MIN_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 741 | V_MAX_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 745 | V_LSHLREV_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 746 | V_LSHRREV_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 747 | V_ASHRREV_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 748 | V_AND_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 749 | V_OR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 750 | V_XOR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 751 | V_XNOR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 752 | V_LSHLREV_B64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 753 | V_ADD_NC_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 754 | V_SUB_NC_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 755 | V_SUBREV_NC_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 756 | V_ADD_NC_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 757 | V_SUB_NC_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 758 | V_MUL_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 770 | V_MAD_I32_I24 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 771 | V_MAD_U32_U24 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 776 | V_BFE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 777 | V_BFE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 778 | V_BFI_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 781 | V_LERP_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 782 | V_ALIGNBIT_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 783 | V_ALIGNBYTE_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 785 | V_MIN3_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 786 | V_MIN3_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 787 | V_MAX3_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 788 | V_MAX3_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 789 | V_MED3_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 790 | V_MED3_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 791 | V_SAD_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 792 | V_SAD_HI_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 793 | V_SAD_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 794 | V_SAD_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 808 | V_BITOP3_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 809 | V_BITOP3_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 810 | V_MAD_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 813 | V_MSAD_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 814 | V_QSAD_PK_U16_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 815 | V_MQSAD_PK_U16_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 816 | V_MQSAD_U32_U8 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 817 | V_PERM_PK16_B4_U4 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 818 | V_XOR3_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 819 | V_MAD_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 820 | V_PERM_PK16_B6_U4 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 821 | V_PERM_PK16_B8_U4 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 822 | V_PERM_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 823 | V_XAD_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 824 | V_LSHL_ADD_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 825 | V_ADD_LSHL_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 827 | V_MIN3_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 828 | V_MIN3_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 829 | V_MAX3_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 830 | V_MAX3_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 831 | V_MED3_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 832 | V_MED3_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 833 | V_LSHL_ADD_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 834 | V_MAD_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 836 | V_ADD3_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 837 | V_LSHL_OR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 838 | V_AND_OR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 839 | V_OR3_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 840 | V_MAD_U32_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 841 | V_MAD_I32_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 842 | V_PERMLANE16_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 843 | V_PERMLANEX16_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 844 | V_CNDMASK_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 845 | V_ADD_MAX_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 846 | V_ADD_MAX_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 847 | V_ADD_MIN_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 848 | V_ADD_MIN_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 849 | V_MAXMIN_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 850 | V_MINMAX_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 851 | V_MAXMIN_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 852 | V_MINMAX_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 861 | V_PERMLANE_BCAST_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 862 | V_PERMLANE_UP_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 863 | V_PERMLANE_DOWN_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 864 | V_PERMLANE_XOR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 875 | V_ASHR_PK_I8_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 876 | V_ASHR_PK_U8_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 922 | V_MAD_NC_U64_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 923 | V_MAD_NC_I64_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 924 | V_ADD_NC_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 925 | V_SUB_NC_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 926 | V_MUL_LO_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 929 | V_MAX_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 930 | V_MAX_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 931 | V_MIN_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 932 | V_MIN_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 933 | V_ADD_NC_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 934 | V_SUB_NC_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 935 | V_PERMLANE16_VAR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 936 | V_PERMLANEX16_VAR_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 940 | V_PERMLANE_IDX_GEN_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 941 | V_MIN_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 942 | V_MAX_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 943 | V_MIN_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 944 | V_MAX_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 946 | V_BFM_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 947 | V_BCNT_U32_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 948 | V_MBCNT_LO_U32_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 949 | V_MBCNT_HI_U32_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 952 | V_CVT_PK_U16_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 953 | V_CVT_PK_I16_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 954 | V_SUB_NC_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 955 | V_ADD_NC_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 957 | V_MUL_LO_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 958 | V_MUL_HI_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 959 | V_MUL_HI_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 961 | V_LSHLREV_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 962 | V_LSHRREV_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 963 | V_ASHRREV_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 964 | V_LSHRREV_B64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 965 | V_ASHRREV_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 968 | V_READLANE_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 969 | V_WRITELANE_B32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 970 | V_AND_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 971 | V_OR_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 972 | V_XOR_B16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 989 | V_CMP_LT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 990 | V_CMP_EQ_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 991 | V_CMP_LE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 992 | V_CMP_GT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 993 | V_CMP_LG_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 994 | V_CMP_GE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 995 | V_CMP_O_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 996 | V_CMP_U_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 997 | V_CMP_NGE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 998 | V_CMP_NLG_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 999 | V_CMP_NGT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1000 | V_CMP_NLE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1001 | V_CMP_NEQ_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1002 | V_CMP_NLT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1003 | V_CMP_LT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1004 | V_CMP_EQ_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1005 | V_CMP_LE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1006 | V_CMP_GT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1007 | V_CMP_LG_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1008 | V_CMP_GE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1009 | V_CMP_O_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1010 | V_CMP_U_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1011 | V_CMP_NGE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1012 | V_CMP_NLG_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1013 | V_CMP_NGT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1014 | V_CMP_NLE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1015 | V_CMP_NEQ_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1016 | V_CMP_NLT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1017 | V_CMP_LT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1018 | V_CMP_EQ_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1019 | V_CMP_LE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1020 | V_CMP_GT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1021 | V_CMP_LG_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1022 | V_CMP_GE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1023 | V_CMP_O_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1024 | V_CMP_U_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1025 | V_CMP_NGE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1026 | V_CMP_NLG_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1027 | V_CMP_NGT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1028 | V_CMP_NLE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1029 | V_CMP_NEQ_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1030 | V_CMP_NLT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1031 | V_CMP_LT_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1032 | V_CMP_EQ_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1033 | V_CMP_LE_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1034 | V_CMP_GT_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1035 | V_CMP_NE_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1036 | V_CMP_GE_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1037 | V_CMP_LT_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1038 | V_CMP_EQ_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1039 | V_CMP_LE_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1040 | V_CMP_GT_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1041 | V_CMP_NE_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1042 | V_CMP_GE_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1043 | V_CMP_LT_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1044 | V_CMP_EQ_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1045 | V_CMP_LE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1046 | V_CMP_GT_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1047 | V_CMP_NE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1048 | V_CMP_GE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1049 | V_CMP_LT_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1050 | V_CMP_EQ_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1051 | V_CMP_LE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1052 | V_CMP_GT_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1053 | V_CMP_NE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1054 | V_CMP_GE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1055 | V_CMP_LT_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1056 | V_CMP_EQ_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1057 | V_CMP_LE_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1058 | V_CMP_GT_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1059 | V_CMP_NE_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1060 | V_CMP_GE_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1061 | V_CMP_LT_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1062 | V_CMP_EQ_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1063 | V_CMP_LE_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1064 | V_CMP_GT_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1065 | V_CMP_NE_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1066 | V_CMP_GE_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1067 | V_CMP_CLASS_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1068 | V_CMP_CLASS_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1069 | V_CMP_CLASS_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1070 | V_CMPX_LT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1071 | V_CMPX_EQ_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1072 | V_CMPX_LE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1073 | V_CMPX_GT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1074 | V_CMPX_LG_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1075 | V_CMPX_GE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1076 | V_CMPX_O_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1077 | V_CMPX_U_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1078 | V_CMPX_NGE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1079 | V_CMPX_NLG_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1080 | V_CMPX_NGT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1081 | V_CMPX_NLE_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1082 | V_CMPX_NEQ_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1083 | V_CMPX_NLT_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1084 | V_CMPX_LT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1085 | V_CMPX_EQ_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1086 | V_CMPX_LE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1087 | V_CMPX_GT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1088 | V_CMPX_LG_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1089 | V_CMPX_GE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1090 | V_CMPX_O_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1091 | V_CMPX_U_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1092 | V_CMPX_NGE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1093 | V_CMPX_NLG_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1094 | V_CMPX_NGT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1095 | V_CMPX_NLE_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1096 | V_CMPX_NEQ_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1097 | V_CMPX_NLT_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1098 | V_CMPX_LT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1099 | V_CMPX_EQ_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1100 | V_CMPX_LE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1101 | V_CMPX_GT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1102 | V_CMPX_LG_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1103 | V_CMPX_GE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1104 | V_CMPX_O_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1105 | V_CMPX_U_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1106 | V_CMPX_NGE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1107 | V_CMPX_NLG_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1108 | V_CMPX_NGT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1109 | V_CMPX_NLE_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1110 | V_CMPX_NEQ_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1111 | V_CMPX_NLT_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1112 | V_CMPX_LT_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1113 | V_CMPX_EQ_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1114 | V_CMPX_LE_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1115 | V_CMPX_GT_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1116 | V_CMPX_NE_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1117 | V_CMPX_GE_I16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1118 | V_CMPX_LT_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1119 | V_CMPX_EQ_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1120 | V_CMPX_LE_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1121 | V_CMPX_GT_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1122 | V_CMPX_NE_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1123 | V_CMPX_GE_U16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1124 | V_CMPX_LT_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1125 | V_CMPX_EQ_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1126 | V_CMPX_LE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1127 | V_CMPX_GT_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1128 | V_CMPX_NE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1129 | V_CMPX_GE_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1130 | V_CMPX_LT_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1131 | V_CMPX_EQ_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1132 | V_CMPX_LE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1133 | V_CMPX_GT_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1134 | V_CMPX_NE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1135 | V_CMPX_GE_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1136 | V_CMPX_LT_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1137 | V_CMPX_EQ_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1138 | V_CMPX_LE_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1139 | V_CMPX_GT_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1140 | V_CMPX_NE_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1141 | V_CMPX_GE_I64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1142 | V_CMPX_LT_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1143 | V_CMPX_EQ_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1144 | V_CMPX_LE_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1145 | V_CMPX_GT_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1146 | V_CMPX_NE_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1147 | V_CMPX_GE_U64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1148 | V_CMPX_CLASS_F16 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1149 | V_CMPX_CLASS_F32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1150 | V_CMPX_CLASS_F64 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1151 | V_ADD_CO_CI_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1152 | V_SUB_CO_CI_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1153 | V_SUBREV_CO_CI_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1156 | V_MAD_CO_U64_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1157 | V_MAD_CO_I64_I32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1158 | V_ADD_CO_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1159 | V_SUB_CO_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1160 | V_SUBREV_CO_U32 | VOP3 | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1303 | DS_SWIZZLE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1378 | DS_PERMUTE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1379 | DS_BPERMUTE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1380 | DS_BPERMUTE_FI_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+
+### cdna5 U-VOPD classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | VOPD | VOPD | partial | 0 | 770 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 

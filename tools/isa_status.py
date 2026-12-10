@@ -20,7 +20,8 @@ gap` (plan §3 "Status tooling"), derived from its paths:
   identity an O1 row (oracle boundary `O1:*`) names the corpus it was checked on
            (`coverage.corpus`, the `corpus_identity` of the isatest_o1 results). It counts only
            when that is the current inventory/isa/ARCH/o1_manifest.json corpus identity, or for a
-           memory class (forms.jsonl kind `memory`) the o1_mem_manifest.json one; otherwise the
+           memory class (forms.jsonl kind `memory`) the o1_mem_manifest.json one (a row whose
+           `coverage.corpus_kind` is `alu` or `memory` names its manifest); otherwise the
            row is `stale` (kept, marked, counted per evidence file) and its path is at most
            partial. After a merge that regenerates a corpus, scripts/evidence_refresh.sh reruns
            the family checkers and rewrites the evidence; this tool prints that command whenever
@@ -32,7 +33,9 @@ gap` (plan §3 "Status tooling"), derived from its paths:
            (docs/memory.md), and `memory.records`; classes without records are not-started.
 
 A row with status `gap` is a decided model gap of its (mode, boundary) cell, named by its `gap`
-field. A path is passing when it has evidence, no stale row and every other row is passing, and
+field; any other status but `passing` (cdna5: `open-gap`, a gap no decided gap names, and
+`failing`) keeps its path partial. cdna5 also rolls up per `families.json` family
+(`assigned_families`), the families the wave B units own. A path is passing when it has evidence, no stale row and every other row is passing, and
 gap when decided (or every row is a gap row); a class is
 passing when every required (reachable, undecided) path is passing, gap when all of them are
 decided, partial when some path has evidence, not-started otherwise. A family rolls up to passing
@@ -92,6 +95,9 @@ FAMILY_TEXT_ARCH = {
 # O1 memory corpus, every other class the O1 corpus.
 CORPUS_MANIFESTS = {'alu': 'o1_manifest.json', 'memory': 'o1_mem_manifest.json'}
 REFRESH = 'scripts/evidence_refresh.sh'
+# Arches whose report rolls up per families.json family (the wave B work split); row statuses.
+ASSIGNED_ROLLUP = ('cdna5',)
+ROW_STATUSES = ('passing', 'gap', 'open-gap', 'failing')
 # families.json family (tools/inventory/families.py) -> plan unit; PILOT keeps the rules below.
 FAMILY_UNIT = {'SALU': 'U-SALU', 'SCTRL': 'U-SCTRL', 'VINT': 'U-VINT', 'VFP': 'U-VFP',
                'MFMA': 'U-MFMA', 'DPPSDWA': 'U-DPPSDWA', 'MEM_SMEM': 'U-MEMSYS',
@@ -174,10 +180,17 @@ def path_status(rows, decided, unreachable):
 
 
 def row_stale(e, corpus, kinds):
-    """Whether an O1 evidence row names another corpus than the current manifest's (or none)."""
+    """Whether an O1 evidence row names another corpus than the current manifest's (or none).
+    The manifest is the row's `coverage.corpus_kind` (`alu` | `memory`) when it names one (cdna5
+    rows of tools/o1_cdna5/o1.py: the VIMAGE tensor classes are in both corpora), else the
+    class's kind."""
     if not e['oracle_boundary'].startswith('O1'):
         return False
-    want = corpus['memory' if kinds.get(e['class_id']) == 'memory' else 'alu']
+    kind = (e.get('coverage') or {}).get('corpus_kind')
+    if kind is not None:
+        want = corpus.get(kind)
+    else:
+        want = corpus['memory' if kinds.get(e['class_id']) == 'memory' else 'alu']
     have = (e.get('coverage') or {}).get('corpus') or []
     if isinstance(have, str):
         have = [have]
@@ -310,6 +323,9 @@ def build(arch, lock, src):
             f['status'] = 'not-started'
         else:
             f['status'] = 'partial'
+    extra = {}
+    if arch in ASSIGNED_ROLLUP:
+        extra['assigned_families'] = assigned_rollup(classes, assigned)
     return {
         'format': 1,
         'generated_by': 'tools/isa_status.py',
@@ -336,8 +352,33 @@ def build(arch, lock, src):
             'by_status': {s: sum(1 for c in classes if c['status'] == s) for s in STATUSES},
         },
         'families': fam,
+        **extra,
         'classes': classes,
     }
+
+
+def assigned_rollup(classes, assigned):
+    """cdna5: per `families.json` family (the wave B work split), the classes by status, the
+    evidence rows by row status (`passing`, `gap`, `open-gap`, `failing`) and the stale rows."""
+    out = collections.OrderedDict()
+    for name in sorted(set(assigned.values())):
+        cs = [c for c in classes if assigned.get(str(c['id'])) == name]
+        rows = [e for c in cs for p in c['paths'] for e in p['evidence']]
+        by = {s: sum(1 for c in cs if c['status'] == s) for s in STATUSES}
+        if by['passing'] + by['gap'] == len(cs):
+            status = 'passing' if by['passing'] else 'gap'
+        elif by['not-started'] == len(cs):
+            status = 'not-started'
+        else:
+            status = 'partial'
+        out[name] = {
+            'classes': len(cs),
+            'by_status': by,
+            'rows': {s: sum(1 for e in rows if e.get('status') == s) for s in ROW_STATUSES},
+            'stale': sum(1 for e in rows if e.get('stale')),
+            'status': status,
+        }
+    return out
 
 
 def perf_costs(src, arch):
@@ -374,6 +415,18 @@ def render(docs, costs=None):
             L.append(f'| {k} | {f["text"]} | {f["classes"]} | {f["paths"]} | '
                      + ' | '.join(str(f['by_status'][st]) for st in STATUSES)
                      + f' | {f["status"]} |')
+        if d.get('assigned_families'):
+            L += ['', f'{d["arch"]} by `families.json` family (one unit each; evidence rows by '
+                  'row status: `open-gap` is a gap no decided gap names, see '
+                  '`tools/o1_cdna5/o1.py`):', '',
+                  '| family | classes | ' + ' | '.join(STATUSES) + ' | rows '
+                  + ' | '.join(ROW_STATUSES) + ' | stale | rollup |',
+                  '|---|---|' + '---|' * (len(STATUSES) + len(ROW_STATUSES)) + '---|---|']
+            for k, f in d['assigned_families'].items():
+                L.append(f'| {k} | {f["classes"]} | '
+                         + ' | '.join(str(f['by_status'][s]) for s in STATUSES) + ' | '
+                         + ' | '.join(str(f['rows'][s]) for s in ROW_STATUSES)
+                         + f' | {f["stale"]} | {f["status"]} |')
         ident = d['evidence_identity']
         if ident['files']:
             cur = ', '.join(f'`{m}` `{(v or "missing")[:8]}`' for m, v in ident['corpus'].items())
