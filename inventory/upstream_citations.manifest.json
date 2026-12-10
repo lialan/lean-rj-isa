@@ -6413,9 +6413,14 @@
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/kmd/linux/sysfs.h": {
    "60": "6492a003ec1588d96344d63b764c58506723516049282ab92df04fc31dd306e7"
   },
+  "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/aql/amd_vendor_packets.h": {
+   "33-42": "db890bd3755145a69f54973965b049c2464a687909e1cfc66a40850f2ffb3bbc"
+  },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/aql/aql_packet_processor.cpp": {
    "26-37": "30d568257b46a071b2f66ce006c511baab4863776ef136994c0ac6cc2a30a517",
-   "224-255": "d092edb557226dfd54ca80fd4b1a9dfc70236cbdffdf8eb7f6807319e4746fa6"
+   "197-256": "1710e5dc4331a6d4d07a815ccfceb7828965bde06990cfdc5e2df07f52f9c92c",
+   "224-255": "d092edb557226dfd54ca80fd4b1a9dfc70236cbdffdf8eb7f6807319e4746fa6",
+   "278-300": "ef13a0af56b46c40e5a8e8be18fcb868606a126842df1e9caa918e32da429456"
   },
   "emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/arithmetic_policy.cpp": {
    "63-66": "c0fd889e949e043234b07f8c87f53b53046ce26820812344723aea6f2f666be1"
@@ -6618,6 +6623,7 @@
    "3163-3195": "4c8bed8bcf71b56383b795e404546c96af6f3ded09afec2537e6106c59b56a42",
    "3254-3340": "56a74fd7e6a9587e63df98229ddb60b33f6f6203c62992e0ec62a4d6b6cc679e",
    "3254-3366": "fb16c93f3517974efd7f4b0dd88f820578a37a2808cd9ca3d42722edc611a8f7",
+   "3344-3366": "6b7f9bec83d81c58e3c5f4acb115869e4c1b47ed12a6b9dfc44bec20c4aef465",
    "3368-3406": "a79c8efd3622f4c4e17aa27fc207d55c1511ef433d215e19a6cd8e42489d991a",
    "3368-3433": "3b269853e775391271a02997a891cb66150a2cea4fa02858c61c5411222778e7",
    "3377-3406": "0d75b0fdb9b3fc0060978868a353e1aa3bf33b6ad44f233bcbaa6254cd12a6a0",
