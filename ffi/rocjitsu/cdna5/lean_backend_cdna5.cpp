@@ -9,10 +9,10 @@
 // VGPR-MSB bank of its role, as the native operand accessors resolve it), calls RjIsaFfi's
 // rjisa_lean_exec_cdna5 and, by mode:
 //   lean    applies a served reply (writes, pending ALU causes, execution error, NaN allowance
-//           representatives, then the events in order) or runs the native callback when Lean does
-//           not cover the class, answers "not covered" or "model gap" (batch misses counted), or
-//           the reply carries an effect the adapter cannot apply (a memory request: the cdna5
-//           memory forms are not served yet, docs/campaign5.md);
+//           representatives, the memory request record built into the native request state with
+//           ../lean_mem_cdna4.h and attached with set_data, then the events in order) or runs the
+//           native callback when Lean does not cover the class, answers "not covered" or "model
+//           gap" (batch misses counted), or the record cannot be built (effect_memory);
 //   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
 //           native callback once (capturing its messages, trap completions and yield request and
 //           counting its diagnostics), snapshots again and compares the native result with the
@@ -23,10 +23,13 @@
 //           (TRAP_CTRL, the exception, XNACK and scheduling words, IB_STS2, the VGPR allocation,
 //           the setreg VGPR-MSB hazard latch); a native word inside a Lean NaN allowance is an
 //           allowed difference, a clock read after the request's sample a clock allowance, any
-//           other difference a mismatch, counted and the first N logged replayably.
+//           other difference a mismatch, counted and the first N logged replayably. The request
+//           the native callback attached is compared field by field with the one built from
+//           Lean's record (mem::compare), as the cdna4 adapter does.
 // A malformed reply, a rejected request or a write outside the wave is fatal in both modes.
 #include "lean_backend_cdna5.h"
 #include "lean_backend_access.h"
+#include "lean_mem_cdna4.h"
 
 #include "rjisa_runtime.h"
 #include "rjisa_wire.hpp"
@@ -1138,11 +1141,13 @@ uint64_t target_word(const amd::WaitTarget &t, int i) {
 }
 
 // Compare the native post-state with the pre-state plus Lean's writes, causes and events (the
-// cdna4 adapter's compare, without AccVGPRs and memory requests, with every VGPR bank, the ten
-// wait counters and the gfx12 words of `Ext`).
+// cdna4 adapter's compare, without AccVGPRs, with every VGPR bank, the ten wait counters and the
+// gfx12 words of `Ext`). The presence of a request is compared, and the native request
+// (`native_req`) field by field with the state built from Lean's record (`lean_req`, null when the
+// adapter cannot build it, then only the presence is compared).
 Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &post,
-             const wire::Reply &r, uint32_t lanes, bool native_req,
-             const LeanBackendAccess::CuEvents &cu) {
+             const wire::Reply &r, uint32_t lanes, const rj::DynamicInstState *native_req,
+             const rj::DynamicInstState *lean_req, const LeanBackendAccess::CuEvents &cu) {
   Diff d;
   Snapshot want = pre;
   LeanBackendAccess::CuEvents want_cu;
@@ -1385,19 +1390,19 @@ Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &
   if (lean_error != post.error) {
     d.add("exec_error", "instruction_execution_error", pre.error, lean_error, post.error);
   }
-  if (native_req) {
-    d.add("memory_request", "memory request", 0, 0, 1);
+  const bool lean_mem = !r.mem.empty();
+  if ((native_req != nullptr) != lean_mem) {
+    d.add("memory_request", "memory request", 0, lean_mem, native_req != nullptr);
+  } else if (lean_mem && lean_req) {
+    for (const mem::FieldDiff &f : mem::compare(*lean_req, *native_req)) {
+      d.add("memory_field", f.loc, 0, f.lean, f.native);
+    }
   }
   return d;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Dispatch
-
-// The fallback of a served reply the adapter cannot apply: a memory request (Lean serves no cdna5
-// memory form yet, so a record here is a Lean-side error the shadow comparison would also flag).
-constexpr const char *kMemoryFallback =
-    "memory request: the cdna5 adapter does not hand over memory requests yet";
 
 template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   State &s = state();
@@ -1458,18 +1463,33 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
   if (!wire::check_writes(r, limits(wf), why)) {
     fail_reply("malformed_reply", wf, q, bytes, why);
   }
-  if (!r.mem.empty()) {
-    count(id, kEffectUnsupported);
-    count(id, kEffectMemory);
-    note_gap(id, kMemoryFallback);
-    note_detail(id, "effect_unsupported", kMemoryFallback);
-    native(inst, ctx);
-    return;
+  // A class callback hands over at most one request (set_data).
+  if (r.mem.size() > 1) {
+    fail_reply("malformed_reply", wf, q, bytes,
+               std::to_string(r.mem.size()) + " memory request records");
   }
   const uint32_t src0 = q.nwords == 2 && is_vop_e32(kClasses[id].enc) ? q.words[0] & 0x1ffu : 0u;
   const bool dpp = src0 == 250 || src0 == 233 || src0 == 234;
   if (M == Mode::Lean) {
+    // Build the request state before any effect, so a state the adapter cannot build falls back
+    // to the native callback with nothing applied.
+    std::unique_ptr<rj::DynamicInstState> req;
+    if (!r.mem.empty()) {
+      req = mem::build(r.mem[0], wf.vgpr_alloc().base, &inst, why);
+      if (!req) {
+        count(id, kEffectUnsupported);
+        count(id, kEffectMemory);
+        note_gap(id, why);
+        note_detail(id, "effect_unsupported", why);
+        native(inst, ctx);
+        return;
+      }
+    }
     apply(wf, q, r);
+    if (req) {
+      inst.set_data(std::move(req));
+      count(id, kServedMemory);
+    }
     count(id, kServed);
     if (!r.allowances.empty()) {
       count(id, kServedAllowance);
@@ -1483,14 +1503,28 @@ template <Mode M> void dispatch(size_t id, rj::Instruction &inst, void *ctx) {
     apply_events(wf, r);
     return;
   }
+  // A record the adapter cannot build is counted as in lean mode; the rest is still compared.
+  std::unique_ptr<rj::DynamicInstState> lean_req;
+  if (!r.mem.empty()) {
+    lean_req = mem::build(r.mem[0], wf.vgpr_alloc().base, nullptr, why);
+    if (!lean_req) {
+      count(id, kEffectUnsupported);
+      count(id, kEffectMemory);
+      note_gap(id, why);
+      note_detail(id, "effect_unsupported", why);
+    }
+  }
   const uint32_t lanes = wf.wf_size();
   const Snapshot pre = snapshot(wf, inst);
   const LeanBackendAccess::CuEvents cu = LeanBackendAccess::capture(wf, [&] { native(inst, ctx); });
   const Snapshot post = snapshot(wf, inst);
-  const bool native_req = post.data && !pre.data;
-  const Diff d = compare(q.h, pre, post, r, lanes, native_req, cu);
+  const rj::DynamicInstState *native_req = post.data && !pre.data ? inst.data() : nullptr;
+  const Diff d = compare(q.h, pre, post, r, lanes, native_req, lean_req.get(), cu);
   count(id, kServed);
   count(id, kCompared);
+  if (lean_req) {
+    count(id, kServedMemory);
+  }
   if (!r.allowances.empty()) {
     count(id, kServedAllowance);
   }

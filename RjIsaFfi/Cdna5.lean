@@ -16,16 +16,19 @@ answers `notCovered`, and the adapter (`ffi/rocjitsu/cdna5/lean_backend_cdna5.cp
 native callback.
 
 **Served classes** (`servedClasses5`): every class of `forms5` whose form has a body kernel
-(`Exec.Cdna5.Kernel.body`), is not a memory form (`Form.mem`) and reads no CU input the request
-lacks (`cuInputClasses`), so a class a cdna5 family unit adds is served without an FFI change.
+(`Exec.Cdna5.Kernel.body`) or a memory body (`Form.mem`) and reads no CU input the request lacks
+(`cuInputClasses`), except the tensor DMA and cluster multicast classes (`nativeMemClasses`), so a
+class a cdna5 family unit adds is served without an FFI change.
 The handler is the kernel itself, the definition `RjIsa.Step.Cdna5.executeLocked` runs inside
 `execute_instruction_locked` (without the TTMP SCC rule, which rocjitsu applies around the
 callback), on the instruction carrier of the Lean decode (`Step.Cdna5.instOfDecoded`). Its
 production path is cdna4's (`RjIsaFfi.Cdna4.execExec`: the read program on the request's batch,
 then its writes, causes, NaN allowances, events and memory request), so the batch semantics and
-the theorems of `RjIsaFfi.BatchSpec` hold unchanged. The adapter answers the class callback, which
-runs after rocjitsu's static ISA diagnostics, so the reply leaves out the static diagnostics the
-cdna5 bodies report (`callbackBody`). A full-state kernel (`Exec.Cdna5.Kernel.full`) is not served
+the theorems of `RjIsaFfi.BatchSpec` hold unchanged. A memory form runs its memory body the same
+way (`runMemRd`), and its reply carries the gfx1250 request as a cdna4 record with the
+gfx1250-only fields (`records5`). The adapter answers the class callback, which runs after
+rocjitsu's static ISA diagnostics, so the reply leaves out the static diagnostics the cdna5 bodies
+report (`callbackBody`). A full-state kernel (`Exec.Cdna5.Kernel.full`) is not served
 (`notCovered`).
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna5
@@ -131,23 +134,123 @@ def bodyAnswer (b : WaveConfig → Exec.Cdna5.Inst → RjIsa.Exec.Body) : Answer
   encodeReply5 req.classId <| run req fun c =>
     Cdna4.execExec req c (callbackBody (b c (Step.Cdna5.instOfDecoded d)))
 
+/-! ## Memory forms
+
+A memory form's body ends in a `Mem.Cdna5.Res`: the register part and the gfx1250 request
+(`Mem.Cdna5.MemRequest`). The reply carries the request as cdna4's record (wire version 2 and
+later, schema 1; `RjIsaFfi.Mem`), which already names every `VectorMemState` field: the record
+of the request's cdna4 projection (`MemRequest.toCdna4`) plus the fields only gfx1250 bodies set
+(`vectorExtFields`). The adapter builds the native request state from it, as cdna4's does. -/
+
+/-- The fields of a gfx1250 vector request that cdna4's record (`Mem.vectorFields`) leaves out,
+in schema order: the block transfer mask, the cluster loads' L1 bypass, the async stores' LDS
+source and the cluster multicast.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/mem_state.h:301-303 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/mem_state.h:440-441 @ e74d2436 -/
+def vectorExtFields (r : RjIsa.Mem.Cdna5.VectorReq) : Except String (Array MemField) := do
+  let f := RjIsaFfi.Mem.field RjIsaFfi.Mem.vectorSchema
+  return #[
+    ← f 1 "block_dword_mask" (RjIsaFfi.Mem.le32 r.blockDwordMask.toNat),
+    ← f 2 "is_block_transfer" (RjIsaFfi.Mem.flag r.isBlockTransfer),
+    ← f 29 "request_force_l1_bypass" (RjIsaFfi.Mem.flag r.requestForceL1Bypass),
+    ← f 60 "lds_src" (RjIsaFfi.Mem.flag r.ldsSrc),
+    ← f 62 "cluster_multicast" (RjIsaFfi.Mem.flag r.clusterMulticast),
+    ← f 63 "cluster_mcast_mask" (RjIsaFfi.Mem.le32 r.clusterMcastMask.toNat),
+    ← f 80 "per_lane_lds_src_bytes" (RjIsaFfi.Mem.bytesOf r.perLaneLdsSrcBytes.toArray)]
+
+#guard (vectorExtFields {
+    toVectorReq := RjIsa.Mem.VectorReq.init .global }).toOption.map (·.map (·.field)) ==
+  some #[1, 2, 29, 60, 62, 63, 80]
+
+/-- The record of a gfx1250 vector request: cdna4's fields and `vectorExtFields`, in schema order. -/
+def vectorRecord5 (kind : UInt16) (r : RjIsa.Mem.Cdna5.VectorReq) : Except String MemRecord := do
+  let fs := (← RjIsaFfi.Mem.vectorFields r.toVectorReq) ++ (← vectorExtFields r)
+  return { kind, fields := fs.qsort (·.field < ·.field) }
+
+/-- The reply's memory request records of a gfx1250 request: none or one. A tensor DMA request
+has no request state the adapter builds (the tensor data mover runs inside the native body), so
+it is a model gap; the backend does not serve those classes (`nativeMemClasses`). -/
+def records5 : Option RjIsa.Mem.Cdna5.MemRequest → Except String (Array MemRecord)
+  | none => pure #[]
+  | some (.scalar r) => RjIsaFfi.Mem.records (some (.scalar r))
+  | some (.global r) => return #[← vectorRecord5 memGlobal r]
+  | some (.local r) => return #[← vectorRecord5 memLocal r]
+  | some (.tensor _) => throw "a tensor DMA request has no request state the adapter builds"
+
+/-- The other effects of a memory body's result, as `Cdna4.fxOf` with the records of the gfx1250
+request (`records5`). -/
+def fxOf5 (res : RjIsa.Mem.Cdna5.Res) : Except String Fx := do
+  let fx ← RjIsaFfi.Cdna4.fxOf { res.result with mem := none }
+  return { fx with mem := ← records5 res.req }
+
+/-- A memory body's read program on a batch (as `Cdna4.runExecRd`): its reads, then the result's
+writes and effects (`fxOf5`). -/
+def runMemRd (r : Request) (c : WaveConfig) :
+    Rd (Except RjIsa.Exec.Gap RjIsa.Mem.Cdna5.Res) → Batch → Except Stop (Batch × Fx)
+  | .pure (.error g), _ => .error (.gap g.reason)
+  | .pure (.ok res), b =>
+    match fxOf5 res with
+    | .error why => .error (.gap why)
+    | .ok fx =>
+      match RjIsaFfi.Cdna4.putAll b res.result.writes with
+      | .ok b => .ok (b, fx)
+      | .error why => .error (.miss why)
+  | .get x k, b =>
+    match b.read r c x with
+    | some v => runMemRd r c (k v) b
+    | none => .error (.miss (readMiss x))
+
+/-- The class callback's part of a memory body (`callbackBody` on its register part). -/
+def memCallbackBody (b : RjIsa.Mem.Cdna5.Body) : RjIsa.Mem.Cdna5.Body := do
+  let r ← b
+  return { r with result := { r.result with
+    events := r.result.events.filter fun e => !isStaticDiag e } }
+
+/-- The answer of a memory form: its body's read program on the batch (`runMemRd`), on the
+carrier of the Lean decode. -/
+def memAnswer (b : WaveConfig → Exec.Cdna5.Inst → RjIsa.Mem.Cdna5.Body) : Answer := fun req d =>
+  encodeReply5 req.classId <| run req fun c =>
+    if req.WF then
+      replyOf "" (runMemRd req c (ExceptT.run (memCallbackBody (b c (Step.Cdna5.instOfDecoded d))))
+        (Batch.ofRequest req c))
+    else malformedBatch
+
 /-- Classes whose form reads CU inputs the request does not carry (`Exec.Cdna5.CuInputs`, which
 the SCTRL table fixes at its defaults): `s_get_shader_cycles_u64` (7, the engine's global time).
 The backend does not serve them. -/
 def cuInputClasses : List Nat := [7]
 
-/-- The answer of a form, when the backend serves its kernel. A memory form (`Form.mem`) is not
-served by its register-level kernel, whose result carries only the cdna4 projection of the request
-(`RjIsa.Mem.Cdna5.Res.toResult`). -/
+/-- Memory classes rocjitsu runs natively (docs/campaign5.md, "Unserved paths"): the tensor DMA
+(`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`: the tensor data mover copies a tile inside the
+native body, outside a request state) and the cluster multicast loads (`CLUSTER_LOAD_*`: one load
+delivered to the waves of several workgroups). -/
+def nativeMemNames : List String :=
+  ["TensorLoadToLdsVimage", "TensorStoreFromLdsVimage", "ClusterLoadB32Vglobal",
+   "ClusterLoadB64Vglobal", "ClusterLoadB128Vglobal", "ClusterLoadAsyncToLdsB8Vglobal",
+   "ClusterLoadAsyncToLdsB32Vglobal", "ClusterLoadAsyncToLdsB64Vglobal",
+   "ClusterLoadAsyncToLdsB128Vglobal"]
+
+/-- The class ids of `nativeMemNames`. -/
+def nativeMemClasses : List Nat :=
+  nativeMemNames.filterMap fun n => Gen.Cdna5Classes.names.findIdx? (· == n)
+
+#guard nativeMemClasses.length == nativeMemNames.length
+
+/-- The answer of a form, when the backend serves it: a memory form (`Form.mem`) by its body with
+the gfx1250 request (`memAnswer`), any other body kernel by itself (`bodyAnswer`). -/
 def answerOf (f : Exec.Cdna5.Form) : Option Answer :=
-  if f.mem.isSome then none else
-  match f.kernel with
-  | .body b => some (bodyAnswer b)
-  | .full _ => none
+  match f.mem with
+  | some b => some (memAnswer b)
+  | none =>
+    match f.kernel with
+    | .body b => some (bodyAnswer b)
+    | .full _ => none
 
 /-- The production answers, by class id. -/
 def answerTable : Array (Option Answer) := Array.ofFn fun (i : Fin classCount5) =>
-  if cuInputClasses.contains i.val then none else formTable[i.val]!.bind answerOf
+  if cuInputClasses.contains i.val || nativeMemClasses.contains i.val then none
+  else formTable[i.val]!.bind answerOf
 
 /-- The production answer of a class. -/
 def answer (cls : Nat) : Option Answer := answerTable[cls]?.join
