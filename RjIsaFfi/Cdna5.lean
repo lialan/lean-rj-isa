@@ -29,7 +29,8 @@ way (`runMemRd`), and its reply carries the gfx1250 request as a cdna4 record wi
 gfx1250-only fields (`records5`). The adapter answers the class callback, which runs after
 rocjitsu's static ISA diagnostics, so the reply leaves out the static diagnostics the cdna5 bodies
 report (`callbackBody`). A full-state kernel (`Exec.Cdna5.Kernel.full`) is not served
-(`notCovered`).
+(`notCovered`), except `S_SETREG_IMM32_B32` writing MODE (`setregAnswer`: the kernel on the
+request's wave, the MODE write and the hazard latch event of wire version 5).
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna5
 decoder of the request's target (`RjIsa.Decode.Cdna5.decodeWindow` with the target's feature mask,
@@ -217,6 +218,73 @@ def memAnswer (b : WaveConfig → Exec.Cdna5.Inst → RjIsa.Mem.Cdna5.Body) : An
         (Batch.ofRequest req c))
     else malformedBatch
 
+/-! ## The HWREG write to MODE
+
+`S_SETREG_IMM32_B32` has a full-state kernel (`Kernel.full`): on gfx1250 its MODE write also arms
+the `S_SET_VGPR_MSB` hazard latch (`ArchExtState.setregVgprMsbHazard`), which is not a storage
+word. When the HWREG is MODE, `Hwreg.writeField` reads only MODE (`readRaw .mode`; MODE is
+user-writable) and the source, which is the literal, and it changes only MODE and the latch. So
+the answer runs the form's own kernel on the request's wave (`waveOf`) and replies with the MODE
+write and, when the kernel armed the latch, the version 5 event `setreg_vgpr_msb_hazard`
+(`evSetregVgprMsbHazard`). Any other HWREG is a model gap, and so is a post-state that differs
+from the request's wave anywhere else the check looks (`setregOthersKept`). -/
+
+/-- The version 5 event that arms the hazard latch (`Wavefront::arm_setreg_vgpr_msb_hazard`); no
+payload. Version 4 has no event of this kind.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:242 @ e74d2436 -/
+def evSetregVgprMsbHazard : UInt16 := 24
+
+/-- The request's wave as a state: `WaveState.dispatchRaw` with the header's PC, EXEC, VCC, M0,
+STATUS, MODE, TRAPSTS and trap-handler flag. -/
+def waveOf (r : Request) (c : WaveConfig) : WaveState c :=
+  let s := WaveState.dispatchRaw c {} (ofU64 r.pc)
+  { s with exec := ofU64 r.exec, vcc := ofU64 r.vcc, m0 := r.m0.toBitVec,
+           status := r.status.toBitVec, mode := r.mode.toBitVec, trapsts := r.trapsts.toBitVec,
+           trap := { s.trap with inTrapHandler := r.inTrapHandler } }
+
+/-- The classes `setregAnswer` serves: `S_SETREG_IMM32_B32`. -/
+def setregClasses : List Nat := [187]
+
+#guard setregClasses.map (Gen.Cdna5Classes.names[·]?) == [some "SSetregImm32B32Sopk"]
+
+/-- The post-state `t` of a HWREG write to MODE on `s` keeps every other word and flag the check
+compares: the wave words, the execution error, run, trap, sleep and barrier state, the wait
+counters and the extension words other than the hazard latch. -/
+def setregOthersKept {c : WaveConfig} (s t : WaveState c) : Bool :=
+  t.pc == s.pc && t.exec == s.exec && t.vcc == s.vcc && t.m0 == s.m0 && t.status == s.status &&
+    t.trapsts == s.trapsts && t.execError == s.execError && t.run == s.run && t.trap == s.trap &&
+    t.sleep == s.sleep && t.barrier == s.barrier && t.wait == s.wait &&
+    t.ext == { s.ext with setregVgprMsbHazard := t.ext.setregVgprMsbHazard }
+
+/-- The answer of `S_SETREG_IMM32_B32` with kernel `k` (see the section doc): a MODE HWREG,
+the kernel on `waveOf`, then the MODE write when MODE changed and the latch event when the latch
+is armed. -/
+def setregAnswer
+    (k : (c : WaveConfig) → Exec.Cdna5.Inst → WaveState c →
+      Except RjIsa.Exec.Gap (WaveState c × RjIsa.Exec.Result)) : Answer := fun req d =>
+  encodeReply5 req.classId <| run req fun c =>
+    let i := Step.Cdna5.instOfDecoded d
+    let h : BitVec 16 := BitVec.ofNat 16 (Exec.Cdna5.opnd i.dsts 0).ev
+    let gap (why : String) : Reply := { status := .modelGap, detail := why }
+    let hwreg := (Hwreg.table c.family).bind fun tbl => Hwreg.find tbl (Hwreg.decode h).id
+    if !hwreg.any (·.state == .mode) then
+      gap s!"HWREG {Hwreg.hwregId h} is not MODE: its state is outside the request"
+    else
+      let s := waveOf req c
+      match k c i s with
+      | .error g => gap g.reason
+      | .ok (t, res) =>
+        if !(res.writes.isEmpty && res.allow.isEmpty && res.mem.isNone && res.causes == 0 &&
+            setregOthersKept s t) then
+          gap "the HWREG write changed state besides MODE and the hazard latch"
+        else
+          { status := .served,
+            writes := if t.mode == s.mode then #[] else #[Batch.one kMode 0 t.mode],
+            events := (res.events.map eventRecord).toArray ++
+              (if t.ext.setregVgprMsbHazard then
+                #[{ kind := evSetregVgprMsbHazard, payload := #[] }] else #[]) }
+
 /-- Classes whose form reads CU inputs the request does not carry (`Exec.Cdna5.CuInputs`, which
 the SCTRL table fixes at its defaults): `s_get_shader_cycles_u64` (7, the engine's global time).
 The backend does not serve them. -/
@@ -251,6 +319,10 @@ def answerOf (f : Exec.Cdna5.Form) : Option Answer :=
 /-- The production answers, by class id. -/
 def answerTable : Array (Option Answer) := Array.ofFn fun (i : Fin classCount5) =>
   if cuInputClasses.contains i.val || nativeMemClasses.contains i.val then none
+  else if setregClasses.contains i.val then
+    formTable[i.val]!.bind fun f => match f.kernel with
+      | .full k => some (setregAnswer k)
+      | .body _ => none
   else formTable[i.val]!.bind answerOf
 
 /-- The production answer of a class. -/

@@ -407,6 +407,57 @@ void test_campaign_fixtures() {
   }
 }
 
+// s_setreg_imm32_b32 (class 187, a full-state kernel served for MODE): the MODE write and, for the
+// armed hazard latch, the version 5 event setreg_vgpr_msb_hazard; any other HWREG is a model gap
+// that leaves the latch alone. The event is version 5 only.
+void test_setreg() {
+  constexpr uint32_t cls = 187;
+  std::vector<uint8_t> rep;
+  Reply r;
+  std::string why;
+  const auto request = [&](uint32_t mode) {
+    auto h = header(cls, 0xffffffffull, mode);
+    h.nwords = 2;
+    wire::Batch b;
+    b.clear(32);
+    return wire::encode_request(h, b, kV5);
+  };
+  const auto latch_events = [&] {
+    unsigned n = 0;
+    for (const auto &e : r.events) {
+      n += e.kind == wire::kEvSetregVgprMsbHazard;
+    }
+    return n;
+  };
+  check(coverage.size() > cls && coverage[cls], "s_setreg_imm32_b32 is covered");
+  // hwreg(HW_REG_WAVE_MODE, 23, 1), 1 on MODE 0x9003 (Dst bank 1, Src0 bank 2): bit 23 set, and the
+  // gfx1250 fixup takes MODE[19:12] from the unshifted source (0), so MODE becomes 0x800003.
+  {
+    const uint32_t words[2] = {0xb98005c1u, 0x00000001u};
+    const uint32_t mode = msb_mode(2, 1) | 3u;
+    const bool ok = exec_call(cls, words, 2, 0, request(mode), rep) && parse(rep, cls, r, why);
+    const bool write = r.writes.size() == 1 && r.writes[0].kind == wire::kMode &&
+                       r.writes[0].values.size() == 1 && r.writes[0].values[0] == 0x800003u;
+    check(ok && r.status == wire::kServed && write && r.events.size() == 1 && latch_events() == 1,
+          "s_setreg_imm32_b32 MODE: MODE 0x800003 and the hazard latch armed (" +
+              std::to_string(r.events.size()) + " events; " + r.detail + why + ")");
+  }
+  // hwreg(HW_REG_WAVE_TRAP_CTRL, 0, 1), 1: TRAP_CTRL is not in the request, so a model gap
+  // without effects (the latch is not armed).
+  {
+    const uint32_t words[2] = {0xb9800013u, 0x00000001u};
+    const bool ok = exec_call(cls, words, 2, 0, request(0), rep) && parse(rep, cls, r, why);
+    check(ok && r.status == wire::kModelGap && r.events.empty() && r.writes.empty() &&
+              r.detail.find("HWREG 19 is not MODE") != std::string::npos,
+          "s_setreg_imm32_b32 TRAP_CTRL: a model gap, latch not armed (" + r.detail + why + ")");
+  }
+  wire::Event e;
+  e.kind = wire::kEvSetregVgprMsbHazard;
+  std::string ev_why;
+  check(wire::check_event(e, ev_why, kV5) && !wire::check_event(e, ev_why),
+        "the setreg_vgpr_msb_hazard event is valid in version 5 and not in version 4");
+}
+
 void test_requests() {
   const auto ok = vmov_request(0xffffffffull, 0, kSrc, kDst);
   expect_rejected(vmov_request(0xffffffffull, 0, kSrc, kDst, RJISA_TARGET_GFX1250,
@@ -618,6 +669,7 @@ int main(int argc, char **argv) {
   }
   test_vgpr_banks();
   test_campaign_fixtures();
+  test_setreg();
   test_requests();
   test_cdna4_unchanged();
   std::printf("%s: %d checks, %d failed\n", failures ? "FAIL" : "PASS", checks, failures);

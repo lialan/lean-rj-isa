@@ -20,11 +20,14 @@ checks) and its register batch, with these differences:
   (`vgpr_msb_for_role`), so keys go up to 1,023 (four banks of 256; `Cell.vgpr u` with `u < 1024`
   on gfx1250, `RjIsa.Operand.Cdna5`);
 * the `literal` argument is 0: a cdna5 literal (32 or 64 bits) is part of the encoding words,
-  which the Lean cdna5 decoder reads.
+  which the Lean cdna5 decoder reads;
+* the word after the wave slot (offset 156, reserved in version 4) is the wave's scratch lane
+  size (`scratch_lane_size()`), which a VFLAT body reads to translate private addresses.
 
 A reply has version 4's layout with version 5 in its version field. A VGPR write or allowance
 names the physical VGPR with the VGPR kind (`kVgpr`, index below 1,024); the AccVGPR kind never
-appears.
+appears. One event kind exists in version 5 only: 24, `setreg_vgpr_msb_hazard` (no payload), which
+arms the `S_SET_VGPR_MSB` hazard latch (`RjIsaFfi.Cdna5.evSetregVgprMsbHazard`).
 -/
 
 namespace RjIsaFfi.Cdna5Wire
@@ -53,8 +56,9 @@ def vkeyOk5 (k : Nat) : Bool := k < vgprKeyBound5
 
 open Reader in
 /-- Decode a version 5 request; `words` is the separate argument of the export, `literal` must
-be 0. The header checks are version 4's (`RjIsaFfi.Slice.decodeRequest`) plus the cdna5 ones:
-a cdna5 target (`arch5`), wave32, no AccVGPR split, vector keys below 1,024. -/
+be 0. The header checks are version 4's (`RjIsaFfi.Slice.decodeRequest`), except that offset
+156 is the scratch lane size, plus the cdna5 ones: a cdna5 target (`arch5`), wave32, no AccVGPR
+split, vector keys below 1,024. -/
 def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt64) :
     ReadM Request := do
   let magic ← u32
@@ -103,7 +107,7 @@ def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt6
   let processId ← u32
   let wgId ← u32
   let waveSlot ← u32
-  let reserved1 ← u32
+  let scratchLaneSize ← u32
   let run ← u8
   unless run ≤ 9 do fail s!"run state {run}"
   let trapFlags ← u8
@@ -131,7 +135,7 @@ def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt6
   let nv ← u16
   let ns ← u16
   let reserved4 ← u32
-  unless reserved0 == 0 && reserved1 == 0 && reserved2 == 0 && reserved3 == 0 && reserved4 == 0 do
+  unless reserved0 == 0 && reserved2 == 0 && reserved3 == 0 && reserved4 == 0 do
     fail "reserved request header fields are not 0"
   unless cuFlags &&& 1 == 1 || xccId == 0 do fail s!"XCC id {xccId} without the XCC flag"
   unless nv.toNat ≤ maxBatchRegs && ns.toNat ≤ maxBatchRegs do
@@ -148,8 +152,8 @@ def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt6
            numSgprs := numSgprs.toNat, numVgprs := numVgprs.toNat,
            accumOffset := accumOffset.toNat, sgprsPerWf := sgprsPerWf.toNat, sharedApertureBase,
            sharedApertureLimit, privateApertureBase, privateApertureLimit, codeLoadBias, ldsBase,
-           ldsSize, processId, wgId, waveSlot, run := run.toNat, waitCounters, trapSavedStatus,
-           trapSavedExec, trapResumeExecEdited := flag trapFlags 0,
+           ldsSize, processId, wgId, waveSlot, scratchLaneSize, run := run.toNat, waitCounters,
+           trapSavedStatus, trapSavedExec, trapResumeExecEdited := flag trapFlags 0,
            selfHalted := flag trapFlags 1, debugHalted := flag trapFlags 2,
            interruptSent := flag trapFlags 3, sgprBase, vgprBase, shaderEngineId,
            shaderArrayCuId, cusPerShaderArray, shaderEngineCuCount,

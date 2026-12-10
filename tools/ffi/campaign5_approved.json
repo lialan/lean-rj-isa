@@ -1,5 +1,5 @@
 {
- "comment": "Unserved paths of the cdna5 campaign (docs/campaign5.md, \"Unserved paths\"). An entry matches a path (class, reason, detail) by `classes` (class names) or `kinds` (tools/ffi/cdna5_kinds.lean: body, cuinput, full, mem, noform), `reason` (the adapter's fallback counter) and, for model gaps, `detail_regex` (a match of the whole detail). `status`: decided (out of scope, with native evidence) or open (work that is not done). A path no entry matches is unclassified. `native_failures`: units whose program fails natively at the pin; they count as clean when every mode fails alike and agrees with native.",
+ "comment": "Unserved paths of the cdna5 campaign (docs/campaign5.md, \"Unserved paths\"). An entry matches a path (class, reason, detail) by `classes` (class names) or `kinds` (tools/ffi/cdna5_kinds.lean: body, cuinput, setreg, full, mem, noform), `reason` (the adapter's fallback counter) and, for model gaps, `detail_regex` (a match of the whole detail). `status`: decided (out of scope, with native evidence) or open (work that is not done). A path no entry matches is unclassified. `native_failures`: units whose program fails natively at the pin; they count as clean when every mode fails alike and agrees with native.",
  "native_failures": [
   {"suite": "semantics", "unit": "flat_scratch_scalar_hi_test",
    "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base HI semantics: mismatch at 0: got 28, expected 31\" (and reports \"64-bit scalar source crosses a register region\" for s_mov_b64/s_lshl_b64 of src_flat_scratch_base_hi)"},
@@ -59,10 +59,43 @@
    "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
   },
   {
-   "status": "open",
-   "kinds": ["full"],
+   "status": "decided",
+   "classes": ["SBarrierSignalSop1", "SBarrierSignalIsfirstSop1", "SGetBarrierStateSop1",
+               "SBarrierInitSop1", "SBarrierJoinSop1", "SWakeupBarrierSop1", "SBarrierWaitSopp",
+               "SBarrierLeaveSopp"],
    "reason": "not_covered",
-   "why": "full-state kernels (Exec.Cdna5.Kernel.full: s_getreg_b32, s_setreg_b32, s_setreg_imm32_b32, s_sleep, s_sleep_var, s_sendmsg_rtn_b32/b64, the named-barrier forms) read and write WaveState fields the version 5 request does not carry (the setreg VGPR-MSB hazard latch, sleep and barrier state, CU inputs); the FFI serves body kernels only (RjIsaFfi/Cdna5.lean answerOf). The barrier forms are also Lean model gaps for multi-wave workgroups"
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSleepSopp", "SSleepVarSop1"],
+   "reason": "not_covered",
+   "why": "the sleep credit: Wavefront::issue_sleep_with_credit reads and changes the wave's sleep credit, which the request does not carry (the wire's sleep_cycles event is set_sleep_cycles, without the credit) (generated/cdna5/sopp_exec.cpp:30-35, generated/shared/execute_shared.h:725-730 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSendmsgRtnB32Sop1", "SSendmsgRtnB64Sop1"],
+   "reason": "not_covered",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SGetregB32Sopk"],
+   "reason": "not_covered",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSetregB32Sopk"],
+   "reason": "not_covered",
+   "why": "the HWREG write of an SGPR source on the full state (generated/cdna5/sopk_exec.cpp:113-121 @ e74d2436); only S_SETREG_IMM32_B32 to MODE is served (RjIsaFfi.Cdna5.setregClasses)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSetregImm32B32Sopk"],
+   "reason": "model_gap",
+   "detail_regex": "^HWREG [0-9]+ is not MODE: its state is outside the request$",
+   "why": "S_SETREG_IMM32_B32 is served for MODE only (RjIsaFfi.Cdna5.setregAnswer); another HWREG's state (TRAP_CTRL, STATE_PRIV, the exception, XNACK and scheduling words) is not in the request (vm/amdgpu/hwreg.cpp:757-951, 1071-1141 @ e74d2436)"
   },
   {
    "status": "open",

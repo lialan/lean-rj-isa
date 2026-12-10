@@ -10,7 +10,8 @@
 // rjisa_lean_exec_cdna5 and, by mode:
 //   lean    applies a served reply (writes, pending ALU causes, execution error, NaN allowance
 //           representatives, the memory request record built into the native request state with
-//           ../lean_mem_cdna4.h and attached with set_data, then the events in order) or runs the
+//           ../lean_mem_cdna4.h and attached with set_data, then the events in order, among them
+//           the version 5 hazard latch event, arm_setreg_vgpr_msb_hazard) or runs the
 //           native callback when Lean does not cover the class, answers "not covered" or "model
 //           gap" (batch misses counted), or the record cannot be built (effect_memory);
 //   shadow  calls Lean for every instruction; for a served reply snapshots the wave, runs the
@@ -19,9 +20,10 @@
 //           snapshot plus Lean's writes, causes and events: every SGPR, VGPR (all four banks) and
 //           TTMP word, EXEC, VCC, M0, STATUS, MODE (with the VGPR-MSB bank), TRAPSTS, FLAT_SCRATCH,
 //           PC, the pending ALU causes and execution error, the run state, end reason, wait target
-//           and counters, sleep count, trap flags, and the gfx12 words no served reply writes
-//           (TRAP_CTRL, the exception, XNACK and scheduling words, IB_STS2, the VGPR allocation,
-//           the setreg VGPR-MSB hazard latch); a native word inside a Lean NaN allowance is an
+//           and counters, sleep count, trap flags, the gfx12 words no served reply writes
+//           (TRAP_CTRL, the exception, XNACK and scheduling words, IB_STS2, the VGPR allocation)
+//           and the setreg VGPR-MSB hazard latch, which only the version 5 event
+//           setreg_vgpr_msb_hazard arms; a native word inside a Lean NaN allowance is an
 //           allowed difference, a clock read after the request's sample a clock allowance, any
 //           other difference a mismatch, counted and the first N logged replayably. The request
 //           the native callback attached is compared field by field with the one built from
@@ -580,6 +582,7 @@ void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) 
   h.process_id = wf.process_id();
   h.wg_id = wf.wg_id();
   h.wave_slot = wf.wf_id();
+  h.scratch_lane_size = wf.scratch_lane_size();
   h.run = static_cast<uint8_t>(wf.state());
   const amd::WaitCounters &wc = wf.wait_counters();
   const uint8_t wait[10] = {wc.vmcnt, wc.lgkmcnt,   wc.expcnt,   wc.vscnt,     wc.dscnt,
@@ -897,6 +900,9 @@ void apply_events(Wave &wf, const wire::Reply &r) {
     case wire::kEvUndefinedBehavior:
       wf.report_undefined_behavior(wire::event_reason(e));
       break;
+    case wire::kEvSetregVgprMsbHazard:
+      wf.arm_setreg_vgpr_msb_hazard();
+      break;
     case wire::kEvShaderCycles:
     case wire::kEvRealtimeClock:
       break;
@@ -915,7 +921,8 @@ uint64_t count_events(const wire::Reply &r, uint16_t kind) {
 // Shadow mode: snapshots and comparison
 
 // The gfx12 wave words a served reply never writes (no write kind names them): a native callback
-// that changes one is a mismatch unless Lean's reply explains it (none can).
+// that changes one is a mismatch unless Lean's reply explains it. Only the hazard latch has an
+// explanation, the event kEvSetregVgprMsbHazard.
 enum Ext : unsigned {
   kExtTrapCtrl,
   kExtExcpFlagUserExtra,
@@ -1204,6 +1211,9 @@ Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &
       break;
     case wire::kEvUndefinedBehavior:
       ++d.ub_lean;
+      break;
+    case wire::kEvSetregVgprMsbHazard:
+      want.ext[kExtSetregHazard] = 1;
       break;
     case wire::kEvWakeWorkgroup:
     case wire::kEvScalarInvalidate:
