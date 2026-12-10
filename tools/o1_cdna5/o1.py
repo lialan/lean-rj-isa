@@ -17,8 +17,10 @@ tools/isa_status.py evidence rows of a family (inventory/isa/cdna5/evidence/<fam
       class with a form has no passing record.
   o1.py run      [--corpus full|fixtures|preserved|mem|mem-fixtures] [--family F]...
                  [--classes LIST] [--records DIR] [--out DIR] [--jobs N] [--seed KIND]
-                 [--expect-pass LIST] [--no-build] [--no-check] [--record]
+                 [--expect-pass LIST] [--nan-allowance] [--no-build] [--no-check] [--record]
       replay a corpus (all classes, or the listed families/classes); writes OUT/results.json.
+      Each class is compared under its family's NaN policy (below); --nan-allowance applies the
+      allowance hook to every class instead.
       --seed replays on a seeded faulty table (isatest_o1_cdna5 --seed) and succeeds only when
       the fault is detected: some record of the seeded class fails and nothing else does.
       --expect-pass: each listed class has a passing record and no failing one.
@@ -59,10 +61,12 @@ A family's decided gaps, proof status and NaN policy live in
 inventory/isa/cdna5/evidence/config/<family>.json (optional):
   {"proof_status": "V1 ...", "nan_allowance": false,
    "decided_gaps": [{"match": "REGEX on the gap reason", "gap": "P140: DPP16/DPP8 ..."}]}
-`family` and `evidence` take the NaN policy from the config's `nan_allowance`: true replays
-with the NaN allowance hook (modes 0, 1, 7), false or a missing key compares NaNs exactly; a
-missing key (or config) is warned about, naming the config, and every summary states the policy
-used and its source (`run` takes it from --nan-allowance instead).
+`family`, `evidence` and `run` take the NaN policy from the config's `nan_allowance`: true
+replays with the NaN allowance hook (modes 0, 1, 7), false or a missing key compares NaNs
+exactly; a missing key (or config) is warned about, naming the config, and every summary states
+the policy used and its source. `run` replays every class under its own family's policy in one
+pass (isatest_o1_cdna5 / isatest_o1_mem_cdna5 --nan-classes); `run --nan-allowance` applies
+the hook to every class.
 Classes without a form get no rows (isa_status: not-started).
 """
 
@@ -337,8 +341,10 @@ def merge(parts):
     return out
 
 
-def replay(spec, classes, out, jobs, seed=None, nan=False):
-    """Replay the shards of `classes` (None: all) with one process each; merged results."""
+def replay(spec, classes, out, jobs, seed=None, nan=False, nan_classes=None):
+    """Replay the shards of `classes` (None: all) with one process each; merged results. NaN
+    policy: `nan_classes` (a list) the classes compared with the allowance hook, the others
+    exactly; else the hook for every class when `nan`, exact when not."""
     os.makedirs(out, exist_ok=True)
     work = os.path.join(out, 'shards')
     shutil.rmtree(work, ignore_errors=True)
@@ -364,7 +370,9 @@ def replay(spec, classes, out, jobs, seed=None, nan=False):
             cmd += ['--classes', ','.join(map(str, classes))]
         if seed:
             cmd += ['--seed', seed]
-        if not nan:
+        if nan_classes is not None and nan_classes:
+            cmd += ['--nan-classes', ','.join(map(str, nan_classes))]
+        elif nan_classes is not None or not nan:
             cmd.append('--no-nan-allowance')
         log = open(stem + '.log', 'w')
         return (name, plain, stem, subprocess.Popen(cmd + [plain], cwd=ROOT, stdout=log,
@@ -455,6 +463,19 @@ def nan_policy(family):
         print(f'warning: {missing}: {family} compares NaNs exactly (set "nan_allowance": true '
               f'or false)', file=sys.stderr, flush=True)
     return False, f'{NAN_POLICIES[False]}, default: {missing}'
+
+
+def run_nan_policy(fams, classes, kind):
+    """(classes compared with the NaN allowance hook, [(family, description)]) of a `run` of
+    the `kind` corpus over `classes` (None: every class it records): each class takes its
+    family's policy (`nan_policy`)."""
+    forms = forms_by_id()
+    picked = {c for c in (fams if classes is None else classes)
+              if c in forms and in_corpus(forms[c], kind)}
+    names = sorted({fams[c] for c in picked if c in fams})
+    policy = {name: nan_policy(name) for name in names}
+    nan_classes = sorted(c for c in picked if c in fams and policy[fams[c]][0])
+    return nan_classes, [(name, policy[name][1]) for name in names]
 
 
 def decided(cfg, reason):
@@ -821,10 +842,15 @@ def cmd_run(a, fams):
     if not a.no_check:
         check_corpus(spec, a.jobs, a.record)
     out = a.out or os.path.join(ROOT, 'build', 'o1_cdna5', a.corpus)
-    res = replay(spec, classes, out, a.jobs, seed=a.seed, nan=a.nan_allowance)
-    print(f'NaN policy: {NAN_POLICIES[a.nan_allowance]}, '
-          + ('from --nan-allowance' if a.nan_allowance else
-             'default of `run` without --nan-allowance (family configs are not read)'))
+    if a.nan_allowance:
+        res = replay(spec, classes, out, a.jobs, seed=a.seed, nan=True)
+        print(f'NaN policy: {NAN_POLICIES[True]} for every class, from --nan-allowance')
+    else:
+        nan_classes, policies = run_nan_policy(fams, classes, spec['kind'])
+        res = replay(spec, classes, out, a.jobs, seed=a.seed, nan_classes=nan_classes)
+        print(f'NaN policy per family ({len(nan_classes)} classes with the allowance hook):')
+        for name, desc in policies:
+            print(f'  {name:13} {desc}')
     ok = check_results(spec, out)
     if a.seed:
         s = res.get('seed', {'hits': 0, 'other': 0})
