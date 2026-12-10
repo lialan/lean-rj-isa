@@ -4,8 +4,9 @@
 #   1. cdna4 unchanged: export_lean.py --arch cdna4 gen --check and v6_report.py --arch cdna4
 #      regenerate the gfx950 modules and reports/v6.md byte for byte;
 #   2. build the automation layer (RjIsa/Logic/Cdna5/Auto, Export/Cdna5/Auto/Adapt);
-#   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries and the index
-#      are byte-identical to a regeneration, and auto5_v6.py --check: so are the V6 kernels;
+#   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries, the index and
+#      the auto5 block of RjIsa.lean are byte-identical to a regeneration, and auto5_v6.py
+#      --check: so are the V6 kernels;
 #   4. build the generated proofs (RjIsa.Logic.Export.Cdna5.Auto);
 #   5. auto5.py prove over the whole manifest into a temporary status file: every entry has the
 #      committed status and report line (PROVED, or the same FAILED reason), and the generated

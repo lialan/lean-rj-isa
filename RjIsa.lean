@@ -218,4 +218,25 @@ import RjIsa.Logic.Cdna5.Auto.Family
 import RjIsa.Logic.Cdna5.Auto.Tactic
 import RjIsa.Logic.Cdna5.Auto.Describe
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
+-- auto5:begin (tools/isadiff/auto5.py writes this block)
 import RjIsa.Logic.Export.Cdna5.Auto
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_add_reassoc
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_add_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_and_commute
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mov_or_fold
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_or_sgpr_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_permlane_uniform_sel
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_xor_twice
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add_reassoc
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_and_commute
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_cndmask_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mov_or_fold
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_or_sgpr_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_permlane_uniform_sel
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_salu_add_commute
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vfp_add_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_xor_twice
+import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_permlane16_uniform
+import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_permlanex16_uniform
+-- auto5:end

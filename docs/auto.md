@@ -38,7 +38,9 @@ hand-written kernel.
    * the proof `RjIsa/Logic/Export/Cdna5/Auto/<Module>.lean`, which `lake env lean` elaborates;
    * `oracle/isadiff/cdna5/auto/status.json`;
    * the index `RjIsa/Logic/Export/Cdna5/Auto.lean`, which imports the goals and the proved
-     modules.
+     modules;
+   * the `auto5` block of `RjIsa.lean`, which imports the index and every generated module
+     (`scripts/ci_logic.sh` wants every `RjIsa/Logic` module there).
 
    It prints one line per entry, with the elaboration time:
    * `PROVED`;
@@ -243,8 +245,8 @@ SGPRs come first. A kernel exits 0 only when they agree.
 1. cdna4 is unchanged: `export_lean.py --arch cdna4 gen --check` passes, and `v6_report.py --arch
    cdna4` matches `reports/v6.md` byte for byte.
 2. Build the automation layer.
-3. `auto5.py gen --check` and `auto5_v6.py --check` pass: the goals, proofs, index and kernels
-   are byte-identical to a regeneration.
+3. `auto5.py gen --check` and `auto5_v6.py --check` pass: the goals, proofs, index, `auto5`
+   block of `RjIsa.lean` and kernels are byte-identical to a regeneration.
 4. Build the generated proofs (`RjIsa.Logic.Export.Cdna5.Auto`).
 5. `auto5.py prove` over the manifest into a temporary status file gives the committed status,
    report line and forms for every entry, and leaves the generated modules unchanged.
