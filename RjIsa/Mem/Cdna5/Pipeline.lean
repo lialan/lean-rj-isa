@@ -29,7 +29,7 @@ families. What differs on gfx1250, and is modeled here:
 * the global pipeline (`initiateGlobal`): a misaligned FLAT local-LDS atomic raises a memory
   violation, a DDS lane fails unreported ("CDNA5 FLAT DDS backing is not implemented"), and a
   64-bit atomic to swizzled private lanes completes without access as a MEMVIOL
-  (`privateMemviol`: no register write; its unmaskable trap request is not modeled);
+  (`completePrivateMemviol`: no register write, TRAPSTS.MEM_VIOL latched, a memory trap pending);
 * the completion (`complete`): the gfx1250 transposes (`RjIsa.Mem.Cdna5.Transpose`), and an
   LDS-destination load writes its request lanes, not EXEC (`ldsDstLanes`).
 
@@ -342,13 +342,27 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/mem_state.h:681
 def ldsDstLanes (st : VState) : VState :=
   if st.req.ldsDst then { st with req := { st.req with execMask := st.req.laneMask } } else st
 
+/-- A private 64-bit atomic's MEMVIOL completion: no access and no register write; TRAPSTS.MEM_VIOL
+latches (`complete_flat_memory_violation`) and a memory trap is pending, unmaskable
+(`request_unmaskable_memory_trap`) unless MODE bit 20 is set outside a trap handler
+(trap-shader-only).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:2676-2683 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.h:196-199 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1097-1106 @ e74d2436 -/
+def completePrivateMemviol (s : WaveState c) : WaveState c :=
+  let s := s.latchMemoryViolation
+  let pend : MemoryTrapDelivery :=
+    if s.modeRaw.getLsbD 20 && !s.trap.inTrapHandler then .trapShaderOnly else .unmaskable
+  { s with trap := { s.trap with pendingMemoryTrap := pend } }
+
 /-- `complete_access` of the request's pipeline (`none`: a completion not modeled): cdna4's, with
-the gfx1250 transposes and LDS-destination lanes; a private MEMVIOL writes nothing.
+the gfx1250 transposes and LDS-destination lanes; a private MEMVIOL is `completePrivateMemviol`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:2676-2688 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:2958-2973 @ e74d2436 -/
 def complete (s : WaveState c) (f : Inflight) (m : MemSys) : Option (WaveState c × MemSys) :=
-  if f.privateMemviol then some (s, m)
+  if f.privateMemviol then some (completePrivateMemviol s, m)
   else match f.p with
     | .scalar st => (completeScalar s st).map fun s => (s, m)
     | .vector st =>

@@ -27,8 +27,8 @@ decoder, table and locked step, with the gfx1250 routing and pipelines (`RjIsa.M
      instruction (`Step.Cdna5.issueWords`) in the same step;
    * an execution error: the counters are released and the instruction fails as in 2;
    * a memory violation (`ds_memviol`): the counters are released, PC advances, TRAPSTS.MEM_VIOL
-     latches; the unmaskable memory trap it requests is delivered before the next instruction,
-     outside the boundary;
+     latches and an unmaskable memory trap is pending (`pendingMemoryTrap`; it is delivered before
+     the next instruction, outside the boundary);
    * any other failure: the counters are released, PC advances, and the failure is handled as on
      cdna4 (`RjIsa.Mem.Issue.terminalFault`).
 
@@ -70,11 +70,14 @@ def issueNext (table : Nat → Option Exec.Cdna5.Form) (s : WaveState c) (m : Me
   | .gap g => .error g
 
 /-- A memory violation (`handle_memory_access_failure` on a MEMVIOL rejection): PC past the
-instruction, TRAPSTS.MEM_VIOL latched; no fault event, no cancellation.
+instruction, TRAPSTS.MEM_VIOL latched, an unmaskable memory trap pending; no fault event, no
+cancellation.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:979-984 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:979-984 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1105-1106 @ e74d2436 -/
 def memoryViolation (s : WaveState c) (m : MemSys) (t : Trace) (fx : Effects) : Done c :=
   let s := s.latchMemoryViolation
+  let s := { s with trap := { s.trap with pendingMemoryTrap := .unmaskable } }
   { post := s, fx := { fx with step := true }, allow := [], mem := m,
     trace := { t with steps := t.steps.push (stepOf true s) } }
 
