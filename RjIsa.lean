@@ -176,3 +176,10 @@ import RjIsa.Machine.IsaWorkgroup
 import RjIsa.Machine.IsaDispatch
 import RjIsa.Verify.MachineCdna5Step
 import RjIsa.Verify.Cdna5V1
+import RjIsa.Mem.Cdna5.Flat
+import RjIsa.Mem.Cdna5.FlatSpec
+import RjIsa.Mem.Cdna5.Tensor
+import RjIsa.Mem.Cdna5.TensorRun
+import RjIsa.Mem.Cdna5.Cluster
+import RjIsa.Verify.Cdna5Mem2
+import RjIsa.Mem.Cdna5.TensorIssue
