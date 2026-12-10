@@ -4,13 +4,14 @@
 # rocjitsu launch.
 #   1. the FLAT descriptor table is up to date with the class bodies
 #      (tools/mem2/gen_flat_spec.py --check: RjIsa/Mem/Cdna5/FlatSpec.lean);
-#   2. RjIsa.Verify.Cdna5Mem2 (descriptor tables, private FLAT addresses, tensor DMA walk and
-#      checks, cluster multicast) and RjIsa.Verify.ExecCdna5Pilot (class 1622 issues) build;
+#   2. RjIsa.Verify.Cdna5Mem2 (descriptor tables, memory bodies, private FLAT addresses, tensor
+#      DMA walk and checks, cluster multicast) and RjIsa.Verify.ExecCdna5Pilot (class 1622
+#      issues) build;
 #   3. the committed cdna5 fixtures (ALU and memory) replay restricted to the four families'
-#      classes: every class has a form, no failure or gap at the callback, tensor and deferred
-#      boundaries (the memory issue boundary is p8-mem1's: no failure), a passing record for every
-#      class the fixtures hold, and passing tensor and deferred records where the fixtures hold
-#      them (tools/mem2/check_o1.py).
+#      classes: every class has a form, no failure and no gap a decided gap does not name at the
+#      callback, issue, tensor and deferred boundaries, a passing record for every class the
+#      fixtures hold, and passing tensor and deferred records where the fixtures hold them
+#      (tools/mem2/check_o1.py).
 # The full-corpus check (not run here) is tools/o1_cdna5/o1.py family MEM_VGLOBAL|MEM_VFLAT|
 # MEM_VSCRATCH|VIMAGE.
 #
