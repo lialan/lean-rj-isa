@@ -9,17 +9,12 @@ scale selection, `execute_wide_scaled_narrow<Ternary, true, OutputWords>`) and
 `rj_arith_division_exec.h` (`execute_division` with the Wave32 condition) on a Wave32 gfx1250
 wave, the static ISA diagnostics the cdna5 VFP constructors arm
 (`report_static_isa_diagnostics`), and the gfx1251 packed FP64/U64 helpers (model gaps).
+
+The data types (`ScaleSel`, `Disp`) live in `RjIsa.Exec.Cdna5.Vfp`: the declarations Lean
+generates for a structure or inductive under `RjIsa.Glue` carry no provenance (issue P66).
 -/
 
-namespace RjIsa.Glue.Cdna5.Vfp
-
-open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP getCell ownsVgpr
-  validOperandVgprRange vccRawP)
-open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Cdna5.Vfp RjArith
-open RjIsa.Exec.Vfp (Entry DivOp outLaneReg outWordN)
-open RjIsa.Glue.Vfp (float16F64Flags)
-
-/-! ## Wide scaled conversions -/
+namespace RjIsa.Exec.Cdna5.Vfp
 
 /-- `amdgpu::CvtScaleSelection`: the E8M0 scale lane base and the bytes of the two data
 half-waves.
@@ -29,6 +24,15 @@ structure ScaleSel where
   laneBase : Nat
   firstByte : Nat
   byteStep : Nat
+  deriving DecidableEq, Repr
+
+/-- How `execute_impl` reaches `execute_modifier_impl`: never, on `src0 = SRC_DPP`
+(`modifier_dispatch_dpp`), or on `SRC_DPP` and the DPP8 selectors
+(`modifier_dispatch_dpp_dpp8`). -/
+inductive Disp where
+  | none
+  | dpp16
+  | dual
   deriving DecidableEq, Repr
 
 /-- `CvtScaleSelection::f4_f6`: bit 0 selects the scale half-wave; bit 2 selects Block16, where
@@ -59,6 +63,18 @@ def ScaleSel.lane (s : ScaleSel) (l : Nat) : Nat := (l - (l &&& 16)) ||| s.laneB
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:321-323 @ e74d2436 -/
 def ScaleSel.byte (s : ScaleSel) (l : Nat) : Nat :=
   s.firstByte + (if l &&& 16 != 0 then s.byteStep else 0)
+
+end RjIsa.Exec.Cdna5.Vfp
+
+namespace RjIsa.Glue.Cdna5.Vfp
+
+open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP getCell ownsVgpr
+  validOperandVgprRange vccRawP)
+open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Cdna5.Vfp RjArith
+open RjIsa.Exec.Vfp (Entry DivOp outLaneReg outWordN)
+open RjIsa.Glue.Vfp (float16F64Flags)
+
+/-! ## Wide scaled conversions -/
 
 /-- The scales one data half-wave of `execute_wide_scaled_widen<true>` reads: the half's lanes of
 `mask`, moved to the selected scale half-wave, read through the one-byte view of the scale
@@ -354,15 +370,6 @@ def withStaticUb (c : WaveConfig) (i : Inst) (iu reserved overlap : Bool) (b : B
   return { r with events := ev ++ r.events }
 
 /-! ## Class bodies -/
-
-/-- How `execute_impl` reaches `execute_modifier_impl`: never, on `src0 = SRC_DPP`
-(`modifier_dispatch_dpp`), or on `SRC_DPP` and the DPP8 selectors
-(`modifier_dispatch_dpp_dpp8`). -/
-inductive Disp where
-  | none
-  | dpp16
-  | dual
-  deriving DecidableEq, Repr
 
 /-- A cdna5 VFP class body: the static ISA diagnostics its constructor arms (`iu` and
 `reserved` on the encoding fields, `overlap`), then `execute_impl`: the modifier dispatch

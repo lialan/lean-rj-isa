@@ -26,7 +26,7 @@ destination, inactive lanes unchanged) is not yet proved for cdna5.
 
 namespace RjIsa.Verify.Cdna5Vfp
 
-open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Glue.Cdna5.Vfp
+open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Cdna5.Vfp RjIsa.Glue.Cdna5.Vfp
 
 /-- The decoded instruction a form sees. -/
 abbrev dec (i : Inst) : Decode.Cdna5.DecodedInst := { cls := i.cls, words := i.words }
