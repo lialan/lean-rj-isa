@@ -161,9 +161,11 @@ open RjIsa.Exec RjIsa.Mem
   locked := fun c f d s => RjIsa.Step.Cdna5.executeLocked c f (RjIsa.Step.Cdna5.instOfDecoded d) s
   reachesExecute := fun w s table => Machine.Cdna5.reachesExecute w s table
   aluIssue := fun c w s table => RjIsa.Step.Cdna5.issueWords c w s table
-  memIssue := Machine.Cdna5.memIssue
+  memIssue := Machine.Cdna5.memIssueAll
   retryStep := fun tokens issuePc s p m t fx => Machine.Cdna5.retryStep tokens issuePc s p m t fx
   pendScalar := Machine.Cdna5.pendScalar
+  pendTensor := Machine.Cdna5.pendTensor
+  tensorPipe := true
   preIssue := fun sl => Machine.Cdna5.preIssue sl
   issueTable := fun inp n s t => Machine.Cdna5.withCuInputs (inp.cuValues n s.ident) t
 
