@@ -74,11 +74,40 @@ def run (req : Request) (body : WaveConfig → Reply) : Reply :=
   | .ok c => body c
   | .error e => { status := .modelGap, detail := s!"wave configuration: {e}" }
 
+/-- The reasons `report_static_isa_diagnostics` gives. No `execute_impl` reports any of them: rocjitsu
+reports them in `execute_instruction_locked` before the class callback.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2050-2083 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1688 @ e74d2436 -/
+def staticReasons : List String :=
+  ["invalid MFMA CBSZ/ABID broadcast controls", "invalid VOPD operand combination",
+   "undefined IU DOT/WMMA modifiers", "misaligned scalar data tuple",
+   "reserved FP8/BF8 packed scale selector", "packed scale destination overlaps a source VGPR"]
+
+/-- A static ISA diagnostic: an undefined-behaviour event with a `staticReasons` reason. -/
+def isStaticDiag : RjIsa.Exec.Event → Bool
+  | .undefinedBehavior r => staticReasons.contains r
+  | _ => false
+
+/-- The class callback's part of a cdna5 body. The cdna5 bodies report the static ISA diagnostics
+of their class first (`Glue.Cdna5.Vopd.pair`, `Glue.Cdna5.Wmma.staticUbP`,
+`Glue.Cdna5.VfpConv.staticUbP`), because the cdna5 step does not; the adapter answers the class
+callback, which runs after `check_static_isa_diagnostics` has reported them, so the reply drops
+them. -/
+def callbackBody (b : RjIsa.Exec.Body) : RjIsa.Exec.Body := do
+  let r ← b
+  return { r with events := r.events.filter fun e => !isStaticDiag e }
+
 /-- The answer of a body kernel: its read program on the batch (`Cdna4.execExec`), on the carrier
-of the Lean decode. -/
+of the Lean decode, without the static ISA diagnostics (`callbackBody`). -/
 def bodyAnswer (b : WaveConfig → Exec.Cdna5.Inst → RjIsa.Exec.Body) : Answer := fun req d =>
   encodeReply5 req.classId <| run req fun c =>
-    Cdna4.execExec req c (b c (Step.Cdna5.instOfDecoded d))
+    Cdna4.execExec req c (callbackBody (b c (Step.Cdna5.instOfDecoded d)))
+
+/-- Classes whose form reads CU inputs the request does not carry (`Exec.Cdna5.CuInputs`, which
+the SCTRL table fixes at its defaults): `s_get_shader_cycles_u64` (7, the engine's global time).
+The backend does not serve them. -/
+def cuInputClasses : List Nat := [7]
 
 /-- The answer of a form, when the backend serves its kernel. A memory form (`Form.mem`) is not
 served by its register-level kernel, whose result carries only the cdna4 projection of the request
@@ -90,7 +119,8 @@ def answerOf (f : Exec.Cdna5.Form) : Option Answer :=
   | .full _ => none
 
 /-- The production answers, by class id. -/
-def answerTable : Array (Option Answer) := formTable.map (·.bind answerOf)
+def answerTable : Array (Option Answer) := Array.ofFn fun (i : Fin classCount5) =>
+  if cuInputClasses.contains i.val then none else formTable[i.val]!.bind answerOf
 
 /-- The production answer of a class. -/
 def answer (cls : Nat) : Option Answer := answerTable[cls]?.join

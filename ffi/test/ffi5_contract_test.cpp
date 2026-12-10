@@ -268,6 +268,76 @@ void test_vgpr_banks() {
                   "vector", "batch key 1024");
 }
 
+// A request of class `cls` whose batch holds the vector registers `keys` (lane l of key k:
+// keyed_value(k, l), a finite float).
+uint32_t keyed_value(uint32_t k, uint32_t l) { return 0x3f800000u + (k << 8) + l; }
+
+std::vector<uint8_t> keyed_request(uint32_t cls, uint8_t nwords, uint32_t m0,
+                                   std::initializer_list<uint32_t> keys) {
+  auto h = header(cls, 0xffffffffull, 0);
+  h.nwords = nwords;
+  h.m0 = m0;
+  wire::Batch b;
+  b.clear(32);
+  for (uint32_t key : keys) {
+    if (uint32_t *lanes = b.add_vector(static_cast<uint16_t>(key), wire::kVgprKeyBound5)) {
+      for (uint32_t l = 0; l < 32; ++l) {
+        lanes[l] = keyed_value(key, l);
+      }
+    }
+  }
+  return wire::encode_request(h, b, kV5);
+}
+
+// The triage fixtures of the cdna5 campaign (docs/campaign5.md, "Triage").
+void test_campaign_fixtures() {
+  std::vector<uint8_t> rep;
+  Reply r;
+  std::string why;
+  // v_dual_max_num_f32 v0, v184, v199 :: v_dual_min_num_f32 v1, v188, v21 (fuzz base 12000,
+  // seed 16): the two src0s share bank 0, so rocjitsu reports "invalid VOPD operand
+  // combination" in check_static_isa_diagnostics, before the class callback; the callback's reply
+  // carries no undefined-behaviour event.
+  {
+    const uint32_t words[2] = {0xca978fb8u, 0x00002bbcu};
+    const bool ok = exec_call(0, words, 2, 0, keyed_request(0, 2, 0, {0, 1, 184, 199, 188, 21}),
+                              rep) &&
+                    parse(rep, 0, r, why);
+    bool ub = false;
+    for (const auto &e : r.events) {
+      ub = ub || e.kind == wire::kEvUndefinedBehavior;
+    }
+    check(ok && r.status == wire::kServed && !ub,
+          "VOPD with a src0 bank conflict: served without the static UB report (" + r.detail + why +
+              ")");
+  }
+  // s_get_shader_cycles_u64 s[4:5] (gtest SGetShaderCyclesU64ReadsSimulationTime): the engine's
+  // global time is not in the request, so the class is not served.
+  {
+    const uint32_t word = 0xbe840600u;
+    const bool ok = exec_call(7, word, keyed_request(7, 1, 0, {}), rep) && parse(rep, 7, r, why);
+    check(ok && r.status == wire::kNotCovered && !coverage[7],
+          "s_get_shader_cycles_u64: not covered (" + r.detail + why + ")");
+  }
+  // v_movrels_b32 v1, v2 with M0 = 5 reads physical v7, which the adapter gathers
+  // (gather_relative); without v7 in the batch the call is a batch miss.
+  {
+    const uint32_t cls = 349, word = 0x7e028702u;
+    bool ok = exec_call(cls, word, keyed_request(cls, 1, 5, {1, 2, 7}), rep) &&
+              parse(rep, cls, r, why);
+    bool values = ok && r.status == wire::kServed && r.writes.size() == 1 &&
+                  r.writes[0].kind == wire::kVgpr && r.writes[0].index == 1 &&
+                  r.writes[0].values.size() == 32;
+    for (uint32_t l = 0; values && l < 32; ++l) {
+      values = r.writes[0].values[l] == keyed_value(7, l);
+    }
+    check(values, "v_movrels_b32 v1, v2 with M0 = 5: v1 takes v7 (" + r.detail + why + ")");
+    ok = exec_call(cls, word, keyed_request(cls, 1, 5, {1, 2}), rep) && parse(rep, cls, r, why);
+    check(ok && r.status == wire::kModelGap && r.batch_miss,
+          "v_movrels_b32 without the relative source: batch miss (" + r.detail + why + ")");
+  }
+}
+
 void test_requests() {
   const auto ok = vmov_request(0xffffffffull, 0, kSrc, kDst);
   expect_rejected(vmov_request(0xffffffffull, 0, kSrc, kDst, RJISA_TARGET_GFX1250,
@@ -453,6 +523,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   test_vgpr_banks();
+  test_campaign_fixtures();
   test_requests();
   test_cdna4_unchanged();
   std::printf("%s: %d checks, %d failed\n", failures ? "FAIL" : "PASS", checks, failures);

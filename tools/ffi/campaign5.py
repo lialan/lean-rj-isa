@@ -10,6 +10,7 @@ shadow and lean execution backends of the cdna5 adapter (ffi/rocjitsu/cdna5, wir
   campaign5.py verdicts SUITE           per unit and mode: outcome, equality with native, counts
   campaign5.py summary                  inventory/isa/cdna5/campaign5.json from every suite's
                                         verdicts and reports
+  campaign5.py build-semantics          build the semantics suite's programs
   campaign5.py v6                       inventory/isa/cdna5/v6_shadow.json: the per-class shadow
                                         counters of the campaign's shadow reports (the schema of
                                         inventory/isa/cdna4/v6_shadow.json)
@@ -356,10 +357,43 @@ class Fuzz(Suite):
 class Semantics(Suite):
     name = "semantics"
     timeout = 1800
-    selection = ("the programs of rocjitsu-test-corpus corpus/semantics/gfx1250 (cases.toml) built "
-                 "with ROCm 7.2.3 hipcc for gfx1250 (tools/ffi/build_semantics5.sh), each run "
-                 "through the rocjitsu CLI with $RJ/configs/gfx1250_mi455x.json; the program's "
-                 "own oracle decides (exit 0) and its CORPUS_RESULT records must equal native")
+    selection = ("the programs of rocjitsu-test-corpus corpus/semantics/gfx1250 (its CMakeLists "
+                 "SEMANTIC_TESTS) built with /usr/bin/hipcc for gfx1250 as its CMakeLists does "
+                 "(campaign5.py build-semantics), each run through the rocjitsu CLI with "
+                 "$RJ/configs/gfx1250_mi455x.json; the program's own oracle decides (exit 0) and "
+                 "its CORPUS_RESULT records must equal native")
+    HIPCC = "/usr/bin/hipcc"
+
+    def build(self, jobs):
+        src = os.path.join(CORPUS, "corpus/semantics/gfx1250")
+        with open(os.path.join(src, "CMakeLists.txt")) as f:
+            m = re.search(r"set\(SEMANTIC_TESTS\s+(.*?)\)", f.read(), re.S)
+        tests = m.group(1).split()
+        bindir, logdir = os.path.join(SEMANTICS, "bin"), os.path.join(SEMANTICS, "logs")
+        shutil.rmtree(SEMANTICS, ignore_errors=True)
+        os.makedirs(bindir)
+        os.makedirs(logdir)
+
+        def one(t):
+            argv = [self.HIPCC, "-std=c++20", "-O2", "--offload-arch=gfx1250",
+                    "-I" + os.path.join(src, "include"), os.path.join(src, "test_cases", t + ".hip"),
+                    "-o", os.path.join(bindir, t)]
+            with open(os.path.join(logdir, t + ".log"), "wb") as log:
+                rc = subprocess.run(argv, stdout=log, stderr=subprocess.STDOUT).returncode
+            return {"test": t, "exit": rc}
+
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, 6))) as pool:
+            rows = list(pool.map(one, tests))
+        version = subprocess.run([self.HIPCC, "--version"], capture_output=True,
+                                 text=True).stdout.splitlines()
+        out = {"corpus": subprocess.run(["git", "-C", CORPUS, "rev-parse", "HEAD"],
+                                        capture_output=True, text=True).stdout.strip(),
+               "hipcc": self.HIPCC, "hipcc_version": version[:2],
+               "flags": ["-std=c++20", "-O2", "--offload-arch=gfx1250"],
+               "built": [r["test"] for r in rows if r["exit"] == 0],
+               "failed": [r["test"] for r in rows if r["exit"] != 0]}
+        write_json(os.path.join(SEMANTICS, "build.json"), out)
+        print(f"campaign5: semantics: built {len(out['built'])}, failed {out['failed']}")
 
     def prepare(self):
         cli = os.path.join(BUILD, "tools/rocjitsu/rocjitsu")
@@ -651,8 +685,12 @@ def main():
     p.add_argument("suite", choices=sorted(SUITES))
     sub.add_parser("summary")
     sub.add_parser("v6")
+    p = sub.add_parser("build-semantics")
+    p.add_argument("--jobs", type=int, default=6)
     args = ap.parse_args()
-    if args.cmd == "prepare":
+    if args.cmd == "build-semantics":
+        SUITES["semantics"].build(args.jobs)
+    elif args.cmd == "prepare":
         SUITES[args.suite].prepare()
     elif args.cmd == "run":
         cmd_run(args)

@@ -33,6 +33,9 @@
 
 #include "rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend.h"
 #include "rocjitsu/isa/arch/amdgpu/generated/cdna5/operand.h"
+#include "rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h"
+#include "rocjitsu/isa/arch/amdgpu/shared/scalar_operand_read.h"
+#include "rocjitsu/isa/arch/amdgpu/shared/scalar_operand_selectors.h"
 #include "rocjitsu/isa/arch/amdgpu/shared/vgpr_msb.h"
 #include "rocjitsu/isa/instruction.h"
 #include "rocjitsu/isa/operand.h"
@@ -329,8 +332,11 @@ uint32_t physical_vgpr(const Wave &wf, const rj::Operand *op, bool source, uint3
 // callbacks): SGPRs inside the addressable allocation, whole VGPRs inside the wave's allocation at
 // their physical index (`physical_vgpr`), TTMPs. The implicit registers are header fields and
 // constants part of the encoding; a register outside the wave stays out of the batch (Lean reads
-// 0 outside the wave's storage and reports any other read as a batch miss).
-void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request &q) {
+// 0 outside the wave's storage and reports any other read as a batch miss). A source operand that
+// reads a value is published as a read in lean mode (`apply`) unless @p relative (the M0-relative
+// classes read another register instead: `gather_relative`).
+void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request &q,
+                    bool relative = false) {
   if (!op) {
     return;
   }
@@ -339,7 +345,7 @@ void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request 
     return;
   }
   const uint32_t index = ref->index, n = ref->width;
-  const bool publish = source && op->reads_value();
+  const bool publish = source && !relative && op->reads_value();
   const auto &cu = LeanBackendAccess::cu(wf);
   wire::Batch &b = q.batch;
   switch (ref->cls) {
@@ -381,35 +387,107 @@ void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request 
   }
 }
 
-// The M0-relative VGPRs of V_MOVREL* and V_SWAPREL, which no decoded operand names: the source at
-// its resolved offset (`physical_vgpr`) plus M0 (M0[9:0] for V_MOVRELSD_2 and V_SWAPREL), or
-// physical v0 when relative_vgpr_index rejects it (the register the body then reads), and the
-// destination at its resolved offset plus M0 (M0[25:16]) when admitted
-// (generated/cdna5/vop1_exec.cpp:2430-2700, 4170-4192; instruction_encoding.h:27-35).
-void gather_relative(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) {
+// The M0-relative classes: their source or destination register is the encoded register plus an
+// M0 offset, which no decoded operand names.
+enum class Relative : uint8_t { None, VS, VD, VSD, VSD2, VSwap, SS, SD, SSD2 };
+
+Relative relative_of(size_t id) {
   using Id = rj::cdna5::InstructionExecutionId;
-  const auto is = [id](Id x) { return id == static_cast<size_t>(x); };
-  const bool d_only = is(Id::VMovreldB32Vop1) || is(Id::VMovreldB32Vop3);
-  const bool s_only = is(Id::VMovrelsB32Vop1) || is(Id::VMovrelsB32Vop3);
-  const bool swap = is(Id::VSwaprelB32Vop1);
-  const bool split = swap || is(Id::VMovrelsd2B32Vop1) || is(Id::VMovrelsd2B32Vop3);
-  if (!d_only && !s_only && !split && !is(Id::VMovrelsdB32Vop1) && !is(Id::VMovrelsdB32Vop3)) {
+  switch (static_cast<Id>(id)) {
+  case Id::VMovrelsB32Vop1:
+  case Id::VMovrelsB32Vop3:
+    return Relative::VS;
+  case Id::VMovreldB32Vop1:
+  case Id::VMovreldB32Vop3:
+    return Relative::VD;
+  case Id::VMovrelsdB32Vop1:
+  case Id::VMovrelsdB32Vop3:
+    return Relative::VSD;
+  case Id::VMovrelsd2B32Vop1:
+  case Id::VMovrelsd2B32Vop3:
+    return Relative::VSD2;
+  case Id::VSwaprelB32Vop1:
+    return Relative::VSwap;
+  case Id::SMovrelsB32Sop1:
+  case Id::SMovrelsB64Sop1:
+    return Relative::SS;
+  case Id::SMovreldB32Sop1:
+  case Id::SMovreldB64Sop1:
+    return Relative::SD;
+  case Id::SMovrelsd2B32Sop1:
+    return Relative::SSD2;
+  default:
+    return Relative::None;
+  }
+}
+
+// Whether the class reads source operand 0 at an M0 offset instead of directly.
+bool relative_source(Relative r) {
+  return r != Relative::None && r != Relative::VD && r != Relative::SD;
+}
+
+// The M0-relative registers of V_MOVREL*, V_SWAPREL and S_MOVREL*, resolved with rocjitsu's own
+// helpers as the generated bodies do (generated/cdna5/vop1_exec.cpp:2430-2700, 4170-4192;
+// sop1_exec.cpp:1049-1153): the VGPR source at its resolved offset (`physical_vgpr`) plus M0
+// (M0[9:0] for V_MOVRELSD_2 and V_SWAPREL), or physical v0 when relative_vgpr_index rejects it,
+// and the VGPR destination at M0 (M0[25:16]) when admitted; the scalar source at
+// relative_scalar_selector, or selector 0 when rejected, and the scalar destination when
+// admitted (SGPRs and TTMPs; VCC is a header field). The sources are published as reads.
+void gather_relative(Relative rel, const rj::Instruction &inst, const Wave &wf, Request &q) {
+  if (rel == Relative::None) {
     return;
   }
   const uint32_t m0 = wf.m0();
+  const auto &cu = LeanBackendAccess::cu(wf);
+  const rj::Operand *src = inst.num_src_operands() > 0 ? inst.src_operand(0) : nullptr;
+  const rj::Operand *dst = inst.num_dst_operands() > 0 ? inst.dst_operand(0) : nullptr;
+  if (rel == Relative::SS || rel == Relative::SD || rel == Relative::SSD2) {
+    const rj::Operand *sized = src ? src : dst;
+    const uint32_t width = sized && sized->size_bits() > 32 ? 2 : 1;
+    const auto add = [&](uint32_t sel, bool publish) {
+      if (sel + width <= addressable_sgprs(wf)) {
+        const uint32_t base = wf.sgpr_alloc().base + sel;
+        for (uint32_t k = 0; k < width; ++k) {
+          q.batch.add_scalar(wire::sgpr_key(sel + k), cu.read_sgpr_storage(base + k));
+        }
+        if (publish) {
+          q.reads.push_back({false, base, width});
+        }
+      }
+      for (uint32_t k = 0; k < width; ++k) {
+        if (sel + k >= amd::kTtmpSelectorFirst && sel + k <= amd::kTtmpSelectorLast) {
+          const uint32_t t = sel + k - amd::kTtmpSelectorFirst;
+          q.batch.add_scalar(wire::ttmp_key(t), wf.ttmp(t));
+        }
+      }
+    };
+    const bool split = rel == Relative::SSD2;
+    if (rel != Relative::SD && src) {
+      add(amd::relative_scalar_selector(wf, static_cast<uint32_t>(src->encoding_value()), m0,
+                                        width, false, split)
+              .value_or(0),
+          true);
+    }
+    if (rel != Relative::SS && dst) {
+      if (const std::optional<uint32_t> d = amd::relative_scalar_selector(
+              wf, static_cast<uint32_t>(dst->encoding_value()), m0, width, true, split)) {
+        add(*d, false);
+      }
+    }
+    return;
+  }
+  const bool split = rel == Relative::VSD2 || rel == Relative::VSwap;
   const uint32_t s_off = split ? m0 & 0x3ffu : m0;
   const uint32_t d_off = split ? (m0 >> 16) & 0x3ffu : m0;
   const auto relative = [&](const rj::Operand *op, bool source,
                             uint32_t off) -> std::optional<uint32_t> {
-    const std::optional<rj::RegisterRef> ref = op ? op->to_register_ref() : std::nullopt;
-    if (!ref || ref->cls != RegClass::VGPR || off > 1023) {
+    const std::optional<rj::RegisterRef> ref =
+        op ? op->to_register_ref() : std::optional<rj::RegisterRef>();
+    if (!ref || ref->cls != RegClass::VGPR) {
       return std::nullopt;
     }
-    const uint64_t at = uint64_t{physical_vgpr(wf, op, source, ref->index)} + off;
-    if (at + 1 > wf.vgpr_alloc().count) {
-      return std::nullopt;
-    }
-    return static_cast<uint32_t>(at);
+    return amd::relative_vgpr_index(physical_vgpr(wf, op, source, ref->index), off, 1,
+                                    wf.vgpr_alloc().count, wf.cu().arch());
   };
   const auto add = [&](uint32_t offset, bool publish) {
     if (offset >= wave_vgprs(wf)) {
@@ -417,18 +495,18 @@ void gather_relative(size_t id, const rj::Instruction &inst, const Wave &wf, Req
     }
     const uint32_t base = wf.vgpr_alloc().base + offset;
     if (uint32_t *lanes = q.batch.add_vector(static_cast<uint16_t>(offset), wire::kVgprKeyBound5)) {
-      std::memcpy(lanes, LeanBackendAccess::cu(wf).raw_vgpr_data(base), 4 * size_t{q.batch.lanes});
+      std::memcpy(lanes, cu.raw_vgpr_data(base), 4 * size_t{q.batch.lanes});
     }
     if (publish) {
       q.reads.push_back({true, base, 1});
     }
   };
-  if (!d_only) {
-    add(relative(inst.src_operand(0), true, s_off).value_or(0), true);
+  if (rel != Relative::VD) {
+    add(relative(src, true, s_off).value_or(0), true);
   }
-  if (!s_only) {
-    if (const std::optional<uint32_t> d = relative(inst.dst_operand(0), false, d_off)) {
-      add(*d, swap);
+  if (rel != Relative::VS) {
+    if (const std::optional<uint32_t> d = relative(dst, false, d_off)) {
+      add(*d, rel == Relative::VSwap);
     }
   }
 }
@@ -504,13 +582,14 @@ void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) 
   h.realtime = wf.realtime_clock();
   q.batch.clear(h.wave_size);
   q.reads.clear();
+  const Relative rel = relative_of(id);
   for (int i = 0; i < inst.num_src_operands(); ++i) {
-    gather_operand(wf, inst.src_operand(i), true, q);
+    gather_operand(wf, inst.src_operand(i), true, q, i == 0 && relative_source(rel));
   }
   for (int i = 0; i < inst.num_dst_operands(); ++i) {
     gather_operand(wf, inst.dst_operand(i), false, q);
   }
-  gather_relative(id, inst, wf, q);
+  gather_relative(rel, inst, wf, q);
   wire::encode_request_into(q.bytes, h, q.batch, kWire);
 }
 
