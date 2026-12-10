@@ -182,6 +182,7 @@ import RjIsa.Machine.IsaWorkgroup
 import RjIsa.Machine.IsaDispatch
 import RjIsa.Verify.MachineCdna5Step
 import RjIsa.Mem.Cdna5.TensorIssue
+import RjIsa.Verify.MachineCdna5Mem
 import RjIsa.Machine.Cdna5.Cluster
 import RjIsa.Machine.Cdna5.Barrier
 import RjIsa.Machine.Cdna5.BarrierCu
