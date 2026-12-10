@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
+import RjIsaTest.O1.MemIssue
 import RjIsaTest.O1.Cdna5Compare
 import RjIsaTest.O1.MemRecord
-import RjIsaTest.O1.MemIssue
 import RjIsa.Mem.Cdna5.Issue
 
 /-!
@@ -77,7 +77,7 @@ def issueVerdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (
     | some e => .fail e
     | none => .pass
 
-/-- The verdict of a `gate_deferred` record's deferred transaction (`not-started` until the
+/-- The verdict of a `gate_deferred` record's deferred transaction (compared once the
 cluster-multicast `Deferred` request exists). -/
 def deferredVerdict (_cmp : Comparator) (_hook : NanHook) (_table : Table) (_r : Rec)
     (_m : MemRec) (_d : Json) (_pre : WaveState c) : Verdict :=
