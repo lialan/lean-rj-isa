@@ -183,3 +183,4 @@ import RjIsa.Mem.Cdna5.TensorRun
 import RjIsa.Mem.Cdna5.Cluster
 import RjIsa.Verify.Cdna5Mem2
 import RjIsa.Mem.Cdna5.TensorIssue
+import RjIsa.Verify.MachineCdna5Mem
