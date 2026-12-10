@@ -1,0 +1,415 @@
+{
+ "v": 1,
+ "schema": "lean-rj-isa/barrier5-manifest/v1",
+ "config": "configs/gfx1250_mi455x.json",
+ "recorder_source": "5eeb9df891b52d7f5c246177450423ca1957736d6341dfe462236b811906132b",
+ "generator": "a505b790a5a650a32a04b513760e4b2f8b40dbb7ed1ec5fc637e4ceec4c45a63",
+ "cases": [
+  {
+   "case": "wg_isfirst",
+   "asm": [
+    "s_barrier_signal_isfirst -1",
+    "s_cselect_b32 s10, 1, 0",
+    "s_get_barrier_state s12, -1",
+    "s_barrier_wait -1",
+    "s_get_barrier_state s11, -1",
+    "s_endpgm"
+   ],
+   "sha256": "4a980714a2f091e1bfa6589d135d2cd888db58c042edbc1d698d2dd0898bbd50",
+   "waves": 4,
+   "ends": {
+    "halted": 4
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "wg_rounds",
+   "asm": [
+    "s_mov_b32 s20, 3",
+    "s_mov_b32 s21, 0",
+    "loop:",
+    "s_barrier_signal -1",
+    "s_barrier_wait -1",
+    "s_add_co_u32 s21, s21, 1",
+    "s_get_barrier_state s22, -1",
+    "s_sub_co_u32 s20, s20, 1",
+    "s_cmp_lg_u32 s20, 0",
+    "s_cbranch_scc1 loop",
+    "s_get_barrier_state s11, -1",
+    "s_endpgm"
+   ],
+   "sha256": "0698092d4ad42d34581649d9347eda8d794745c32c4107da1b2f6c5403546e0d",
+   "waves": 3,
+   "ends": {
+    "halted": 3
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "wg_trap_unpriv",
+   "asm": [
+    "s_barrier_signal_isfirst -2",
+    "s_cselect_b32 s10, 1, 0",
+    "s_barrier_wait -2",
+    "s_get_barrier_state s11, -2",
+    "s_get_barrier_state s12, -1",
+    "s_barrier_signal -1",
+    "s_barrier_wait -1",
+    "s_endpgm"
+   ],
+   "sha256": "06ac584a41e1a9d91c4d627bda683a7ffcebf0f067ff0243a2fa50b9c6f6d1c6",
+   "waves": 2,
+   "ends": {
+    "halted": 2
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "retire_completes",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc0 sig",
+    "s_mov_b32 s20, 12",
+    "spin:",
+    "s_sub_co_u32 s20, s20, 1",
+    "s_cmp_lg_u32 s20, 0",
+    "s_cbranch_scc1 spin",
+    "s_endpgm",
+    "sig:",
+    "s_barrier_signal -1",
+    "s_get_barrier_state s12, -1",
+    "s_barrier_wait -1",
+    "s_get_barrier_state s11, -1",
+    "s_endpgm"
+   ],
+   "sha256": "fbc565b3aaa336b8eeba3169ab336979b3dc1d16b4d7cd09ee21759dd65172b9",
+   "waves": 3,
+   "ends": {
+    "halted": 3
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "retire_first",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc1 done",
+    "s_nop 0",
+    "s_nop 0",
+    "s_nop 0",
+    "s_nop 0",
+    "s_barrier_signal_isfirst -1",
+    "s_cselect_b32 s10, 1, 0",
+    "s_barrier_wait -1",
+    "s_get_barrier_state s11, -1",
+    "done:",
+    "s_endpgm"
+   ],
+   "sha256": "ed52cba5a7e4dd481ff8ec3797ec61acaa91f95aa855e5b4c6a5b43a537230f7",
+   "waves": 3,
+   "ends": {
+    "halted": 3
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "named_pairs",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_lshr_b32 s5, s4, 1",
+    "s_add_co_u32 s5, s5, 1",
+    "s_or_b32 m0, s5, 0x20000",
+    "s_barrier_join m0",
+    "s_barrier_signal_isfirst m0",
+    "s_cselect_b32 s10, 1, 0",
+    "s_get_barrier_state s12, m0",
+    "s_barrier_wait 0",
+    "s_get_barrier_state s11, m0",
+    "s_get_barrier_state s13, 1",
+    "s_get_barrier_state s14, 2",
+    "s_get_barrier_state s15, 4",
+    "s_get_barrier_state s16, 5",
+    "s_endpgm"
+   ],
+   "sha256": "4a639ad7bf405b6cc428bf606134fdb497f8fa40b17e9964ae53d7f4c66b5960",
+   "waves": 4,
+   "ends": {
+    "halted": 4
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "named_leave",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_mov_b32 m0, 0x30001",
+    "s_barrier_join m0",
+    "s_barrier_init m0",
+    "s_get_barrier_state s12, 1",
+    "s_cmp_eq_u32 s4, 2",
+    "s_cbranch_scc0 stay",
+    "s_barrier_leave",
+    "s_cselect_b32 s10, 1, 0",
+    "s_barrier_leave",
+    "s_cselect_b32 s13, 1, 0",
+    "s_get_barrier_state s11, 1",
+    "s_endpgm",
+    "stay:",
+    "s_nop 0",
+    "s_nop 0",
+    "s_barrier_signal 1",
+    "s_barrier_wait 0",
+    "s_get_barrier_state s11, 1",
+    "s_barrier_leave",
+    "s_cselect_b32 s10, 1, 0",
+    "s_endpgm"
+   ],
+   "sha256": "27f087525d1c30eb5899dc754c1d81b2d8b7e1a08f2c251290b6afc69a0f5589",
+   "waves": 3,
+   "ends": {
+    "halted": 3
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "named_rounds",
+   "asm": [
+    "s_barrier_wait 0",
+    "s_mov_b32 m0, 0x20007",
+    "s_barrier_join 7",
+    "s_barrier_signal m0",
+    "s_barrier_wait 0",
+    "s_get_barrier_state s11, 7",
+    "s_barrier_signal 7",
+    "s_barrier_wait 0",
+    "s_get_barrier_state s12, 7",
+    "s_get_barrier_state s13, 8",
+    "s_get_barrier_state s14, 9",
+    "s_barrier_join 9",
+    "s_barrier_signal 9",
+    "s_get_barrier_state s15, 7",
+    "s_endpgm"
+   ],
+   "sha256": "cea5f07b84ca86d240d2da950fe4b0403cb013e1fa111a4adc8d5c3b7cfba5d3",
+   "waves": 2,
+   "ends": {
+    "halted": 2
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "named_ignored",
+   "asm": [
+    "s_barrier_signal_isfirst 3",
+    "s_cselect_b32 s10, 1, 0",
+    "s_get_barrier_state s11, 3",
+    "s_mov_b32 m0, 0x20005",
+    "s_barrier_signal_isfirst m0",
+    "s_cselect_b32 s12, 1, 0",
+    "s_barrier_join 5",
+    "s_barrier_wait 0",
+    "s_barrier_init 5",
+    "s_barrier_signal_isfirst 0",
+    "s_cselect_b32 s13, 1, 0",
+    "s_get_barrier_state s14, 0",
+    "s_barrier_wait -3",
+    "s_barrier_wait -4",
+    "s_get_barrier_state s15, -3",
+    "s_get_barrier_state s16, -4",
+    "s_endpgm"
+   ],
+   "sha256": "bfb7efc05551dc0ce925754843c1111084d201cbfa6570cb0ddbb00b385b60cc",
+   "waves": 2,
+   "ends": {
+    "halted": 2
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "one_wave",
+   "asm": [
+    "s_barrier_signal_isfirst -1",
+    "s_cselect_b32 s10, 1, 0",
+    "s_barrier_wait -1",
+    "s_get_barrier_state s11, -1",
+    "s_barrier_join 1",
+    "s_barrier_wait 0",
+    "s_barrier_leave",
+    "s_cselect_b32 s12, 1, 0",
+    "s_endpgm"
+   ],
+   "sha256": "e9c1efe4e91469232b89548b462b7b34ca5e4ee8a5e3832784819b5cf3bb8e20",
+   "waves": 2,
+   "ends": {
+    "halted": 2
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "wakeup",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc0 sleeper",
+    "s_nop 0",
+    "s_nop 0",
+    "s_wakeup",
+    ".long 0xbe805780",
+    "s_mov_b32 s10, 1",
+    "s_endpgm",
+    "sleeper:",
+    "s_sleep 1",
+    "s_sleep 1",
+    "s_mov_b32 s10, 2",
+    "s_endpgm"
+   ],
+   "sha256": "af7d09ef6429e670d9bf4ce908a9bb638faf77bdd19bab028a5e261ba151defd",
+   "waves": 3,
+   "ends": {
+    "halted": 3
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "wakeup_named_error",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc0 other",
+    ".long 0xbe805781",
+    "s_mov_b32 s10, 1",
+    "s_endpgm",
+    "other:",
+    "s_nop 0",
+    "s_nop 0",
+    "s_nop 0",
+    "s_mov_b32 s10, 2",
+    "s_endpgm"
+   ],
+   "sha256": "70af4e58d0f78b20c4be83badae0fb842204083ae4184249f43593ad150b3b17",
+   "waves": 2,
+   "ends": {
+    "cancelled": 2
+   },
+   "engine": "exit-request"
+  },
+  {
+   "case": "wakeup_named",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_barrier_join 1",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc0 other",
+    "s_nop 0",
+    ".long 0xbe805781",
+    "s_mov_b32 s10, 1",
+    "s_endpgm",
+    "other:",
+    "s_sleep 1",
+    "s_mov_b32 s10, 2",
+    "s_endpgm"
+   ],
+   "sha256": "e48c75c3e22967002ee4e6c56c61509f3b68159cb662f080d54c336bb2071fe0",
+   "waves": 2,
+   "ends": {
+    "halted": 2
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "multi_wg",
+   "asm": [
+    "s_barrier_signal -1",
+    "s_barrier_wait -1",
+    "s_get_barrier_state s11, -1",
+    "s_mov_b32 m0, 0x20002",
+    "s_barrier_join m0",
+    "s_barrier_signal m0",
+    "s_barrier_wait 0",
+    "s_get_barrier_state s12, 2",
+    "s_add_co_u32 s13, ttmp9, 100",
+    "s_endpgm"
+   ],
+   "sha256": "555d58d528d768d3251b9fda2a47fa63cec198963ea2ed007a04a0e381add336",
+   "waves": 8,
+   "ends": {
+    "halted": 8
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "cluster_pair",
+   "asm": [
+    "v_readfirstlane_b32 s4, v0",
+    "s_lshr_b32 s4, s4, 5",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc0 w1",
+    "s_barrier_signal -3",
+    "w1:",
+    "s_barrier_wait -3",
+    "s_get_barrier_state s11, -3",
+    "s_and_b32 s11, s11, 0xff00ffff",
+    "s_get_barrier_state s12, -4",
+    "s_cmp_eq_u32 s4, 0",
+    "s_cbranch_scc0 w2",
+    "s_barrier_signal -3",
+    "w2:",
+    "s_barrier_wait -3",
+    "s_endpgm"
+   ],
+   "sha256": "84c8a0e8e09dd5fa1f5e8789b4eb54c9bd936ff61cb3f64b6e452278da39052b",
+   "waves": 4,
+   "ends": {
+    "halted": 4
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "cluster_two",
+   "asm": [
+    "s_barrier_signal -3",
+    "s_barrier_wait -3",
+    "s_get_barrier_state s11, -3",
+    "s_and_b32 s11, s11, 0xff00ffff",
+    "s_barrier_signal -3",
+    "s_barrier_wait -3",
+    "s_add_co_u32 s13, ttmp9, 100",
+    "s_endpgm"
+   ],
+   "sha256": "1463eeaa0c871977ce261caec5fa2daf73e3a5eb37b4b242f69b1c5e484b0815",
+   "waves": 4,
+   "ends": {
+    "halted": 4
+   },
+   "engine": "completed"
+  },
+  {
+   "case": "cluster_early_end",
+   "asm": [
+    "s_and_b32 s3, ttmp6, 15",
+    "s_cmp_eq_u32 s3, 0",
+    "s_cbranch_scc1 done",
+    "s_barrier_signal -3",
+    "s_barrier_wait -3",
+    "s_mov_b32 s10, 1",
+    "done:",
+    "s_endpgm"
+   ],
+   "sha256": "965d32f4c405994de638427ef648636ec045971b747525f445bb3848521aeede",
+   "waves": 2,
+   "ends": {
+    "halted": 2
+   },
+   "engine": "completed"
+  }
+ ]
+}

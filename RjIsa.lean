@@ -178,3 +178,4 @@ import RjIsa.Verify.MachineCdna5Step
 import RjIsa.Machine.Cdna5.Cluster
 import RjIsa.Machine.Cdna5.Barrier
 import RjIsa.Machine.Cdna5.BarrierCu
+import RjIsa.Machine.Cdna5.ClusterDispatch
