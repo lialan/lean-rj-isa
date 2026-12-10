@@ -113,3 +113,11 @@ globs = ["RjIsaTest.Launch.+"]
 [[lean_exe]]
 name = "isatest_launch"
 root = "RjIsaTest.Launch.Main"
+
+[[lean_lib]]
+name = "RjIsaTestBarrier5"
+globs = ["RjIsaTest.Barrier5.+"]
+
+[[lean_exe]]
+name = "isatest_barrier5"
+root = "RjIsaTest.Barrier5.Main"
