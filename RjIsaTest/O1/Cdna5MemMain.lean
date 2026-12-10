@@ -24,9 +24,12 @@ For every record of every shard:
    `no form`, never a failure) on the pre-state with the case's memory setup and, on a deferred
    gate, its cluster placement; at the issue boundary `issueVerdict` and for the deferred
    transaction `deferredVerdict` (`RjIsaTest/O1/Cdna5MemIssue.lean`: `not-started` until the
-   cdna5 memory pipeline exists). Cells are tallied per form key `class boundary mMODE path` as
-   in `isatest_o1_cdna5` (`RjIsaTest.O1.Cdna5.Tally`; the deferred transaction under boundary
-   `deferred`), so `tools/o1_cdna5/o1.py` reads both results alike; `verdicts` counts
+   cdna5 memory pipeline exists); for a tensor class (`tensorClasses`, exactly the records whose
+   callback request is `other`) the tensor DMA's `tensorVerdict`
+   (`RjIsaTest/O1/Cdna5MemTensor.lean`: `not-started` until the tensor DMA exists). Cells are
+   tallied per form key `class boundary mMODE path` as in `isatest_o1_cdna5`
+   (`RjIsaTest.O1.Cdna5.Tally`; the deferred transaction under boundary `deferred`, the tensor
+   DMA under `tensor`), so `tools/o1_cdna5/o1.py` reads both results alike; `verdicts` counts
    `boundary:verdict`, `families` the records per record family and how many round-trip.
 
 Exit status 1 on any identity, decode, round-trip or comparison failure (a `fail` or `error`
@@ -43,11 +46,15 @@ def checkDecodes (r : Rec) : Except String Unit := do
   unless r.decodeId == r.cls do throw s!"record class {r.cls} decoded as {r.decodeId}"
   checkDecode r.words (← r.json.getObjVal? "decode")
 
-/-- The record's callback, issue and (deferred gate) deferred verdicts. -/
+/-- The record's callback, issue, (deferred gate) deferred and (tensor class) tensor verdicts; a
+tensor class is exactly a record whose callback request is the `other` request. -/
 def memVerdicts (cmp : Comparator) (hook : NanHook) (table : Table) (j : Json) (r : Rec)
     {c : WaveConfig} (pre : WaveState c) :
-    Except String (Verdict × Verdict × Option Verdict) := do
+    Except String (Verdict × Verdict × Option Verdict × Option Verdict) := do
   let m ← parseMemRec j
+  let tensor := tensorClasses.contains r.cls
+  unless tensor == (m.callback.requestTag == otherTag) do
+    throw s!"callback request tag {m.callback.requestTag} on class {r.cls}"
   let cb ← Rec.parse (← callbackView j)
   let preM := withSetup j pre m.setup
   let postCb ← Cdna5.postState c cb preM true
@@ -55,7 +62,8 @@ def memVerdicts (cmp : Comparator) (hook : NanHook) (table : Table) (j : Json) (
   let deferred := (j.getObjVal? "deferred").toOption
   pure (verdictCallback cmp hook table cb m.callback.requestTag m.callback.request preM postCb,
     issueVerdict cmp hook table r m preM postIs,
-    deferred.map fun d => deferredVerdict cmp hook table r m d preM)
+    deferred.map fun d => deferredVerdict cmp hook table r m d preM,
+    if tensor then some (tensorVerdict cmp hook table r cb m preM postCb postIs) else none)
 
 def checkRecord (man : Manifest) (cmp : Comparator) (table : Table) (hook : NanHook) (t : Tally)
     (where_ : String) (j : Json) : Tally := Id.run do
@@ -94,12 +102,13 @@ def checkRecord (man : Manifest) (cmp : Comparator) (table : Table) (hook : NanH
                         families := t.families.insert fam (n1, ok1 + 1) }
         match memVerdicts cmp hook table j r pre with
         | .error e => return t.fail s!"{tag}: verdict: {e}"
-        | .ok (vc, vi, vd) =>
+        | .ok (vc, vi, vd, vt) =>
           let cbFx := (j.getObjVal? "callback" >>= (·.getObjVal? "effects")).toOption.getD .null
           let isFx := j.getObjValD "effects"
           let cells : List (String × Verdict × Json) :=
             [("callback", vc, cbFx), ("issue", vi, isFx)] ++
-              (vd.map fun v => [("deferred", v, isFx)]).getD []
+              (vd.map fun v => [("deferred", v, isFx)]).getD [] ++
+              (vt.map fun v => [("tensor", v, isFx)]).getD []
           for (b, v, fx) in cells do
             t := { t with verdicts := bump t.verdicts s!"{b}:{v.name}" }
             t := t.cell r.cls (formKey r.cls b r.mode path) v (nativeOf fx)
