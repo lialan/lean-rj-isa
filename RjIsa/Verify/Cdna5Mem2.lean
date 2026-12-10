@@ -10,7 +10,8 @@ Small evaluated facts about the p8-mem2 models; the O1 replay (`isatest_o1_mem_c
 family evidence) is the native check.
 
 * **Descriptor tables** (`RjIsa.Mem.Cdna5.FlatSpec`): 84 VGLOBAL, 61 VFLAT and 24 VSCRATCH
-  classes, each with its descriptor; the segment of each table.
+  classes, each with its descriptor; the segment of each table; every form's memory body (`mem`,
+  VFLAT's `memAt`).
 * **Private FLAT addresses** (`Flat.encodedLaneTranslate`): a lane-encoded address within 4 GiB
   of the scratch base is swizzled into its lane's dword-interleaved backing; without a scratch
   lane size, or past 4 GiB, it is unchanged.
@@ -34,6 +35,14 @@ open RjIsa.Mem.Cdna5
 #guard Flat.vglobalClasses.all fun c => ((Flat.vglobal c).map (·.seg)) == some .global
 #guard Flat.vflatClasses.all fun c => ((Flat.vflat c).map (·.seg)) == some .flat
 #guard Flat.vscratchClasses.all fun c => ((Flat.vscratch c).map (·.seg)) == some .scratch
+-- Every form has its memory body: VGLOBAL, VSCRATCH and the tensor DMA at register level
+-- (`mem`), VFLAT on the state (`memAt`).
+#guard (Flat.vglobalClasses ++ Flat.vscratchClasses).all fun c =>
+  (((Flat.vglobal c).orElse fun _ => Flat.vscratch c).map fun s =>
+    (Flat.Spec.form s).mem.isSome && (Flat.Spec.form s).memAt.isNone) == some true
+#guard Flat.vflatClasses.all fun c =>
+  ((Flat.vflat c).map fun s => (Flat.Spec.form s).memAt.isSome) == some true
+#guard (Tensor.form false).mem.isSome && (Tensor.form true).mem.isSome
 -- The cluster multicast loads (1614-1617) are the async loads that force the L1 bypass.
 #guard [1614, 1615, 1616, 1617].all fun c =>
   ((Flat.vglobal c).map fun s => s.cluster && s.forceL1Bypass) == some true

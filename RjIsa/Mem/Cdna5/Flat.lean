@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Families.Cdna5Form
 import RjIsa.Mem.Cdna5.Request
+import RjIsa.Mem.Cdna5.MemForm
 import RjIsa.Glue.MemFlat
 
 /-!
@@ -23,7 +24,8 @@ flags), runs the segment's address calculation and then its shape's data part:
   EncodedLane`): with a nonzero scratch lane size, an address whose lane-free part lies within
   4 GiB above the scratch base is swizzled into the dword-interleaved backing of the lane in bits
   56:52 (`encodedLaneTranslate`). The scratch lane size is a wave field outside the read
-  locations (`Env.scratchLaneSize`); a VFLAT form reads it from the state (`Spec.form`).
+  locations (`Env.scratchLaneSize`); a VFLAT form reads it from the state (`Spec.form`,
+  `memFormAt`).
 * **Data.** Stores of a dword or more copy a register region lane-major
   (`copy_dwords_lane_major`, `storeDataP`), sub-dword stores the low bytes of one register
   (`subDwordStoreDataP`), atomics and `ADDTID` stores read register by register through the
@@ -33,8 +35,9 @@ flags), runs the segment's address calculation and then its shape's data part:
 * **Async LDS.** The async loads (and the cluster multicast loads) record each EXEC lane's LDS
   destination (`asyncLdsLaneAddress`); the async stores record each lane's LDS source and copy
   its bytes from the LDS (`asyncLdsLaneSource`, `Env.ldsByte`). The LDS bytes are CU memory, not
-  a read location: the register-level form runs with an all-zero LDS, which does not change its
-  register effect (`Spec.form`), and the O1 replay passes the record's LDS image.
+  a read location: the form runs with an all-zero LDS, the payload a placeholder read at issue
+  through the lanes' LDS sources, which does not change its register effect (`Spec.form`); the
+  O1 callback replay passes the record's LDS image.
 
 Register indices are relative to the wave's VGPR allocation (`RjIsa.Mem.Request`); a field's
 register is the field plus 256 times the MSB bank of its role (VADDR `Src0`, VSRC `Src1`, VDST
@@ -526,24 +529,16 @@ def run (s : Spec) (env : Env) (c : WaveConfig) (f : Fields) : Rd Res := do
 def body (s : Spec) (env : Env) : WaveConfig → Inst → Body :=
   fun c i => liftRd (s.run env c (Fields.ofWords i.words))
 
-/-- Whether the body reads state outside the read locations: VFLAT the scratch lane size, the
-async stores the LDS bytes. -/
-def needsEnv (s : Spec) : Bool :=
-  s.seg == .flat || (match s.shape with | .asyncStore _ => true | _ => false)
-
-/-- The form of a class. A body that reads no outside state is a memory form: not VALU, not
-SALU, its kernel the body at register level (`Body.toBody`), as `RjIsa.Mem.Cdna5.memForm` builds
-it. VFLAT runs on the whole state, reading the scratch lane size from it. An async store runs
-at register level with an all-zero LDS (it writes no register, so its register effect does not
-depend on the LDS); its payload is LDS bytes, outside the read locations. -/
+/-- The form of a class: a memory form (`RjIsa.Mem.Cdna5.memForm`, the body at register level),
+except VFLAT, whose body reads the scratch lane size from the state it runs on
+(`RjIsa.Mem.Cdna5.memFormAt`). An async store's body runs with an all-zero LDS: its request
+carries each lane's LDS source and byte count (`ldsSrc`, `perLaneLdsAddr`,
+`perLaneLdsSrcBytes`) and a zero payload placeholder, the LDS bytes being read at issue; it
+writes no register, so its register effect does not depend on the LDS. -/
 def form (s : Spec) : Form :=
   if s.seg == .flat then
-    { name := s.name, isValu := false, isSalu := false,
-      kernel := .full fun c i st =>
-        runBody (Body.toBody (s.body { scratchLaneSize := st.scratch.laneSize } c i)) st }
-  else
-    { name := s.name, isValu := false, isSalu := false,
-      kernel := .body fun c i => Body.toBody (s.body {} c i) }
+    memFormAt s.name fun c i st => s.body { scratchLaneSize := st.scratch.laneSize } c i
+  else memForm s.name (s.body {})
 
 end Spec
 

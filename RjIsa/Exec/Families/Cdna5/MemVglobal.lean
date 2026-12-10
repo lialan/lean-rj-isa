@@ -14,10 +14,10 @@ the family tables (`families5`) and checks that the lists are disjoint and match
 Covered: all 84 classes, each the form of its descriptor (`RjIsa.Mem.Cdna5.Flat.vglobal`,
 generated from the class bodies; `Flat.Spec.form`): loads (sign-extending, D16, transpose,
 monitor, cluster), stores, `ADDTID`, block, atomics, the async loads to LDS and stores from LDS
-and the cluster multicast loads to LDS. Every form but the async stores is a memory form with
-its request (`RjIsa.Mem.Cdna5.memForm`); the async stores' payload is LDS bytes
-(`Flat.Env.ldsByte`), outside the read locations. A cluster multicast load completes through
-`RjIsa.Mem.Cdna5.Cluster` (the deferred request).
+and the cluster multicast loads to LDS. Every form is a memory form with its request
+(`RjIsa.Mem.Cdna5.memForm`); an async store's payload is a placeholder, its LDS bytes read at
+issue through the lanes' LDS sources (`Flat.Spec.form`). A cluster multicast load completes
+through `RjIsa.Mem.Cdna5.Cluster` (the deferred request).
 -/
 
 namespace RjIsa.Exec.Families.Cdna5.MemVglobal

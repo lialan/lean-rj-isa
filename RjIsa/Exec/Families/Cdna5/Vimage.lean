@@ -11,8 +11,9 @@ Owned by the p8-mem2 unit. `table` maps a cdna5 class id to its form (`RjIsa.Exe
 the family tables (`families5`) and checks that the lists are disjoint and match the tables.
 
 The two classes are the tensor DMA (`RjIsa.Mem.Cdna5.Tensor`): `TENSOR_LOAD_TO_LDS` (1447) and
-`TENSOR_STORE_FROM_LDS` (1448). Their bodies read the descriptor groups and hand over the tensor
-request; the transfer itself is `RjIsa.Mem.Cdna5.Tensor.resume`.
+`TENSOR_STORE_FROM_LDS` (1448), memory forms (`RjIsa.Mem.Cdna5.memForm`). Their bodies read the
+descriptor groups and hand over the tensor request; the transfer itself is
+`RjIsa.Mem.Cdna5.Tensor.resume`.
 -/
 
 namespace RjIsa.Exec.Families.Cdna5.Vimage

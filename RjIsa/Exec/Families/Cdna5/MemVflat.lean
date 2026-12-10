@@ -14,8 +14,9 @@ Covered: all 61 classes, each the form of its descriptor (`RjIsa.Mem.Cdna5.Flat.
 generated from the class bodies; `Flat.Spec.form`): loads (sign-extending, D16, monitor), stores
 and atomics. A FLAT address may be private: gfx1250 encodes the lane in the address and
 translates it only with a nonzero scratch lane size (`Flat.encodedLaneTranslate`), a wave field
-outside the read locations, so these forms run on the whole state (`Kernel.full`) and have no
-`MemFn`. (`FLAT_PREFETCH_B8`, class 1507, is SCTRL's.)
+outside the read locations, so these forms read it from the state they run on
+(`RjIsa.Mem.Cdna5.memFormAt`: `Kernel.full` and `memAt`). (`FLAT_PREFETCH_B8`, class 1507, is
+SCTRL's.)
 -/
 
 namespace RjIsa.Exec.Families.Cdna5.MemVflat

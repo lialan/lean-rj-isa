@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Families.Cdna5Form
 import RjIsa.Mem.Cdna5.Request
+import RjIsa.Mem.Cdna5.MemForm
 
 /-!
 # cdna5 tensor DMA: descriptor, checks and the class bodies
@@ -310,11 +311,9 @@ def body (store : Bool) (c : WaveConfig) (i : Inst) : Body := do
       pure (if d.prepares store base (base + size) then handOver (.tensor q)
         else fail .unsupportedOperandValue)
 
-/-- The form of a tensor class (`store`: `TENSOR_STORE_FROM_LDS`). -/
+/-- The memory form of a tensor class (`store`: `TENSOR_STORE_FROM_LDS`). -/
 def form (store : Bool) : Form :=
-  { name := if store then "tensor_store_from_lds" else "tensor_load_to_lds",
-    isValu := false, isSalu := false,
-    kernel := .body fun c i => Body.toBody (body store c i) }
+  memForm (if store then "tensor_store_from_lds" else "tensor_load_to_lds") (body store)
 
 -- Descriptor of the corpus's `tensor/0` load: 16x6 bytes, row stride 23, 16x9 tensor.
 #guard
