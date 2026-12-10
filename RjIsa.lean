@@ -157,3 +157,4 @@ import RjIsa.Glue.Cdna5.VintSpec
 import RjIsa.Verify.Cdna5Vint
 import RjIsa.Glue.Cdna5.VfpConv
 import RjIsa.Verify.Cdna5Vfp
+import RjIsa.Verify.Cdna5V1
