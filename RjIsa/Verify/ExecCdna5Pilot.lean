@@ -377,8 +377,12 @@ def gmov : Inst := vMov 20 10
 
 /-! ## Table and family -/
 
--- Every class outside the skeleton is a reported gap.
-#guard gaps [{ cls := 1, words := #[0] }]
+-- Class 1 (`s_mov_b32`, SALU) is covered: s_mov_b32 s2, s0 copies and advances PC by 4.
+#guard match issueWords cfg #[0xBE820000] (s0.writeSgpr 0 7) with
+  | .done t _ _ => t.readCell (.sgpr 2) == 7 && t.pc == 4
+  | .gap _ => false
+-- A class id outside the cdna5 classes is a reported gap.
+#guard gaps [{ cls := Table.classCount5, words := #[0] }]
 #guard (Table.forms5 1622).isNone
 -- The cdna5 table refuses a cdna4 wave.
 #guard match issue WaveConfig.gfx950Full sNop (WaveState.dispatchRaw _ {} 0) with
