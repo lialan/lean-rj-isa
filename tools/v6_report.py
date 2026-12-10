@@ -6,6 +6,7 @@ loop spec) apply to rocjitsu?
   v6_report.py [--arch cdna4|cdna5] [--root DIR] [--out FILE] [--o2-results FILE] [--check]
   v6_report.py [--arch cdna4|cdna5] --refresh-snapshot [--runs-root DIR]... [--kernels-root DIR]
   v6_report.py --arch cdna5 --check-kernels DIR
+  v6_report.py --arch cdna5 --refresh-auto [--kernels-root DIR]
 
 Every input of the report and of --check is in the tree; nothing outside it is read:
 
@@ -63,6 +64,17 @@ ones. Counts may drift without failing the check; verdicts and axioms may not.
   results count the outcomes per region, not per record, so a record counts when every record
   of its region passes (no pending record, no decided gap); the machine paths are those of
   `MPATHS` read from its `executed` trace with the cdna5 forms (`o2_coverage`).
+
+The generated gfx1250 proofs (tools/isadiff/auto5.py, docs/auto.md) are registered from the
+tree, not by editing `THEOREMS5`: every entry of `AUTO5_MANIFEST` that `AUTO5_STATUS` lists as
+PROVED adds its `equiv` (issue) and `machine` theorems, with the forms the status file records
+(the class of every instruction of the two sides; `two-dword` when one is two words). Their shadow
+counters add the generated kernels' snapshot `AUTO5_SNAPSHOT` (oracle/v6/cdna5/auto/<Module>.hip
+of tools/isadiff/auto5_v6.py, run by scripts/v6_kernels5.sh into DIR/auto/<Module>/;
+`--refresh-auto` rewrites the snapshot from them, `--check-kernels` checks them too), and a
+generated theorem applies only when its own kernel shadow-compared each of its forms. The snapshot
+records each kernel source's sha256; a kernel changed since the snapshot is a problem. The
+hand-written theorems' rows do not read `AUTO5_SNAPSHOT`.
 """
 
 import argparse
@@ -126,6 +138,12 @@ KERNELS5 = ["permlane16"]
 FIXTURES5 = "inventory/isa/cdna5/o2_fixtures"
 FORMS5 = "inventory/isa/cdna5/forms.jsonl"
 C5 = "RjIsa/Logic/Examples/Cdna5/"
+# The generated gfx1250 proofs (tools/isadiff/auto5.py), their status (with the forms) and the
+# counters of their generated kernels (tools/isadiff/auto5_v6.py, scripts/v6_kernels5.sh).
+AUTO5_MANIFEST = "oracle/isadiff/cdna5/auto/manifest.json"
+AUTO5_STATUS = "oracle/isadiff/cdna5/auto/status.json"
+AUTO5_SNAPSHOT = "oracle/v6/cdna5/auto/v6_shadow.json"
+AUTO5 = "RjIsa/Logic/Export/Cdna5/Auto/"
 
 
 def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=(), loop=None):
@@ -138,7 +156,9 @@ def thm(path, name, pr, title, before, after, level="issue", doc=None, mpaths=()
 
 
 def subject(t):
-    """`#PR`, or the O2 region of a loop."""
+    """`#PR`, or the O2 region of a loop (a generated proof of no PR: its corpus pair)."""
+    if t.get("auto") and not t["pr"]:
+        return f"corpus `{t['auto']}`"
     return f"#{t['pr']}" if t["pr"] else f"loop `{t['loop']}`"
 
 
@@ -390,35 +410,145 @@ def write_snapshot(path, head, classes):
         f.write(text)
 
 
+def add_kernel_report(kernels_root, name, classes):
+    """Add the per-class counters of DIR/<name>/shadow/report.json to `classes` (summed as
+    `campaign5.py v6` sums: `modifier:dpp` the served DPP calls, `execute_impl` the rest); the
+    report's path, sha256 and schema."""
+    p = os.path.join(os.path.expanduser(kernels_root), name, "shadow", "report.json")
+    if not os.path.exists(p):
+        sys.exit(f"v6_report: no shadow report {p} (scripts/v6_kernels5.sh)")
+    with open(p, "rb") as f:
+        raw = f.read()
+    r = json.loads(raw)
+    if r.get("arch") != "cdna5" or "shadow" not in r.get("modes", []):
+        sys.exit(f"v6_report: {p} is not a cdna5 shadow report")
+    for row in r.get("per_class", []):
+        t = classes.setdefault(str(row["class_id"]), {
+            "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
+        comp, dpp = row.get("shadow_compared", 0), row.get("served_dpp", 0)
+        t["reports"] += 1
+        t["mismatched"] += row.get("shadow_mismatched", 0)
+        t["compared"][E] += comp - dpp
+        t["compared"][DPP] += dpp
+    return {"path": f"{name}/shadow/report.json", "sha256": sha256(raw), "schema": r.get("schema")}
+
+
 def kernel_counters(kernels_root):
     """(reports, per-class counters) of the shadow reports of `KERNELS5` under `kernels_root`
     (scripts/v6_kernels5.sh), summed as `campaign5.py v6` sums (`modifier:dpp` the served DPP
     calls, `execute_impl` the rest)."""
     classes, reports = {}, []
     for name in KERNELS5:
-        p = os.path.join(os.path.expanduser(kernels_root), name, "shadow", "report.json")
-        if not os.path.exists(p):
-            sys.exit(f"v6_report: no shadow report {p} (scripts/v6_kernels5.sh)")
-        with open(p, "rb") as f:
-            raw = f.read()
-        r = json.loads(raw)
-        if r.get("arch") != "cdna5" or "shadow" not in r.get("modes", []):
-            sys.exit(f"v6_report: {p} is not a cdna5 shadow report")
-        reports.append({"path": f"{name}/shadow/report.json", "sha256": sha256(raw),
-                        "schema": r.get("schema")})
-        for row in r.get("per_class", []):
-            t = classes.setdefault(str(row["class_id"]), {
-                "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
-            comp, dpp = row.get("shadow_compared", 0), row.get("served_dpp", 0)
-            t["reports"] += 1
-            t["mismatched"] += row.get("shadow_mismatched", 0)
-            t["compared"][E] += comp - dpp
-            t["compared"][DPP] += dpp
+        reports.append(add_kernel_report(kernels_root, name, classes))
     return reports, classes
 
 
+def auto_theorems5(root):
+    """The theorems of the generated gfx1250 proofs: `equiv` (issue level) and `machine` of every
+    entry of `AUTO5_MANIFEST` that `AUTO5_STATUS` lists as PROVED, with its recorded forms."""
+    mp, sp = os.path.join(root, AUTO5_MANIFEST), os.path.join(root, AUTO5_STATUS)
+    if not (os.path.exists(mp) and os.path.exists(sp)):
+        return []
+    with open(mp) as f:
+        entries = json.load(f)["entries"]
+    with open(sp) as f:
+        status = json.load(f)
+    out = []
+    for e in entries:
+        mod = e["module"]
+        st = status.get(mod, {})
+        if st.get("status") != "PROVED":
+            continue
+        forms = st.get("forms") or {}
+        side = lambda s: [(c, E) for c, _ in forms.get(s, [])]  # noqa: E731
+        two = any(n == 2 for s in ("old", "new") for _, n in forms.get(s, []))
+        path, ns = AUTO5 + mod + ".lean", "RjIsa.Logic.Export.Cdna5.Auto." + mod
+        title = e.get("title", mod)
+        for name, level, mpaths in (("equiv", "issue", ()),
+                                    ("machine", "machine", LIFT + (("two-dword",) if two else ()))):
+            t = thm(path, f"{ns}.{name}", e.get("pr"), title, side("old"), side("new"), level,
+                    mpaths=mpaths)
+            t["auto"] = mod
+            out.append(t)
+    return out
+
+
+def auto_kernel_classes(root, kernels_root, mods):
+    """{module: {"source", "source_sha256", "report", "classes"}} of the generated kernels."""
+    out = {}
+    for mod in mods:
+        src = f"oracle/v6/cdna5/auto/{mod}.hip"
+        if not os.path.exists(os.path.join(root, src)):
+            sys.exit(f"v6_report: no generated kernel {src} (tools/isadiff/auto5_v6.py)")
+        with open(os.path.join(root, src), "rb") as f:
+            ssha = sha256(f.read())
+        classes = {}
+        rep = add_kernel_report(kernels_root, f"auto/{mod}", classes)
+        out[mod] = {"source": src, "source_sha256": ssha, "report": rep,
+                    "classes": {k: classes[k] for k in sorted(classes, key=int)}}
+    return out
+
+
+def refresh_auto5(root, kernels_root):
+    """`AUTO5_SNAPSHOT` from DIR/auto/<Module>/shadow/report.json of every generated theorem."""
+    tilde = lambda d: os.path.abspath(os.path.expanduser(d)).replace(os.path.expanduser("~"), "~")
+    mods = sorted({t["auto"] for t in auto_theorems5(root)})
+    snap = {"schema": 1, "arch": "cdna5",
+            "generated_by": "tools/v6_report.py --arch cdna5 --refresh-auto",
+            "runs_root": tilde(kernels_root),
+            "kernels": auto_kernel_classes(root, kernels_root, mods)}
+    with open(os.path.join(root, AUTO5_SNAPSHOT), "w") as f:
+        f.write(json.dumps(snap, indent=1, sort_keys=True) + "\n")
+    print(f"v6_report: wrote {AUTO5_SNAPSHOT}: {len(mods)} generated kernels")
+
+
+def load_auto5(root, auto):
+    """(`AUTO5_SNAPSHOT`, problems) for the generated theorems `auto`."""
+    if not auto:
+        return {"kernels": {}}, []
+    p = os.path.join(root, AUTO5_SNAPSHOT)
+    if not os.path.exists(p):
+        return {"kernels": {}}, [f"{AUTO5_SNAPSHOT} missing (run --refresh-auto)"]
+    with open(p) as f:
+        snap = json.load(f)
+    bad = []
+    if snap.get("schema") != 1 or not isinstance(snap.get("kernels"), dict):
+        return {"kernels": {}}, [f"{AUTO5_SNAPSHOT}: not a schema 1 snapshot"]
+    for mod in sorted({t["auto"] for t in auto}):
+        k = snap["kernels"].get(mod)
+        src = os.path.join(root, f"oracle/v6/cdna5/auto/{mod}.hip")
+        if k is None:
+            bad.append(f"{AUTO5_SNAPSHOT}: no kernel for {mod} (run --refresh-auto)")
+        elif not os.path.exists(src):
+            bad.append(f"oracle/v6/cdna5/auto/{mod}.hip: missing")
+        else:
+            with open(src, "rb") as f:
+                if sha256(f.read()) != k.get("source_sha256"):
+                    bad.append(f"{AUTO5_SNAPSHOT}: oracle/v6/cdna5/auto/{mod}.hip changed since "
+                               "the snapshot (rerun scripts/v6_kernels5.sh, --refresh-auto)")
+    return snap, bad
+
+
+def shadow_of_auto(snap, asnap, mod, form):
+    """(compared, mismatched, note, own) of a generated theorem's form: `shadow_of5` plus every
+    generated kernel; `own` the compares of the theorem's own kernel."""
+    comp, mis, note = shadow_of5(snap, form)
+    cls, path = form
+    kc = km = own = 0
+    for name, k in sorted(asnap.get("kernels", {}).items()):
+        t = k.get("classes", {}).get(str(cls))
+        if t is not None:
+            kc += t["compared"].get(path, 0)
+            km += t["mismatched"]
+            if name == mod:
+                own = t["compared"].get(path, 0)
+    note = (note if comp else "") + ("; " if comp else "") + f"generated kernels {kc} (own {own})"
+    return comp + kc, mis + km, note, own
+
+
 def check_kernels(root, kernels_root):
-    """Whether the kernel reports under `kernels_root` have `KSNAPSHOT5`'s per-class counters."""
+    """Whether the kernel reports under `kernels_root` have `KSNAPSHOT5`'s per-class counters
+    (and the generated kernels' `AUTO5_SNAPSHOT`'s)."""
     ks, bad = load_snapshot(root, KSNAPSHOT5)
     if ks is None or bad:
         for b in bad:
@@ -430,7 +560,17 @@ def check_kernels(root, kernels_root):
     for k in diff:
         print(f"v6_report: {KSNAPSHOT5}: class {k}: committed {ks['classes'].get(k)}, rerun "
               f"{classes.get(k)}", file=sys.stderr)
-    return not diff
+    auto = auto_theorems5(root)
+    asnap, abad = load_auto5(root, auto)
+    for b in abad:
+        print("v6_report:", b, file=sys.stderr)
+    mods = sorted({t["auto"] for t in auto})
+    rerun = auto_kernel_classes(root, kernels_root, mods) if mods else {}
+    adiff = [m for m in mods if rerun[m]["classes"] != asnap["kernels"].get(m, {}).get("classes")]
+    for m in adiff:
+        print(f"v6_report: {AUTO5_SNAPSHOT}: kernel {m}: per-class counters differ from the "
+              "rerun", file=sys.stderr)
+    return not diff and not abad and not adiff
 
 
 def refresh_snapshot5(root, runs_roots, kernels_root):
@@ -750,9 +890,12 @@ def evaluate5(root, o2_results):
     snap, snap_bad = load_snapshot5(root)
     o2 = load_o2_5(root, o2_results)
     cov, per_class = o2_coverage(root, o2["passing"], FORMS5)
-    ax = load_axioms(root, THEOREMS5)
+    auto = auto_theorems5(root)
+    asnap, abad = load_auto5(root, auto)
+    snap_bad = snap_bad + abad
+    ax = load_axioms(root, THEOREMS5 + auto)
     out = []
-    for t in THEOREMS5:
+    for t in THEOREMS5 + auto:
         forms = []
         for fm in t["before"] + t["after"]:
             if fm not in forms:
@@ -761,8 +904,14 @@ def evaluate5(root, o2_results):
         for fm in forms:
             cls, p = fm
             ok, o1t = o1_status(o1, fm)
-            comp, mis, note = shadow_of5(snap, fm)
             name = names.get(cls, "?")
+            if t.get("auto"):
+                comp, mis, note, own = shadow_of_auto(snap, asnap, t["auto"], fm)
+                if own == 0:
+                    missing.append(f"class {cls} {name} ({p}) not shadow-compared by its "
+                                   f"generated kernel oracle/v6/cdna5/auto/{t['auto']}.hip")
+            else:
+                comp, mis, note = shadow_of5(snap, fm)
             if not ok:
                 missing.append(f"class {cls} {name} ({p}) not O1-passing")
             if comp == 0:
@@ -779,7 +928,7 @@ def evaluate5(root, o2_results):
         axioms = ax.get(t["thm"])
         out.append(dict(t, rows=rows, mrows=mrows, missing=missing, axioms=axioms,
                         verdict="applies to rocjitsu" if not missing else "Lean-only"))
-    info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2}
+    info = {"o1": o1_ident, "snapshot": snap, "snapshot_bad": snap_bad, "o2": o2, "auto": asnap}
     return out, info
 
 
@@ -814,15 +963,26 @@ def render5(res, info):
         f"{o2['pass']} pass, {o2['pending']} pending, {o2['decided']} decided gaps, "
         f"{len(o2['fail'])} failing. Counted: the {len(o2['passing'])} records of the regions "
         "whose every record passes" + (f"; not counted: {held}" if held else "")
-        + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", "",
-        "| theorem | level | PR or loop | verdict | axioms |", "|---|---|---|---|---|"]
+        + (f"; problems: {'; '.join(o2['problems'])}" if o2["problems"] else "") + ".", ""]
+    nauto = len({t["auto"] for t in res if t.get("auto")})
+    if nauto:
+        ak = (info.get("auto") or {})
+        lines[-1:-1] = [
+            f"* Generated proofs: the {nauto} PROVED entries of `{AUTO5_MANIFEST}` "
+            "(`tools/isadiff/auto5.py`, docs/auto.md), registered from `" + AUTO5_STATUS + "`; "
+            f"their shadow counters add the generated kernels' snapshot `{AUTO5_SNAPSHOT}` "
+            f"({len(ak.get('kernels', {}))} kernels oracle/v6/cdna5/auto/<Module>.hip, "
+            f"scripts/v6_kernels5.sh, run root `{ak.get('runs_root', '?')}`), and each form must "
+            "be shadow-compared by the theorem's own kernel."]
+    lines += ["| theorem | level | PR or loop | verdict | axioms |", "|---|---|---|---|---|"]
     for t in res:
         ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "?"
         lines.append(f"| `{t['thm']}` | {t['level']} | {subject(t)} | {t['verdict']} | {ax} |")
     lines.append("")
     for t in res:
         ax = ", ".join(t["axioms"]) if t["axioms"] is not None else "not reported"
-        lines += [f"## PR #{t['pr']}: {t['title']} ({t['level']})", "",
+        head = (f"Generated proof `{t['auto']}`" if t.get("auto") else f"PR #{t['pr']}")
+        lines += [f"## {head}: {t['title']} ({t['level']})", "",
                   f"`{t['thm']}` (`{t['path']}`)", "", f"**Axioms:** {ax}", ""]
         if t["level"] == "machine":
             lines += ["| class | mnemonic | path | O1 | shadow compared | mismatched | O2 records "
@@ -979,6 +1139,8 @@ def main():
     ap.add_argument("--check-kernels", default=None, metavar="DIR",
                     help="cdna5: fail unless the kernel shadow reports under DIR have the "
                     "counters of the kernel snapshot")
+    ap.add_argument("--refresh-auto", action="store_true",
+                    help="cdna5: rewrite the generated kernels' snapshot from --kernels-root")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     out = a.out or ("reports/v6_cdna5.md" if a.arch == "cdna5" else "reports/v6.md")
@@ -988,6 +1150,11 @@ def main():
         ok = check_kernels(root, a.check_kernels)
         print(f"v6_report: kernel counters {'match' if ok else 'DIFFER from'} {KSNAPSHOT5}")
         sys.exit(0 if ok else 1)
+    if a.refresh_auto:
+        if a.arch != "cdna5":
+            sys.exit("v6_report: --refresh-auto is a cdna5 option")
+        refresh_auto5(root, a.kernels_root)
+        return
     if a.refresh_snapshot and a.arch == "cdna5":
         refresh_snapshot5(root, a.runs_root or ["~/rjisa-builds/p8-ffi5-campaign"],
                           a.kernels_root)

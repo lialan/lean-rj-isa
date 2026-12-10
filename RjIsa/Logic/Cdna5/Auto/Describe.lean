@@ -1,0 +1,96 @@
+-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Cdna5.Auto.Family
+
+/-!
+# Automated region proofs on gfx1250: instruction descriptions for the generator
+
+`describe code` decodes a gfx1250 window the way the issue step does (`decodeWindow` at each
+instruction start) and prints one JSON object per instruction: its class, words and size, whether
+it is a plain ALU class (`PlainAlu`), its form, the VINT descriptor's entry and shape, and for
+each operand the checks the family lemmas take (`vgprOf?`, `sgprOf?`, `ssrcOf?`, a
+state-independent value). `tools/isadiff/auto5.py` runs it to choose each instruction's family;
+every choice is re-checked by the generated proof.
+-/
+
+namespace RjIsa.Logic.Cdna5.Auto.Describe
+
+open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Logic.Examples.Cdna5
+open RjIsa.Exec.Cdna5.Vint (Shape)
+
+def jstr (s : String) : String := "\"" ++ s ++ "\""
+def jnat? : Option Nat → String
+  | some n => toString n
+  | none => "null"
+def jbool (b : Bool) : String := if b then "true" else "false"
+def jhex (v : BitVec 32) : String := jstr ("0x" ++ String.ofList (Nat.toDigits 16 v.toNat))
+
+/-- The shape's constructor and the flags the families test. -/
+def shapeTag : Shape → String
+  | .unary .. => jstr "unary"
+  | .binary _ _ _ _ _ _ _ preserve => "\"binary" ++ (if preserve then "_preserve" else "") ++ "\""
+  | .ternary .. => jstr "ternary"
+  | .cndmask .. => jstr "cndmask"
+  | .cmp .. => jstr "cmp"
+  | .fcmp .. => jstr "fcmp"
+  | .carry .. => jstr "carry"
+  | .permlane16 _ cross isVar .. =>
+    "\"permlane16" ++ (if cross then "_x" else "") ++ (if isVar then "_var" else "") ++ "\""
+  | .nop => jstr "nop"
+  | _ => jstr "other"
+
+def g0 : RjIsa.Operand.Loc → BitVec 64 := fun _ => 0
+def g1 : RjIsa.Operand.Loc → BitVec 64 := fun _ => 0xFFFFFFFFFFFFFFFF#64
+def g2 : RjIsa.Operand.Loc → BitVec 64 := fun _ => 0x123456789ABCDEF1#64
+
+/-- A value every probe state reads on lanes 0, 5 and 31, with no writes. -/
+def constOf? (o : Opnd) : Option (BitVec 32) :=
+  let r := (readLane32P cfg o 0).run g0
+  if r.2.isEmpty && [g1, g2].all (fun g => [0, 5, 31].all fun l =>
+      ((readLane32P cfg o l).run g).1 == r.1 && ((readLane32P cfg o l).run g).2.isEmpty) then
+    some r.1
+  else none
+
+def opnd (o : Opnd) : String :=
+  "{\"vgpr\":" ++ jnat? (vgprOf? o) ++ ",\"sgpr\":" ++ jnat? (sgprOf? o) ++ ",\"ssrc\":" ++
+    jnat? (ssrcOf? o) ++ ",\"const\":" ++ (match constOf? o with
+      | some v => jhex v
+      | none => "null") ++ "}"
+
+def jlist (xs : List String) : String := "[" ++ ",".intercalate xs ++ "]"
+
+/-- A state to run state-independent bodies on. -/
+def s0 : WaveState cfg := WaveState.dispatchRaw cfg default 0
+
+def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
+  let i := Step.Cdna5.instOfDecoded d
+  let form := match Table.forms5 d.cls with
+    | some f => "{\"name\":" ++ jstr f.name ++ ",\"salu\":" ++ jbool f.isSalu ++ ",\"body\":" ++
+        jbool (match f.kernel with | .body _ => true | .full _ => false) ++ "}"
+    | none => "null"
+  let vint := match (Families.Cdna5.Gen.VintIndex.bucket (d.cls / 32)).lookup d.cls with
+    | some sp => "{\"entry\":" ++ jstr sp.entry ++ ",\"shape\":" ++ shapeTag sp.shape ++ "}"
+    | none => "null"
+  let empty := match bodyRun d s0 with
+    | .ok r => r.writes.isEmpty && r.causes == 0 && r.events.isEmpty
+    | .error _ => false
+  "{\"k\":" ++ toString k ++ ",\"n\":" ++ toString n ++ ",\"cls\":" ++ toString d.cls ++
+    ",\"words\":" ++ jlist (d.words.toList.map jhex) ++ ",\"plain\":" ++ jbool (PlainAlu d.cls) ++
+    ",\"form\":" ++ form ++ ",\"vint\":" ++ vint ++ ",\"empty\":" ++ jbool empty ++
+    ",\"srcs\":" ++ jlist (i.srcs.map opnd) ++ ",\"dsts\":" ++ jlist (i.dsts.map opnd) ++ "}"
+
+/-- One JSON object per instruction of `code` (a decode error ends the list). -/
+def describe (code : Array (BitVec 32)) : List String := Id.run do
+  let mut out : List String := []
+  let mut k := 0
+  for _ in [0:code.size] do
+    if k ≥ code.size then break
+    match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (code.extract k code.size) with
+    | .ok (d, n) =>
+      out := out ++ [inst k n d]
+      k := k + (if n = 0 then 1 else n)
+    | .error _ =>
+      out := out ++ ["{\"k\":" ++ toString k ++ ",\"error\":\"decode\"}"]
+      break
+  return out
+
+end RjIsa.Logic.Cdna5.Auto.Describe

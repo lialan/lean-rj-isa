@@ -1,0 +1,13 @@
+{
+ "name": "permlane_uniform_sel",
+ "title": "lane op: PERMLANE16 of a uniform value, other selectors",
+ "old": [
+  "v_mov_b32_e32 v0, s0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_permlane16_b32 v0, v0, s2, s1"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}

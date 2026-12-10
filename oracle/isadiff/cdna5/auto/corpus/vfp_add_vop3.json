@@ -1,0 +1,12 @@
+{
+ "name": "vfp_add_vop3",
+ "title": "VFP, 64-bit (VOP3) encoding: V_ADD_F32 e32 vs e64",
+ "old": [
+  "v_add_f32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_add_f32_e64 v0, v0, v1"
+ ],
+ "entry_vgprs": 2,
+ "strict_nan": true
+}

@@ -1,0 +1,15 @@
+{
+ "name": "mov_or_fold",
+ "title": "VINT, EXEC-dependent write read back: a moved SGPR ORed in",
+ "old": [
+  "v_mov_b32_e32 v0, s0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_or_b32_e32 v0, s1, v0"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, s1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_or_b32_e32 v0, s0, v0"
+ ],
+ "entry_vgprs": 1
+}

@@ -1,0 +1,14 @@
+{
+ "name": "neg_permlane_lanes",
+ "title": "negative check of permlane_uniform_sel: wrong lanes: the new side permutes the per-lane entry v0 (the uniform move dropped)",
+ "old": [
+  "v_mov_b32_e32 v0, s0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_permlane16_b32 v0, v0, s2, s1"
+ ],
+ "new": [
+  "v_permlane16_b32 v0, v0, s2, s1"
+ ],
+ "entry_vgprs": 1,
+ "negative": true
+}

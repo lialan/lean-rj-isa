@@ -1,0 +1,11 @@
+{
+ "name": "or_sgpr_vop3",
+ "title": "VINT, SGPR source, VOP3: V_OR_B32 with commuted operands",
+ "old": [
+  "v_or_b32_e32 v0, s0, v0"
+ ],
+ "new": [
+  "v_or_b32_e64 v0, v0, s0"
+ ],
+ "entry_vgprs": 1
+}

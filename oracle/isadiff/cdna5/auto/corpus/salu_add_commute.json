@@ -1,0 +1,13 @@
+{
+ "name": "salu_add_commute",
+ "title": "SALU: S_ADD_CO_I32 with commuted operands, then a move",
+ "old": [
+  "s_add_co_i32 s0, s0, s1",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "s_add_co_i32 s0, s1, s0",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}

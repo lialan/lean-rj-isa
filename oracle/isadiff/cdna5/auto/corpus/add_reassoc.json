@@ -1,0 +1,15 @@
+{
+ "name": "add_reassoc",
+ "title": "VINT: two adds of SGPRs in the other order (needs associativity)",
+ "old": [
+  "v_add_nc_u32_e32 v0, s0, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, s1, v0"
+ ],
+ "new": [
+  "v_add_nc_u32_e32 v0, s1, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, s0, v0"
+ ],
+ "entry_vgprs": 1
+}

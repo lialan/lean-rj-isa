@@ -1,0 +1,11 @@
+{
+ "name": "and_commute",
+ "title": "VINT, inline constant, VOP3: V_AND_B32 with commuted operands",
+ "old": [
+  "v_and_b32_e32 v0, 1, v0"
+ ],
+ "new": [
+  "v_and_b32_e64 v0, v0, 1"
+ ],
+ "entry_vgprs": 1
+}

@@ -1,0 +1,15 @@
+{
+ "name": "cndmask_vop3",
+ "title": "VINT compare and select (EXEC-dependent VCC): V_CNDMASK e64 vs e32",
+ "old": [
+  "v_cmp_eq_u32_e32 vcc_lo, 0, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, v1, vcc_lo"
+ ],
+ "new": [
+  "v_cmp_eq_u32_e32 vcc_lo, 0, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e32 v0, 0, v1, vcc_lo"
+ ],
+ "entry_vgprs": 2
+}
