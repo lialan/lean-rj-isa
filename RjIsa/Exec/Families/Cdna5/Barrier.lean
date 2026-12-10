@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Families.Cdna5Form
 import RjIsa.Glue.Cdna5.ScalarBarrier
+import RjIsa.Mem.Cdna5.Vds
 
 /-!
 # cdna5 family BARRIER (Phase 8)
@@ -19,7 +20,7 @@ Two sections:
   the wave C machine and is a model gap.
 * `dsTable` (p8-mem1): the DS barrier-arrive atomics, 1333 `ds_atomic_async_barrier_arrive_b64`
   and 1354 `ds_atomic_barrier_arrive_rtn_b64`, memory requests on the cdna5 DS helpers (recorded
-  in the O1 memory corpus). Empty until p8-mem1 adds them.
+  in the O1 memory corpus).
 -/
 
 namespace RjIsa.Exec.Families.Cdna5.Barrier
@@ -59,13 +60,23 @@ def sopClasses : List Nat := [68, 69, 70, 71, 72, 74, 149, 150]
 
 1333 `ds_atomic_async_barrier_arrive_b64` and 1354 `ds_atomic_barrier_arrive_rtn_b64`: the
 `ds_add_rtn_u64` request with `atomic_op = BARRIER_ARRIVE` (1333 without a destination or store
-data, on `ASYNCCNT`). p8-mem1 adds their forms here (`RjIsa.Mem.Cdna5.memForm`). -/
+data, on `ASYNCCNT`), as memory forms (`RjIsa.Mem.Cdna5.memForm`) on the cdna5 DS helpers
+(`RjIsa.Mem.Cdna5.Vds`). -/
 
-/-- The DS barrier-arrive forms, by cdna5 class id. -/
-def dsTable : Nat → Option Form := fun _ => none
+/-- The DS barrier-arrive forms, by cdna5 class id: 1354 is `Vds.data` on a 64-bit `ds_add_rtn`
+with `BARRIER_ARRIVE`, 1333 `Vds.asyncArrive`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vds_exec.cpp:2131-2141 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vds_exec.cpp:2808-2836 @ e74d2436 -/
+def dsTable : Nat → Option Form
+  | 1333 => some (RjIsa.Mem.Cdna5.memForm "ds_atomic_async_barrier_arrive_b64"
+      RjIsa.Mem.Cdna5.Vds.asyncArrive)
+  | 1354 => some (RjIsa.Mem.Cdna5.memForm "ds_atomic_barrier_arrive_rtn_b64"
+      (RjIsa.Mem.Cdna5.Vds.data true 8 1 .barrierArrive .none false))
+  | _ => none
 
 /-- The class ids `dsTable` covers. -/
-def dsClasses : List Nat := []
+def dsClasses : List Nat := [1333, 1354]
 
 /-! ## The family table -/
 

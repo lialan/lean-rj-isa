@@ -63,6 +63,10 @@ structure Form where
   /-- A memory form's body with the cdna5 request it hands over (`RjIsa.Mem.Cdna5.memForm`);
   `kernel` runs the same body at register level. -/
   mem : Option (WaveConfig → Inst → RjIsa.Mem.Cdna5.Body) := none
+  /-- The memory body of a form whose body reads wave state outside the read locations (such as
+  `scratch.laneSize`), on the state it runs on (`RjIsa.Mem.Cdna5.memFormAt`); the issue boundary
+  (`RjIsa.Mem.Cdna5.Issue`) prefers it over `mem`. -/
+  memAt : Option ((c : WaveConfig) → Inst → WaveState c → RjIsa.Mem.Cdna5.Body) := none
 
 /-- A complete one-VGPR Wave32 operand from its lane values. -/
 def vgprOf32 (f : Nat → BitVec 32) : RjArith.Vgpr 32 := Vector.ofFn fun i => f i.val
