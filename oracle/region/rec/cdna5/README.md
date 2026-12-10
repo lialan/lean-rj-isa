@@ -5,7 +5,8 @@ recorder `oracle/region/rec/cdna5`, corpus `tools/region/gen_cdna5_regions.py`, 
 `tools/region/gen.py --arch cdna5` (`tools/region/gen_cdna5.py`).
 
 **Recorder** (built by `oracle/region/build_rec_cdna5.sh` against `$RJB` into `$O2REC5_BUILD`,
-default `~/rjisa-builds/o2rec-cdna5`). Self-contained (shares no sources with the gfx950 recorder)
+which must be set; the shared `~/rjisa-builds/o2rec-cdna5`, the generator's default, is refused
+unless `O2REC_ALLOW_SHARED=1`, the integrator's setting). Self-contained (shares no sources with the gfx950 recorder)
 and modelled on the gfx1250 O1 memory recorder (`oracle/isarec/mem/cdna5/harness.cpp`): one wave32
 wave on a fresh Cdna5/GFX1250 CU (one slot, 128-SGPR block, 1024 VGPRs, 64 KiB LDS, FUNCTIONAL,
 memory-wait diagnostics off, rj-arith capped at the baseline tier), the gfx950 recorder's address
@@ -63,12 +64,37 @@ compared; its executor status and an informational comparison are listed. Full c
 compared, 252 agree, 0 mismatches, 0 policy failures, 252 not compared; fixtures: 42 / 42 / 0 / 0 /
 42.
 
+**Lean replay** (`isatest_o2 --arch cdna5`, `RjIsaTest/O2/Cdna5{Record,Policy,Replay}.lean`;
+`gen.py --arch cdna5 check-results`). Each record is bound to its manifest (`RjIsaTest/O2/Manifest.lean`:
+target architecture, corpus identity, shards, results identity), parsed with exact key sets and
+round-tripped through the cdna5 `WaveState` (configuration and arithmetic flags, pre/post sides,
+full-state diff, execution error, memory setup, steps, releases, cluster, multicast), then run on
+the gfx1250 machine (`Isa.cdna5`) from the pre-state with the case's memory, process id and
+cluster placement. Every record key has one role in `Cdna5Policy.lean` (identity, input,
+compared, unused with a reason); the comparison is exact: outcome, every step record with the
+latch and MODE (`runExt`, proved equal to `Isa.run` without them), executed instructions, all
+registers v0..v1023 and the wave fields, effects, access log, faults, memory-violation offers,
+counts, touched pages and bytes, LDS bytes, no clock read, and an engine-less multicast section
+(the machine has no cluster engine). A machine gap is a failure unless decided (`decidedGaps`,
+none) or pending (`pendingOf`: only a multicast load in a cluster of several workgroups, which
+waits on p8-cluster's cluster engine; `pendingOf_eq`, `multicast_pending`); a pending run is
+compared up to the gap. Full corpus: 486 pass, 0 decided gaps, 18 pending, 0 fail; fixtures:
+81 / 0 / 3 / 0. Every region passes; `cluster_deferred` passes its 6 one-workgroup records and is
+pending on its 18 records in clusters of 2 or 4 workgroups (the multicast load is their first
+instruction: no step before the gap).
+`tools/region/gen_cdna5_probes.py` alters one fixture record per probe (38 probes: identity,
+shape, round trip, steps, latch, MODE, executed, outcome, state, effects, counts, accesses, pages,
+LDS, multicast, global, FLAT, scratch and tensor DMA memory, the run before the pending gap); the
+replay must fail exactly that record.
+
 **cdna4 unchanged.** `tools/region/gen.py` routes `--arch` (default cdna4) and is in neither
 identity; `tools/region/gen_cdna4.py` is the former `gen.py` byte for byte (sha256 d2b25076...,
 the committed cdna4 manifests' `generator`). `gen.py same-cdna4 [--fixtures]` re-records every
 cdna4 shard and requires the committed sha256.
 
-**Scripts.** `scripts/ci_o2_cdna5.sh`: cdna4 identity and byte-for-byte re-record (fixtures and
-full corpus), cdna5 fixture check and byte-for-byte re-record, fixture cross-check.
-`scripts/o2_full_cdna5.sh [--fixtures] [--assemble]`: build, record the full corpus, check,
-cross-check, witnesses (about 25 s on nod).
+**Scripts.** `scripts/ci_o2.sh`: the cdna4 and cdna5 fixture replays (`isatest_o2`,
+`check-results`). `scripts/ci_o2_cdna5.sh`: cdna4 identity and byte-for-byte re-record (fixtures
+and full corpus), cdna5 fixture check and byte-for-byte re-record, fixture cross-check, the probes,
+the shared-build refusal; it needs private `O2REC_BUILD` and `O2REC5_BUILD` (or
+`O2REC_ALLOW_SHARED=1`). `scripts/o2_full_cdna5.sh [--fixtures] [--assemble]`: build, record the
+full corpus, check, cross-check, witnesses, replay (about 32 s on nod).

@@ -10,7 +10,9 @@ Run it through the dispatcher: `tools/region/gen.py --arch cdna5 CMD`.
   check [--fixtures]                the manifest matches the tree and the records match it
   same [--fixtures]                 re-record every shard into a temporary directory: the same
                                     bytes as the manifest lists
-  check-results FILE [--fixtures]   replay results: identity and every record passing
+  check-results FILE [--fixtures]   replay results (isatest_o2 --arch cdna5): identity, no failing
+                                    record, every record a pass, a decided gap or pending
+                                    (RjIsaTest/O2/Cdna5Policy.lean)
   crosscheck [--fixtures] [-j N]    run every record's pre-state on rj_region_run (the
                                     RegionExecutor) and compare (below); writes
                                     inventory/isa/cdna5/o2_crosscheck{,_fixtures}.json
@@ -411,9 +413,13 @@ def cmd_check_results(root, fixtures, results):
     if r.get("records") != m["totals"]["records"]:
         die(f"results cover {r.get('records')} records, the manifest {m['totals']['records']}")
     fails = r.get("fail", [])
-    if r.get("pass") != m["totals"]["records"] or fails:
-        die(f"{len(fails)} failing record(s): {fails[:5]}")
-    print(f"ok: all {r['pass']} records pass")
+    if fails or r.get("problems"):
+        die(f"{len(fails)} failing record(s): {fails[:5]}; problems {r.get('problems', [])[:5]}")
+    n, dec, pend = r.get("pass"), r.get("decided_gaps"), r.get("pending")
+    if not all(isinstance(x, int) for x in (n, dec, pend)) or n + dec + pend != m["totals"]["records"]:
+        die(f"pass {n} + decided gaps {dec} + pending {pend} is not the {m['totals']['records']} records")
+    print(f"ok: {n} records pass, {dec} decided gaps, {pend} pending, 0 failing "
+          f"(of {m['totals']['records']})")
 
 
 def records(root, fixtures):

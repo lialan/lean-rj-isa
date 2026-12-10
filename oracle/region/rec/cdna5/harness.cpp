@@ -406,6 +406,8 @@ Cu make_cu(int mode, util::StringDiagnostic &diag) {
 
 } // namespace
 
+bool is_counter_name(const std::string &name) { return counter_of(name).has_value(); }
+
 RunResult run_case(const Case &c) {
   RunResult out;
   auto model = std::make_shared<RegionModel>(c.seed, c.mem, c.words, c.handler);

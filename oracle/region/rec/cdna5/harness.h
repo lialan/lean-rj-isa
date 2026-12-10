@@ -107,6 +107,10 @@ struct RunResult {
 
 RunResult run_case(const Case &c);
 
+/// Whether @p name is a release counter name (`vmcnt` ... `bvhcnt`, the twelve WaitCounterType
+/// names in lower case).
+bool is_counter_name(const std::string &name);
+
 const char *exec_error_name(unsigned e);
 const char *run_state_name(unsigned s);
 const char *end_reason_name(unsigned s);

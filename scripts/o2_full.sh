@@ -9,12 +9,19 @@
 #   --assemble   re-assemble the regions first (llvm-mc; inventory/isa/cdna4/o2_regions.json)
 #
 #   RJB          the pinned rocjitsu Release build (read-only)
-#   O2REC_BUILD  recorder build directory (default ~/rjisa-builds/o2rec)
+#   O2REC_BUILD  recorder build directory (default ~/rjisa-builds/o2rec, the shared build, which
+#                is refused unless O2REC_ALLOW_SHARED=1: the integrator; P171)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RJB:=$HOME/rj-arith-upstream/build-rocjitsu-e74d2436}"
 : "${O2REC_BUILD:=$HOME/rjisa-builds/o2rec}"
 export RJB O2REC_BUILD PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
+if [ "$(realpath -m "$O2REC_BUILD")" = "$(realpath -m "$HOME/rjisa-builds/o2rec")" ] &&
+    [ "${O2REC_ALLOW_SHARED:-}" != 1 ]; then
+  echo "o2_full.sh: ~/rjisa-builds/o2rec is the shared recorder build; set a private O2REC_BUILD" \
+    "(or O2REC_ALLOW_SHARED=1)" >&2
+  exit 1
+fi
 fixtures=0
 for a in "$@"; do
   case "$a" in
