@@ -1257,13 +1257,13 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 89, decided gaps: 0.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 344, decided gaps: 0.
 
 | status | classes |
 |---|---|
-| not-started | 1615 |
+| not-started | 1444 |
 | partial | 3 |
-| passing | 5 |
+| passing | 176 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
@@ -1274,13 +1274,13 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | U-VFP | VALU floating point | 394 | 394 | 394 | 0 | 0 | 0 | not-started |
 | U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 41 | 0 | 0 | 0 | not-started |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 1246 | 4 | 0 | 0 | partial |
-| U-ADDR | memory address calculation (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
-| U-MEMSYS | functional memory (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
-| U-ATOM | atomics | 195 | 195 | 195 | 0 | 0 | 0 | not-started |
+| U-ADDR | memory address calculation (every memory class) | 370 | 370 | 201 | 0 | 169 | 0 | partial |
+| U-MEMSYS | functional memory (every memory class) | 370 | 370 | 201 | 0 | 169 | 0 | partial |
+| U-ATOM | atomics | 195 | 195 | 123 | 0 | 72 | 0 | partial |
 | U-BUFFMT | buffer-format conversion | 0 | 0 | 0 | 0 | 0 | 0 | empty |
 | U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 0 | 1 | 0 | 0 | partial |
 | U-BARRIER | named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics) | 10 | 10 | 10 | 0 | 0 | 0 | not-started |
-| U-VIMAGE | VIMAGE tensor load/store to LDS | 2 | 2 | 2 | 0 | 0 | 0 | not-started |
+| U-VIMAGE | VIMAGE tensor load/store to LDS | 2 | 2 | 0 | 0 | 2 | 0 | passing |
 
 cdna5 by `families.json` family (one unit each; evidence rows by row status: `open-gap` is a gap no decided gap names, see `tools/o1_cdna5/o1.py`):
 
@@ -1290,23 +1290,27 @@ cdna5 by `families.json` family (one unit each; evidence rows by row status: `op
 | MEM_SMEM | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 | MEM_VBUFFER | 58 | 58 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 | MEM_VDS | 121 | 121 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
-| MEM_VFLAT | 61 | 61 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
-| MEM_VGLOBAL | 84 | 84 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
-| MEM_VSCRATCH | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| MEM_VFLAT | 61 | 0 | 0 | 61 | 0 | 93 | 0 | 0 | 0 | 0 | passing |
+| MEM_VGLOBAL | 84 | 0 | 0 | 84 | 0 | 120 | 0 | 0 | 0 | 0 | passing |
+| MEM_VSCRATCH | 24 | 0 | 0 | 24 | 0 | 24 | 0 | 0 | 0 | 0 | passing |
 | SALU | 201 | 200 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | partial |
 | SCTRL | 67 | 63 | 0 | 4 | 0 | 31 | 0 | 0 | 0 | 0 | partial |
 | VFP | 394 | 394 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
-| VIMAGE | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| VIMAGE | 2 | 0 | 0 | 2 | 0 | 18 | 0 | 0 | 0 | 0 | passing |
 | VINT | 539 | 537 | 2 | 0 | 0 | 20 | 0 | 24 | 0 | 0 | partial |
 | VOPD | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | partial |
 | WMMA | 41 | 41 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 
-O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 89 rows are stale.
+O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 344 rows are stale.
 
 | evidence | rows | stale |
 |---|---|---|
+| mem_vflat | 93 | 0 |
+| mem_vglobal | 120 | 0 |
+| mem_vscratch | 24 | 0 |
 | salu | 7 | 0 |
 | sctrl | 31 | 0 |
+| vimage | 18 | 0 |
 | vint | 44 | 0 |
 | vopd | 7 | 0 |
 
@@ -1326,10 +1330,10 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | VOP3P | 100 | 0 | 0 | 0 |
 | VDS | 128 | 0 | 0 | 0 |
 | VBUFFER | 58 | 0 | 0 | 0 |
-| VIMAGE | 2 | 0 | 0 | 0 |
-| VFLAT | 62 | 0 | 0 | 0 |
-| VSCRATCH | 24 | 0 | 0 | 0 |
-| VGLOBAL | 88 | 0 | 0 | 0 |
+| VIMAGE | 0 | 0 | 2 | 0 |
+| VFLAT | 1 | 0 | 61 | 0 |
+| VSCRATCH | 0 | 0 | 24 | 0 |
+| VGLOBAL | 4 | 0 | 84 | 0 |
 
 ### cdna5 U-SALU classes
 
@@ -2153,9 +2157,966 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1379 | DS_BPERMUTE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
 | 1380 | DS_BPERMUTE_FI_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
 
+### cdna5 U-ADDR classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 263 | S_LOAD_B32 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 264 | S_LOAD_B64 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 265 | S_LOAD_B128 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 266 | S_LOAD_B256 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 267 | S_LOAD_B512 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 268 | S_LOAD_B96 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 269 | S_LOAD_I8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 270 | S_LOAD_U8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 271 | S_LOAD_I16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 272 | S_LOAD_U16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 273 | S_BUFFER_LOAD_B32 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 274 | S_BUFFER_LOAD_B64 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 275 | S_BUFFER_LOAD_B128 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 276 | S_BUFFER_LOAD_B256 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 277 | S_BUFFER_LOAD_B512 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 278 | S_BUFFER_LOAD_B96 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 279 | S_BUFFER_LOAD_I8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 280 | S_BUFFER_LOAD_U8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 281 | S_BUFFER_LOAD_I16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 282 | S_BUFFER_LOAD_U16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1261 | DS_ADD_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1262 | DS_SUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1263 | DS_RSUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1264 | DS_INC_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1265 | DS_DEC_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1266 | DS_MIN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1267 | DS_MAX_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1268 | DS_MIN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1269 | DS_MAX_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1270 | DS_AND_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1271 | DS_OR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1272 | DS_XOR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1273 | DS_MSKOR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1274 | DS_STORE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1275 | DS_STORE_2ADDR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1276 | DS_STORE_2ADDR_STRIDE64_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1277 | DS_CMPSTORE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1278 | DS_MIN_NUM_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1279 | DS_MAX_NUM_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1281 | DS_ADD_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1282 | DS_STORE_B8 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1283 | DS_STORE_B16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1284 | DS_ADD_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1285 | DS_SUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1286 | DS_RSUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1287 | DS_INC_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1288 | DS_DEC_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1289 | DS_MIN_RTN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1290 | DS_MAX_RTN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1291 | DS_MIN_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1292 | DS_MAX_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1293 | DS_AND_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1294 | DS_OR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1295 | DS_XOR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1296 | DS_MSKOR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1297 | DS_STOREXCHG_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1298 | DS_STOREXCHG_2ADDR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1299 | DS_STOREXCHG_2ADDR_STRIDE64_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1300 | DS_CMPSTORE_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1301 | DS_MIN_NUM_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1302 | DS_MAX_NUM_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1304 | DS_LOAD_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1305 | DS_LOAD_2ADDR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1306 | DS_LOAD_2ADDR_STRIDE64_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1307 | DS_LOAD_I8 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1308 | DS_LOAD_U8 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1309 | DS_LOAD_I16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1310 | DS_LOAD_U16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1311 | DS_CONSUME | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1312 | DS_APPEND | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1313 | DS_ADD_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1314 | DS_SUB_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1315 | DS_RSUB_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1316 | DS_INC_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1317 | DS_DEC_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1318 | DS_MIN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1319 | DS_MAX_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1320 | DS_MIN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1321 | DS_MAX_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1322 | DS_AND_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1323 | DS_OR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1324 | DS_XOR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1325 | DS_MSKOR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1326 | DS_STORE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1327 | DS_STORE_2ADDR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1328 | DS_STORE_2ADDR_STRIDE64_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1329 | DS_CMPSTORE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1330 | DS_MIN_NUM_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1331 | DS_MAX_NUM_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1332 | DS_ADD_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1334 | DS_ADD_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1335 | DS_SUB_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1336 | DS_RSUB_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1337 | DS_INC_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1338 | DS_DEC_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1339 | DS_MIN_RTN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1340 | DS_MAX_RTN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1341 | DS_MIN_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1342 | DS_MAX_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1343 | DS_AND_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1344 | DS_OR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1345 | DS_XOR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1346 | DS_MSKOR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1347 | DS_STOREXCHG_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1348 | DS_STOREXCHG_2ADDR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1349 | DS_STOREXCHG_2ADDR_STRIDE64_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1350 | DS_CMPSTORE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1351 | DS_MIN_NUM_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1352 | DS_MAX_NUM_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1353 | DS_ADD_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1355 | DS_LOAD_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1356 | DS_LOAD_2ADDR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1357 | DS_LOAD_2ADDR_STRIDE64_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1358 | DS_ADD_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1359 | DS_CONDXCHG32_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1360 | DS_COND_SUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1361 | DS_SUB_CLAMP_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1362 | DS_PK_ADD_F16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1363 | DS_PK_ADD_BF16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1364 | DS_STORE_B8_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1365 | DS_STORE_B16_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1366 | DS_LOAD_U8_D16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1367 | DS_LOAD_U8_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1368 | DS_LOAD_I8_D16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1369 | DS_LOAD_I8_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1370 | DS_LOAD_U16_D16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1371 | DS_LOAD_U16_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1372 | DS_COND_SUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1373 | DS_SUB_CLAMP_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1374 | DS_PK_ADD_RTN_F16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1375 | DS_PK_ADD_RTN_BF16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1376 | DS_STORE_ADDTID_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1377 | DS_LOAD_ADDTID_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1381 | DS_STORE_B96 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1382 | DS_STORE_B128 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1383 | DS_LOAD_TR4_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1384 | DS_LOAD_TR6_B96 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1385 | DS_LOAD_TR16_B128 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1386 | DS_LOAD_TR8_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1387 | DS_LOAD_B96 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1388 | DS_LOAD_B128 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1389 | BUFFER_LOAD_U8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1390 | BUFFER_LOAD_I8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1391 | BUFFER_LOAD_U16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1392 | BUFFER_LOAD_I16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1393 | BUFFER_LOAD_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1394 | BUFFER_LOAD_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1395 | BUFFER_LOAD_B96 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1396 | BUFFER_LOAD_B128 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1397 | BUFFER_STORE_B8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1398 | BUFFER_STORE_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1399 | BUFFER_STORE_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1400 | BUFFER_STORE_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1401 | BUFFER_STORE_B96 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1402 | BUFFER_STORE_B128 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1403 | BUFFER_LOAD_D16_U8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1404 | BUFFER_LOAD_D16_I8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1405 | BUFFER_LOAD_D16_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1406 | BUFFER_LOAD_D16_HI_U8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1407 | BUFFER_LOAD_D16_HI_I8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1408 | BUFFER_LOAD_D16_HI_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1409 | BUFFER_STORE_D16_HI_B8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1410 | BUFFER_STORE_D16_HI_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1411 | BUFFER_ATOMIC_SWAP_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1412 | BUFFER_ATOMIC_CMPSWAP_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1413 | BUFFER_ATOMIC_ADD_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1414 | BUFFER_ATOMIC_SUB_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1415 | BUFFER_ATOMIC_SUB_CLAMP_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1416 | BUFFER_ATOMIC_MIN_I32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1417 | BUFFER_ATOMIC_MIN_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1418 | BUFFER_ATOMIC_MAX_I32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1419 | BUFFER_ATOMIC_MAX_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1420 | BUFFER_ATOMIC_AND_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1421 | BUFFER_ATOMIC_OR_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1422 | BUFFER_ATOMIC_XOR_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1423 | BUFFER_ATOMIC_INC_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1424 | BUFFER_ATOMIC_DEC_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1425 | BUFFER_ATOMIC_SWAP_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1426 | BUFFER_ATOMIC_CMPSWAP_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1427 | BUFFER_ATOMIC_ADD_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1428 | BUFFER_ATOMIC_SUB_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1429 | BUFFER_ATOMIC_MIN_I64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1430 | BUFFER_ATOMIC_MIN_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1431 | BUFFER_ATOMIC_MAX_I64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1432 | BUFFER_ATOMIC_MAX_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1433 | BUFFER_ATOMIC_AND_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1434 | BUFFER_ATOMIC_OR_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1435 | BUFFER_ATOMIC_XOR_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1436 | BUFFER_ATOMIC_INC_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1437 | BUFFER_ATOMIC_DEC_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1438 | BUFFER_ATOMIC_COND_SUB_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1439 | BUFFER_ATOMIC_MIN_NUM_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1440 | BUFFER_ATOMIC_MAX_NUM_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1441 | BUFFER_ATOMIC_ADD_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1442 | BUFFER_ATOMIC_ADD_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1443 | BUFFER_ATOMIC_PK_ADD_F16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1444 | BUFFER_ATOMIC_PK_ADD_BF16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1445 | BUFFER_ATOMIC_MIN_NUM_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1446 | BUFFER_ATOMIC_MAX_NUM_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1449 | FLAT_LOAD_U8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1450 | FLAT_LOAD_I8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1451 | FLAT_LOAD_U16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1452 | FLAT_LOAD_I16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1453 | FLAT_LOAD_B32 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1454 | FLAT_LOAD_B64 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1455 | FLAT_LOAD_B96 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1456 | FLAT_LOAD_B128 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1457 | FLAT_STORE_B8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1458 | FLAT_STORE_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1459 | FLAT_STORE_B32 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1460 | FLAT_STORE_B64 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1461 | FLAT_STORE_B96 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1462 | FLAT_STORE_B128 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1463 | FLAT_LOAD_D16_U8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1464 | FLAT_LOAD_D16_I8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1465 | FLAT_LOAD_D16_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1466 | FLAT_LOAD_D16_HI_U8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1467 | FLAT_LOAD_D16_HI_I8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1468 | FLAT_LOAD_D16_HI_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1469 | FLAT_STORE_D16_HI_B8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1470 | FLAT_STORE_D16_HI_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1471 | FLAT_ATOMIC_SWAP_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1472 | FLAT_ATOMIC_CMPSWAP_B32 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1473 | FLAT_ATOMIC_ADD_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1474 | FLAT_ATOMIC_SUB_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1475 | FLAT_ATOMIC_SUB_CLAMP_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1476 | FLAT_ATOMIC_MIN_I32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1477 | FLAT_ATOMIC_MIN_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1478 | FLAT_ATOMIC_MAX_I32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1479 | FLAT_ATOMIC_MAX_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1480 | FLAT_ATOMIC_AND_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1481 | FLAT_ATOMIC_OR_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1482 | FLAT_ATOMIC_XOR_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1483 | FLAT_ATOMIC_INC_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1484 | FLAT_ATOMIC_DEC_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1485 | FLAT_ATOMIC_SWAP_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1486 | FLAT_ATOMIC_CMPSWAP_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1487 | FLAT_ATOMIC_ADD_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1488 | FLAT_ATOMIC_SUB_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1489 | FLAT_ATOMIC_MIN_I64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1490 | FLAT_ATOMIC_MIN_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1491 | FLAT_ATOMIC_MAX_I64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1492 | FLAT_ATOMIC_MAX_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1493 | FLAT_ATOMIC_AND_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1494 | FLAT_ATOMIC_OR_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1495 | FLAT_ATOMIC_XOR_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1496 | FLAT_ATOMIC_INC_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1497 | FLAT_ATOMIC_DEC_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1498 | FLAT_ATOMIC_COND_SUB_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1499 | FLAT_ATOMIC_MIN_NUM_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1500 | FLAT_ATOMIC_MAX_NUM_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1501 | FLAT_ATOMIC_ADD_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1502 | FLAT_ATOMIC_ADD_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1503 | FLAT_ATOMIC_PK_ADD_F16 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1504 | FLAT_ATOMIC_PK_ADD_BF16 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1505 | FLAT_ATOMIC_MIN_NUM_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1506 | FLAT_ATOMIC_MAX_NUM_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1508 | FLAT_LOAD_MONITOR_B32 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1509 | FLAT_LOAD_MONITOR_B64 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1510 | FLAT_LOAD_MONITOR_B128 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1511 | SCRATCH_LOAD_U8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1512 | SCRATCH_LOAD_I8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1513 | SCRATCH_LOAD_U16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1514 | SCRATCH_LOAD_I16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1515 | SCRATCH_LOAD_B32 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1516 | SCRATCH_LOAD_B64 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1517 | SCRATCH_LOAD_B96 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1518 | SCRATCH_LOAD_B128 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1519 | SCRATCH_STORE_B8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1520 | SCRATCH_STORE_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1521 | SCRATCH_STORE_B32 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1522 | SCRATCH_STORE_B64 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1523 | SCRATCH_STORE_B96 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1524 | SCRATCH_STORE_B128 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1525 | SCRATCH_LOAD_D16_U8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1526 | SCRATCH_LOAD_D16_I8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1527 | SCRATCH_LOAD_D16_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1528 | SCRATCH_LOAD_D16_HI_U8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1529 | SCRATCH_LOAD_D16_HI_I8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1530 | SCRATCH_LOAD_D16_HI_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1531 | SCRATCH_STORE_D16_HI_B8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1532 | SCRATCH_STORE_D16_HI_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1533 | SCRATCH_LOAD_BLOCK | VSCRATCH | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1534 | SCRATCH_STORE_BLOCK | VSCRATCH | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1535 | GLOBAL_LOAD_U8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1536 | GLOBAL_LOAD_I8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1537 | GLOBAL_LOAD_U16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1538 | GLOBAL_LOAD_I16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1539 | GLOBAL_LOAD_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1540 | GLOBAL_LOAD_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1541 | GLOBAL_LOAD_B96 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1542 | GLOBAL_LOAD_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1543 | GLOBAL_STORE_B8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1544 | GLOBAL_STORE_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1545 | GLOBAL_STORE_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1546 | GLOBAL_STORE_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1547 | GLOBAL_STORE_B96 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1548 | GLOBAL_STORE_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1549 | GLOBAL_LOAD_D16_U8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1550 | GLOBAL_LOAD_D16_I8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1551 | GLOBAL_LOAD_D16_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1552 | GLOBAL_LOAD_D16_HI_U8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1553 | GLOBAL_LOAD_D16_HI_I8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1554 | GLOBAL_LOAD_D16_HI_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1555 | GLOBAL_STORE_D16_HI_B8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1556 | GLOBAL_STORE_D16_HI_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1557 | GLOBAL_LOAD_ADDTID_B32 | VGLOBAL | passing | 0 | 14 | 0 | 0 | 0 | 0 | 7 |  |
+| 1558 | GLOBAL_STORE_ADDTID_B32 | VGLOBAL | passing | 0 | 14 | 0 | 0 | 0 | 0 | 7 |  |
+| 1561 | GLOBAL_ATOMIC_SWAP_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1562 | GLOBAL_ATOMIC_CMPSWAP_B32 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1563 | GLOBAL_ATOMIC_ADD_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1564 | GLOBAL_ATOMIC_SUB_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1565 | GLOBAL_ATOMIC_SUB_CLAMP_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1566 | GLOBAL_ATOMIC_MIN_I32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1567 | GLOBAL_ATOMIC_MIN_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1568 | GLOBAL_ATOMIC_MAX_I32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1569 | GLOBAL_ATOMIC_MAX_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1570 | GLOBAL_ATOMIC_AND_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1571 | GLOBAL_ATOMIC_OR_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1572 | GLOBAL_ATOMIC_XOR_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1573 | GLOBAL_ATOMIC_INC_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1574 | GLOBAL_ATOMIC_DEC_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1575 | GLOBAL_ATOMIC_SWAP_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1576 | GLOBAL_ATOMIC_CMPSWAP_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1577 | GLOBAL_ATOMIC_ADD_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1578 | GLOBAL_ATOMIC_SUB_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1579 | GLOBAL_ATOMIC_MIN_I64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1580 | GLOBAL_ATOMIC_MIN_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1581 | GLOBAL_ATOMIC_MAX_I64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1582 | GLOBAL_ATOMIC_MAX_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1583 | GLOBAL_ATOMIC_AND_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1584 | GLOBAL_ATOMIC_OR_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1585 | GLOBAL_ATOMIC_XOR_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1586 | GLOBAL_ATOMIC_INC_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1587 | GLOBAL_ATOMIC_DEC_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1589 | GLOBAL_ATOMIC_COND_SUB_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1590 | GLOBAL_ATOMIC_MIN_NUM_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1591 | GLOBAL_ATOMIC_MAX_NUM_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1592 | GLOBAL_LOAD_BLOCK | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1593 | GLOBAL_STORE_BLOCK | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1594 | GLOBAL_ATOMIC_ADD_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1595 | GLOBAL_ATOMIC_ADD_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1596 | GLOBAL_LOAD_TR16_B128 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1597 | GLOBAL_LOAD_TR8_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1598 | GLOBAL_ATOMIC_PK_ADD_F16 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1599 | GLOBAL_ATOMIC_PK_ADD_BF16 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1600 | GLOBAL_ATOMIC_MIN_NUM_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1601 | GLOBAL_ATOMIC_MAX_NUM_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1603 | GLOBAL_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | passing | 0 | 18 | 0 | 0 | 0 | 0 | 7 |  |
+| 1604 | GLOBAL_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | passing | 0 | 20 | 0 | 0 | 0 | 0 | 7 |  |
+| 1605 | GLOBAL_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | passing | 0 | 20 | 0 | 0 | 0 | 0 | 7 |  |
+| 1606 | GLOBAL_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | passing | 0 | 20 | 0 | 0 | 0 | 0 | 7 |  |
+| 1607 | GLOBAL_STORE_ASYNC_FROM_LDS_B8 | VGLOBAL | passing | 0 | 19 | 0 | 0 | 0 | 0 | 7 |  |
+| 1608 | GLOBAL_STORE_ASYNC_FROM_LDS_B32 | VGLOBAL | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1609 | GLOBAL_STORE_ASYNC_FROM_LDS_B64 | VGLOBAL | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1610 | GLOBAL_STORE_ASYNC_FROM_LDS_B128 | VGLOBAL | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1611 | CLUSTER_LOAD_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1612 | CLUSTER_LOAD_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1613 | CLUSTER_LOAD_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1614 | CLUSTER_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1615 | CLUSTER_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1616 | CLUSTER_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1617 | CLUSTER_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1618 | GLOBAL_LOAD_MONITOR_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1619 | GLOBAL_LOAD_MONITOR_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1620 | GLOBAL_LOAD_MONITOR_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1621 | GLOBAL_LOAD_TR4_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1622 | GLOBAL_LOAD_TR6_B96 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+
+### cdna5 U-MEMSYS classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 263 | S_LOAD_B32 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 264 | S_LOAD_B64 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 265 | S_LOAD_B128 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 266 | S_LOAD_B256 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 267 | S_LOAD_B512 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 268 | S_LOAD_B96 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 269 | S_LOAD_I8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 270 | S_LOAD_U8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 271 | S_LOAD_I16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 272 | S_LOAD_U16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 273 | S_BUFFER_LOAD_B32 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 274 | S_BUFFER_LOAD_B64 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 275 | S_BUFFER_LOAD_B128 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 276 | S_BUFFER_LOAD_B256 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 277 | S_BUFFER_LOAD_B512 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 278 | S_BUFFER_LOAD_B96 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 279 | S_BUFFER_LOAD_I8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 280 | S_BUFFER_LOAD_U8 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 281 | S_BUFFER_LOAD_I16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 282 | S_BUFFER_LOAD_U16 | SMEM | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1261 | DS_ADD_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1262 | DS_SUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1263 | DS_RSUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1264 | DS_INC_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1265 | DS_DEC_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1266 | DS_MIN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1267 | DS_MAX_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1268 | DS_MIN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1269 | DS_MAX_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1270 | DS_AND_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1271 | DS_OR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1272 | DS_XOR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1273 | DS_MSKOR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1274 | DS_STORE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1275 | DS_STORE_2ADDR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1276 | DS_STORE_2ADDR_STRIDE64_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1277 | DS_CMPSTORE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1278 | DS_MIN_NUM_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1279 | DS_MAX_NUM_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1281 | DS_ADD_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1282 | DS_STORE_B8 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1283 | DS_STORE_B16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1284 | DS_ADD_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1285 | DS_SUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1286 | DS_RSUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1287 | DS_INC_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1288 | DS_DEC_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1289 | DS_MIN_RTN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1290 | DS_MAX_RTN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1291 | DS_MIN_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1292 | DS_MAX_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1293 | DS_AND_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1294 | DS_OR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1295 | DS_XOR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1296 | DS_MSKOR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1297 | DS_STOREXCHG_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1298 | DS_STOREXCHG_2ADDR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1299 | DS_STOREXCHG_2ADDR_STRIDE64_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1300 | DS_CMPSTORE_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1301 | DS_MIN_NUM_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1302 | DS_MAX_NUM_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1304 | DS_LOAD_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1305 | DS_LOAD_2ADDR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1306 | DS_LOAD_2ADDR_STRIDE64_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1307 | DS_LOAD_I8 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1308 | DS_LOAD_U8 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1309 | DS_LOAD_I16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1310 | DS_LOAD_U16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1311 | DS_CONSUME | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1312 | DS_APPEND | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1313 | DS_ADD_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1314 | DS_SUB_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1315 | DS_RSUB_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1316 | DS_INC_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1317 | DS_DEC_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1318 | DS_MIN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1319 | DS_MAX_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1320 | DS_MIN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1321 | DS_MAX_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1322 | DS_AND_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1323 | DS_OR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1324 | DS_XOR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1325 | DS_MSKOR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1326 | DS_STORE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1327 | DS_STORE_2ADDR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1328 | DS_STORE_2ADDR_STRIDE64_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1329 | DS_CMPSTORE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1330 | DS_MIN_NUM_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1331 | DS_MAX_NUM_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1332 | DS_ADD_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1334 | DS_ADD_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1335 | DS_SUB_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1336 | DS_RSUB_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1337 | DS_INC_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1338 | DS_DEC_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1339 | DS_MIN_RTN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1340 | DS_MAX_RTN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1341 | DS_MIN_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1342 | DS_MAX_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1343 | DS_AND_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1344 | DS_OR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1345 | DS_XOR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1346 | DS_MSKOR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1347 | DS_STOREXCHG_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1348 | DS_STOREXCHG_2ADDR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1349 | DS_STOREXCHG_2ADDR_STRIDE64_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1350 | DS_CMPSTORE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1351 | DS_MIN_NUM_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1352 | DS_MAX_NUM_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1353 | DS_ADD_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1355 | DS_LOAD_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1356 | DS_LOAD_2ADDR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1357 | DS_LOAD_2ADDR_STRIDE64_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1358 | DS_ADD_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1359 | DS_CONDXCHG32_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1360 | DS_COND_SUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1361 | DS_SUB_CLAMP_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1362 | DS_PK_ADD_F16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1363 | DS_PK_ADD_BF16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1364 | DS_STORE_B8_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1365 | DS_STORE_B16_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1366 | DS_LOAD_U8_D16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1367 | DS_LOAD_U8_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1368 | DS_LOAD_I8_D16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1369 | DS_LOAD_I8_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1370 | DS_LOAD_U16_D16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1371 | DS_LOAD_U16_D16_HI | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1372 | DS_COND_SUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1373 | DS_SUB_CLAMP_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1374 | DS_PK_ADD_RTN_F16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1375 | DS_PK_ADD_RTN_BF16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1376 | DS_STORE_ADDTID_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1377 | DS_LOAD_ADDTID_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1381 | DS_STORE_B96 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1382 | DS_STORE_B128 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1383 | DS_LOAD_TR4_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1384 | DS_LOAD_TR6_B96 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1385 | DS_LOAD_TR16_B128 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1386 | DS_LOAD_TR8_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1387 | DS_LOAD_B96 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1388 | DS_LOAD_B128 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1389 | BUFFER_LOAD_U8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1390 | BUFFER_LOAD_I8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1391 | BUFFER_LOAD_U16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1392 | BUFFER_LOAD_I16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1393 | BUFFER_LOAD_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1394 | BUFFER_LOAD_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1395 | BUFFER_LOAD_B96 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1396 | BUFFER_LOAD_B128 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1397 | BUFFER_STORE_B8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1398 | BUFFER_STORE_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1399 | BUFFER_STORE_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1400 | BUFFER_STORE_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1401 | BUFFER_STORE_B96 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1402 | BUFFER_STORE_B128 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1403 | BUFFER_LOAD_D16_U8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1404 | BUFFER_LOAD_D16_I8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1405 | BUFFER_LOAD_D16_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1406 | BUFFER_LOAD_D16_HI_U8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1407 | BUFFER_LOAD_D16_HI_I8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1408 | BUFFER_LOAD_D16_HI_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1409 | BUFFER_STORE_D16_HI_B8 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1410 | BUFFER_STORE_D16_HI_B16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1411 | BUFFER_ATOMIC_SWAP_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1412 | BUFFER_ATOMIC_CMPSWAP_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1413 | BUFFER_ATOMIC_ADD_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1414 | BUFFER_ATOMIC_SUB_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1415 | BUFFER_ATOMIC_SUB_CLAMP_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1416 | BUFFER_ATOMIC_MIN_I32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1417 | BUFFER_ATOMIC_MIN_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1418 | BUFFER_ATOMIC_MAX_I32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1419 | BUFFER_ATOMIC_MAX_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1420 | BUFFER_ATOMIC_AND_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1421 | BUFFER_ATOMIC_OR_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1422 | BUFFER_ATOMIC_XOR_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1423 | BUFFER_ATOMIC_INC_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1424 | BUFFER_ATOMIC_DEC_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1425 | BUFFER_ATOMIC_SWAP_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1426 | BUFFER_ATOMIC_CMPSWAP_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1427 | BUFFER_ATOMIC_ADD_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1428 | BUFFER_ATOMIC_SUB_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1429 | BUFFER_ATOMIC_MIN_I64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1430 | BUFFER_ATOMIC_MIN_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1431 | BUFFER_ATOMIC_MAX_I64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1432 | BUFFER_ATOMIC_MAX_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1433 | BUFFER_ATOMIC_AND_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1434 | BUFFER_ATOMIC_OR_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1435 | BUFFER_ATOMIC_XOR_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1436 | BUFFER_ATOMIC_INC_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1437 | BUFFER_ATOMIC_DEC_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1438 | BUFFER_ATOMIC_COND_SUB_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1439 | BUFFER_ATOMIC_MIN_NUM_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1440 | BUFFER_ATOMIC_MAX_NUM_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1441 | BUFFER_ATOMIC_ADD_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1442 | BUFFER_ATOMIC_ADD_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1443 | BUFFER_ATOMIC_PK_ADD_F16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1444 | BUFFER_ATOMIC_PK_ADD_BF16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1445 | BUFFER_ATOMIC_MIN_NUM_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1446 | BUFFER_ATOMIC_MAX_NUM_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1449 | FLAT_LOAD_U8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1450 | FLAT_LOAD_I8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1451 | FLAT_LOAD_U16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1452 | FLAT_LOAD_I16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1453 | FLAT_LOAD_B32 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1454 | FLAT_LOAD_B64 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1455 | FLAT_LOAD_B96 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1456 | FLAT_LOAD_B128 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1457 | FLAT_STORE_B8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1458 | FLAT_STORE_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1459 | FLAT_STORE_B32 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1460 | FLAT_STORE_B64 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1461 | FLAT_STORE_B96 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1462 | FLAT_STORE_B128 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1463 | FLAT_LOAD_D16_U8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1464 | FLAT_LOAD_D16_I8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1465 | FLAT_LOAD_D16_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1466 | FLAT_LOAD_D16_HI_U8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1467 | FLAT_LOAD_D16_HI_I8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1468 | FLAT_LOAD_D16_HI_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1469 | FLAT_STORE_D16_HI_B8 | VFLAT | passing | 0 | 31 | 0 | 0 | 0 | 0 | 7 |  |
+| 1470 | FLAT_STORE_D16_HI_B16 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1471 | FLAT_ATOMIC_SWAP_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1472 | FLAT_ATOMIC_CMPSWAP_B32 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1473 | FLAT_ATOMIC_ADD_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1474 | FLAT_ATOMIC_SUB_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1475 | FLAT_ATOMIC_SUB_CLAMP_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1476 | FLAT_ATOMIC_MIN_I32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1477 | FLAT_ATOMIC_MIN_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1478 | FLAT_ATOMIC_MAX_I32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1479 | FLAT_ATOMIC_MAX_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1480 | FLAT_ATOMIC_AND_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1481 | FLAT_ATOMIC_OR_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1482 | FLAT_ATOMIC_XOR_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1483 | FLAT_ATOMIC_INC_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1484 | FLAT_ATOMIC_DEC_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1485 | FLAT_ATOMIC_SWAP_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1486 | FLAT_ATOMIC_CMPSWAP_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1487 | FLAT_ATOMIC_ADD_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1488 | FLAT_ATOMIC_SUB_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1489 | FLAT_ATOMIC_MIN_I64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1490 | FLAT_ATOMIC_MIN_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1491 | FLAT_ATOMIC_MAX_I64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1492 | FLAT_ATOMIC_MAX_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1493 | FLAT_ATOMIC_AND_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1494 | FLAT_ATOMIC_OR_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1495 | FLAT_ATOMIC_XOR_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1496 | FLAT_ATOMIC_INC_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1497 | FLAT_ATOMIC_DEC_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1498 | FLAT_ATOMIC_COND_SUB_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1499 | FLAT_ATOMIC_MIN_NUM_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1500 | FLAT_ATOMIC_MAX_NUM_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1501 | FLAT_ATOMIC_ADD_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1502 | FLAT_ATOMIC_ADD_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1503 | FLAT_ATOMIC_PK_ADD_F16 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1504 | FLAT_ATOMIC_PK_ADD_BF16 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1505 | FLAT_ATOMIC_MIN_NUM_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1506 | FLAT_ATOMIC_MAX_NUM_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1508 | FLAT_LOAD_MONITOR_B32 | VFLAT | passing | 0 | 33 | 0 | 0 | 0 | 0 | 7 |  |
+| 1509 | FLAT_LOAD_MONITOR_B64 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1510 | FLAT_LOAD_MONITOR_B128 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1511 | SCRATCH_LOAD_U8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1512 | SCRATCH_LOAD_I8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1513 | SCRATCH_LOAD_U16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1514 | SCRATCH_LOAD_I16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1515 | SCRATCH_LOAD_B32 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1516 | SCRATCH_LOAD_B64 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1517 | SCRATCH_LOAD_B96 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1518 | SCRATCH_LOAD_B128 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1519 | SCRATCH_STORE_B8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1520 | SCRATCH_STORE_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1521 | SCRATCH_STORE_B32 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1522 | SCRATCH_STORE_B64 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1523 | SCRATCH_STORE_B96 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1524 | SCRATCH_STORE_B128 | VSCRATCH | passing | 0 | 23 | 0 | 0 | 0 | 0 | 7 |  |
+| 1525 | SCRATCH_LOAD_D16_U8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1526 | SCRATCH_LOAD_D16_I8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1527 | SCRATCH_LOAD_D16_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1528 | SCRATCH_LOAD_D16_HI_U8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1529 | SCRATCH_LOAD_D16_HI_I8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1530 | SCRATCH_LOAD_D16_HI_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1531 | SCRATCH_STORE_D16_HI_B8 | VSCRATCH | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1532 | SCRATCH_STORE_D16_HI_B16 | VSCRATCH | passing | 0 | 22 | 0 | 0 | 0 | 0 | 7 |  |
+| 1533 | SCRATCH_LOAD_BLOCK | VSCRATCH | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1534 | SCRATCH_STORE_BLOCK | VSCRATCH | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1535 | GLOBAL_LOAD_U8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1536 | GLOBAL_LOAD_I8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1537 | GLOBAL_LOAD_U16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1538 | GLOBAL_LOAD_I16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1539 | GLOBAL_LOAD_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1540 | GLOBAL_LOAD_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1541 | GLOBAL_LOAD_B96 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1542 | GLOBAL_LOAD_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1543 | GLOBAL_STORE_B8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1544 | GLOBAL_STORE_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1545 | GLOBAL_STORE_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1546 | GLOBAL_STORE_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1547 | GLOBAL_STORE_B96 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1548 | GLOBAL_STORE_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1549 | GLOBAL_LOAD_D16_U8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1550 | GLOBAL_LOAD_D16_I8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1551 | GLOBAL_LOAD_D16_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1552 | GLOBAL_LOAD_D16_HI_U8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1553 | GLOBAL_LOAD_D16_HI_I8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1554 | GLOBAL_LOAD_D16_HI_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1555 | GLOBAL_STORE_D16_HI_B8 | VGLOBAL | passing | 0 | 25 | 0 | 0 | 0 | 0 | 7 |  |
+| 1556 | GLOBAL_STORE_D16_HI_B16 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1557 | GLOBAL_LOAD_ADDTID_B32 | VGLOBAL | passing | 0 | 14 | 0 | 0 | 0 | 0 | 7 |  |
+| 1558 | GLOBAL_STORE_ADDTID_B32 | VGLOBAL | passing | 0 | 14 | 0 | 0 | 0 | 0 | 7 |  |
+| 1561 | GLOBAL_ATOMIC_SWAP_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1562 | GLOBAL_ATOMIC_CMPSWAP_B32 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1563 | GLOBAL_ATOMIC_ADD_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1564 | GLOBAL_ATOMIC_SUB_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1565 | GLOBAL_ATOMIC_SUB_CLAMP_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1566 | GLOBAL_ATOMIC_MIN_I32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1567 | GLOBAL_ATOMIC_MIN_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1568 | GLOBAL_ATOMIC_MAX_I32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1569 | GLOBAL_ATOMIC_MAX_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1570 | GLOBAL_ATOMIC_AND_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1571 | GLOBAL_ATOMIC_OR_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1572 | GLOBAL_ATOMIC_XOR_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1573 | GLOBAL_ATOMIC_INC_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1574 | GLOBAL_ATOMIC_DEC_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1575 | GLOBAL_ATOMIC_SWAP_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1576 | GLOBAL_ATOMIC_CMPSWAP_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1577 | GLOBAL_ATOMIC_ADD_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1578 | GLOBAL_ATOMIC_SUB_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1579 | GLOBAL_ATOMIC_MIN_I64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1580 | GLOBAL_ATOMIC_MIN_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1581 | GLOBAL_ATOMIC_MAX_I64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1582 | GLOBAL_ATOMIC_MAX_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1583 | GLOBAL_ATOMIC_AND_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1584 | GLOBAL_ATOMIC_OR_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1585 | GLOBAL_ATOMIC_XOR_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1586 | GLOBAL_ATOMIC_INC_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1587 | GLOBAL_ATOMIC_DEC_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1589 | GLOBAL_ATOMIC_COND_SUB_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1590 | GLOBAL_ATOMIC_MIN_NUM_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1591 | GLOBAL_ATOMIC_MAX_NUM_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1592 | GLOBAL_LOAD_BLOCK | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1593 | GLOBAL_STORE_BLOCK | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1594 | GLOBAL_ATOMIC_ADD_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1595 | GLOBAL_ATOMIC_ADD_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1596 | GLOBAL_LOAD_TR16_B128 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1597 | GLOBAL_LOAD_TR8_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1598 | GLOBAL_ATOMIC_PK_ADD_F16 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1599 | GLOBAL_ATOMIC_PK_ADD_BF16 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1600 | GLOBAL_ATOMIC_MIN_NUM_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1601 | GLOBAL_ATOMIC_MAX_NUM_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1603 | GLOBAL_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | passing | 0 | 18 | 0 | 0 | 0 | 0 | 7 |  |
+| 1604 | GLOBAL_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | passing | 0 | 20 | 0 | 0 | 0 | 0 | 7 |  |
+| 1605 | GLOBAL_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | passing | 0 | 20 | 0 | 0 | 0 | 0 | 7 |  |
+| 1606 | GLOBAL_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | passing | 0 | 20 | 0 | 0 | 0 | 0 | 7 |  |
+| 1607 | GLOBAL_STORE_ASYNC_FROM_LDS_B8 | VGLOBAL | passing | 0 | 19 | 0 | 0 | 0 | 0 | 7 |  |
+| 1608 | GLOBAL_STORE_ASYNC_FROM_LDS_B32 | VGLOBAL | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1609 | GLOBAL_STORE_ASYNC_FROM_LDS_B64 | VGLOBAL | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1610 | GLOBAL_STORE_ASYNC_FROM_LDS_B128 | VGLOBAL | passing | 0 | 21 | 0 | 0 | 0 | 0 | 7 |  |
+| 1611 | CLUSTER_LOAD_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1612 | CLUSTER_LOAD_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1613 | CLUSTER_LOAD_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1614 | CLUSTER_LOAD_ASYNC_TO_LDS_B8 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1615 | CLUSTER_LOAD_ASYNC_TO_LDS_B32 | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1616 | CLUSTER_LOAD_ASYNC_TO_LDS_B64 | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1617 | CLUSTER_LOAD_ASYNC_TO_LDS_B128 | VGLOBAL | passing | 0 | 30 | 0 | 0 | 0 | 0 | 7 |  |
+| 1618 | GLOBAL_LOAD_MONITOR_B32 | VGLOBAL | passing | 0 | 27 | 0 | 0 | 0 | 0 | 7 |  |
+| 1619 | GLOBAL_LOAD_MONITOR_B64 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1620 | GLOBAL_LOAD_MONITOR_B128 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1621 | GLOBAL_LOAD_TR4_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1622 | GLOBAL_LOAD_TR6_B96 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+
+### cdna5 U-ATOM classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1261 | DS_ADD_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1262 | DS_SUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1263 | DS_RSUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1264 | DS_INC_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1265 | DS_DEC_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1266 | DS_MIN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1267 | DS_MAX_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1268 | DS_MIN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1269 | DS_MAX_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1270 | DS_AND_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1271 | DS_OR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1272 | DS_XOR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1273 | DS_MSKOR_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1277 | DS_CMPSTORE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1278 | DS_MIN_NUM_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1279 | DS_MAX_NUM_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1281 | DS_ADD_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1284 | DS_ADD_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1285 | DS_SUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1286 | DS_RSUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1287 | DS_INC_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1288 | DS_DEC_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1289 | DS_MIN_RTN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1290 | DS_MAX_RTN_I32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1291 | DS_MIN_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1292 | DS_MAX_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1293 | DS_AND_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1294 | DS_OR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1295 | DS_XOR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1296 | DS_MSKOR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1297 | DS_STOREXCHG_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1298 | DS_STOREXCHG_2ADDR_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1299 | DS_STOREXCHG_2ADDR_STRIDE64_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1300 | DS_CMPSTORE_RTN_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1301 | DS_MIN_NUM_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1302 | DS_MAX_NUM_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1311 | DS_CONSUME | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1312 | DS_APPEND | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1313 | DS_ADD_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1314 | DS_SUB_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1315 | DS_RSUB_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1316 | DS_INC_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1317 | DS_DEC_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1318 | DS_MIN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1319 | DS_MAX_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1320 | DS_MIN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1321 | DS_MAX_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1322 | DS_AND_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1323 | DS_OR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1324 | DS_XOR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1325 | DS_MSKOR_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1329 | DS_CMPSTORE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1330 | DS_MIN_NUM_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1331 | DS_MAX_NUM_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1332 | DS_ADD_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1333 | DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1334 | DS_ADD_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1335 | DS_SUB_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1336 | DS_RSUB_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1337 | DS_INC_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1338 | DS_DEC_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1339 | DS_MIN_RTN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1340 | DS_MAX_RTN_I64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1341 | DS_MIN_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1342 | DS_MAX_RTN_U64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1343 | DS_AND_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1344 | DS_OR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1345 | DS_XOR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1346 | DS_MSKOR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1347 | DS_STOREXCHG_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1348 | DS_STOREXCHG_2ADDR_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1349 | DS_STOREXCHG_2ADDR_STRIDE64_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1350 | DS_CMPSTORE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1351 | DS_MIN_NUM_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1352 | DS_MAX_NUM_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1353 | DS_ADD_RTN_F64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1354 | DS_ATOMIC_BARRIER_ARRIVE_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1358 | DS_ADD_RTN_F32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1359 | DS_CONDXCHG32_RTN_B64 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1360 | DS_COND_SUB_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1361 | DS_SUB_CLAMP_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1362 | DS_PK_ADD_F16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1363 | DS_PK_ADD_BF16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1372 | DS_COND_SUB_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1373 | DS_SUB_CLAMP_RTN_U32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1374 | DS_PK_ADD_RTN_F16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1375 | DS_PK_ADD_RTN_BF16 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1411 | BUFFER_ATOMIC_SWAP_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1412 | BUFFER_ATOMIC_CMPSWAP_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1413 | BUFFER_ATOMIC_ADD_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1414 | BUFFER_ATOMIC_SUB_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1415 | BUFFER_ATOMIC_SUB_CLAMP_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1416 | BUFFER_ATOMIC_MIN_I32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1417 | BUFFER_ATOMIC_MIN_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1418 | BUFFER_ATOMIC_MAX_I32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1419 | BUFFER_ATOMIC_MAX_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1420 | BUFFER_ATOMIC_AND_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1421 | BUFFER_ATOMIC_OR_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1422 | BUFFER_ATOMIC_XOR_B32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1423 | BUFFER_ATOMIC_INC_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1424 | BUFFER_ATOMIC_DEC_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1425 | BUFFER_ATOMIC_SWAP_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1426 | BUFFER_ATOMIC_CMPSWAP_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1427 | BUFFER_ATOMIC_ADD_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1428 | BUFFER_ATOMIC_SUB_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1429 | BUFFER_ATOMIC_MIN_I64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1430 | BUFFER_ATOMIC_MIN_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1431 | BUFFER_ATOMIC_MAX_I64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1432 | BUFFER_ATOMIC_MAX_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1433 | BUFFER_ATOMIC_AND_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1434 | BUFFER_ATOMIC_OR_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1435 | BUFFER_ATOMIC_XOR_B64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1436 | BUFFER_ATOMIC_INC_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1437 | BUFFER_ATOMIC_DEC_U64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1438 | BUFFER_ATOMIC_COND_SUB_U32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1439 | BUFFER_ATOMIC_MIN_NUM_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1440 | BUFFER_ATOMIC_MAX_NUM_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1441 | BUFFER_ATOMIC_ADD_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1442 | BUFFER_ATOMIC_ADD_F32 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1443 | BUFFER_ATOMIC_PK_ADD_F16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1444 | BUFFER_ATOMIC_PK_ADD_BF16 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1445 | BUFFER_ATOMIC_MIN_NUM_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1446 | BUFFER_ATOMIC_MAX_NUM_F64 | VBUFFER | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1471 | FLAT_ATOMIC_SWAP_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1472 | FLAT_ATOMIC_CMPSWAP_B32 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1473 | FLAT_ATOMIC_ADD_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1474 | FLAT_ATOMIC_SUB_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1475 | FLAT_ATOMIC_SUB_CLAMP_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1476 | FLAT_ATOMIC_MIN_I32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1477 | FLAT_ATOMIC_MIN_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1478 | FLAT_ATOMIC_MAX_I32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1479 | FLAT_ATOMIC_MAX_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1480 | FLAT_ATOMIC_AND_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1481 | FLAT_ATOMIC_OR_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1482 | FLAT_ATOMIC_XOR_B32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1483 | FLAT_ATOMIC_INC_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1484 | FLAT_ATOMIC_DEC_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1485 | FLAT_ATOMIC_SWAP_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1486 | FLAT_ATOMIC_CMPSWAP_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1487 | FLAT_ATOMIC_ADD_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1488 | FLAT_ATOMIC_SUB_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1489 | FLAT_ATOMIC_MIN_I64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1490 | FLAT_ATOMIC_MIN_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1491 | FLAT_ATOMIC_MAX_I64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1492 | FLAT_ATOMIC_MAX_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1493 | FLAT_ATOMIC_AND_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1494 | FLAT_ATOMIC_OR_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1495 | FLAT_ATOMIC_XOR_B64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1496 | FLAT_ATOMIC_INC_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1497 | FLAT_ATOMIC_DEC_U64 | VFLAT | passing | 0 | 35 | 0 | 0 | 0 | 0 | 7 |  |
+| 1498 | FLAT_ATOMIC_COND_SUB_U32 | VFLAT | passing | 0 | 34 | 0 | 0 | 0 | 0 | 7 |  |
+| 1499 | FLAT_ATOMIC_MIN_NUM_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1500 | FLAT_ATOMIC_MAX_NUM_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1501 | FLAT_ATOMIC_ADD_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1502 | FLAT_ATOMIC_ADD_F32 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1503 | FLAT_ATOMIC_PK_ADD_F16 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1504 | FLAT_ATOMIC_PK_ADD_BF16 | VFLAT | passing | 0 | 42 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1505 | FLAT_ATOMIC_MIN_NUM_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1506 | FLAT_ATOMIC_MAX_NUM_F64 | VFLAT | passing | 0 | 43 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1561 | GLOBAL_ATOMIC_SWAP_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1562 | GLOBAL_ATOMIC_CMPSWAP_B32 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1563 | GLOBAL_ATOMIC_ADD_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1564 | GLOBAL_ATOMIC_SUB_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1565 | GLOBAL_ATOMIC_SUB_CLAMP_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1566 | GLOBAL_ATOMIC_MIN_I32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1567 | GLOBAL_ATOMIC_MIN_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1568 | GLOBAL_ATOMIC_MAX_I32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1569 | GLOBAL_ATOMIC_MAX_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1570 | GLOBAL_ATOMIC_AND_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1571 | GLOBAL_ATOMIC_OR_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1572 | GLOBAL_ATOMIC_XOR_B32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1573 | GLOBAL_ATOMIC_INC_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1574 | GLOBAL_ATOMIC_DEC_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1575 | GLOBAL_ATOMIC_SWAP_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1576 | GLOBAL_ATOMIC_CMPSWAP_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1577 | GLOBAL_ATOMIC_ADD_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1578 | GLOBAL_ATOMIC_SUB_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1579 | GLOBAL_ATOMIC_MIN_I64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1580 | GLOBAL_ATOMIC_MIN_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1581 | GLOBAL_ATOMIC_MAX_I64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1582 | GLOBAL_ATOMIC_MAX_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1583 | GLOBAL_ATOMIC_AND_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1584 | GLOBAL_ATOMIC_OR_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1585 | GLOBAL_ATOMIC_XOR_B64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1586 | GLOBAL_ATOMIC_INC_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1587 | GLOBAL_ATOMIC_DEC_U64 | VGLOBAL | passing | 0 | 29 | 0 | 0 | 0 | 0 | 7 |  |
+| 1589 | GLOBAL_ATOMIC_COND_SUB_U32 | VGLOBAL | passing | 0 | 28 | 0 | 0 | 0 | 0 | 7 |  |
+| 1590 | GLOBAL_ATOMIC_MIN_NUM_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1591 | GLOBAL_ATOMIC_MAX_NUM_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1594 | GLOBAL_ATOMIC_ADD_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1595 | GLOBAL_ATOMIC_ADD_F32 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1598 | GLOBAL_ATOMIC_PK_ADD_F16 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1599 | GLOBAL_ATOMIC_PK_ADD_BF16 | VGLOBAL | passing | 0 | 36 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1600 | GLOBAL_ATOMIC_MIN_NUM_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1601 | GLOBAL_ATOMIC_MAX_NUM_F64 | VGLOBAL | passing | 0 | 37 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+
 ### cdna5 U-VOPD classes
 
 | id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | VOPD | VOPD | partial | 0 | 770 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+
+### cdna5 U-VIMAGE classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1447 | TENSOR_LOAD_TO_LDS | VIMAGE | passing | 0 | 91 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1448 | TENSOR_STORE_FROM_LDS | VIMAGE | passing | 0 | 91 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 
