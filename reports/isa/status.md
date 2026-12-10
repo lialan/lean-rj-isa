@@ -1257,13 +1257,13 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 89, decided gaps: 0.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 489, decided gaps: 0.
 
 | status | classes |
 |---|---|
-| not-started | 1615 |
-| partial | 3 |
-| passing | 5 |
+| not-started | 1575 |
+| partial | 2 |
+| passing | 46 |
 | gap | 0 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
@@ -1272,13 +1272,13 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 | U-SCTRL | control, program state, cache and no-op bodies | 67 | 67 | 63 | 0 | 4 | 0 | partial |
 | U-VINT | VALU integer/bit/move/lane and compares | 539 | 539 | 537 | 0 | 2 | 0 | partial |
 | U-VFP | VALU floating point | 394 | 394 | 394 | 0 | 0 | 0 | not-started |
-| U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 41 | 0 | 0 | 0 | not-started |
+| U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 1 | 0 | 40 | 0 | partial |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 1246 | 4 | 0 | 0 | partial |
 | U-ADDR | memory address calculation (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-MEMSYS | functional memory (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-ATOM | atomics | 195 | 195 | 195 | 0 | 0 | 0 | not-started |
 | U-BUFFMT | buffer-format conversion | 0 | 0 | 0 | 0 | 0 | 0 | empty |
-| U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 0 | 1 | 0 | 0 | partial |
+| U-VOPD | VOPD/VOPD3 dual issue | 1 | 1 | 0 | 0 | 1 | 0 | passing |
 | U-BARRIER | named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics) | 10 | 10 | 10 | 0 | 0 | 0 | not-started |
 | U-VIMAGE | VIMAGE tensor load/store to LDS | 2 | 2 | 2 | 0 | 0 | 0 | not-started |
 
@@ -1298,10 +1298,10 @@ cdna5 by `families.json` family (one unit each; evidence rows by row status: `op
 | VFP | 394 | 394 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 | VIMAGE | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 | VINT | 539 | 537 | 2 | 0 | 0 | 20 | 0 | 24 | 0 | 0 | partial |
-| VOPD | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | partial |
-| WMMA | 41 | 41 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
+| VOPD | 1 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | passing |
+| WMMA | 41 | 1 | 0 | 40 | 0 | 400 | 0 | 0 | 0 | 0 | partial |
 
-O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 89 rows are stale.
+O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 489 rows are stale.
 
 | evidence | rows | stale |
 |---|---|---|
@@ -1309,10 +1309,11 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | sctrl | 31 | 0 |
 | vint | 44 | 0 |
 | vopd | 7 | 0 |
+| wmma | 400 | 0 |
 
 | encoding | not-started | partial | passing | gap |
 |---|---|---|---|---|
-| VOPD | 0 | 1 | 0 | 0 |
+| VOPD | 0 | 0 | 1 | 0 |
 | SOP1 | 90 | 0 | 0 | 0 |
 | SOPC | 46 | 0 | 0 | 0 |
 | SOPP | 41 | 0 | 2 | 0 |
@@ -1323,7 +1324,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | VOPC | 162 | 0 | 0 | 0 |
 | VOP2 | 54 | 1 | 0 | 0 |
 | VOP3 | 543 | 0 | 0 | 0 |
-| VOP3P | 100 | 0 | 0 | 0 |
+| VOP3P | 60 | 0 | 40 | 0 |
 | VDS | 128 | 0 | 0 | 0 |
 | VBUFFER | 58 | 0 | 0 | 0 |
 | VIMAGE | 2 | 0 | 0 | 0 |
@@ -2153,9 +2154,55 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1379 | DS_BPERMUTE_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
 | 1380 | DS_BPERMUTE_FI_B32 | VDS | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
 
+### cdna5 U-MFMA classes
+
+| id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1205 | V_WMMA_F32_16X16X128_F8F6F4 | VOP3P | passing | 0 | 128 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1213 | V_WMMA_F32_16X16X4_F32 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1214 | V_WMMA_F32_16X16X32_F16 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1215 | V_WMMA_F16_16X16X32_F16 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1216 | V_WMMA_F32_16X16X32_BF16 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1217 | V_WMMA_BF16_16X16X32_BF16 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1218 | V_WMMA_BF16F32_16X16X32_BF16 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1219 | V_SWMMAC_F32_16X16X64_F16 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1220 | V_SWMMAC_F32_16X16X64_BF16 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1221 | V_SWMMAC_F16_16X16X64_F16 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1222 | V_SWMMAC_BF16_16X16X64_BF16 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1223 | V_SWMMAC_BF16F32_16X16X64_BF16 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1224 | V_WMMA_F32_16X16X64_FP8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1225 | V_WMMA_F32_16X16X64_FP8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1226 | V_WMMA_F32_16X16X64_BF8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1227 | V_WMMA_F32_16X16X64_BF8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1228 | V_WMMA_F16_16X16X64_FP8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1229 | V_WMMA_F16_16X16X64_FP8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1230 | V_WMMA_F16_16X16X64_BF8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1231 | V_WMMA_F16_16X16X64_BF8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1232 | V_WMMA_I32_16X16X64_IU8 | VOP3P | passing | 0 | 94 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1233 | V_SWMMAC_F32_16X16X128_FP8_FP8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1234 | V_SWMMAC_F32_16X16X128_FP8_BF8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1235 | V_SWMMAC_F32_16X16X128_BF8_FP8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1236 | V_SWMMAC_F32_16X16X128_BF8_BF8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1237 | V_SWMMAC_F16_16X16X128_FP8_FP8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1238 | V_SWMMAC_F16_16X16X128_FP8_BF8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1239 | V_SWMMAC_F16_16X16X128_BF8_FP8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1240 | V_SWMMAC_F16_16X16X128_BF8_BF8 | VOP3P | passing | 0 | 99 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1241 | V_SWMMAC_I32_16X16X128_IU8 | VOP3P | passing | 0 | 90 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1242 | V_WMMA_F32_16X16X128_FP8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1243 | V_WMMA_F32_16X16X128_FP8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1244 | V_WMMA_F32_16X16X128_BF8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1245 | V_WMMA_F32_16X16X128_BF8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1246 | V_WMMA_F16_16X16X128_FP8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1247 | V_WMMA_F16_16X16X128_FP8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1248 | V_WMMA_F16_16X16X128_BF8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1249 | V_WMMA_F16_16X16X128_BF8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1250 | V_WMMA_F32_32X16X128_F4 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 1259 | V_WMMA_F64_16X16X4_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1260 | V_WMMA_SCALE16_F32_16X16X128_F8F6F4|V_WMMA_SCALE16_F32_32X16X128_F4|V_WMMA_SCALE_F32_16X16X128_F8F6F4|V_WMMA_SCALE_F32_32X16X128_F4 | VOP3P | passing | 0 | 139 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+
 ### cdna5 U-VOPD classes
 
 | id | mnemonic | encoding | status | O0 | O1 | O2 | O3 | O4 | O5 | modes | decided gap |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | VOPD | VOPD | partial | 0 | 770 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
+| 0 | VOPD | VOPD | passing | 0 | 770 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 
