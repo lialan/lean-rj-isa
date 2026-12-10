@@ -113,5 +113,50 @@
     "unreachable": {
       "modifier:dpp": "gfx1250 llvm-mc rejects the DPP16 form (\"dpp variant of this instruction is not supported\"), so the recorder cannot encode it (P151)"
     }
+  },
+  "1251": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1252": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1253": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1254": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1255": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1256": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1257": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1258": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
+  },
+  "1259": {
+    "unreachable": {
+      "execute_impl": "gfx1251-only: never decodes on gfx1250 (o1_manifest.not_exercised: unavailable target ISA features / packed F64-U64 selector / tuple alignment); reported separately for gfx1251 (P164, plan section 4 Phase 8)"
+    }
   }
 }

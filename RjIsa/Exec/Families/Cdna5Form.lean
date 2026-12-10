@@ -45,16 +45,28 @@ inductive Kernel where
 /-- A covered cdna5 class: its kernel and the flags `execute_instruction_locked` looks at
 (`setVgprMsb`: `Operation::S_SET_VGPR_MSB`). There is no VSKIP flag: no cdna5 class sets
 `VSKIP_AFFECTED` (only the cdna1-4 encodings do, e.g. `cdna4/encodings.cpp:417`), so MODE.VSKIP
-never skips a gfx1250 instruction. -/
+never skips a gfx1250 instruction.
+
+The issue step (`RjIsa.Step.Cdna5.issue`) also looks at `softwareTrap` (the `SOFTWARE_TRAP`
+encoding flag: `s_trap`), `codeEnd` (`Operation::S_CODE_END`) and `indirectPc` (an
+`INDIRECT_BRANCH`/`INDIRECT_CALL` instruction whose operation is `S_SET_PC_I64` or
+`S_SWAP_PC_I64`, which checks its target before the body runs). -/
 structure Form where
   name : String
   isValu : Bool
   isSalu : Bool
+  softwareTrap : Bool := false
+  codeEnd : Bool := false
+  indirectPc : Bool := false
   setVgprMsb : Bool := false
   kernel : Kernel
   /-- A memory form's body with the cdna5 request it hands over (`RjIsa.Mem.Cdna5.memForm`);
   `kernel` runs the same body at register level. -/
   mem : Option (WaveConfig → Inst → RjIsa.Mem.Cdna5.Body) := none
+  /-- The memory body of a form whose body reads wave state outside the read locations (such as
+  `scratch.laneSize`), on the state it runs on (`RjIsa.Mem.Cdna5.memFormAt`); the issue boundary
+  (`RjIsa.Mem.Cdna5.Issue`) prefers it over `mem`. -/
+  memAt : Option ((c : WaveConfig) → Inst → WaveState c → RjIsa.Mem.Cdna5.Body) := none
 
 /-- A complete one-VGPR Wave32 operand from its lane values. -/
 def vgprOf32 (f : Nat → BitVec 32) : RjArith.Vgpr 32 := Vector.ofFn fun i => f i.val
