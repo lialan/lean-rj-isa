@@ -13,9 +13,10 @@
 #      on every recording (self-comparison, injected differences), and runs the Lean machine on
 #      every fixture: seeds from admitGfx1250/initWaveGfx1250At at the recorded placement (register
 #      bases, cluster rank and size as recorded), Isa.cdna5.runDispatch, the result compared with
-#      the recording. Every fixture must pass or be pending on the cdna5 memory issue, the
-#      workgroup barrier or the cluster barrier (docs/o3.md, "The Lean machine"); no failure, no
-#      other gap. The replay machine passes every fixture;
+#      the recording. Every fixture must pass or be pending on a memory class the machine does
+#      not issue yet, the workgroup barrier, the cluster (barrier, multicast) or the tensor DMA
+#      (docs/o3.md, "The Lean machine"); no failure, no other gap. The replay machine passes
+#      every fixture;
 #   4. a recording whose wave has another cluster rank fails (the seed check);
 #   5. isatest_o3 --cdna5 refuses a recording of another corpus identity.
 # The kernelrec5 recorder is a separate program (oracle/kernel/cdna5): the cdna4 recorder, its
@@ -67,7 +68,7 @@ python3 -I - "$tmp/results.json" "$n" <<'EOF'
 import json, sys
 r = json.load(open(sys.argv[1]))
 v = r["verdicts"]
-assert set(v) <= {"pass", "pending-memory", "pending-barrier", "pending-cluster"}, v
+assert set(v) <= {"pass", "pending-memory", "pending-barrier", "pending-cluster", "pending-tensor"}, v
 assert r["failures"] == 0 and r["recordings"] == int(sys.argv[2]) == sum(v.values()), r
 print("gfx1250 O3 machine:", ", ".join(f"{k} {v[k]}" for k in sorted(v)))
 EOF

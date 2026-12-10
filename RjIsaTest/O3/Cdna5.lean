@@ -31,9 +31,9 @@ A run that stops at a model gap is `pending` on what the gap needs (`gapKind`): 
 memory class the machine does not issue yet: the cdna5 memory issue itself before p8-mach5's
 wiring, `Machine.Cdna5.memIssueGap`, or a memory class without a form or memory body, the
 FLAT/GLOBAL/SCRATCH bodies of p8-mem2), `barrier` (the workgroup barrier group: counters, named
-barriers) or `cluster` (p8-cluster's: the cluster barrier, a multicast load in a cluster, the
-tensor DMA). Any other gap is `not runnable`; a launch the model refuses is a failure
-(`Run5.refused`).
+barriers), `cluster` (p8-cluster's: the cluster barrier, a multicast load in a cluster of several
+workgroups) or `tensor` (the tensor DMA, which the machine does not issue yet). Any other gap is
+`not runnable`; a launch the model refuses is a failure (`Run5.refused`).
 
 An instruction failure (`Obs.executionFailures`: a decode failure, an execution error) makes
 rocjitsu's CU request the engine's exit (`handle_instruction_failure`): the run's outcome is then
@@ -260,7 +260,7 @@ def uncoveredClass (reason : String) : Option Nat :=
   | _ => none
 
 /-- What a gap needs (module docstring), `none` for a gap no named work closes. A class without
-a form is `memory` when its encoding is a memory one, `cluster` for the tensor DMA. `runCu` ends
+a form is `memory` when its encoding is a memory one, `tensor` for the tensor DMA. `runCu` ends
 at a gap with the default CU state, so a barrier gap is told apart by the wave's seed `s` in the
 gap's slot (its workgroup and cluster do not change while it runs): without a barrier group only
 the cluster barrier can be needed (`cluster`), as for `s_barrier_wait` on -3 or -4; otherwise
@@ -271,7 +271,8 @@ def gapKind {c : WaveConfig} (s : Option (WaveState c)) (g : RjIsa.Exec.Gap) : O
   let r := g.reason
   if mentions r "the cdna5 memory" || mentions r "has a form without a memory body" then
     some "memory"
-  else if mentions r "tensor DMA" || mentions r "cluster multicast" then some "cluster"
+  else if mentions r "tensor DMA" then some "tensor"
+  else if mentions r "cluster multicast" then some "cluster"
   else if mentions r "needs the CU barrier group or cluster barrier" then
     if mentions r "on a cluster barrier" ||
         (s.map fun s => !RjIsa.Glue.Cdna5.ScalarBarrier.hasGroup s).getD false then some "cluster"
@@ -279,7 +280,7 @@ def gapKind {c : WaveConfig} (s : Option (WaveState c)) (g : RjIsa.Exec.Gap) : O
   else match uncoveredClass r with
     | some n =>
       let k := Decode.Cdna5.clsOf n
-      if k.ir.startsWith "TENSOR_" then some "cluster"
+      if k.ir.startsWith "TENSOR_" then some "tensor"
       else if memoryFam k.fam then some "memory"
       else none
     | none => none
@@ -288,7 +289,7 @@ def gapKind {c : WaveConfig} (s : Option (WaveState c)) (g : RjIsa.Exec.Gap) : O
 1, the completion signal not decremented. The model runs the other waves on; every recorded
 failure is in a one-wave launch.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1548-1569 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1548-1568 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3344-3366 @ e74d2436 -/
 def withExitRequest {P : Type} {c : WaveConfig} (l : Launch) (ds : DStateOf P c) (r : Result) :
     Result :=

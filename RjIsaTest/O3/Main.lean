@@ -293,7 +293,7 @@ def checkComparator5 (t : Tally) (cmp : Comparator) (r : Cdna5.Recording5) : Tal
   return t
 
 /-- The gfx1250 verdict of a run: `pass`, `fail`, `pending-memory`, `pending-barrier`,
-`pending-cluster` (`Cdna5.Run5.pending`) or `not-runnable`. -/
+`pending-cluster`, `pending-tensor` (`Cdna5.Run5.pending`) or `not-runnable`. -/
 def runMachine5 (t : Tally) (name : String) (cmp : Comparator) (r : Cdna5.Recording5)
     (run : Cdna5.Run5) : Tally × String :=
   let rc := r.base
