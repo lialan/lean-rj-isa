@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Machine.Issue
 import RjIsa.Mem.Cdna5.Issue
+import RjIsa.Mem.Cdna5.TensorIssue
 
 /-!
 # The gfx1250 memory issue on the machine
@@ -14,10 +15,18 @@ issue PC), and `retryStep` is one re-initiation of the kept request (`tick_pipel
 `RjIsa.Verify.MachineCdna5Mem.issue_eq` shows that `Mem.Cdna5.Issue.issue` is `memIssue` followed
 by the retries.
 
+The tensor DMA instructions (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) have their own issue
+boundary, `RjIsa.Mem.Cdna5.TensorIssue.issue`: `tensorIssue` is its first step, which keeps an
+`unavailable` transfer (`Mem.Cdna5.Tensor.Dma`) in the tensor DMA pipeline with TENSORcnt held,
+and `retryStep` resumes it (`tensor_issue_eq`). `memIssueAll`, the machine's memory issue, takes
+`tensorIssue` for an instruction that hands a tensor DMA request over and `memIssue` for the
+others, as the O1 issue boundary does.
+
 A memory violation (`ds_memviol`, a private atomic's MEMVIOL completion) leaves a pending memory
 trap, which the machine delivers before the wave's next fetch (`Machine.Cdna5.preIssue`). A
-request the model does not cover (the tensor DMA, a multicast load in a cluster of several
-workgroups) is a gap, as in `Mem.Cdna5.Issue`; the tensor DMA on the machine is p8-cluster's.
+request the model does not cover (a multicast load in a cluster of several workgroups, a tensor
+transfer `Mem.Cdna5.Tensor.Desc.modeled` rejects) is a gap, as in `Mem.Cdna5.Issue` and
+`Mem.Cdna5.TensorIssue`.
 -/
 
 namespace RjIsa.Machine.Cdna5
@@ -26,21 +35,25 @@ open RjIsa.Exec RjIsa.Mem RjIsa.Glue.Mem
 
 variable {c : WaveConfig}
 
-/-- A request in flight on a gfx1250 pipeline (what a slot keeps). -/
-abbrev Pend := Mem.Cdna5.Pipe.Inflight
+/-- A request in flight on a gfx1250 pipeline (what a slot keeps): a memory request of the scalar
+or global pipeline, or a tensor DMA transfer of the tensor DMA pipeline. -/
+inductive Pend where
+  | pipe (f : Mem.Cdna5.Pipe.Inflight)
+  | tensor (d : Mem.Cdna5.Tensor.Dma)
 
 /-- `Mem.Cdna5.Issue.issueRouted` up to the retry: an `unavailable` access is kept.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4084-4125 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:199-252 @ e74d2436 -/
-def issueRouted1 (vt : Option Variant) (pc size : BitVec 64) (s : WaveState c) (f : Pend)
-    (t : Mem.Issue.Trace) (m : MemSys) : Except Gap (MemStepOf Pend c) :=
+def issueRouted1 (vt : Option Variant) (pc size : BitVec 64) (s : WaveState c)
+    (f : Mem.Cdna5.Pipe.Inflight) (t : Mem.Issue.Trace) (m : MemSys) :
+    Except Gap (MemStepOf Pend c) :=
   let tokens := Mem.Issue.tokensOf vt f.p
   let s := Mem.Issue.acquire s tokens
   let (o, rj, f, m) := Mem.Cdna5.Pipe.initiate s f (Mem.Issue.stamp s m)
   if o == .unavailable then
     let s := { s with pc := pc + size, run := .vmRetry }
-    .ok (.retained s { pending := f, tokens, issuePc := pc } m
+    .ok (.retained s { pending := .pipe f, tokens, issuePc := pc } m
       { t with steps := t.steps.push (Mem.Issue.stepOf true s) } [])
   else if o == .complete then
     match Mem.Cdna5.Pipe.complete s f m with
@@ -133,32 +146,120 @@ def memIssue (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (w : Arra
                          trace := { steps := #[Mem.Issue.stepOf true t] } })
           | some req => (issueRequest1 d i s.pc size t req m).map (withAllow r.allow)
 
+/-- `Mem.Cdna5.TensorIssue.issue` after its fetch, up to the retry: the issue of a tensor DMA
+instruction on the fetched window `w`. The transfer runs in the same execution; an `unavailable`
+one is kept with TENSORcnt held (the wave in `vmRetry`, PC past it).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3841-3864 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/tensor_dma.h:1087-1120 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:268-281 @ e74d2436 -/
+def tensorIssue (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (w : Array (BitVec 32))
+    (s : WaveState c) (m : MemSys) : Except Gap (MemStepOf Pend c) :=
+  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features w with
+  | .error e => .error { reason := s!"decode failure at issue is not modeled: {e}" }
+  | .ok (d, _) =>
+    let i := Step.Cdna5.instOfDecoded d
+    match Step.Cdna5.wrongFamily c, table i.cls with
+    | some g, _ => .error g
+    | none, none => .error { reason := s!"cdna5 class {i.cls} is not covered" }
+    | none, some f =>
+      let size : BitVec 64 := BitVec.ofNat 64 (4 * i.words.size)
+      let s := s.clearExecError
+      let s := { s with trap := { s.trap with pendingAluCauses := 0 } }
+      match Step.Cdna5.executeLocked c f i s with
+      | .error g => .error g
+      | .ok (t, r) =>
+        let t := Step.raiseAluCauses t r.causes
+        if t.execError.isSome then
+          .ok (.done (Mem.Issue.failInstruction t s.pc m { detail := none }))
+        else
+          match Mem.Cdna5.formRequest f i s with
+          | some (.tensor q) =>
+            let desc := Mem.Cdna5.Tensor.Desc.parse q
+            if desc.count != 0 && !desc.modeled then
+              .error { reason := "tensor DMA transfer: gather, iterate, LDS padding, atomic \
+                barrier or rank > 2" }
+            else
+              let (dma, m) := Mem.Cdna5.Tensor.resume
+                (Mem.Cdna5.Tensor.start q s.lds.base.toNat s.lds.size.toNat m.lds)
+                (Mem.Issue.stamp s m)
+              if dma.outcome == .complete then
+                let t := { t with pc := s.pc + size }
+                .ok (.done { post := t, fx := { step := true }, allow := r.allow, mem := m,
+                             trace := { steps := #[Mem.Issue.stepOf true t] } })
+              else if dma.outcome == .unavailable then
+                let t :=
+                  { Mem.Issue.acquire t [.tensorcnt] with pc := s.pc + size, run := .vmRetry }
+                .ok (.retained t
+                  { pending := .tensor dma, tokens := [.tensorcnt], issuePc := s.pc } m
+                  { steps := #[Mem.Issue.stepOf true t] } r.allow)
+              else
+                .ok (.done (Mem.Issue.terminalFault { t with pc := s.pc + size } dma.outcome none
+                  s.pc m {} {}))
+          | _ => .error { reason := "the instruction hands no tensor DMA request over" }
+
+/-- The instruction on the window hands a tensor DMA request over (`Mem.Cdna5.Issue.handsOverTensor`
+on the fetched window: the form's request on the wave's state). -/
+def handsOverTensor (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form)
+    (w : Array (BitVec 32)) (s : WaveState c) : Bool :=
+  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features w with
+  | .error _ => false
+  | .ok (d, _) =>
+    let i := Step.Cdna5.instOfDecoded d
+    match (table i.cls).bind (Mem.Cdna5.formRequest · i s) with
+    | some (.tensor _) => true
+    | _ => false
+
+/-- The machine's memory issue on the fetched window: `tensorIssue` for a tensor DMA instruction
+that hands its request over (`handsOverTensor`), else `memIssue`. -/
+def memIssueAll (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (w : Array (BitVec 32))
+    (s : WaveState c) (m : MemSys) : Except Gap (MemStepOf Pend c) :=
+  if handsOverTensor c table w s then tensorIssue c table w s m else memIssue c table w s m
+
 /-- One step of `Mem.Cdna5.Issue.retry` (`retry_entries` for the wave's entry): re-initiate the
 kept request; on completion release the counters and resume the wave; on a failure release them,
-resume and handle the terminal fault.
+resume and handle the terminal fault. A kept tensor DMA transfer resumes
+(`Mem.Cdna5.TensorIssue.retry`, `resume_tensor_dma`) the same way.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:419-479 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:148-197 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:148-197 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/tensor_dma.h:1132-1140 @ e74d2436 -/
 def retryStep (tokens : List WaitCounterType) (issuePc : BitVec 64) (s : WaveState c)
-    (f : Pend) (m : MemSys) (t : Mem.Issue.Trace) (fx0 : Effects) :
+    (p : Pend) (m : MemSys) (t : Mem.Issue.Trace) (fx0 : Effects) :
     Except Gap (RetryStepOf Pend c) :=
-  let (o, rj, f, m) := Mem.Cdna5.Pipe.initiate s f (Mem.Issue.stamp s m)
-  if o == .unavailable then .ok (.waiting f m)
-  else if o == .complete then
-    match Mem.Cdna5.Pipe.complete s f m with
-    | none => .error { reason := "memory completion not modeled" }
-    | some (s, m) => .ok (.completed { Mem.Issue.release s tokens with run := .running } m)
-  else
-    let s := { Mem.Issue.release s tokens with run := .running }
-    match rj with
-    | some (.execError _ _) => .error { reason := "an execution error on retry is not modeled" }
-    | some (.memviol _) => .error { reason := "a memory violation on retry is not modeled" }
-    | _ => .ok (.failed (Mem.Issue.terminalFault s o rj issuePc (Mem.Issue.stamp s m) t fx0))
+  match p with
+  | .pipe f =>
+    let (o, rj, f, m) := Mem.Cdna5.Pipe.initiate s f (Mem.Issue.stamp s m)
+    if o == .unavailable then .ok (.waiting (.pipe f) m)
+    else if o == .complete then
+      match Mem.Cdna5.Pipe.complete s f m with
+      | none => .error { reason := "memory completion not modeled" }
+      | some (s, m) => .ok (.completed { Mem.Issue.release s tokens with run := .running } m)
+    else
+      let s := { Mem.Issue.release s tokens with run := .running }
+      match rj with
+      | some (.execError _ _) => .error { reason := "an execution error on retry is not modeled" }
+      | some (.memviol _) => .error { reason := "a memory violation on retry is not modeled" }
+      | _ => .ok (.failed (Mem.Issue.terminalFault s o rj issuePc (Mem.Issue.stamp s m) t fx0))
+  | .tensor d =>
+    let (d, m) := Mem.Cdna5.Tensor.resume d (Mem.Issue.stamp s m)
+    if d.outcome == .unavailable then .ok (.waiting (.tensor d) m)
+    else
+      let s := { Mem.Issue.release s tokens with run := .running }
+      if d.outcome == .complete then .ok (.completed s m)
+      else .ok (.failed (Mem.Issue.terminalFault s d.outcome none issuePc m t fx0))
 
 /-- The kept request waits in the scalar pipeline. -/
-def pendScalar (f : Pend) : Bool :=
-  match f.p with
-  | .scalar _ => true
-  | .vector _ => false
+def pendScalar : Pend → Bool
+  | .pipe f =>
+    match f.p with
+    | .scalar _ => true
+    | .vector _ => false
+  | .tensor _ => false
+
+/-- The kept request is a tensor DMA transfer (the tensor DMA pipeline). -/
+def pendTensor : Pend → Bool
+  | .pipe _ => false
+  | .tensor _ => true
 
 end RjIsa.Machine.Cdna5
