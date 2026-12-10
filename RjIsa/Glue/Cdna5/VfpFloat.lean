@@ -348,12 +348,6 @@ def mixedFma (c : WaveConfig) (e : Entry) (flags mods : BitVec 64) (dst : Opnd) 
       inputs := [("a", w1 va), ("b", w1 vb), ("c", w1 vc)],
       dst := .w32 dst (!halfOutput) dstBytes false, mask := exec &&& wm }
 
-/-- `RJ_ARITH_MIX_BF16_A`: source A of a gfx1250 BF16 mix is a BF16 half (bit 13; B and C at
-14 and 15, the MIX_F16 positions).
-
-Upstream: emulation/rocjitsu/lib/arith/include/rj_arith/detail/rj_arith_common.h:223-227 @ e74d2436 -/
-def mixBf16A : BitVec 64 := 1 <<< 13
-
 /-- `execute_mixed_bf16`: an empty EXEC does nothing; the FP32 (whole-word result) or FP16/FP64
 (BF16 half result) rounding mode joins the flags; each source reads its selected half when it is
 a BF16 source (MIX_BF16), else its word, on EXEC; the result is published on `EXEC &

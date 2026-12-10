@@ -263,23 +263,30 @@ def division (c : WaveConfig) (e : Entry) (width : Nat) (op : DivOp) (flags mods
           else writeLanesBytesP c dst m (outLaneReg out "d" 0) 0xF)
       finish out ws (allowOf out "d" ws (base.getD 0))
 
-/-! ## gfx1251 packed FP64 / U64 -/
+/-! ## gfx1251 packed FP64 / U64
+
+The generated calls name every argument, so the gap helpers keep the helper's parameter names. -/
+
+section
+set_option linter.unusedVariables false
 
 /-- `execute_packed_f64<Fma>` (gfx1251 `V_PK_*_F64`): not modeled. gfx1250 cannot record these
 classes (no corpus records); the helper's four-register tuple sources with scalar replication
 and its window-crossing destination stay a model gap.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_packed_f64_exec.h:37-94 @ e74d2436 -/
-def packedF64 (_c : WaveConfig) (e : Entry) (_fma : Bool) (_mods : BitVec 64) (_dst : Opnd)
-    (_a _b : Src) (_cc : Option Src := none) : Body :=
+def packedF64 (c : WaveConfig) (e : Entry) (fma : Bool) (mods : BitVec 64) (dst : Opnd)
+    (a b : Src) (cc : Option Src := none) : Body :=
   gap s!"{e.name}: gfx1251 packed FP64 (execute_packed_f64) is not modeled"
 
 /-- `execute_packed_u64<ShiftAdd>` (gfx1251 `V_PK_*_U64`): not modeled, as `packedF64`.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_packed_u64_exec.h:66-127 @ e74d2436 -/
-def packedU64 (_c : WaveConfig) (e : Entry) (_shiftAdd : Bool) (_mods : BitVec 64) (_dst : Opnd)
-    (_a _b : Src) (_cc : Option Src := none) : Body :=
+def packedU64 (c : WaveConfig) (e : Entry) (shiftAdd : Bool) (mods : BitVec 64) (dst : Opnd)
+    (a b : Src) (cc : Option Src := none) : Body :=
   gap s!"{e.name}: gfx1251 packed U64 (execute_packed_u64) is not modeled"
+
+end
 
 /-! ## Static ISA diagnostics -/
 
@@ -345,5 +352,40 @@ def withStaticUb (c : WaveConfig) (i : Inst) (iu reserved overlap : Bool) (b : B
   let ev ← liftRd (staticUbP c i iu reserved overlap)
   let r ← b
   return { r with events := ev ++ r.events }
+
+/-! ## Class bodies -/
+
+/-- How `execute_impl` reaches `execute_modifier_impl`: never, on `src0 = SRC_DPP`
+(`modifier_dispatch_dpp`), or on `SRC_DPP` and the DPP8 selectors
+(`modifier_dispatch_dpp_dpp8`). -/
+inductive Disp where
+  | none
+  | dpp16
+  | dual
+  deriving DecidableEq, Repr
+
+/-- A cdna5 VFP class body: the static ISA diagnostics its constructor arms (`iu` and
+`reserved` on the encoding fields, `overlap`), then `execute_impl`: the modifier dispatch
+(`disp`) runs `execute_modifier_impl` (`Dpp.modifierBody`: the staging `spec`, then `tail` on the
+staged sources in the DPP16/DPP8 context), otherwise `tail` on the decoded sources outside any
+modifier path (`Dpp.Ctx.plain`). The generated bodies (`RjIsa.Exec.Gen.Cdna5.Vfp`) are the tails.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:2050-2083 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop2_exec.cpp:111-115 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_alu.cpp:6546-6550 @ e74d2436 -/
+def kernelOf (c : WaveConfig) (i : Inst) (name : String) (disp : Disp) (spec : Dpp.Spec)
+    (tail : WaveConfig → Inst → Dpp.Ctx → List Src → Body)
+    (iu reserved : Decode.Cdna5.DecodedInst → Bool := fun _ => false) (overlap : Bool := false) :
+    Body :=
+  let d : Decode.Cdna5.DecodedInst := { cls := i.cls, words := i.words }
+  let run : Body := match disp with
+    | .none => tail c i Dpp.Ctx.plain (Src.ofList i.srcs)
+    | .dpp16 =>
+      if d.get "src0" == 250 then Hand.Cdna5.Dpp.modifierBody name spec c d i.srcs (tail c i)
+      else tail c i Dpp.Ctx.plain (Src.ofList i.srcs)
+    | .dual => Hand.Cdna5.Dpp.body name spec c d i.srcs (tail c i)
+  let ub := iu d
+  let rs := reserved d
+  if ub || rs || overlap then withStaticUb c i ub rs overlap run else run
 
 end RjIsa.Glue.Cdna5.Vfp
