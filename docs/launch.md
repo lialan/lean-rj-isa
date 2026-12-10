@@ -407,7 +407,12 @@ sits beside them.
   workgroup ids, packet id, wave id, grid-y/z-valid), workgroup info without the first-wave
   bit, the cluster rank and size, FLAT_SCRATCH_INIT at the wave's scratch slice, the device's
   flat apertures (`DeviceConfig.sharedApertureBase` etc., 0 on the cdna4 device), no
-  workgroup-id or stack SGPRs, the gfx1250 MODE.
+  workgroup-id or stack SGPRs, the gfx1250 MODE. This is the CP's per-dispatch initialisation
+  that docs/state.md ("Deferred") leaves to the dispatch unit: user SGPRs and kernarg preload
+  (`initUserSgprs`), work-item VGPRs (`initWorkitemIds`), the descriptor MODE
+  (`KernelDescriptor.initialModeOn .cdna5`, via `admitGfx1250`), IN_TG for a workgroup of more
+  than one wave (`workgroupStatus`) and the LDS window (2048-byte granules); `initWaveGfx1250At`
+  gives the `WaveState (e.waveConfigGfx1250 dev)` a gfx1250 machine starts from.
 
 `isatest_launch` compares the cdna4 fields plus each dispatch's cluster shape and code target
 and each wave's GFX12 wait counters and targets and VGPR-MSB mode. Result on
