@@ -18,6 +18,12 @@
       when the cell has passing records (`decided_gap_records` counts its decided-gap records),
       `gap` when every record of the cell is a decided gap (`gap` names the candidates). Native
       outcomes come from the record shards in DIR.
+  vfp_o1.py --arch cdna5 --results RESULTS.json... [--fixtures]
+      sum `isatest_o1_cdna5 --results` files (replays restricted to the cdna5 VFP classes) and
+      check them against the decided gaps of inventory/isa/cdna5/evidence/config/vfp.json (the
+      config `tools/o1_cdna5/o1.py` writes the evidence rows with): every VFP class has a form, no
+      record fails, every gap of a VFP class is a decided gap, in the cells it can occur in
+      (`CELLS5`), and (unless `--fixtures`) every VFP class with records has a passing one.
 
 Exit status 1 when a check fails.
 """
@@ -124,8 +130,101 @@ def gap_kind(reason):
     return None
 
 
+# cdna5: where each decided gap can occur, (reason pattern, boundaries, modes). The host-libm
+# gaps of lean-rj-arith (SPEC §10 G1, G3) are reachable in the loose modes 0 and 1 (exp/log) and
+# also in Compatibility, which resolves to loose (tanh); ALU exception delivery only at issue.
+MODES5 = (0, 1, 2, 3, 7)
+CELLS5 = [
+    (r'notTranslated "G3', ('callback', 'issue'), (0, 1)),
+    (r'notTranslated "G1 tanhf"', ('callback', 'issue'), (0, 1, 7)),
+    (r'^ALU exception delivery is not modeled$', ('issue',), MODES5),
+]
+
+
+def main5(a):
+    """`--arch cdna5`: the checks of the cdna5 VFP O1 results."""
+    inv = os.path.join(ROOT, 'inventory/isa/cdna5')
+    fam = json.load(open(os.path.join(inv, 'families.json')))['classes']
+    classes = sorted(int(k) for k, v in fam.items() if v == 'VFP')
+    cset = set(classes)
+    cfg = json.load(open(os.path.join(inv, 'evidence/config/vfp.json')))
+    decided = cfg.get('decided_gaps', [])
+    failures, covered, forms, gaps, cell_gaps = 0, set(), {}, {}, {}
+    for p in a.results:
+        r = json.load(open(p))
+        failures += r['failures']
+        covered |= set(r.get('covered_classes', []))
+        for k, v in r.get('forms', {}).items():
+            row = forms.setdefault(k, {})
+            for verdict, n in v.items():
+                row[verdict] = row.get(verdict, 0) + n
+        for k, n in r.get('gaps', {}).items():
+            gaps[k] = gaps.get(k, 0) + n
+        for k, v in r.get('cell_gaps', {}).items():
+            row = cell_gaps.setdefault(k, {})
+            for reason, n in v.items():
+                row[reason] = row.get(reason, 0) + n
+    bad = []
+    if failures:
+        bad.append('%d failing records' % failures)
+    missing = [c for c in classes if c not in covered]
+    if missing:
+        bad.append('VFP classes without a form: %s' % missing)
+    # Decided gaps by class; the cells each class's gaps may occur in.
+    per_gap, allowed = {}, {}
+    for k, n in sorted(gaps.items()):
+        cls, reason = k.split(': ', 1)
+        cls = int(cls)
+        if cls not in cset:
+            continue
+        ids = [d['gap'] for d in decided if re.search(d['match'], reason)]
+        cells = [(bs, ms) for pat, bs, ms in CELLS5 if re.search(pat, reason)]
+        if not ids or not cells:
+            bad.append('undecided gap %s: %d' % (k, n))
+            continue
+        g = per_gap.setdefault(ids[0].split(':')[0], {})
+        g[cls] = g.get(cls, 0) + n
+        for bs, ms in cells:
+            allowed.setdefault(cls, set()).update((b, m) for b in bs for m in ms)
+    tot, passing = {}, set()
+    for k, v in sorted(forms.items()):
+        cls, boundary, mode, path = k.split(' ')
+        cls, mode = int(cls), int(mode[1:])
+        if cls not in cset:
+            continue
+        p, f, g = v.get('pass', 0), v.get('fail', 0), v.get('gap', 0)
+        t = tot.setdefault((boundary, mode), [0, 0, 0])
+        t[0] += p; t[1] += f; t[2] += g
+        if p:
+            passing.add(cls)
+        if g and (boundary, mode) not in allowed.get(cls, set()):
+            bad.append('%s: %d gaps outside the decided gap cells' % (k, g))
+        for reason, n in cell_gaps.get(k, {}).items():
+            if not any(re.search(pat, reason) and boundary in bs and mode in ms
+                       for pat, bs, ms in CELLS5):
+                bad.append('%s: gap %r (%d) outside its cells' % (k, reason, n))
+    with_records = {int(k.split(' ')[0]) for k in forms} & cset
+    if not a.fixtures:
+        for c in sorted(with_records - passing):
+            bad.append('%d: no passing record' % c)
+    print('cdna5 VFP O1: %d classes, %d with a form, %d with records, %d with a passing record'
+          % (len(classes), len(cset & covered), len(with_records), len(passing)))
+    for (b, md), (p, f, g) in sorted(tot.items()):
+        print('  %-8s m%d: pass %6d  fail %d  gap %5d' % (b, md, p, f, g))
+    print('decided gaps:')
+    for gid, g in sorted(per_gap.items()):
+        print('  %-5s %6d records, %3d classes: %s' % (gid, sum(g.values()), len(g),
+                                                       ' '.join(map(str, sorted(g)))))
+    for x in bad[:60]:
+        print('FAIL', x)
+    if len(bad) > 60:
+        print('FAIL ... %d more' % (len(bad) - 60))
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--arch', default='cdna4', choices=('cdna4', 'cdna5'))
     ap.add_argument('--shards')
     ap.add_argument('--results', nargs='*', default=[])
     ap.add_argument('--exact', nargs='*', default=[])
@@ -134,6 +233,10 @@ def main():
     ap.add_argument('--records')
     ap.add_argument('--evidence')
     a = ap.parse_args()
+    if a.arch == 'cdna5':
+        if a.shards or a.exact or a.table or a.records or a.evidence or not a.results:
+            ap.error('--arch cdna5 takes --results [--fixtures] only')
+        return main5(a)
     classes = vfp_classes()
     cset = set(classes)
     if a.shards:
