@@ -341,3 +341,52 @@ the MODE round, denorm, DX10_CLAMP, IEEE and FP16_OVFL fields (not DEBUG_MODE).
   total and runs it all along x (`command_processor.cpp:4563-4570`, `:4860-4862`): `dims1_grid_y3`
   dispatches 6 workgroups for a 128-item grid, 4 of them with EXEC 0. The AQL rule says the
   unused sizes are 1; the model follows rocjitsu.
+
+## gfx1250
+
+The launch-state oracle for gfx1250 (`configs/gfx1250_mi455x.json`, XCD 0: 2 shader engines of
+16 CUs, 64 wave slots, 128-word SGPR and 1024-register VGPR blocks per slot, 320 KiB LDS per CU).
+The cdna4 exporter, fixtures, records and manifest above are unchanged.
+
+Exporter: `oracle/launch/src/launch_export5.cpp` is `launch_export.cpp` generalised; the cdna4
+manifest pins `launch_export.cpp`, which stays as it is. With its default target (gfx950) it
+reproduces every cdna4 record byte for byte (61 of 61, `scripts/ci_launch_cdna5.sh`). With
+`--target gfx1250` it loads the gfx1250 code object, expects `⌈items / 32⌉` waves per workgroup
+(rocjitsu `kernel_wavefront_size`: gfx1250 is wave32 only), reads lanes up to the wave size, and
+adds to the record: the inputs' `target` (and `cluster`), each dispatch's cluster shape and code
+target, each wave's GFX12 wait counters and targets (`wait_gfx12`, `wait_target_gfx12`: dscnt,
+kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt) and VGPR-MSB mode. `--cluster X,Y,Z` submits the
+AMD extended kernel dispatch packet (cluster counts = workgroups / cluster size per dimension,
+as the HIP runtime's clustered launch).
+
+Fixtures (`oracle/launch/fixtures_cdna5.json`, written by `tools/o3/launch5.py`; objects in
+`oracle/launch/objects5`, records in `oracle/launch/records5`, manifest
+`inventory/isa/cdna5/launch_manifest.json`): 65 launches.
+* 21 synthetic (`oracle/launch/src/enables_gfx1250.s`): every user SGPR the gfx1250 assembler
+  accepts with kernarg preload, ids and info, 3 work-item id components, scratch, LDS and MODE
+  on a 3-D grid with partial workgroups; packet segment sizes above the descriptor's; a 7-wave
+  workgroup; 320 KiB LDS (one and 40 workgroups) and one byte over (rejected); id x only on a
+  2-D grid; one dimension with a y size; 3 named barriers; 1024 VGPRs and 106 SGPRs; scratch
+  over 12 waves; KERNEL_CODE_PROPERTIES 0; malformed kernarg preload; clusters 2x1x1, 2x2x2
+  (3-D) and 16x1x1 and a 17-workgroup cluster (rejected); a gfx950 object, a missing kernel, a
+  truncated ELF and an empty file.
+* 44 from the O3 corpus (docs/o3.md, "gfx1250"): the first launch of every program and fallback
+  build exactly as kernelrec5 submitted it (packet, kernarg, buffers up to 64 KiB: the
+  HipKittens buffers are left out), on the device code object its recording carries.
+
+Results: 56 reach the first instruction with every wave resident, 1 (`lds_full_40wg`) places its
+last workgroups after execution began, 4 stop at the engine (`lds_over` and `cluster_17` are
+not admitted, `raw_preload_bad` fails wave initialisation, `dims1_grid_y3` dispatches 6
+workgroups as on cdna4), 4 fail to load; a second recording is identical.
+
+What the records show that the cdna4 launch model does not have: workgroup ids in TTMP7-9
+(rocjitsu `uses_ttmp_workgroup_ids`: no workgroup-id SGPRs), TTMP6 cluster fields and TTMP7/9
+holding cluster-grid ids under a cluster launch, TTMP8 = packet id, wave id and the
+grid-y/z-valid bit, cluster rank and size per wave, scratch slots
+`(xcc · SEs + se) · stride + scoreboard id` (`command_processor.cpp:903-947`) with
+`⌈priv · 32⌉₁₀₂₄`-byte wave slices, no s32/s33 stack SGPRs, 2048-byte LDS granules,
+16-register VGPR granules.
+
+Checks (`scripts/ci_launch_cdna5.sh`): the fixture file regenerates identically and the
+manifest matches the tree; the exporter is rebuilt against the pinned build and reproduces every
+cdna4 and every gfx1250 record byte for byte; both manifests accept the fresh records.
