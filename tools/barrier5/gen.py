@@ -4,9 +4,11 @@
 Every case is a gfx1250 program (assembled with `llvm-mc -mcpu=gfx1250`, `.long` for the words
 it does not accept) launched on a whole gfx1250 device by `oracle/barrier5` (`barrier5rec`): one
 dispatch of `wgs` workgroups of `waves` wave32 waves, optionally as clusters of `cluster`
-workgroups, with `named_blocks` named-barrier blocks in the kernel descriptor. The recorder writes
-every wave's state at dispatch and at its end; `isatest_barrier5` replays the dispatch on the
-Lean machine (`RjIsa.Machine.Cdna5.ClusterDispatch`) and compares every wave's end state.
+workgroups, with `named_blocks` named-barrier blocks in the kernel descriptor, `lds` bytes of
+group segment, `data` words loaded before the dispatch and `observe` ranges read after it. The
+recorder writes every wave's state at dispatch and at its end; `isatest_barrier5` replays the
+dispatch on the Lean machine (`RjIsa.Machine.Cdna5.ClusterDispatch`) and compares every wave's end
+state and the observed memory.
 
 A case's result must not depend on how the engine interleaves the CUs (the Lean dispatch runs
 each CU in turn): cross-CU cases read only state that the barriers fix (masked signal counts).
@@ -133,12 +135,94 @@ CASES = [
         's_add_co_u32 s13, ttmp9, 100', 's_endpgm']),
     # The first workgroup of the cluster ends at once; the other's round completes without it.
     dict(name='cluster_early_end', waves=1, wgs=2, cluster=2, asm=[
-        's_and_b32 s3, ttmp6, 15', 's_cmp_eq_u32 s3, 0', 's_cbranch_scc1 done', 's_barrier_signal -3', 's_barrier_wait -3',
-        's_mov_b32 s10, 1', 'done:', 's_endpgm']),
+        's_and_b32 s3, ttmp6, 15', 's_cmp_eq_u32 s3, 0', 's_cbranch_scc1 done',
+        's_barrier_signal -3', 's_barrier_wait -3', 's_mov_b32 s10, 1', 'done:', 's_endpgm']),
+]
+
+# Global data: 256 words at G (the full device maps addresses one to one).
+G = 0x200000
+GDATA = [(G, [0x1000 + 0x11 * i for i in range(256)])]
+GBASE = ['s_mov_b32 s8, 0x200000', 's_mov_b32 s9, 0']
+# The cluster rank (TTMP6 bits 3:0).
+RANK = ['s_and_b32 s3, ttmp6, 15']
+
+
+# One lane writes the LDS barrier cell at 0 (pending and initial count `n`); every wave arrives
+# once (one lane) and reads the cell after a workgroup barrier.
+def ds_arrive(n):
+    return WAVE_ID + [
+        'v_mov_b32 v6, 0', 's_mov_b32 exec_lo, 1', 's_cmp_eq_u32 s4, 0', 's_cbranch_scc0 skip',
+        f'v_mov_b32 v4, {n}', f'v_mov_b32 v5, {n}', 'ds_store_b64 v6, v[4:5]', 's_wait_dscnt 0',
+        'skip:', 's_barrier_signal -1', 's_barrier_wait -1',
+        'v_mov_b32 v4, 1', 'v_mov_b32 v5, 0', 'ds_atomic_barrier_arrive_rtn_b64 v[2:3], v6, v[4:5]',
+        's_wait_dscnt 0', 'v_readfirstlane_b32 s10, v2', 'v_readfirstlane_b32 s11, v3',
+        's_barrier_signal -1', 's_barrier_wait -1', 'ds_load_b64 v[2:3], v6', 's_wait_dscnt 0',
+        'v_readfirstlane_b32 s12, v2', 'v_readfirstlane_b32 s13, v3', 's_mov_b32 exec_lo, -1',
+        's_endpgm']
+
+
+MEM_CASES = [
+    # DS barrier-arrive atomics on an LDS cell: four arrivals on a count of 4, and on a count of
+    # 2 (the count reloads from the initial count).
+    dict(name='ds_arrive4', waves=4, lds=64, asm=ds_arrive(4)),
+    dict(name='ds_arrive2', waves=4, lds=64, asm=ds_arrive(2)),
+    # An async load to LDS, then the async barrier arrive (one lane), ASYNCcnt waited; the loaded
+    # words and the cell read back after a workgroup barrier.
+    dict(name='ds_async_arrive', waves=2, lds=512, data=GDATA, asm=WAVE_ID + GBASE + [
+        'v_lshlrev_b32 v1, 2, v0', 'v_add_nc_u32 v2, 0x100, v1', 'v_mov_b32 v6, 0',
+        's_mov_b32 exec_lo, 1', 's_cmp_eq_u32 s4, 0', 's_cbranch_scc0 skip',
+        'v_mov_b32 v4, 2', 'v_mov_b32 v5, 2', 'ds_store_b64 v6, v[4:5]', 's_wait_dscnt 0',
+        'skip:', 's_mov_b32 exec_lo, -1', 's_barrier_signal -1', 's_barrier_wait -1',
+        'global_load_async_to_lds_b32 v2, v1, s[8:9]', 's_mov_b32 exec_lo, 1',
+        'ds_atomic_async_barrier_arrive_b64 v6', 's_wait_asynccnt 0', 's_mov_b32 exec_lo, -1',
+        's_barrier_signal -1', 's_barrier_wait -1', 'ds_load_b32 v3, v2',
+        'ds_load_b64 v[4:5], v6', 's_wait_dscnt 0', 's_endpgm']),
+    # Cluster multicast loads to LDS in a cluster of two: a mask selecting both ranks, then one
+    # selecting rank 1 only (rank 0 writes nothing); ASYNCcnt waited, the LDS read back.
+    dict(name='cluster_mcast', waves=1, wgs=2, cluster=2, lds=1024, data=GDATA,
+         asm=GBASE + [
+             'v_lshlrev_b32 v1, 2, v0', 'v_add_nc_u32 v2, 0x100, v1', 's_mov_b32 m0, 3',
+             'cluster_load_async_to_lds_b32 v2, v1, s[8:9]', 's_wait_asynccnt 0',
+             'ds_load_b32 v3, v2', 's_wait_dscnt 0', 's_mov_b32 m0, 2',
+             'v_add_nc_u32 v2, 0x80, v2', 'cluster_load_async_to_lds_b32 v2, v1, s[8:9] offset:128',
+             's_wait_asynccnt 0', 'ds_load_b32 v4, v2', 's_wait_dscnt 0',
+             's_barrier_signal -3', 's_barrier_wait -3', 's_endpgm']),
+    # The four multicast widths in a cluster of two: B8 with mask 0 (the issuing workgroup), B32,
+    # B64 on half the lanes and B128 with both ranks selected; the LDS read back.
+    dict(name='cluster_mcast_widths', waves=1, wgs=2, cluster=2, lds=2048, vgprs=16, data=GDATA,
+         asm=GBASE + [
+             'v_lshlrev_b32 v1, 2, v0', 's_mov_b32 m0, 0', 'v_add_nc_u32 v2, 0x100, v0',
+             'cluster_load_async_to_lds_b8 v2, v0, s[8:9]', 's_mov_b32 m0, 3',
+             'v_add_nc_u32 v2, 0x200, v1', 'cluster_load_async_to_lds_b32 v2, v1, s[8:9]',
+             'v_lshlrev_b32 v3, 3, v0', 'v_add_nc_u32 v2, 0x300, v3', 's_mov_b32 exec_lo, 0xffff',
+             'cluster_load_async_to_lds_b64 v2, v3, s[8:9]', 's_mov_b32 exec_lo, -1',
+             'v_lshlrev_b32 v3, 4, v0', 'v_add_nc_u32 v2, 0x400, v3',
+             'cluster_load_async_to_lds_b128 v2, v3, s[8:9]', 's_wait_asynccnt 0',
+             'v_add_nc_u32 v2, 0x100, v0', 'ds_load_u8 v4, v2', 'v_add_nc_u32 v2, 0x200, v1',
+             'ds_load_b32 v5, v2', 'v_lshlrev_b32 v3, 3, v0', 'v_add_nc_u32 v2, 0x300, v3',
+             'ds_load_b64 v[6:7], v2', 'v_lshlrev_b32 v3, 4, v0', 'v_add_nc_u32 v2, 0x400, v3',
+             'ds_load_b128 v[8:11], v2', 's_wait_dscnt 0',
+             's_barrier_signal -3', 's_barrier_wait -3', 's_endpgm']),
+    # A peer's LDS: both workgroups fill a window, rank 0 multicasts into it with the mask of
+    # rank 1 only, and each workgroup stores what its window holds to G + 0x800 (per rank).
+    dict(name='cluster_mcast_peer', waves=1, wgs=2, cluster=2, lds=1024, data=GDATA,
+         observe=[(G + 0x800, 256)], asm=RANK + GBASE + [
+             'v_lshlrev_b32 v1, 2, v0', 'v_add_nc_u32 v2, 0x100, v1', 'v_or_b32 v3, 0x5000, v0',
+             'ds_store_b32 v2, v3', 's_wait_dscnt 0', 's_barrier_signal -3', 's_barrier_wait -3',
+             's_cmp_eq_u32 s3, 0', 's_cbranch_scc0 skip', 's_mov_b32 m0, 2',
+             'cluster_load_async_to_lds_b32 v2, v1, s[8:9]', 's_wait_asynccnt 0', 'skip:',
+             's_barrier_signal -3', 's_barrier_wait -3', 'ds_load_b32 v3, v2', 's_wait_dscnt 0',
+             's_lshl_b32 s5, s3, 7', 'v_add_nc_u32 v4, s5, v1',
+             'global_store_b32 v4, v3, s[8:9] offset:2048', 's_wait_storecnt 0', 's_endpgm']),
+    # The same load outside a cluster: an ordinary async load.
+    dict(name='cluster_mcast_single', waves=1, wgs=2, lds=1024, data=GDATA, asm=GBASE + [
+        'v_lshlrev_b32 v1, 2, v0', 'v_add_nc_u32 v2, 0x100, v1', 's_mov_b32 m0, 2',
+        'cluster_load_async_to_lds_b32 v2, v1, s[8:9]', 's_wait_asynccnt 0',
+        'ds_load_b32 v3, v2', 's_wait_dscnt 0', 's_endpgm']),
 ]
 
 DEFAULTS = dict(waves=1, wgs=1, cluster=0, named_blocks=0, vgprs=8, sgprs=32, wg_id_x=0,
-                workitem=0)
+                workitem=0, lds=0, data=(), observe=())
 
 
 def sha256(path):
@@ -177,15 +261,19 @@ def record(args):
     os.makedirs(args.out, exist_ok=True)
     entries = []
     with tempfile.TemporaryDirectory() as tmp:
-        for case in CASES:
+        for case in CASES + MEM_CASES:
             c = dict(DEFAULTS, **case)
             words = assemble(with_waits(c['asm']), tmp)
             spec = os.path.join(tmp, c['name'] + '.spec')
             with open(spec, 'w') as f:
                 f.write(f"case {c['name']}\ncode {' '.join('%08x' % w for w in words)}\n")
                 for k in ('waves', 'wgs', 'cluster', 'named_blocks', 'vgprs', 'sgprs', 'wg_id_x',
-                          'workitem'):
+                          'workitem', 'lds'):
                     f.write(f'{k} {c[k]}\n')
+                for addr, words in c['data']:
+                    f.write(f"data {addr:x} {' '.join('%08x' % w for w in words)}\n")
+                for addr, size in c['observe']:
+                    f.write(f'observe {addr:x} {size}\n')
             out = os.path.join(args.out, c['name'] + '.json')
             subprocess.run([exe, '--spec', spec, '--out', out, '--config',
                             os.path.join(RJ, CONFIG), '--config-label', CONFIG], check=True)
@@ -210,7 +298,7 @@ def record(args):
 def check(args):
     man = json.load(open(os.path.join(args.dir, 'manifest.json')))
     bad = 0
-    names = {c['name'] for c in CASES}
+    names = {c["name"] for c in CASES + MEM_CASES}
     if names != {e['case'] for e in man['cases']}:
         print('cases differ from the generator')
         bad += 1

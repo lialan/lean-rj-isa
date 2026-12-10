@@ -5,8 +5,9 @@
 #   1. the committed records (oracle/barrier5/records) match their manifest (sha256, the
 #      generator's cases), the manifest the generator and recorder sources;
 #   2. the Lean machine replays every record (isatest_barrier5): every wave's end, execution error
-#      and end state;
-#   3. the replay refuses a record whose end state was changed.
+#      and end state, and the memory the record observed;
+#   3. the replay refuses a record whose end state was changed, and one whose observed memory
+#      was changed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
@@ -42,5 +43,20 @@ if lake exe isatest_barrier5 "$tmp/bad" > "$tmp/bad.log" 2>&1; then
   exit 1
 fi
 grep -q "FAIL wg_isfirst" "$tmp/bad.log"
+
+step "barrier5 replay refuses changed observed memory"
+cp -r $rec "$tmp/badmem"
+python3 -I - "$tmp/badmem/cluster_mcast_peer.json" <<'EOF'
+import json, sys
+r = json.load(open(sys.argv[1]))
+o = r['observed'][0]
+o['bytes'] = '%02x' % (int(o['bytes'][:2], 16) ^ 1) + o['bytes'][2:]
+json.dump(r, open(sys.argv[1], 'w'))
+EOF
+if lake exe isatest_barrier5 "$tmp/badmem" > "$tmp/badmem.log" 2>&1; then
+  echo "isatest_barrier5 accepted changed observed memory"
+  exit 1
+fi
+grep -q "FAIL cluster_mcast_peer" "$tmp/badmem.log"
 
 echo "PASSED: barrier5"

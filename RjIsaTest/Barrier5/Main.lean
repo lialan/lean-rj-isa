@@ -13,13 +13,14 @@ wave's state at dispatch (its seed) and at its end. The replay:
 * builds one wave configuration from the record (the waves' SGPR and VGPR counts, wave32,
   Compatibility semantics, the CUs' arithmetic flags, which must agree);
 * numbers the CUs the record uses in (XCD, SE, CU) order, each with as many slots as the highest
-  slot used;
+  slot used and the CU's LDS size (zero-filled);
+* builds the address space from the code and the record's data words (zero elsewhere);
 * dispatches every workgroup (`WgPlan`: the descriptor's named-barrier count, `min(4 blocks, 16)`;
   in a clustered dispatch the cluster of `cluster` consecutive workgroups), places every wave in
   its slot with its recorded state, and runs the dispatch (`runDispatchB`, default order);
 * compares every wave's end (halted, cancelled, still resident), execution error and end state
   (PC, EXEC, VCC, FLAT_SCRATCH, M0, STATUS, MODE, TRAPSTS, TTMPs, the gfx1250 frame words and
-  latch, its SGPRs and VGPRs).
+  latch, its SGPRs and VGPRs), and the memory ranges the record observed after the dispatch.
 
 Usage: `isatest_barrier5 DIR` (`DIR/manifest.json` and the records). Exit status 1 on a failure.
 -/
@@ -116,6 +117,25 @@ def endName : Status → String
   | .cancelled _ => "cancelled"
   | _ => "other"
 
+/-- Byte `o` of little-endian words. -/
+def wordByte (ws : Array (BitVec 32)) (o : Nat) : BitVec 8 :=
+  BitVec.ofNat 8 ((ws.getD (o / 4) 0).toNat >>> (8 * (o % 4)))
+
+/-- The address space of a record: the code at `base` and the data words, zero elsewhere, in one
+readable, writable, executable page (`Verify.MachineCdna5.image` with the data). -/
+def imageOf (base : Nat) (code : Array (BitVec 32)) (data : Array (Nat × Array (BitVec 32))) :
+    Vm :=
+  let img := Verify.MachineCdna5.image base code
+  let byte (a : Nat) : BitVec 8 :=
+    match data.find? (fun (d, ws) => d ≤ a && a < d + 4 * ws.size) with
+    | some (d, ws) => wordByte ws (a - d)
+    | none => img.vm.mem.init a
+  { img.vm with mem := { init := byte } }
+
+/-- Bytes as lower-case hex. -/
+def renderBytes (bs : Array (BitVec 8)) : String :=
+  bs.foldl (fun acc b => acc ++ hexDigits 2 b.toNat) ""
+
 /-- Rounds of the default order: plenty for the corpus (every case ends in a few hundred steps). -/
 def rounds : Nat := 64
 
@@ -162,16 +182,33 @@ def replay (j : Json) : Except String (Nat × List String) := do
   let plans ← wgs.toList.mapM fun g => do
     let wg ← nat g "wg"
     let base := wg - wg % (max cluster 1)
+    -- The workgroup's LDS base: its waves'.
+    let mut ldsBase := 0
+    for w in waves do
+      if (← nat w "wg") == wg then ldsBase ← nat w "lds_base"
     pure ({ cu := cuIdx (← cuKey g), did := BitVec.ofNat 32 (← nat g "dispatch_id"),
-            wg := BitVec.ofNat 32 wg, waves := ← nat g "waves", named,
+            wg := BitVec.ofNat 32 wg, waves := ← nat g "waves", named, ldsBase,
             cluster := if cluster == 0 then none
               else some (BitVec.ofNat 32 base,
                          (List.range cluster).map fun r => BitVec.ofNat 32 (base + r)) } : WgPlan)
+  let data ← ((launch.getObjValD "data").getArr?.toOption.getD #[]).mapM fun d => do
+    pure ((← hexOf 64 d "addr").toNat, ← (← strs d "words").mapM (hexBV 32))
+  let ldsSize ← cus.mapM fun k => do
+    let rows := (j.getObjValD "cus").getArr?.toOption.getD #[]
+    for r in rows do
+      if (← cuKey r) == k then return ← nat r "lds_bytes"
+    pure 0
   let ds : Isa.cdna5.DState c :=
-    DStateOf.init cus.size slots (fun _ => #[]) (Verify.MachineCdna5.image codeAddr.toNat code).vm
+    DStateOf.init cus.size slots (fun k => Array.replicate (ldsSize.getD k 0) 0)
+      (imageOf codeAddr.toNat code data)
   let (b, e) := runDispatchB Isa.cdna5.table {} plans seeds (Sched.placeAll seeds.size)
     functionalQuantum rounds ds
   let mut fails : List String := []
+  for o in (j.getObjValD "observed").getArr?.toOption.getD #[] do
+    let a := (← hexOf 64 o "addr").toNat
+    let want ← str o "bytes"
+    let got := renderBytes (b.ds.vm.mem.getN a (want.length / 2))
+    if got != want then fails := fails ++ [s!"memory at {hex64 (BitVec.ofNat 64 a)} differs"]
   for h : i in [0:waves.size] do
     let w := waves[i]
     let tag := s!"wg {← nat w "wg"} wave {← nat w "wave"}"

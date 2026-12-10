@@ -12,9 +12,11 @@
 ///
 /// Spec (one item per line):
 ///   case NAME | code HEX... | waves N | wgs N | cluster N | named_blocks N | vgprs N | sgprs N
-///   wg_id_x 0|1 | workitem N
+///   wg_id_x 0|1 | workitem N | lds N | data ADDR HEX... | observe ADDR SIZE
 /// `waves` is the waves per workgroup (workgroup size 32 x waves), `wgs` the workgroups,
-/// `cluster` the cluster size (0: an ordinary dispatch packet).
+/// `cluster` the cluster size (0: an ordinary dispatch packet), `lds` the packet's group segment
+/// size; `data` loads words at an address before the dispatch, `observe` records a range after it.
+/// The record lists every used CU's LDS size.
 ///
 /// Usage: barrier5rec --spec FILE --out FILE --config PATH [--config-label TEXT]
 /// Exit status: 0 recorded, 2 the case could not be set up, 64 bad arguments.
@@ -87,6 +89,16 @@ std::string lanes_hex(const std::vector<uint32_t> &v) {
   return s;
 }
 
+std::string bytes_hex(const std::vector<uint8_t> &v) {
+  std::string s;
+  char b[4];
+  for (uint8_t x : v) {
+    std::snprintf(b, sizeof b, "%02x", x);
+    s += b;
+  }
+  return s;
+}
+
 const char *exec_error_name(unsigned e) {
   static constexpr const char *names[] = {
       "none",          "invalidInstructionEncoding", "unsupportedOperandValue",
@@ -96,11 +108,23 @@ const char *exec_error_name(unsigned e) {
   return e < std::size(names) ? names[e] : "unknown";
 }
 
+struct Data {
+  uint64_t addr = 0;
+  std::vector<uint32_t> words;
+};
+
+struct Observe {
+  uint64_t addr = 0, size = 0;
+  std::vector<uint8_t> bytes;
+};
+
 struct Spec {
   std::string name;
   std::vector<uint32_t> code;
   uint32_t waves = 1, wgs = 1, cluster = 0, named_blocks = 0, vgprs = 32, sgprs = 104;
-  uint32_t wg_id_x = 0, workitem = 0;
+  uint32_t wg_id_x = 0, workitem = 0, lds = 0;
+  std::vector<Data> data;
+  std::vector<Observe> observe;
 };
 
 bool read_spec(const std::string &path, Spec &s) {
@@ -119,6 +143,22 @@ bool read_spec(const std::string &path, Spec &s) {
       std::string w;
       while (in >> w)
         s.code.push_back(static_cast<uint32_t>(std::stoul(w, nullptr, 16)));
+    } else if (k == "data") {
+      Data d;
+      std::string w;
+      if (!(in >> w))
+        return false;
+      d.addr = std::stoull(w, nullptr, 16);
+      while (in >> w)
+        d.words.push_back(static_cast<uint32_t>(std::stoul(w, nullptr, 16)));
+      s.data.push_back(std::move(d));
+    } else if (k == "observe") {
+      Observe ob;
+      std::string a;
+      if (!(in >> a >> ob.size))
+        return false;
+      ob.addr = std::stoull(a, nullptr, 16);
+      s.observe.push_back(std::move(ob));
     } else {
       uint32_t v = 0;
       if (!(in >> v))
@@ -131,6 +171,7 @@ bool read_spec(const std::string &path, Spec &s) {
       else if (k == "sgprs") s.sgprs = v;
       else if (k == "wg_id_x") s.wg_id_x = v;
       else if (k == "workitem") s.workitem = v;
+      else if (k == "lds") s.lds = v;
       else return false;
     }
   }
@@ -374,10 +415,12 @@ int run(const Args &a) {
   }
   std::unordered_map<uint64_t, CuPlace> places;
   std::map<uint64_t, uint32_t> cu_flags;
+  std::map<std::tuple<uint32_t, uint32_t, uint32_t>, uint64_t> lds_bytes;
   for_each_cu(soc, [&](uint32_t xi, uint32_t si, uint32_t ci, amdgpu::ComputeUnitCore *cu) {
     cu->limit_arithmetic_cpu_level(RJ_CPU_BASELINE);
     ++cu_flags[cu->arithmetic_flags()];
     places[static_cast<uint64_t>(cu->id())] = {xi, si, ci};
+    lds_bytes[{xi, si, ci}] = cu->lds().size_bytes();
   });
 
   // The kernel descriptor of tests/cdna5_sim_test_common.h `write_kernel`.
@@ -396,6 +439,8 @@ int run(const Args &a) {
   mem->load_image(reinterpret_cast<const uint8_t *>(&kd), sizeof(kd), KD_ADDR);
   const uint64_t code_addr = KD_ADDR + sizeof(kernel_descriptor_t);
   mem->load_image(reinterpret_cast<const uint8_t *>(s.code.data()), s.code.size() * 4, code_addr);
+  for (const Data &d : s.data)
+    mem->load_image(reinterpret_cast<const uint8_t *>(d.words.data()), d.words.size() * 4, d.addr);
   mem->write64(SIGNAL_ADDR, 1);
   mem->write64(SIGNAL_ADDR + 8, 1);
 
@@ -424,6 +469,7 @@ int run(const Args &a) {
     pkt.cluster_size_x = static_cast<uint8_t>(s.cluster);
     pkt.cluster_size_y = 1;
     pkt.cluster_size_z = 1;
+    pkt.group_segment_size = s.lds;
     pkt.kernel_object = KD_ADDR;
     pkt.completion_signal.handle = SIGNAL_ADDR;
     queue.submit(pkt);
@@ -437,6 +483,7 @@ int run(const Args &a) {
     pkt.grid_size_x = wg_size * s.wgs;
     pkt.grid_size_y = 1;
     pkt.grid_size_z = 1;
+    pkt.group_segment_size = s.lds;
     pkt.kernel_object = KD_ADDR;
     pkt.completion_signal.handle = SIGNAL_ADDR;
     queue.submit(pkt);
@@ -447,6 +494,11 @@ int run(const Args &a) {
                               : ex.reason == simdojo::ExitReason::EXIT_REQUEST ? "exit-request"
                                                                                 : "interrupted";
   const int64_t signal_after = static_cast<int64_t>(mem->read64(SIGNAL_ADDR + 8));
+  soc->flush_all();
+  for (Observe &ob : s.observe) {
+    ob.bytes.resize(ob.size);
+    mem->read_block(ob.addr, std::span<uint8_t>(ob.bytes.data(), ob.bytes.size()));
+  }
 
   std::lock_guard<std::mutex> lk(obs.mu);
   std::ostringstream o;
@@ -464,11 +516,36 @@ int run(const Args &a) {
     << q(hex64(code_addr)) << ",\"waves\":" << s.waves << ",\"wgs\":" << s.wgs
     << ",\"cluster\":" << s.cluster << ",\"named_blocks\":" << s.named_blocks
     << ",\"vgprs\":" << s.vgprs << ",\"sgprs\":" << s.sgprs << ",\"wg_id_x\":" << s.wg_id_x
-    << ",\"workitem\":" << s.workitem << ",\"code\":[";
+    << ",\"workitem\":" << s.workitem << ",\"lds\":" << s.lds << ",\"data\":[";
+  for (size_t i = 0; i < s.data.size(); ++i) {
+    o << (i ? "," : "") << "{\"addr\":" << q(hex64(s.data[i].addr)) << ",\"words\":[";
+    for (size_t k = 0; k < s.data[i].words.size(); ++k)
+      o << (k ? "," : "") << q(hex32(s.data[i].words[k]));
+    o << "]}";
+  }
+  o << "],\"code\":[";
   for (size_t i = 0; i < s.code.size(); ++i)
     o << (i ? "," : "") << q(hex32(s.code[i]));
   o << "]},\n\"outcome\":{\"engine\":" << q(outcome) << ",\"signal_after\":" << signal_after
-    << "},\n\"workgroups\":[";
+    << "},\n\"observed\":[";
+  for (size_t i = 0; i < s.observe.size(); ++i)
+    o << (i ? "," : "") << "{\"addr\":" << q(hex64(s.observe[i].addr))
+      << ",\"bytes\":" << q(bytes_hex(s.observe[i].bytes)) << "}";
+  o << "],\n\"cus\":[";
+  {
+    bool f = true;
+    for (const auto &[k, n] : lds_bytes) {
+      bool used = false;
+      for (const WaveRec &w : obs.waves)
+        used |= std::tuple(w.place.xcd, w.place.se, w.place.cu) == k;
+      if (!used)
+        continue;
+      o << (f ? "" : ",") << "{\"cu\":[" << std::get<0>(k) << "," << std::get<1>(k) << ","
+        << std::get<2>(k) << "],\"lds_bytes\":" << n << "}";
+      f = false;
+    }
+  }
+  o << "],\n\"workgroups\":[";
   for (size_t i = 0; i < obs.wgs.size(); ++i) {
     const WgRec &g = obs.wgs[i];
     o << (i ? "," : "") << "{\"dispatch_id\":" << g.dispatch_id << ",\"wg\":" << g.wg

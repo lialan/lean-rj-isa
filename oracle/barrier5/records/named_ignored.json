@@ -1,6 +1,8 @@
 {"v":1,"schema":"lean-rj-isa/barrier5/v1","case":"named_ignored","config":"configs/gfx1250_mi455x.json","cu_arithmetic_flags":["0x0000000000070000"],
-"launch":{"kernel_object":"0x0000000000010000","code_addr":"0x0000000000010040","waves":2,"wgs":1,"cluster":0,"named_blocks":1,"vgprs":8,"sgprs":32,"wg_id_x":0,"workitem":0,"code":["0xbe804f83","0xbfc70000","0x980a8081","0xbe8b5083","0xbfc70000","0xbefd00ff","0x00020005","0xbe804f7d","0xbfc70000","0x980c8081","0xbe805285","0xbf940000","0xbe805185","0xbe804f80","0xbfc70000","0x980d8081","0xbe8e5080","0xbfc70000","0xbf94fffd","0xbf94fffc","0xbe8f50c3","0xbfc70000","0xbe9050c4","0xbfc70000","0xbfb00000"]},
+"launch":{"kernel_object":"0x0000000000010000","code_addr":"0x0000000000010040","waves":2,"wgs":1,"cluster":0,"named_blocks":1,"vgprs":8,"sgprs":32,"wg_id_x":0,"workitem":0,"lds":0,"data":[],"code":["0xbe804f83","0xbfc70000","0x980a8081","0xbe8b5083","0xbfc70000","0xbefd00ff","0x00020005","0xbe804f7d","0xbfc70000","0x980c8081","0xbe805285","0xbf940000","0xbe805185","0xbe804f80","0xbfc70000","0x980d8081","0xbe8e5080","0xbfc70000","0xbf94fffd","0xbf94fffc","0xbe8f50c3","0xbfc70000","0xbe9050c4","0xbfc70000","0xbfb00000"]},
 "outcome":{"engine":"completed","signal_after":0},
+"observed":[],
+"cus":[{"cu":[0,0,0],"lds_bytes":327680}],
 "workgroups":[{"dispatch_id":1,"wg":0,"waves":2,"cu":[0,0,0],"seq":0}],
 "waves":[
 {"cu":[0,0,0],"slot":0,"dispatch_id":1,"wg":0,"wave":0,"cluster_rank":0,"cluster_size":1,"generation":1,"process_id":0,"queue_id":1,"sgpr_base":0,"vgpr_base":0,"lds_base":0,"lds_size":0,"num_sgprs":32,"num_vgprs":16,"wf_size":32,"seq":{"dispatch":1,"end":3},"insts":24,"end":"halted","exec_error":"none",
