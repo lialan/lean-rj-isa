@@ -33,11 +33,15 @@ Options:
   another class fails;
 * `--failed FILE`: the failing records, one JSON line each;
 * `--no-nan-allowance`: compare every word exactly;
+* `--nan-classes LIST`: the NaN allowance hook applies to these classes only, the others compare
+  exactly (`tools/o1_cdna5/o1.py run` lists the classes of the families whose config sets
+  `"nan_allowance": true`; `RjIsaTest.O1.Cdna5.nanHookOf`);
 * `--subset`: replay some records of manifest shards (files named like the shards, e.g. the
   preserved records of `oracle/o1_cdna5/preserved`): no record count check, implies `--partial`.
 
 Usage: isatest_o1_cdna5 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset]
-  [--classes LIST] [--seed KIND] [--no-nan-allowance] [--failed FILE] SHARD.jsonl...
+  [--classes LIST] [--seed KIND] [--no-nan-allowance] [--nan-classes LIST] [--failed FILE]
+  SHARD.jsonl...
 -/
 
 open Lean RjIsa RjIsaTest.O1 RjIsaTest.O1.Cdna5
@@ -106,6 +110,7 @@ def implemented : List String :=
 def main (args : List String) : IO UInt32 := do
   let exactNan := args.contains "--no-nan-allowance"
   let subset := args.contains "--subset"
+  let (nanArg, args) := takeOpt "--nan-classes" args
   let args := args.filter fun a => a != "--no-nan-allowance" && a != "--subset"
   let rec parse (as : List String) (m c o fo cl sd : Option String) (p : Bool)
       (fs : Array String) :
@@ -124,7 +129,7 @@ def main (args : List String) : IO UInt32 := do
   let (some mPath, some cPath, out, failedOut, classesArg, seedArg, partialRun, files) :=
       parse args none none none none none none false #[]
     | IO.eprintln
-        "usage: isatest_o1_cdna5 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset] [--classes LIST] [--seed wrong-mask|no-hazard-drop] [--no-nan-allowance] [--failed FILE] SHARD..."
+        "usage: isatest_o1_cdna5 --manifest FILE --comparator FILE [--results FILE] [--partial] [--subset] [--classes LIST] [--seed wrong-mask|no-hazard-drop] [--no-nan-allowance] [--nan-classes LIST] [--failed FILE] SHARD..."
       return 2
   let partialRun := partialRun || subset
   -- A seeded table and the records whose failure detects it.
@@ -135,9 +140,8 @@ def main (args : List String) : IO UInt32 := do
       pure (seedNoHazardDrop Exec.Table.forms5,
         some fun r => r.cls == 142 || r.boundary == "sequence")
     | some k => do IO.eprintln s!"unknown seed {k}"; return 2
-  let only : Option (List Nat) := classesArg.map fun s =>
-    (s.splitOn ",").filterMap fun x => x.toNat?
-  let hook : NanHook := if exactNan then noNanAllowance else mirrorAllowance
+  let only : Option (List Nat) := classesArg.map parseIds
+  let hook : NanHook := nanHookOf exactNan (nanArg.map parseIds)
   let man ← IO.ofExcept (Manifest.parse (← IO.ofExcept (Json.parse (← IO.FS.readFile mPath))))
   let cmpJ ← IO.ofExcept (Json.parse (← IO.FS.readFile cPath))
   let cmp ← IO.ofExcept (Comparator.parse cmpJ)

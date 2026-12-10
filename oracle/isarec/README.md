@@ -112,7 +112,7 @@ recorder; see `docs/memory_oracle.md` "cdna5 (gfx1250)".
 | Path | What |
 | --- | --- |
 | `oracle/isarec/src/cdna5/` | recorder `isarec5` (namespace `isarec5`, self-contained): case generator (`gen.cpp`, `values.cpp`, `encode.cpp`), harness, record writer, CLI (`record`, `schedule`, `decode`, `probe`) |
-| `oracle/isarec/build_cdna5.sh` | builds `$ISAREC_CDNA5_BUILD/isarec5` (default `~/rjisa-builds/isarec-cdna5`) against the read-only `$RJB` |
+| `oracle/isarec/build_cdna5.sh` | builds `$ISAREC_CDNA5_BUILD/isarec5` against the read-only `$RJB`; `ISAREC_CDNA5_BUILD` is required and must be a private directory: the shared `~/rjisa-builds/isarec-cdna5` (which `gen.py --arch cdna5` reads when the variable is unset) is refused unless `ISAREC_ALLOW_SHARED=1` (the integrator installs it after a corpus change) |
 | `oracle/isarec/comparator_cdna5.json` | comparator options (cdna4's, plus `sequence.steps`) |
 | `oracle/isarec/fixtures/cdna5/` | committed fixture shards and their manifest |
 | `oracle/isarec/records_cdna5/` | full corpus shards (gitignored) |
@@ -163,6 +163,13 @@ Each class gets the cdna4 schedule, with these changes:
   * `span_end`: a tuple past v1023.
 * `hazard` and `issue_hazard`: the `s_setreg` MSB hazard latch is armed on entry.
 * `issue_exec_hi`.
+* `src_special64_cross/0..4` (VALU and SALU classes with a 64-bit scalar-capable source; last in
+  the schedule, so the earlier cases keep their indices): the first such source reads the
+  selector whose pair crosses a register region (105 `s[105:106]`, 107 VCC_HI, 123 TTMP15, 127
+  EXEC_HI, 231 SRC_FLAT_SCRATCH_BASE_HI; `scalar_operand_resolve.h:26-35`). rocjitsu reports UB
+  and reads 0 (`:221-226`), so `effects.isa_diagnostics` is 1 unless the class does not resolve
+  the source (P168).
+* DPP16/DPP8 on a VGPR-only src0 (`V_MOVRELS*`): the source moves into the DPP dword (P151).
 
 The budget files in `tools/isarec/budgets/cdna5/` are written from the rules in
 `gen_cdna5.py budgets` and checked in CI with `budgets --check`. They are part of the plan, so
@@ -197,7 +204,9 @@ Records follow the cdna4 format (`"v":1`), with these additions:
   0x10000+32r+l.
 * `boundary` may be `sequence`. Such a record adds
   `sequence: {decode: [{id, size, dis}], steps: [{step, run, pc, exec, vcc, mode, setreg_msb_hazard}]}`,
-  with one entry per instruction. `words` holds every instruction, and `decode` is the first
+  with one entry per instruction; a step whose `isa_diagnostic_count()` delta is not 0 adds
+  `isa_diagnostics` (the count) to its entry, and `effects.isa_diagnostics` is the sum over the
+  steps (at `callback` and `issue` it is the one step's delta). `words` holds every instruction, and `decode` is the first
   instruction's.
 * `control` suffixes: VOPD records end in `/vopd` or `/vopd3`. VOP3PX2 records end in `/s0x35`
   or `/s0x3a` followed by `/m0x33` or `/m0x88`.

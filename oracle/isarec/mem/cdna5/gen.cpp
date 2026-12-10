@@ -29,6 +29,10 @@ namespace {
 constexpr unsigned kAddrV = 10, kDataV = 20, kData1V = 24, kDstV = 30;
 constexpr unsigned kSbase = 4, kSrsrc = 8, kSoff = 12, kSaddr = 14, kSdata = 16;
 constexpr unsigned kTensorD0 = 40, kTensorD1 = 48;
+/// Misaligned SMEM tuples (MISALIGNED_SCALAR_DATA): data at s17/s19, a buffer descriptor at
+/// s[34:37] (sbase field 17).
+constexpr unsigned kSdataOdd[] = {17, 19};
+constexpr unsigned kSrsrcOdd = 34;
 constexpr unsigned kSNull = 124, kSM0 = 125;
 constexpr uint32_t kModeBase = 0x0f0; // RNE, denormals kept
 constexpr uint32_t kModeVariants[] = {kModeBase, 0x000 /* flush all */, 0x0c0 /* f32 flushed */,
@@ -1259,13 +1263,14 @@ bool Builder::build_smem() {
       stride = 2 + rng.below(4);
       nrec = (static_cast<uint32_t>(imm + reg_part) + bytes) / stride + rng.below(2);
     }
-    st.sgpr[kSrsrc] = static_cast<uint32_t>(base);
-    st.sgpr[kSrsrc + 1] = (static_cast<uint32_t>(base >> 32) & 0x01ffffffu) |
-                          (static_cast<uint32_t>(nrec & 0x7f) << 25);
-    st.sgpr[kSrsrc + 2] = static_cast<uint32_t>(nrec >> 7);
-    st.sgpr[kSrsrc + 3] = static_cast<uint32_t>((nrec >> 39) & 0x3f) | ((stride & 0x3fff) << 12);
-    decl_s("sbase", "in", kSrsrc, 4);
-    enc["sbase"] = kSrsrc / 2;
+    const unsigned rs = v("sbase_misaligned") ? kSrsrcOdd : kSrsrc;
+    st.sgpr[rs] = static_cast<uint32_t>(base);
+    st.sgpr[rs + 1] = (static_cast<uint32_t>(base >> 32) & 0x01ffffffu) |
+                      (static_cast<uint32_t>(nrec & 0x7f) << 25);
+    st.sgpr[rs + 2] = static_cast<uint32_t>(nrec >> 7);
+    st.sgpr[rs + 3] = static_cast<uint32_t>((nrec >> 39) & 0x3f) | ((stride & 0x3fff) << 12);
+    decl_s("sbase", "in", rs, 4);
+    enc["sbase"] = rs / 2;
   } else {
     st.sgpr[kSbase] = static_cast<uint32_t>(base);
     st.sgpr[kSbase + 1] = static_cast<uint32_t>(base >> 32);
@@ -1289,6 +1294,8 @@ bool Builder::build_smem() {
   unsigned sd = kSdata;
   if (v("alias"))
     sd = in.smem_buffer ? kSrsrc : kSbase;
+  if (v("sdata_misaligned"))
+    sd = kSdataOdd[k % std::size(kSdataOdd)];
   if (v("cache_bits")) {
     enc["scope"] = rng.below(4);
     enc["th"] = rng.below(4);
@@ -1586,6 +1593,14 @@ std::vector<Sched> schedule(const PlanClass &pc) {
       add("oob/1");
       add("buffer_stride");
     }
+    // Misaligned data / descriptor tuples (MISALIGNED_SCALAR_DATA, smem.cpp:74,112): last, so
+    // the earlier cases keep their record indices.
+    if (regs_of(in.sdata) >= 2) {
+      add("sdata_misaligned/0");
+      add("sdata_misaligned/1");
+    }
+    if (in.smem_buffer)
+      add("sbase_misaligned");
   } else if (in.tensor) {
     for (unsigned i = 0; i < 4; ++i)
       add("tensor/" + std::to_string(i));

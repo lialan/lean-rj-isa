@@ -3,7 +3,7 @@
 """Check the upstream citations of the Lean sources, and the cited text against its manifest.
 
 Every `Upstream: <path>:<lines> @ <sha>` line (also `Upstream contract: ...`) in RjIsa/**/*.lean
-must resolve: <path> (relative to the rocm-systems root, e.g.
+and RjIsaTest/**/*.lean (`SCANNED`: the model and its test drivers) must resolve: <path> (relative to the rocm-systems root, e.g.
 emulation/rocjitsu/lib/arith/src/register/dpp.cpp) is a file of the pinned checkout, <lines> is a
 comma-separated list of line numbers and ranges `a-b` (a <= b) within the file, and <sha> is a
 prefix of the pinned rocm-systems commit (inventory/upstream.lock.json). A line that mentions
@@ -37,6 +37,7 @@ import sys
 CITE = re.compile(r'Upstream(?: [a-z]+)?: (\S+?):([0-9][0-9,\-]*) @ ([0-9a-f]+)\b')
 MENTION = re.compile(r'Upstream(?: [a-z]+)?:')
 PREFIX = 'emulation/rocjitsu/'
+SCANNED = ('RjIsa', 'RjIsaTest')
 MANIFEST = os.path.join('inventory', 'upstream_citations.manifest.json')
 NORMALISATION = ('sha256 of the cited lines joined with newlines, every run of white space '
                  'replaced by one space, stripped')
@@ -97,7 +98,7 @@ def scan(rj, repo):
     """(citation count, resolution failures, {(path, a, b): [citing sites]}, {path: lines})."""
     commit = pinned_commit(repo)
     sources, failures, cited, count = {}, [], {}, 0
-    for base, dirs, files in os.walk(os.path.join(repo, 'RjIsa')):
+    for base, dirs, files in (w for d in SCANNED for w in os.walk(os.path.join(repo, d))):
         dirs.sort()
         for name in sorted(files):
             if not name.endswith('.lean'):
@@ -204,7 +205,8 @@ def check_manifest(repo, cited, sources):
 
 def write_manifest(repo, cited, sources):
     data = {
-        'comment': 'The text of every line range an `Upstream:` citation in RjIsa/ cites. '
+        'comment': 'The text of every line range an `Upstream:` citation in RjIsa/ or '
+                   'RjIsaTest/ cites. '
                    f'Written by `{UPDATE}`, checked by tools/check_lean_citations.py.',
         'normalisation': NORMALISATION,
         'upstream_commit': pinned_commit(repo),

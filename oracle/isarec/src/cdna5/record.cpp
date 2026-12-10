@@ -250,7 +250,11 @@ std::string record_json(const RecordId &id, const Case &c, const RunResult &r) {
       const StepSummary &s = r.steps[i];
       o += (i ? ",{" : "{") + std::string("\"step\":") + tf(s.ret) + ",\"run\":" + q(s.run) +
            ",\"pc\":" + qh64(s.pc) + ",\"exec\":" + qh64(s.exec) + ",\"vcc\":" + qh64(s.vcc) +
-           ",\"mode\":" + qh32(s.mode) + ",\"setreg_msb_hazard\":" + tf(s.setreg_msb_hazard) + "}";
+           ",\"mode\":" + qh32(s.mode) + ",\"setreg_msb_hazard\":" + tf(s.setreg_msb_hazard);
+      // The step's UB reports, only when there are some (a step without keeps its old form).
+      if (s.isa_diagnostics)
+        o += ",\"isa_diagnostics\":" + std::to_string(s.isa_diagnostics);
+      o += "}";
     }
     o += "]}";
   }

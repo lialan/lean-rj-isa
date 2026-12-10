@@ -324,11 +324,13 @@ RunResult Harness::run(const Case &c) const {
       mem->write32(kTba + 4 * i, kSNop);
     const unsigned n = c.boundary == "issue" ? 1 : c.steps;
     for (unsigned k = 0; k < n; ++k) {
+      const uint64_t step_diag0 = cu->isa_diagnostic_count();
       fx.step = cu->step();
       if (c.boundary != "sequence")
         break;
       StepSummary st;
       st.ret = fx.step;
+      st.isa_diagnostics = cu->isa_diagnostic_count() - step_diag0;
       const bool resident = wf->sgpr_alloc().count != 0 && !obs->snapshot;
       st.run = resident ? run_state_name(static_cast<unsigned>(wf->state())) : "released";
       if (resident) {
