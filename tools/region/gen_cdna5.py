@@ -8,6 +8,8 @@ Run it through the dispatcher: `tools/region/gen.py --arch cdna5 CMD`.
   cases [--fixtures] -o FILE        write the recorder's case file
   run [--fixtures]                  record the corpus (or the fixtures) and its manifest
   check [--fixtures]                the manifest matches the tree and the records match it
+  same [--fixtures]                 re-record every shard into a temporary directory: the same
+                                    bytes as the manifest lists
   check-results FILE [--fixtures]   replay results: identity and every record passing
   crosscheck [--fixtures] [-j N]    run every record's pre-state on rj_region_run (the
                                     RegionExecutor) and compare (below); writes
@@ -311,6 +313,41 @@ def cmd_run(root, fixtures):
          "recorder": {"build_dir": "O2REC5_BUILD", "rocjitsu_build_id": b["rocjitsu_build_id"]}}
     write_json(os.path.join(root, man), m)
     print(f"recorded {m['totals']['records']} records in {len(shards)} shards: {outcomes}")
+
+
+def cmd_same(root, fixtures):
+    """Re-record every shard of the manifest into a temporary directory and require the same
+    bytes (the gzip sha256 the manifest lists): the records are reproducible from the tree."""
+    cmd_check_identity_only(root, fixtures)
+    if not load_build(root):
+        die(f"no recorder build for these sources in {build_dir()}")
+    m = read_manifest(root, fixtures)
+    _mod, cs = cases(root, fixtures)
+    bad = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, s in enumerate(m["shards"]):
+            sel = [c for c in cs if c["region"] in s["regions"]]
+            cpath = os.path.join(tmp, f"cases-{k}.jsonl")
+            rpath = os.path.join(tmp, f"rec-{k}.jsonl")
+            with open(cpath, "w") as f:
+                for c in sel:
+                    f.write(json.dumps(c, separators=(",", ":")) + "\n")
+            subprocess.run([os.path.join(build_dir(), "isarec"), cpath, "--corpus",
+                            m["corpus_identity"], "-o", rpath], check=True)
+            if sha256_bytes(gzip_bytes(open(rpath, "rb").read())) != s["sha256"]:
+                bad.append(s["path"])
+    if bad:
+        die(f"shards that re-record differently: {bad}")
+    print(f"ok: the {len(m['shards'])} cdna5 {'fixture' if fixtures else 'corpus'} shards "
+          f"({m['totals']['records']} records) re-record byte for byte")
+
+
+def cmd_check_identity_only(root, fixtures):
+    m = read_manifest(root, fixtures)
+    ident, corpus_id = corpus_identity(root, fixtures)
+    if m.get("identity") != ident or m.get("corpus_identity") != corpus_id:
+        die(f"manifest identity differs from the tree in "
+            f"{[k for k in ident if m.get('identity', {}).get(k) != ident[k]]}")
 
 
 def read_manifest(root, fixtures):
@@ -817,7 +854,7 @@ def main():
     p = sub.add_parser("cases")
     p.add_argument("--fixtures", action="store_true")
     p.add_argument("-o", required=True)
-    for n in ("run", "check", "witnesses"):
+    for n in ("run", "check", "same", "witnesses"):
         p = sub.add_parser(n)
         p.add_argument("--fixtures", action="store_true")
     p = sub.add_parser("check-results")
@@ -839,6 +876,8 @@ def main():
         cmd_run(REPO, a.fixtures)
     elif a.cmd == "check":
         cmd_check(REPO, a.fixtures)
+    elif a.cmd == "same":
+        cmd_same(REPO, a.fixtures)
     elif a.cmd == "check-results":
         cmd_check_results(REPO, a.fixtures, a.results)
     elif a.cmd == "crosscheck":

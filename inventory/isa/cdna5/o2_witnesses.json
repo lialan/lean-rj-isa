@@ -1,0 +1,246 @@
+{
+ "corpus_identity": "9801eb4ee14de22531c2753d064b7573",
+ "families": {
+  "BARRIER": [
+   "barrier"
+  ],
+  "MEM_SMEM": [
+   "smem",
+   "smem_retry"
+  ],
+  "MEM_VBUFFER": [
+   "buffer"
+  ],
+  "MEM_VDS": [
+   "async_lds",
+   "cluster_deferred",
+   "kernel_saxpy",
+   "lds",
+   "tensor",
+   "vgpr_bank"
+  ],
+  "MEM_VFLAT": [
+   "flat_global",
+   "flat_rw"
+  ],
+  "MEM_VGLOBAL": [
+   "async_lds",
+   "cluster_deferred",
+   "global_atomic",
+   "global_rw",
+   "kernel_saxpy",
+   "loop_mem",
+   "mem_fault",
+   "store_fault",
+   "vgpr_bank",
+   "vm_retry"
+  ],
+  "MEM_VSCRATCH": [
+   "scratch"
+  ],
+  "SALU": [
+   "alu_straight",
+   "barrier",
+   "branch_scc",
+   "branch_vcc_exec",
+   "decode_failure",
+   "endpgm_drain",
+   "fetch_fault",
+   "kernel_saxpy",
+   "loop_count",
+   "loop_mem",
+   "mem_fault",
+   "nested_loop",
+   "pc_ops",
+   "sctrl_misc",
+   "sleep_halt",
+   "smem",
+   "smem_retry",
+   "trap",
+   "trap_loop",
+   "waits",
+   "wave32_lanes"
+  ],
+  "SCTRL": [
+   "alu_exception",
+   "alu_straight",
+   "async_lds",
+   "barrier",
+   "branch_scc",
+   "branch_vcc_exec",
+   "buffer",
+   "cluster_deferred",
+   "endpgm_drain",
+   "fetch_fault",
+   "flat_global",
+   "flat_rw",
+   "global_atomic",
+   "global_rw",
+   "kernel_saxpy",
+   "lds",
+   "loop_count",
+   "loop_mem",
+   "mem_fault",
+   "nested_loop",
+   "pc_ops",
+   "scratch",
+   "sctrl_misc",
+   "setreg_banks",
+   "setreg_hazard",
+   "setreg_hazard_entry",
+   "setreg_mode_bank0",
+   "sleep_halt",
+   "smem",
+   "smem_retry",
+   "tensor",
+   "trap",
+   "trap_loop",
+   "vgpr_bank",
+   "vm_retry",
+   "vopd",
+   "waits",
+   "wave32_lanes",
+   "wmma"
+  ],
+  "VFP": [
+   "alu_exception",
+   "alu_straight",
+   "setreg_banks",
+   "setreg_mode_bank0",
+   "vgpr_bank"
+  ],
+  "VIMAGE": [
+   "tensor"
+  ],
+  "VINT": [
+   "alu_exception",
+   "alu_straight",
+   "branch_scc",
+   "branch_vcc_exec",
+   "buffer",
+   "flat_global",
+   "flat_rw",
+   "global_rw",
+   "kernel_saxpy",
+   "lds",
+   "loop_count",
+   "loop_mem",
+   "nested_loop",
+   "scratch",
+   "setreg_banks",
+   "setreg_hazard",
+   "setreg_hazard_entry",
+   "vgpr_bank",
+   "vm_retry",
+   "wave32_lanes",
+   "wmma"
+  ],
+  "VOPD": [
+   "vopd"
+  ],
+  "WMMA": [
+   "vgpr_bank",
+   "wmma"
+  ]
+ },
+ "regions": {
+  "cluster_deferred": {
+   "bank_modes": [],
+   "deliveries": 12,
+   "hazard_steps": 0,
+   "held_at_end": 6,
+   "msb_dropped": 0,
+   "multicast_submits": 18,
+   "outcomes": {
+    "budget": 6,
+    "halted": 18
+   },
+   "records": 24,
+   "vgprs_above_255": 0
+  },
+  "setreg_banks": {
+   "bank_modes": [
+    "0x2a",
+    "0x55",
+    "0xe4"
+   ],
+   "deliveries": 0,
+   "hazard_steps": 6,
+   "held_at_end": 0,
+   "msb_dropped": 0,
+   "multicast_submits": 0,
+   "outcomes": {
+    "halted": 6
+   },
+   "records": 6,
+   "vgprs_above_255": 12
+  },
+  "setreg_hazard": {
+   "bank_modes": [
+    "0x55",
+    "0xaa",
+    "0xff"
+   ],
+   "deliveries": 0,
+   "hazard_steps": 24,
+   "held_at_end": 0,
+   "msb_dropped": 6,
+   "multicast_submits": 0,
+   "outcomes": {
+    "halted": 6
+   },
+   "records": 6,
+   "vgprs_above_255": 18
+  },
+  "setreg_hazard_entry": {
+   "bank_modes": [
+    "0x55"
+   ],
+   "deliveries": 0,
+   "hazard_steps": 0,
+   "held_at_end": 0,
+   "msb_dropped": 6,
+   "multicast_submits": 0,
+   "outcomes": {
+    "halted": 12
+   },
+   "records": 12,
+   "vgprs_above_255": 18
+  },
+  "setreg_mode_bank0": {
+   "bank_modes": [],
+   "deliveries": 0,
+   "hazard_steps": 12,
+   "held_at_end": 0,
+   "msb_dropped": 0,
+   "multicast_submits": 0,
+   "outcomes": {
+    "halted": 6
+   },
+   "records": 6,
+   "vgprs_above_255": 0
+  },
+  "vgpr_bank": {
+   "bank_modes": [
+    "0x02",
+    "0x05",
+    "0x10",
+    "0x55",
+    "0x93",
+    "0xc9"
+   ],
+   "deliveries": 0,
+   "hazard_steps": 0,
+   "held_at_end": 0,
+   "msb_dropped": 0,
+   "multicast_submits": 0,
+   "outcomes": {
+    "halted": 12
+   },
+   "records": 12,
+   "vgprs_above_255": 174
+  }
+ },
+ "schema": 1,
+ "unmapped_mnemonics": []
+}
