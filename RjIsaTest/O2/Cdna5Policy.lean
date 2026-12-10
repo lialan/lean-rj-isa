@@ -17,11 +17,13 @@ What the cdna5 region replay does with each part of a record, independent of the
   runs rj-arith at the baseline tier (`oracle/region/rec/cdna5/harness.cpp`), the one the Lean
   arithmetic models;
 * a machine `gap` is a failure unless it is listed in `decidedGaps` with its region, the named
-  reason the machine reports and the native evidence for the decision (`classify`). The list is
-  empty: no gap is decided yet.
+  reason the machine reports and the native evidence for the decision, or its reason is a
+  `pendingGaps` one: a part of the machine another unit owns and has not landed (the cdna5
+  memory issue and retry), whose records are `pending` (`classify`).
 
 Native outcomes (the records), coverage (`tools/region/gen_cdna5.py check`: every region and
-family), this policy and proof status stay separate (plan §3): a decided gap is never a pass.
+family), this policy and proof status stay separate (plan §3): a decided gap or a pending record
+is never a pass.
 -/
 
 namespace RjIsaTest.O2.Cdna5
@@ -100,16 +102,34 @@ structure DecidedGap where
 /-- The decided gaps (none yet). -/
 def decidedGaps : List DecidedGap := []
 
-/-- The tally tag and failure message of a verdict on a record of `region`: `pass`, `gap-decided`
-(a listed gap, not a failure), or a failure (`fail`, `gap`, `error`, ...). -/
-def classify (region : String) : Verdict → String × Option String
-  | .pass => ("pass", none)
-  | .fail d => ("fail", some s!"fail: {d}")
+/-- Machine gap reasons (verbatim) that wait on a part of the machine another unit owns, with that
+part: `RjIsa.Machine.Cdna5.memIssueGap` and `retryStepGap` stand in for the cdna5 memory issue
+until p8-mach5 wires `RjIsa.Mem.Cdna5.Issue` into `Isa.cdna5`. -/
+def pendingGaps : List (String × String) :=
+  [("the cdna5 memory issue is not modeled on this branch",
+    "the cdna5 memory issue in Isa.cdna5 (p8-mach5 memory wiring)"),
+   ("the cdna5 memory retry is not modeled on this branch",
+    "the cdna5 memory retry in Isa.cdna5 (p8-mach5 memory wiring)")]
+
+/-- How a verdict counts. -/
+inductive Kind where
+  | pass
+  /-- A `decidedGaps` gap: not a failure, not a pass. -/
+  | decided
+  /-- A `pendingGaps` gap: not a failure, not a pass. -/
+  | pending
+  | failure (msg : String)
+
+/-- The tally tag and the kind of a verdict on a record of `region`. -/
+def classify (region : String) : Verdict → String × Kind
+  | .pass => ("pass", .pass)
+  | .fail d => ("fail", .failure s!"fail: {d}")
   | .gap g =>
-    if decidedGaps.any fun d => d.region == region && d.reason == g then ("gap-decided", none)
-    else ("gap", some s!"gap: {g}")
-  | .error e => ("error", some s!"error: {e}")
-  | v => (v.name, some v.name)
+    if decidedGaps.any fun d => d.region == region && d.reason == g then ("gap-decided", .decided)
+    else if pendingGaps.any (·.1 == g) then ("pending", .pending)
+    else ("gap", .failure s!"gap: {g}")
+  | .error e => ("error", .failure s!"error: {e}")
+  | v => (v.name, .failure v.name)
 
 #guard keyRoles.map (·.1) == recordKeys true
 #guard (comparedParts.map (·.1)).all fun k => keyRoles.contains (k, .compared)

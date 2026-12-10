@@ -16,7 +16,8 @@ binding does not depend on the machine:
   manifest's record count, and every manifest shard is replayed;
 * the results carry the manifest's `results_identity` (`gen.py check-results`).
 
-`Tally` counts the verdicts per region, the recorded outcomes and (cdna5) the decided gaps;
+`Tally` counts the verdicts per region, the recorded outcomes and (cdna5) the decided and pending
+gaps;
 `runShards` drives a per-record check over the files; `report` prints the tally and writes the
 results. A cdna4 run prints and writes exactly what `isatest_o2` did before cdna5 existed.
 -/
@@ -34,6 +35,10 @@ structure Tally where
   outcomes : Std.HashMap String Nat := {}
   /-- Records whose verdict is a decided gap (`RjIsaTest.O2.Cdna5.decidedGaps`). -/
   decided : Nat := 0
+  /-- Records whose verdict is a pending gap (`RjIsaTest.O2.Cdna5.pendingGaps`). -/
+  pending : Nat := 0
+  /-- The steps the machine took, and that agree with the record, before the pending gaps. -/
+  pendingSteps : Nat := 0
   fail : Array String := #[]
   messages : Array String := #[]
 
@@ -114,11 +119,12 @@ def runShards (m : Manifest) (files : Array String)
   pure (t, bad)
 
 /-- Print the tally and write the results file (`gen.py check-results`); the exit status. `pass`
-names what `Tally.pass` counts. A cdna5 run adds the decided gaps. -/
+names what `Tally.pass` counts. A cdna5 run adds the decided and pending gaps. -/
 def report (tool : String) (m : Manifest) (t : Tally) (bad : Array String) (out : Option String)
     (pass : String := "pass") : IO UInt32 := do
   let regions := t.regions.toList.toArray.qsort (fun a b => a.1 < b.1)
-  let decided := if m.arch == "cdna4" then "" else s!"; decided gaps {t.decided}"
+  let decided := if m.arch == "cdna4" then ""
+    else s!"; decided gaps {t.decided}; pending {t.pending} ({t.pendingSteps} steps before the gap agree)"
   IO.println s!"{tool}: {t.records} records; {pass} {t.pass}{decided}; fail {t.fail.size}; outcomes {(counts t.outcomes).compress}"
   for (r, vs) in regions do IO.println s!"  region {r}: {(counts vs).compress}"
   for msg in t.messages do IO.println s!"  {msg}"
@@ -130,7 +136,9 @@ def report (tool : String) (m : Manifest) (t : Tally) (bad : Array String) (out 
       ("outcomes", counts t.outcomes),
       ("regions", Json.mkObj (regions.toList.map fun (k, v) => (k, counts v))),
       ("problems", toJson bad)]
-    let j := if m.arch == "cdna4" then j else j.setObjVal! "decided_gaps" (toJson t.decided)
+    let j := if m.arch == "cdna4" then j
+      else ((j.setObjVal! "decided_gaps" (toJson t.decided)).setObjVal! "pending"
+        (toJson t.pending)).setObjVal! "pending_steps" (toJson t.pendingSteps)
     IO.FS.writeFile o (j.pretty ++ "\n")
   return if t.fail.isEmpty && bad.isEmpty then 0 else 1
 

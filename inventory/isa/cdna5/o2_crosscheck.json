@@ -27,7 +27,7 @@
   "wave32_lanes",
   "wmma"
  ],
- "corpus_identity": "f83f9c27a2fefdcabb524573a18bb08a",
+ "corpus_identity": "242314adea0331eb8932fdaf2928669b",
  "executor": {
   "binary": "RJ_REGION_RUN",
   "sha256": "e744e27b4e5b21fe87417d1b2bd5db96f628dd626537c86533e9e2919b76d513",
@@ -2057,7 +2057,7 @@
  "mismatches": [],
  "policy": "Cross-check. A record's pre-state (registers v0..v255, the frame, the touched memory pages and,\nfor regions with DS instructions, the whole LDS) becomes an rj_region_run case (target gfx1250,\n256 VGPRs, RJ_FORCE_SCALAR=1: the recorder's baseline rj-arith tier; O2_XCHECK_NATIVE_TIER=1\ndrops it). A region or case that names an `xcheck` reason is not compared (the reason says which\nexecutor limit it meets; the executor still runs and its status is listed). A compared record\nmust end with executor status OK and agree with the record on s0..s105, VCC, EXEC, M0, SCC,\nSTATUS without SCC, MODE, TRAPSTS, TTMP0..15, the scratch base, the nine executor wait\ncounters, the in-trap flag, the sleep cycles, v0..v255 lanes 0..31 and the final global and\nLDS bytes; the PC and the wave run state are not compared (the executor stops at s_endpgm\nwithout ending the wave). A compared record must also show none of the excluded features\n(VGPR banks other than 0, trap entries, injected or faulting accesses, multicast, leaving\nRUNNING): that would be a policy failure.",
  "policy_failures": [],
- "results_identity": "bed87f93cdaa04a16da73e6e7733d25c",
+ "results_identity": "b0f37ab01815816c75416dc4c9fc42ab",
  "schema": 1,
  "totals": {
   "agree": 252,

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Negative probes for the Lean cdna5 O2 record check (`isatest_o2 --arch cdna5 --parse-only`,
-RjIsaTest/O2/Cdna5Record.lean).
+"""Negative probes for the Lean cdna5 O2 replay (`isatest_o2 --arch cdna5`, RjIsaTest/O2): the
+record check (Cdna5Record.lean: identity, shape, round trip) and the machine comparison
+(Cdna5Replay.lean: steps with the setreg latch and MODE, executed instructions, outcome, state,
+effects, counts, and the run before a pending gap).
 
 Usage: gen_cdna5_probes.py SHARDS_DIR OUT_DIR
 
-SHARDS_DIR holds the decompressed shards of a cdna5 manifest. For every probe, OUT_DIR/<probe>/
-gets a copy of every shard with one record altered (the first record the probe applies to), and
-one line `<probe> TAB <text the replay must report>` is printed. `scripts/ci_o2_cdna5.sh` runs the
-replay on each copy: it must fail and report that text. Not part of the corpus identity.
+SHARDS_DIR holds the decompressed fixture shards (inventory/isa/cdna5/o2_fixtures). For every
+probe, OUT_DIR/<probe>/ gets a copy of every shard with one record altered (the first record the
+probe applies to), and one line `<probe> TAB <text the replay must report>` is printed.
+`scripts/ci_o2_cdna5.sh` replays each copy: exactly one record must fail, reporting that text.
+Not part of the corpus identity.
 """
 import json
 import os
@@ -29,6 +32,18 @@ def has_submit(j):
 
 def any_record(_j):
     return True
+
+
+def region(name):
+    return lambda j: j["region"] == name
+
+
+def no_m0_write(name):
+    return lambda j: j["region"] == name and "m0" not in j["diff"]["frame"]
+
+
+def traps(j):
+    return j["effects"]["trap_entries"] > 0
 
 
 def setp(path, value):
@@ -66,6 +81,38 @@ def flags(j):
     j["flags"] = "0x%016x" % (int(j["flags"], 16) ^ 0x10000)
 
 
+def xor_hex(path, bits, width):
+    def f(j):
+        o = j
+        for k in path[:-1]:
+            o = o[k]
+        o[path[-1]] = "0x%0*x" % (width, int(o[path[-1]], 16) ^ bits)
+    return f
+
+
+def add(path, n):
+    def f(j):
+        o = j
+        for k in path[:-1]:
+            o = o[k]
+        o[path[-1]] += n
+    return f
+
+
+def m0_post(j):
+    v = "0x%08x" % (int(j["pre"]["frame"]["m0"], 16) ^ 1)
+    j["post"]["frame"]["m0"] = v
+    j["diff"]["frame"]["m0"] = v
+
+
+def first_hazard(j):
+    for s in j["steps"]:
+        if s["hazard"]:
+            s["hazard"] = False
+            return
+    raise SystemExit("probe step_hazard: no step with the latch set")
+
+
 # name, applies to, mutation, text the replay must report
 PROBES = [
     ("corpus", any_record, setp(["corpus"], "0" * 32), "corpus identity"),
@@ -90,6 +137,24 @@ PROBES = [
     ("cluster_key", has_cluster, delp(["cluster", "deliver"]), "cluster keys"),
     ("submit_key", has_submit, delp(["multicast", "submits", 0, "payload"]),
      "multicast.submits keys"),
+    # the machine comparison (records that pass, or are pending, unaltered)
+    ("m_step_pc", region("alu_straight"), xor_hex(["steps", 0, "pc"], 4, 16), "fail: steps[0]"),
+    ("m_step_mode", region("setreg_banks"), xor_hex(["steps", 0, "mode"], 0x1000, 8),
+     "fail: steps[0]"),
+    ("m_step_hazard", region("setreg_hazard"), first_hazard, "fail: steps["),
+    ("m_executed", region("alu_straight"), setp(["executed", 0, 2], "s_bogus"),
+     "fail: executed[0]"),
+    ("m_outcome", region("alu_straight"), setp(["outcome"], "budget"),
+     "fail: outcome: want budget got halted"),
+    ("m_state", no_m0_write("alu_straight"), m0_post, "fail: state: frame"),
+    ("m_effects", traps, add(["effects", "trap_entries"], 1), "fail: effects.trap_entries"),
+    ("m_fetches", region("alu_straight"), add(["fetches"], 1), "fail: fetches: want"),
+    ("m_aperture", region("alu_straight"), add(["aperture_violations"], 1),
+     "fail: aperture_violations: want 1 got 0"),
+    ("m_prefix_step", region("vgpr_bank"), xor_hex(["steps", 0, "pc"], 4, 16),
+     "fail: steps before the pending gap[0]"),
+    ("m_prefix_executed", region("vgpr_bank"), setp(["executed", 1, 2], "s_bogus"),
+     "fail: executed before the pending gap[1]"),
 ]
 
 
