@@ -57,18 +57,23 @@ def fill (ic : ICache) (line : Nat) : ICache :=
 end ICache
 
 /-- A memory request retained after an `unavailable` attempt (`PipelineEntry`): the request with
-its progress, its wait-counter tokens and the issue PC (the memory-violation offer's PC). -/
-structure Retained where
-  pending : Pending
+its progress (`P`, the in-flight request of the ISA: `Pending` on cdna4), its wait-counter tokens
+and the issue PC (the memory-violation offer's PC). -/
+structure RetainedOf (P : Type) where
+  pending : P
   tokens : List WaitCounterType
   issuePc : BitVec 64
   deriving Repr
 
+/-- The cdna4 retained request. -/
+abbrev Retained := RetainedOf Pending
+
 /-- What the CU's handlers observed for a wave, in order (the O2 recorder's handlers all record
 and decline): instructions reaching execution (`onAmdgpuBeforeExecuteInstruction`: step, PC,
 mnemonic), trap entries, messages, ALU exception offers (the pending causes), memory-violation
-offers (address, write, issue PC), execution-failure offers, and the cycle counter at each
-`S_MEMTIME` read. -/
+offers (address, write, issue PC), execution-failure offers, the cycle counter at each
+`S_MEMTIME` read, and aperture-violation offers (a pending unmaskable memory trap delivered with
+no trap handler; gfx1250 only, `RjIsa.Machine.Cdna5.preIssue`). -/
 structure Obs where
   executed : Array (Nat × BitVec 64 × String) := #[]
   trapEntries : Nat := 0
@@ -77,16 +82,20 @@ structure Obs where
   memviol : Array (Nat × Bool × Nat) := #[]
   executionFailures : Nat := 0
   cycleReads : Array Nat := #[]
+  apertureViolations : Nat := 0
   deriving Repr, Inhabited
 
-/-- One resident wave. -/
-structure Slot (c : WaveConfig) where
+/-- One resident wave (`P`: the ISA's in-flight memory request, `RjIsa.Machine.Isa.Pend`). -/
+structure SlotOf (P : Type) (c : WaveConfig) where
   wave : WaveState c
-  retained : Option Retained := none
+  retained : Option (RetainedOf P) := none
   /-- The dispatch was cancelled (`abort_dispatch`, `handle_terminal_vm_fault`): the wave halted
   without ending normally. -/
   cancelled : Bool := false
   obs : Obs := {}
+
+/-- A cdna4 wave slot. -/
+abbrev Slot (c : WaveConfig) := SlotOf Pending c
 
 /-- What the CU owns and its waves share. -/
 structure Cu where
@@ -98,10 +107,13 @@ structure Cu where
   /-- `step()` calls so far (the index of `Inputs.releases` and `Inputs.barrier`). -/
   steps : Nat := 0
 
-/-- The single-wave machine. -/
-structure State (c : WaveConfig) where
-  slot : Slot c
+/-- The single-wave machine (`P`: the ISA's in-flight memory request). -/
+structure StateOf (P : Type) (c : WaveConfig) where
+  slot : SlotOf P c
   cu : Cu
+
+/-- The cdna4 single-wave machine. -/
+abbrev State (c : WaveConfig) := StateOf Pending c
 
 /-- Inputs from outside the CU. -/
 structure Inputs where
@@ -113,6 +125,11 @@ structure Inputs where
   /-- The workgroup barrier completes at step `n`'s `update_wf_states` (a one-wave workgroup:
   always). -/
   barrier : Nat → Bool := fun _ => true
+  /-- The CU values a gfx1250 instruction issued at step `n` by the wave `ident` reads outside
+  `CuView` (`Exec.Cdna5.CuInputs`: the engine's global time, the doorbell resolver's answer, the
+  real-time timestamp); `none` keeps the family table's defaults (a CU without an engine or a
+  doorbell resolver at model time 0, the O1 and O2 recorders' CU). gfx950 reads none. -/
+  cuValues : Nat → WaveIdent → Option Exec.Cdna5.CuInputs := fun _ _ => none
 
 /-- The record of one `step()`: its return value (`has_runnable_wfs`), the wave's run state, PC,
 wait counters and sleep cycles after it; a step that halted or cancelled the wave reports only

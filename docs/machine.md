@@ -22,6 +22,10 @@ gfx950 code natively, one `step()` at a time, and replays every record on the ma
 | `RjIsaTest/O2/**`, `isatest_o2` | the Lean replay |
 | `scripts/ci_o2.sh`, `scripts/o2_full.sh` | fixture replay (CI); full record and replay |
 | `inventory/isa/cdna4/o2_regions.json`, `o2_manifest.json` | assembled regions; full-corpus manifest |
+| `RjIsa/Machine/Isa.lean` | `Isa` (the ISA bundle), `Isa.tick`, `issue`, `step`, `run`; `Isa.cdna4` = gfx950 (p8-mach5) |
+| `RjIsa/Machine/Cdna5/Isa.lean` | `Isa.cdna5` and its parts (`Machine.Cdna5.preIssue`, `withCuInputs`, ...) (p8-mach5) |
+| `RjIsa/Machine/IsaWorkgroup.lean`, `IsaDispatch.lean` | `Isa.stepCu`, `runCu`, `runDispatch` over the bundle (p8-mach5) |
+| `RjIsa/Verify/MachineCdna5.lean`, `MachineCdna5Step.lean` | gfx1250 machine checks; the one-slot step is `Step.Cdna5.issue` (p8-mach5) |
 
 ## State
 
@@ -33,15 +37,16 @@ over one shared CU (see "Workgroups"):
   tokens and the issue PC; `MemoryPipeline`'s entry for the wave); whether its dispatch was
   cancelled; and `Obs`, what the CU offered to its handlers for this wave (executed PCs,
   trap entries, sendmsg, ALU-exception offers, memory-violation offers, execution failures,
-  clock reads).
+  clock reads, aperture-violation offers (gfx1250's pending memory trap)).
 * `Cu`: what the CU owns and every resident wave shares. The memory system `Mem.MemSys` (the
   address space `Vm` with its layout, backing, injected outcomes and logs, and the LDS), the
   instruction cache's tags (`ICache`), the cycle counter (`cycle_counter_`), the clock-stream
   cursor (`EnvCursor`) and the number of `step()` calls.
 * `Inputs`: what comes from outside the CU. The clock streams (`Env`), wait-counter completions
   of operations the machine does not own (`Wavefront::release_wait_counter`, applied before a
-  step) and the workgroup barrier (whether a wave in `BARRIER` is released at a step; the CU
-  machine computes it, "Workgroups").
+  step), the workgroup barrier (whether a wave in `BARRIER` is released at a step; the CU
+  machine computes it, "Workgroups") and the CU values gfx1250 reads outside `CuView`
+  (`cuValues`, "The machine for gfx1250").
 
 p4-launch produces the initial `WaveState`s and the memory image in `RjIsa.Mem` types; a machine
 state is `{ slot := { wave }, cu := { mem } }` with everything else at its default.
@@ -312,3 +317,176 @@ of a dispatch reaches other CUs at once; no step lemma relates `stepCu` to `Mach
 the barrier pass (`barrierPass_one`); the fetch path is the translated one, valid on the legacy
 address space by `legacy_translate` (fetch and translation-fault counts are not in the O3
 recordings).
+
+## The machine for gfx1250 (p8-mach5)
+
+**The ISA bundle.** The machine above was written for gfx950, but most of it is the compute unit
+(`ComputeUnitCore`), which rocjitsu shares between the ISA families: the slot, the instruction
+cache and the fetch, the pipelines' retry, `update_wf_states`, the sleep, the step records, the
+workgroup barrier pass and the dispatch. `RjIsa.Machine.Isa` collects what depends on the ISA:
+the decoder (`decode`, `cls`, `mnemonic`), the class table type `Form` and its table, the locked
+step (`locked`), the issue paths (`aluIssue`, `memIssue`, `retryStep`, `reachesExecute`,
+`isMemClass`), the retained request type `Pend` and its pipeline (`pendScalar`), the step before
+the fetch (`preIssue`) and the table an ALU class issues with (`issueTable`); `waveSize` and
+`laneMaskBits` are informational (the machine reads both from the wave's `WaveConfig`).
+`Isa.tick`, `issue`, `step`, `run`, `stepCu`, `runCu` and `runDispatch` are the gfx950 functions
+with the bundle's paths. The state types are generic in the retained request (`SlotOf`,
+`StateOf`, `RetainedOf`, `MemStepOf`, `RetryStepOf`, `CuStateOf`, `RetiredOf`, `DStateOf`); the
+gfx950 names (`Slot`, `State`, `Retained`, `MemStep`, `RetryStep`, `CuState`, `Retired`, `DState`)
+are abbreviations at `Mem.Pending`, so the gfx950 definitions, `RjIsa/Logic/**`, V5 and the
+O2/O3/launch replays are unchanged. `Isa.cdna4` is gfx950, and its machine is the gfx950 machine
+as functions (`cdna4_tick`, `cdna4_issue`, `cdna4_step`, `cdna4_run`, `cdna4_stepCu`,
+`cdna4_runCu`, `cdna4_runDispatch`), so every gfx950 lemma applies to it.
+
+**Running gfx1250 code.** `Isa.cdna5.run Isa.cdna5.table inp n { slot := { wave := s }, cu :=
+{ mem := m } } #[]` for a wave `s : WaveState WaveConfig.gfx1250Full` (wave32, 1,024 VGPRs) and
+a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
+`Isa.cdna5.runDispatch`. The launch (`initWaveAt`, `launchSeeds`, `runLaunch`) is gfx950's.
+
+**The gfx1250 step** (`Isa.cdna5`, `RjIsa/Machine/Cdna5/Isa.lean`):
+
+* Decode with the gfx1250 features (`Decode.Cdna5.decodeWindow`), the table `Exec.Table.forms5`,
+  and the ALU and control issue `Step.Cdna5.issueWords`, which is `Step.Cdna5.issue` on the
+  decoded instruction: the trap entry and `s_code_end` after their counter wait, the indirect PC
+  check, the setreg / `S_SET_VGPR_MSB` latch, and the ALU exception offered to the declining
+  handler at the issue boundary (P149, as gfx950's machine path does). The before-execute hook
+  (`reachesExecute`) is not reached by an `s_trap` that enters a handler or an `s_code_end` until
+  every counter has drained; no gfx1250 class is VSKIP-affected.
+* Wave32 lane masks and the VGPR-MSB banks are wave state (`WaveConfig`, MODE[19:12]), so a bank
+  selected by one instruction is the bank of the next.
+* A pending memory trap (P167: `pendingMemoryTrap`, left by a memory violation at the cdna5 issue
+  boundary, `RjIsa/Mem/Cdna5/Issue.lean`) is delivered before the next fetch
+  (`Machine.Cdna5.preIssue`, `compute_unit.cpp:3163-3195`): with a handler (TBA set, not in the
+  handler) or an unmaskable trap the wave first waits for every counter; then the trap is no
+  longer pending and with a handler the wave enters it (trap id 0, the instruction's PC); an
+  unmaskable trap without one is offered to the aperture-violation handler and, unclaimed by a
+  queue, to the execution-failure handler, both decline and the dispatch is cancelled
+  (`Obs.apertureViolations`, `executionFailures`); a maskable one without a handler is dropped.
+* Static ISA diagnostics (P153, `compute_unit.cpp:2050-2083`, checked at issue,
+  `compute_unit.h:1688`): `MISALIGNED_SCALAR_DATA` (`S_MOV_B64` and the 15 `S_LOAD_*` /
+  `S_BUFFER_LOAD_*` classes, `sop1.cpp:73-75`, `smem.cpp`) is the shared step
+  `Step.Cdna5.staticUb`, reported before the body's events. The other gfx1250 flags stay with the family bodies that report them:
+  `INVALID_IU_MODIFIERS` (VFP's `V_DOT4_I32_IU8`, WMMA IU8), `INVALID_VOPD_OPERANDS` (VOPD),
+  `RESERVED_CVT_SCALE_SELECTOR` and `CHECK_CVT_SCALE_OVERLAP` (VFP); `INVALID_MFMA_BROADCAST` is
+  gfx950-only. No class reports one twice: `staticUb_classes` bounds the shared step to its 16
+  classes, and `Verify/MachineCdna5.lean` checks that none of them is a VFP, WMMA or VOPD class.
+* The counters gfx1250 adds are released from outside through `Inputs.releases` like gfx950's:
+  ASYNCcnt, TENSORcnt and KMcnt (`WaitCounters.decrement`; KMcnt also releases LGKMcnt).
+* No async instruction window: the machine is `step()` (`step_impl<false>`), and at the pin
+  `async_mma_policy::supported` is false for every family (`async_mma_policy.h:25`), so no window
+  is created; its drain is a no-op, and the setreg-latch clear and the static diagnostic of an
+  async submit (`compute_unit.cpp:3562-3570`) are unreachable.
+* CU inputs: `Inputs.cuValues n ident` gives the CU values a gfx1250 instruction issued at step
+  `n` by the wave `ident` reads outside `CuView` (`Exec.Cdna5.CuInputs`: the engine's global time
+  for `s_get_shader_cycles_u64`, the doorbell resolver's answer for `GET_DOORBELL`, the real-time
+  timestamp for `GET_REALTIME`); `Machine.Cdna5.withCuInputs` puts them into those three forms.
+  The default `none` is the table as it is, a CU without an engine or a doorbell resolver at model
+  time 0 (the O1 and O2 recorders' CU: `S_GET_SHADER_CYCLES_U64` reads 0, `GET_DOORBELL` 0xbad).
+* Cache operations: `global_inv` with a scope invalidates the vector L1, and at system scope (or
+  device scope on a device with several L2s) flushes the L2 (`invalidate_for_scope` ->
+  `flush_all`, `l2_cache.cpp:1723-1728`); `global_wbinv` flushes the vector L1; `s_dcache_inv`
+  invalidates the scalar L1. The model keeps no cache contents and every access reads the same
+  memory, so none of these changes a value; none touches the instruction cache (only
+  `s_icache_inv` does, "Fetch and the instruction cache"). The bodies report the L1 invalidations
+  as events, and the machine changes nothing for them.
+* U107: the machine runs the family bodies O1 checks; the O1 and O2 gfx1250 recorders cap rj-arith
+  at the baseline tier, so WMMA NaN payloads are the baseline tier's.
+* U108: a jump to address 0 (`s_set_pc_i64` / `s_swap_pc_i64`) ends the wave like `s_endpgm`,
+  the PC not advanced (`Step.Cdna5.indirect`; `Verify/MachineCdna5.lean`, `nullPcCode`).
+
+**Lemmas** (`RjIsa/Verify/MachineCdna5Step.lean`): `Isa.step_issue` (on any ISA, the step of a
+slot that can issue is its issue); for gfx1250, a wave with no pending memory trap at a fetched
+window of a class that is not a memory class steps to the wave `Step.Cdna5.issue` returns on the
+decoded instruction, with the inputs' clocks and the table with the inputs' CU values
+(`step_alu`, live, no request kept, its trap entries counted), a gap of that issue is a gap of the
+step (`step_alu_gap`), and with no CU values on `Exec.Table.forms5` it is `Step.Cdna5.issue` on
+the cdna5 table (`step_alu_forms5`); a memory class is a gap until `Mem.Cdna5.Issue` is on the
+machine (`step_mem_gap`).
+
+**Checks** (`RjIsa/Verify/MachineCdna5.lean`, gfx1250 words from `llvm-mc -mcpu=gfx1250`): a
+counted loop with a VGPR-MSB bank switch and the setreg latch; an ALU exception under the
+TRAP_CTRL enables (P149); `s_trap` with and without a handler; a jump to 0 (U108); `s_code_end`
+without a handler; a pending memory trap with a handler, unmaskable without one, maskable
+without one, and behind outstanding counters; ASYNCcnt, TENSORcnt and KMcnt released from
+outside; `MISALIGNED_SCALAR_DATA` once (`S_MOV_B64`, `S_LOAD_B64`, `S_BUFFER_LOAD_B32` SBASE,
+a tuple reaching VCC unchecked) and `V_DOT4_I32_IU8`'s IU-modifier report once; two waves on one
+CU (`runCu`) and a dispatch over two CUs (`runDispatch`); CU values reaching
+`s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`. The P149 records (8 VFP, 1 VOPD) pass the O1
+issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
+
+**Gaps.** Everything listed for gfx950, plus: memory classes are a model gap until
+`RjIsa.Mem.Cdna5.Issue` (p8-mem1, p8-mem2) is on the machine; tensor DMA, named and cluster
+barriers and multicast are p8-cluster's; the launch of gfx1250 code objects and the CP's
+per-dispatch initialisation (user SGPRs, work-item VGPRs, descriptor MODE, IN_TG, LDS window,
+`docs/state.md`, "Deferred") are p8-launch5's.
+
+## O2 region oracle, cdna5
+
+The gfx1250 counterpart of the O2 region oracle above (p8-o2; `oracle/region/rec/cdna5/README.md`):
+recorder `oracle/region/rec/cdna5`, corpus `tools/region/gen_cdna5_regions.py`, generator
+`tools/region/gen.py --arch cdna5` (`tools/region/gen_cdna5.py`).
+
+**Recorder** (built by `oracle/region/build_rec_cdna5.sh` against `$RJB` into `$O2REC5_BUILD`,
+default `~/rjisa-builds/o2rec-cdna5`). It shares no sources with the gfx950 recorder and is
+modelled on the gfx1250 O1 memory recorder: one wave32 wave on a fresh Cdna5/GFX1250 CU (one slot,
+128-SGPR block, 1,024 VGPRs, 64 KiB LDS, FUNCTIONAL, memory-wait diagnostics off, rj-arith capped
+at the baseline tier) with the gfx950 recorder's address space, handlers and run loop.
+
+**Record format.** The gfx950 region record, with:
+
+* `"arch":"cdna5"` after `"v":1`; `cfg` is `{sgprs 106, vgprs 1024, accum 0}`; VGPRs are 32 lanes
+  for v0..v1023 (four 256-register VGPR-MSB banks; `diff.v` names the physical register,
+  256 x bank + encoded register);
+* the frame adds `trap_ctrl`, `excp_flag_user_extra`, `xnack_state_priv`, `xnack_mask`,
+  `sched_mode`; misc adds `setreg_msb_hazard` (the latch; a case may arm it at entry); the wait
+  arrays are the ten counters vmcnt (LOADcnt), lgkmcnt, expcnt, vscnt (STOREcnt), dscnt, kmcnt,
+  tensorcnt, asynccnt, samplecnt, bvhcnt;
+* every step record adds `hazard` (the latch) and `mode` (MODE; the banks are MODE[19:12]);
+* `env` is always empty: no gfx1250 instruction reads a clock through the wave
+  (`S_GET_SHADER_CYCLES_U64` reads the engine's global time, 0 on a standalone CU; the machine's
+  `Inputs.cuValues` default);
+* a case with `cluster {rank, size, deliver}` runs with `ClusterOperations` and the deferring
+  multicast engine of the O1 memory recorder; before each step listed in `deliver` the held
+  transactions are delivered and completed. The record carries `cluster` and
+  `multicast {targets_calls, submits, deliveries, held_at_end}`.
+
+**Corpus.** 48 regions, 84 cases, 6 seeds: 504 records (halted 420, cancelled 60, budget 12,
+idle 12), manifest `inventory/isa/cdna5/o2_manifest.json`, records in `oracle/region/records/cdna5`
+(git-ignored). Fixtures: the first seed, 84 records (halted 70, cancelled 10, budget 2, idle 2) in
+`inventory/isa/cdna5/o2_fixtures`. Every cdna5 family is executed by at least one region
+(`inventory/isa/cdna5/o2_witnesses.json`, `families`).
+
+| Area | Regions |
+|---|---|
+| ALU, lanes | `alu_straight`, `wave32_lanes`, `vopd`, `wmma`, `mode_ops`, `setreg_mode_bank0` |
+| branches, loops | `branch_scc`, `branch_vcc_exec`, `pc_ops` (call/return, null-PC end), `loop_count`, `nested_loop`, `loop_mem`, `kernel_saxpy` |
+| VGPR banks, setreg | `vgpr_bank`, `setreg_banks`, `setreg_hazard`, `setreg_hazard_entry` |
+| memory | `global_rw`, `global_atomic`, `flat_rw`, `flat_global`, `lds`, `smem`, `scratch`, `buffer` |
+| async, deferred | `async_lds` (ASYNCcnt), `cluster_deferred` (multicast), `tensor` (TENSORcnt) |
+| faults, retries | `mem_fault`, `store_fault`, `smem_fault`, `atomic_fault`, `fetch_fault`, `vm_retry`, `smem_retry`, `store_retry` |
+| waits | `waits` (LOADcnt, KMcnt, ASYNCcnt released from outside; never), `endpgm_drain` |
+| traps, errors | `trap`, `trap_loop`, `alu_exception`, `exec_error`, `decode_failure` |
+| other | `msgs_clock`, `cache_ops`, `sctrl_misc`, `sleep_halt`, `barrier` |
+
+**Native witnesses** (`gen.py --arch cdna5 witnesses`): VGPR banking (`vgpr_bank`: 174 bank-1..3
+register writes over 12 records; `setreg_banks`, `mode_ops/banks`), the setreg latch
+(`setreg_hazard`: set on 24 steps, 6 dropped `S_SET_VGPR_MSB`; `setreg_hazard_entry`: 6 dropped),
+deferred multicast (`cluster_deferred`: 18 submits, 12 delivered, 6 held at the end).
+
+**Cross-check policy** (`gen.py --arch cdna5 crosscheck [--fixtures]`,
+`inventory/isa/cdna5/o2_crosscheck{,_fixtures}.json`). Each record's pre-state becomes an
+`rj_region_run` case (gfx1250, v0..v255, touched pages and LDS preset, `RJ_FORCE_SCALAR=1` for
+the baseline tier); a compared record must agree on every register, the frame and the final
+memory and LDS bytes. A region or case naming an `xcheck` reason (a feature the executor does not
+model: banks, trap entry, VM, LDS-DMA, external releases, sleep/halt, apertures, PC writes,
+non-Compatibility semantics, undecodable words) is not compared; its executor status is listed.
+Full corpus: 252 compared, 252 agree, 0 mismatches, 252 not compared; fixtures: 42 / 42 / 0 / 42.
+
+**cdna4 unchanged.** `tools/region/gen.py` routes `--arch` (default cdna4); `gen_cdna4.py` is the
+former `gen.py` byte for byte (the committed cdna4 manifests' `generator`), and
+`gen.py same-cdna4 [--fixtures]` re-records every cdna4 shard against the committed sha256.
+
+**Scripts.** `scripts/ci_o2_cdna5.sh` (cdna4 identity and re-record, cdna5 fixture check,
+re-record and cross-check); `scripts/o2_full_cdna5.sh [--fixtures] [--assemble]` (build, record,
+check, cross-check, witnesses; about 25 s on nod). The Lean replay of these records on
+`Isa.cdna5` is p8-o2's.

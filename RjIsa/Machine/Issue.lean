@@ -226,9 +226,13 @@ def isMemClass (cls : Nat) : Bool := (Gen.Cdna4Meta.classMeta cls).isSome
 /-- What the first `step()` of a memory instruction leaves: a finished issue (`Mem.Issue.Done`),
 or the post-state, the retained request, the memory, the trace and the body's allowances of an
 issue whose access is `unavailable`. -/
-inductive MemStep (c : WaveConfig) where
+inductive MemStepOf (P : Type) (c : WaveConfig) where
   | done (d : Issue.Done c)
-  | retained (s : WaveState c) (r : Retained) (m : MemSys) (t : Issue.Trace) (allow : List Allow)
+  | retained (s : WaveState c) (r : RetainedOf P) (m : MemSys) (t : Issue.Trace)
+      (allow : List Allow)
+
+/-- The first `step()` of a cdna4 memory instruction. -/
+abbrev MemStep (c : WaveConfig) := MemStepOf Pending c
 
 /-- `Mem.Issue.issueRequest` up to the retry: an `unavailable` access is retained.
 
@@ -314,13 +318,16 @@ def memIssue (c : WaveConfig) (table : Nat → Option Form) (w : Array (BitVec 3
             | some req => (issueRequest1 i s.pc size t req m).map (MemStep.withAllow r.allow)
 
 /-- What one re-initiation of a retained request leaves. -/
-inductive RetryStep (c : WaveConfig) where
+inductive RetryStepOf (P : Type) (c : WaveConfig) where
   /-- Still `unavailable`: the request with its progress, and the memory. -/
-  | waiting (p : Pending) (m : MemSys)
+  | waiting (p : P) (m : MemSys)
   /-- Completed: the wave (counters released, RUNNING) and the memory. -/
   | completed (s : WaveState c) (m : MemSys)
   /-- Failed: the terminal fault. -/
   | failed (d : Issue.Done c)
+
+/-- One re-initiation of a retained cdna4 request. -/
+abbrev RetryStep (c : WaveConfig) := RetryStepOf Pending c
 
 /-- One step of `Mem.Issue.retry` (`retry_entries` for the wave's entry): re-initiate the kept
 request; on completion release the counters and resume the wave; on a failure release them,
