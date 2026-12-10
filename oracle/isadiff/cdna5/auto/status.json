@@ -1,0 +1,12 @@
+{
+ "Pr247220_permlane16_uniform": {
+  "line": "PROVED",
+  "seconds": 16.7,
+  "status": "PROVED"
+ },
+ "Pr247220_permlanex16_uniform": {
+  "line": "PROVED",
+  "seconds": 17.1,
+  "status": "PROVED"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "entries": [
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/permlane16_uniform",
+   "region": "r0",
+   "module": "Pr247220_permlane16_uniform",
+   "goal": "RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlane16_uniform",
+   "title": "PR #247220 permlane16_uniform (gfx1250)",
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/permlanex16_uniform",
+   "region": "r0",
+   "module": "Pr247220_permlanex16_uniform",
+   "goal": "RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlanex16_uniform",
+   "title": "PR #247220 permlanex16_uniform (gfx1250)",
+   "expect": "PROVED"
+  }
+ ]
+}
