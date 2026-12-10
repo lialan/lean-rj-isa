@@ -381,6 +381,58 @@ void gather_operand(const Wave &wf, const rj::Operand *op, bool source, Request 
   }
 }
 
+// The M0-relative VGPRs of V_MOVREL* and V_SWAPREL, which no decoded operand names: the source at
+// its resolved offset (`physical_vgpr`) plus M0 (M0[9:0] for V_MOVRELSD_2 and V_SWAPREL), or
+// physical v0 when relative_vgpr_index rejects it (the register the body then reads), and the
+// destination at its resolved offset plus M0 (M0[25:16]) when admitted
+// (generated/cdna5/vop1_exec.cpp:2430-2700, 4170-4192; instruction_encoding.h:27-35).
+void gather_relative(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) {
+  using Id = rj::cdna5::InstructionExecutionId;
+  const auto is = [id](Id x) { return id == static_cast<size_t>(x); };
+  const bool d_only = is(Id::VMovreldB32Vop1) || is(Id::VMovreldB32Vop3);
+  const bool s_only = is(Id::VMovrelsB32Vop1) || is(Id::VMovrelsB32Vop3);
+  const bool swap = is(Id::VSwaprelB32Vop1);
+  const bool split = swap || is(Id::VMovrelsd2B32Vop1) || is(Id::VMovrelsd2B32Vop3);
+  if (!d_only && !s_only && !split && !is(Id::VMovrelsdB32Vop1) && !is(Id::VMovrelsdB32Vop3)) {
+    return;
+  }
+  const uint32_t m0 = wf.m0();
+  const uint32_t s_off = split ? m0 & 0x3ffu : m0;
+  const uint32_t d_off = split ? (m0 >> 16) & 0x3ffu : m0;
+  const auto relative = [&](const rj::Operand *op, bool source,
+                            uint32_t off) -> std::optional<uint32_t> {
+    const std::optional<rj::RegisterRef> ref = op ? op->to_register_ref() : std::nullopt;
+    if (!ref || ref->cls != RegClass::VGPR || off > 1023) {
+      return std::nullopt;
+    }
+    const uint64_t at = uint64_t{physical_vgpr(wf, op, source, ref->index)} + off;
+    if (at + 1 > wf.vgpr_alloc().count) {
+      return std::nullopt;
+    }
+    return static_cast<uint32_t>(at);
+  };
+  const auto add = [&](uint32_t offset, bool publish) {
+    if (offset >= wave_vgprs(wf)) {
+      return;
+    }
+    const uint32_t base = wf.vgpr_alloc().base + offset;
+    if (uint32_t *lanes = q.batch.add_vector(static_cast<uint16_t>(offset), wire::kVgprKeyBound5)) {
+      std::memcpy(lanes, LeanBackendAccess::cu(wf).raw_vgpr_data(base), 4 * size_t{q.batch.lanes});
+    }
+    if (publish) {
+      q.reads.push_back({true, base, 1});
+    }
+  };
+  if (!d_only) {
+    add(relative(inst.src_operand(0), true, s_off).value_or(0), true);
+  }
+  if (!s_only) {
+    if (const std::optional<uint32_t> d = relative(inst.dst_operand(0), false, d_off)) {
+      add(*d, swap);
+    }
+  }
+}
+
 void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) {
   q.words = inst.raw_encoding();
   q.nwords = static_cast<uint32_t>(inst.size()) / 4;
@@ -458,6 +510,7 @@ void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) 
   for (int i = 0; i < inst.num_dst_operands(); ++i) {
     gather_operand(wf, inst.dst_operand(i), false, q);
   }
+  gather_relative(id, inst, wf, q);
   wire::encode_request_into(q.bytes, h, q.batch, kWire);
 }
 
