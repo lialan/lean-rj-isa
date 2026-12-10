@@ -4,6 +4,7 @@ import RjIsa.Verify.Cdna5VintFrame
 import RjIsa.Verify.Cdna5VopdFrame
 import RjIsa.Verify.Cdna5VfpFrameForms
 import RjIsa.Verify.Cdna5V1Mem
+import RjIsa.Verify.Cdna5V1Mem1
 
 /-!
 # V1 write frames of the cdna5 families (p8-v1)
@@ -22,5 +23,8 @@ the locked body's slice.
 * SALU, SCTRL, BARRIER (SOP1/SOPP): `RjIsa.Verify.Cdna5Scalar`, `RjIsa.Verify.Cdna5ScalarCtrl`.
 * BARRIER (DS barrier arrives): `RjIsa.Verify.Cdna5V1Mem` (`barrier_ds_kframe`,
   `barrier_ds_unchanged`; memory request bodies write no cell, `vdsBody_frame`).
+* MEM_VDS, MEM_SMEM, MEM_VBUFFER: `RjIsa.Verify.Cdna5V1Mem1` (`memvds_kframe`,
+  `memsmem_kframe`, `memvbuffer_kframe`; `memvds_unchanged`, `memsmem_unchanged`,
+  `memvbuffer_unchanged`: the forms change no cell at the callback boundary).
 * WMMA: `RjIsa.Verify.Cdna5Wmma` (`classes_frame`, `wmma_unchanged`, ...).
 -/
