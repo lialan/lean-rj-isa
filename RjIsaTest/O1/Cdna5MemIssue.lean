@@ -11,9 +11,9 @@ import RjIsa.Mem.Cdna5.Issue
 (`RjIsaTest.O1.Cdna5.Mem.verdictCallback`). The issue boundary (`ComputeUnitCore::step()` with
 the memory pipeline: routing, translation, backing accesses, faults, `issue.request_delta`) and
 the deferred cluster-multicast transaction of the `gate_deferred` records (`deferred.*`: the held
-request, the state at `S_WAIT_ASYNCCNT`, delivery) need the cdna5 memory pipeline, which the
-memory units add (`RjIsa/Mem/Cdna5/**`; the issue boundary is `RjIsa.Mem.Cdna5.Issue`): until
-then a verdict is `not-started` and counted as such, never as a failure.
+request, the state at `S_WAIT_ASYNCCNT`, delivery) run on the cdna5 memory pipeline
+(`RjIsa/Mem/Cdna5/**`; the issue boundary is `RjIsa.Mem.Cdna5.Issue`). A record a hook does not
+cover (no form, a tensor DMA hand-over) is `not-started` and counted as such, never as a failure.
 
 * `issueVerdict` (p8-mem1, then p8-mem2 for its classes): the cdna4 analogue is
   `RjIsaTest.O1.Mem.verdictMemIssue` (state, effects, `compareIssueMem` on the boundary's memory
