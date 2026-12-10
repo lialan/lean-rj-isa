@@ -10,7 +10,9 @@
 //   ffi5_contract_test LIB --bench N    time N calls of one served class
 //   ffi5_contract_test LIB --replay F   re-run the cdna5 records of F (JSON lines with
 //                                       "arch":"cdna5", the adapter's shadow log) and require Lean
-//                                       to reproduce each logged reply byte for byte
+//                                       to reproduce each logged reply byte for byte, or, for a
+//                                       record of an undefined-behaviour count difference, to
+//                                       report as many undefined-behaviour events as native did
 //
 // scripts/ci_ffi5.sh runs it.
 #include "rjisa_runtime.h"
@@ -366,6 +368,29 @@ void test_campaign_fixtures() {
     }
     check(four, "v_swmmac_bf16f32 with v64-v71: served, writing v64-v67 (" + r.detail + why + ")");
   }
+  // v_add_nc_u64 v[4:5], src_flat_scratch_base_hi, v[2:3] (semantics flat_scratch_vector_hi_test,
+  // class 756): selector 231 as a 64-bit source is a scalar pair crossing a register region, so
+  // rocjitsu reports "64-bit scalar source crosses a register region" once and reads 0
+  // (shared/scalar_operand_resolve.h:221-226); v[4:5] = v[2:3].
+  {
+    const uint32_t cls = 756, words[2] = {0xd5280004u, 0x020204e7u};
+    const bool ok = exec_call(cls, words, 2, 0, keyed_request(cls, 2, 0, {2, 3, 4, 5}), rep) &&
+                    parse(rep, cls, r, why);
+    unsigned ub = 0;
+    for (const auto &e : r.events) {
+      ub += e.kind == wire::kEvUndefinedBehavior;
+    }
+    bool sum = ok && r.status == wire::kServed && r.writes.size() == 2;
+    for (uint32_t i = 0; sum && i < 2; ++i) {
+      sum = r.writes[i].kind == wire::kVgpr && r.writes[i].index == 4 + i;
+      for (uint32_t l = 0; sum && l < 32; ++l) {
+        sum = r.writes[i].values[l] == keyed_value(2 + i, l);
+      }
+    }
+    check(sum && ub == 1,
+          "v_add_nc_u64 with src_flat_scratch_base_hi: one crossing-pair report, v[4:5] = v[2:3] "
+          "(" + std::to_string(ub) + " reports; " + r.detail + why + ")");
+  }
 }
 
 void test_requests() {
@@ -457,7 +482,7 @@ std::vector<uint8_t> unhex(const std::string &h) {
 int replay(const std::string &path) {
   std::ifstream in(path);
   std::string line;
-  int n = 0, same = 0, skipped = 0;
+  int n = 0, same = 0, skipped = 0, agree = 0;
   while (std::getline(in, line)) {
     if (line.empty()) {
       continue;
@@ -478,12 +503,37 @@ int replay(const std::string &path) {
         exec_call(cls, words.data(), static_cast<uint32_t>(words.size()), 0, req, got);
     const bool eq = called && got == want;
     same += eq;
-    std::printf("replay %d: class %u %s: reply %s\n", n, cls, field(line, "class").c_str(),
-                eq ? "reproduced" : "DIFFERS");
+    // A record of an undefined-behaviour difference whose reply now differs (shadow_ub_differ, or
+    // a shadow_mismatch whose only difference is the report count): the new reply's reports
+    // against the native count the record holds.
+    std::string note;
+    Reply r;
+    std::string why;
+    const std::string event = field(line, "event");
+    std::string native_count;
+    if (event == "shadow_ub_differ") {
+      native_count = field(line, "ub_native");
+    } else if (event == "shadow_mismatch" && field(line, "mismatches") == "1" &&
+               field(line, "what") == "undefined_behavior") {
+      native_count = field(line.substr(line.find("\"what\":")), "native");
+    }
+    if (!eq && called && !native_count.empty() && parse(got, cls, r, why)) {
+      unsigned ub = 0;
+      for (const auto &e : r.events) {
+        ub += e.kind == wire::kEvUndefinedBehavior;
+      }
+      const unsigned native_ub = static_cast<unsigned>(std::stoul(native_count, nullptr, 0));
+      agree += ub == native_ub;
+      note = ", undefined-behaviour reports: Lean " + std::to_string(ub) + ", native " +
+             std::to_string(native_ub) + (ub == native_ub ? ": agrees" : ": DIFFERS");
+    }
+    std::printf("replay %d: class %u %s: reply %s%s\n", n, cls, field(line, "class").c_str(),
+                eq ? "reproduced" : "differs from the log", note.c_str());
   }
-  std::printf("replay: %d of %d cdna5 records reproduced (%d other records skipped)\n", same, n,
-              skipped);
-  return n > 0 && same == n ? 0 : 1;
+  std::printf("replay: %d of %d cdna5 records reproduced, %d of the others now agree with native "
+              "(%d other records skipped)\n",
+              same, n, agree, skipped);
+  return n > 0 && same + agree == n ? 0 : 1;
 }
 
 // The mean time of `n` calls (after one warm-up call) of: V_MOV_B32 served (banks 1 and 2),

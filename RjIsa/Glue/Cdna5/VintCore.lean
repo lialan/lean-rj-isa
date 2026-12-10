@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Families.Cdna5Valu
 import RjIsa.Glue.VintCore
+import RjIsa.Glue.Diag
 
 /-!
 # Integer VALU glue on cdna5: shared pieces (unit p8-vint)
@@ -15,7 +16,8 @@ delegates (`RjIsa.Exec.Cdna5.Src`):
   caller's lanes;
 * `writeLanesBytesP` / `writeLanes64P` (the publication of `write_vector32_result` /
   `write_vector64_result`);
-* `vector32ResultP` / `vector64ResultP` (`write_vector32_result` / `write_vector64_result`).
+* `vector32ResultP` / `vector64ResultP` (`write_vector32_result` / `write_vector64_result`);
+* `lane64Ub` / `vin64Ub` / `withSourceUb`, the diagnostics of the 64-bit sources (VINT and VFP).
 
 Unobserved execution: the O1 recorder installs no register observer, so the bulk read paths of
 `VectorInput32/64` read the same lane values as `read_lane` on the lanes of the mask, which are
@@ -132,5 +134,42 @@ def vector64ResultP (c : WaveConfig) (name : String) (m : Mirror) (flags mods : 
     let ws ← liftRd (writeLanes64P c dst lanes
       (fun l => pack (outLaneR out "d" 1 l) (outLaneR out "d" 0 l)))
     return (rs ++ ws, if failed ws then none else some out)
+
+/-! ## 64-bit source diagnostics
+
+`VectorInput64` and the 64-bit compare inputs read a source with `read_lane64`. A source whose
+64-bit scalar selector crosses a register region (`scalarPairCrossesRegion`: s105, VCC_HI,
+TTMP15, EXEC_HI, SRC_FLAT_SCRATCH_BASE_HI) reports "64-bit scalar source crosses a register
+region" and reads 0. A crossing selector resolves, so the source is SIMD-capable and
+`read_operand64` reads it once: one report per source and instruction. The bodies add these
+reports in front of their events (`Glue.Diag.withEvents`, `Glue.Diag.addEvents`). -/
+
+/-- The diagnostics of one `read_lane64` of a source: an unstaged operand that reads a value and
+resolves its selector as a scalar pair (no VGPR offset, widening, 64-bit literal or immediate)
+reports a crossing pair.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/operand_exec.cpp:302-329 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436 -/
+def lane64Ub (c : WaveConfig) (s : Src) : List Event :=
+  if s.staged.isNone && s.o.readsValue && (staticVgprOffset s.o.type s.o.ev).isNone &&
+      s.o.widening.isNone && s.o.lit64.isNone && !s.o.type.isImmediate &&
+      RjIsa.Operand.scalarPairCrossesRegion c s.o.ev
+  then Glue.Diag.ub Glue.Diag.srcCross else []
+
+/-- The diagnostics of `VectorInput64` on the sources `srcs` and the lanes of `mask`, in source
+order: none for an empty mask.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:230-319 @ e74d2436 -/
+def vin64Ub (c : WaveConfig) (srcs : List Src) (mask : BitVec 64) : List Event :=
+  if mask == 0 then [] else srcs.flatMap (lane64Ub c)
+
+/-- `Glue.Diag.withEvents pre` when a source of `ss` has a crossing 64-bit scalar selector, else
+`b` itself: `pre` reports only for such a source, so an instruction without one runs `b`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/scalar_operand_resolve.h:221-226 @ e74d2436 -/
+def withSourceUb (c : WaveConfig) (ss : List Src) (pre : Rd (List Event)) (b : Body) : Body :=
+  bif ss.any (fun s => RjIsa.Operand.scalarPairCrossesRegion c s.o.ev) then
+    Glue.Diag.withEvents pre (fun _ => pure []) b
+  else b
 
 end RjIsa.Glue.Cdna5
