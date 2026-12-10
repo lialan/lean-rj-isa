@@ -17,6 +17,9 @@ records. What depends on the ISA is collected in `Isa`:
   `retryStep` (one re-initiation of a retained request), `reachesExecute` (the before-execute hook),
   `isMemClass`;
 * the in-flight memory request a pipeline retains (`Pend`) and its pipeline (`pendScalar`);
+* what happens before the fetch (`preIssue`: gfx1250 delivers a pending memory trap there);
+* the table an ALU or control class issues with (`issueTable`: gfx1250 puts the CU values of
+  `Inputs.cuValues` into the bodies that read them; gfx950 the table as it is);
 * the wave size and the lane mask width the ISA runs (informational: the machine reads them from the
   wave's `WaveConfig`).
 
@@ -77,6 +80,14 @@ structure Isa where
     Issue.Trace → Effects → Except Gap (RetryStepOf Pend c)
   /-- The request waits in the scalar pipeline (else the global one). -/
   pendScalar : Pend → Bool
+  /-- What `issue_instruction_impl` does before the fetch: continue the issue with the slot
+  (`.inl`), or end it there with the slot and its status (`.inr`; a pending memory trap). -/
+  preIssue : {c : WaveConfig} → SlotOf Pend c →
+    Except Gap (SlotOf Pend c ⊕ SlotOf Pend c × Status) := fun sl => .ok (.inl sl)
+  /-- The table `aluIssue` runs for the wave issuing at step `n` with the inputs (the CU values
+  the ISA's bodies read outside `CuView`). -/
+  issueTable : {c : WaveConfig} → Inputs → Nat → WaveState c → (Nat → Option Form) →
+    Nat → Option Form := fun _ _ _ t => t
 
 namespace Isa
 
@@ -114,12 +125,17 @@ def tick (sl : I.Slot c) (m : MemSys) : Except Gap (I.Slot c × MemSys × Status
       .ok ({ sl with wave := d.post, retained := none, cancelled := true,
                      obs := obsOfTrace sl.obs d.trace }, d.mem, doneStatus d)
 
-/-- `issue_instruction` for the slot's wave at step `n` (`Machine.issue`): the fetch and its fault,
-the decode and its failure, then the issue by class.
+/-- `issue_instruction` for the slot's wave at step `n` (`Machine.issue`): the ISA's step before
+the fetch (`preIssue`), the fetch and its fault, the decode and its failure, then the issue by
+class.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3254-3366 @ e74d2436 -/
 def issue (table : Nat → Option I.Form) (inp : Inputs) (n : Nat) (sl : I.Slot c) (cu : Cu) :
     Except Gap (I.Slot c × Cu × Status) :=
+  match I.preIssue sl with
+  | .error g => .error g
+  | .ok (.inr (sl, st)) => .ok (sl, cu, st)
+  | .ok (.inl sl) =>
   let s := sl.wave
   match fetch cu.icache cu.mem.vm s.pc.toNat with
   | .error vm =>
@@ -150,7 +166,7 @@ def issue (table : Nat → Option I.Form) (inp : Inputs) (n : Nat) (sl : I.Slot 
           .ok ({ sl with wave := s, retained := some r }, { cu with mem := m }, .live)
       else
         let k := cu.cursor
-        match I.aluIssue c w (withClocks inp k s) table with
+        match I.aluIssue c w (withClocks inp k s) (I.issueTable inp n s table) with
         | .gap g => .error g
         | .done t fx _ =>
           let (nc, nr) := Step.clockReads fx.events
@@ -171,6 +187,10 @@ def issue (table : Nat → Option I.Form) (inp : Inputs) (n : Nat) (sl : I.Slot 
 (`Machine.issueF`): the compiled code updates the wave, its observations and the memory in place. -/
 def issueF (table : Nat → Option I.Form) (inp : Inputs) (n : Nat) (sl : I.Slot c) (cu : Cu) :
     Except Gap (I.Slot c × Cu × Status) :=
+  match I.preIssue sl with
+  | .error g => .error g
+  | .ok (.inr (sl, st)) => .ok (sl, cu, st)
+  | .ok (.inl sl) =>
   match sl with
   | ⟨s, ret, can, obs⟩ =>
   match fetch cu.icache cu.mem.vm s.pc.toNat with
@@ -197,7 +217,7 @@ def issueF (table : Nat → Option I.Form) (inp : Inputs) (n : Nat) (sl : I.Slot
         | .ok (.retained s r m _ _) => .ok (⟨s, some r, can, obs⟩, { cu with mem := m }, .live)
       else
         let k := cu.cursor
-        match I.aluIssue c w (withClocks inp k s) table with
+        match I.aluIssue c w (withClocks inp k s) (I.issueTable inp n s table) with
         | .gap g => .error g
         | .done t fx _ =>
           let (nc, nr) := Step.clockReads fx.events
@@ -216,8 +236,13 @@ def issueF (table : Nat → Option I.Form) (inp : Inputs) (n : Nat) (sl : I.Slot
 
 @[csimp] theorem issue_csimp : @issue = @issueF := by
   funext I c table inp n sl cu
-  cases sl
-  rfl
+  simp only [issue, issueF]
+  cases I.preIssue sl with
+  | error g => rfl
+  | ok r =>
+    cases r with
+    | inl sl => cases sl; rfl
+    | inr p => rfl
 
 /-- One `step()` (`Machine.step`). On a gap the state is the one that could not be stepped. -/
 def step (table : Nat → Option I.Form) (inp : Inputs) (st : I.State c) : I.State c × Status :=
@@ -294,6 +319,7 @@ def run (table : Nat → Option I.Form) (inp : Inputs) : Nat → I.State c → A
   pendScalar := fun p => match p with
     | .scalar _ => true
     | .vector _ => false
+  preIssue := fun sl => .ok (.inl sl)
 
 /-! The gfx950 instance's machine is the gfx950 machine: `tick`, `issue`, `step`, `stepRec` and
 `run` at `cdna4` are `RjIsa.Machine`'s. The two definitions have the same bodies but different

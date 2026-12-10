@@ -162,3 +162,6 @@ import RjIsa.Verify.Cdna5Vfp
 import RjIsa.Machine.Isa
 import RjIsa.Machine.Cdna5.Isa
 import RjIsa.Verify.MachineCdna5
+import RjIsa.Machine.IsaWorkgroup
+import RjIsa.Machine.IsaDispatch
+import RjIsa.Verify.MachineCdna5Step

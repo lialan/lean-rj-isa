@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Machine.Cdna5.Isa
+import RjIsa.Machine.IsaDispatch
 
 /-!
 # The gfx1250 machine: smoke runs
@@ -13,7 +14,16 @@ gfx1250 programs (words from `llvm-mc -mcpu=gfx1250`) run on the one-wave machin
 * an ALU exception under the TRAP_CTRL enables (`v_mul_f32` overflowing): the offer is recorded and
   the PC advances (P149);
 * `s_trap` with a handler: the trap entry at TBA; `s_set_pc_i64` to 0 ends the wave (U108);
-  `s_code_end` without a handler cancels the dispatch.
+  `s_code_end` without a handler cancels the dispatch;
+* a pending memory trap delivered before the next fetch (`Machine.Cdna5.preIssue`): after the
+  counters drain, into the handler, or, unmaskable without one, the aperture and execution-failure
+  offers and the cancel;
+* the counters gfx1250 adds (ASYNCcnt, TENSORcnt, KMcnt) released from outside the machine resume
+  a wave waiting on them;
+* the shared static ISA diagnostics (P153): `MISALIGNED_SCALAR_DATA` once per instruction, the
+  family copies (`V_DOT4_I32_IU8`) once, and no class in both sets;
+* several waves on one CU (`Isa.cdna5.runCu`) and a dispatch over two CUs (`Isa.cdna5.runDispatch`);
+* the CU values of `Inputs.cuValues` reach `s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`.
 -/
 
 namespace RjIsa.Verify.MachineCdna5
@@ -139,5 +149,161 @@ def codeEndCode : Array (BitVec 32) := #[0xbf9f0000] -- s_code_end
 
 #guard cancelled (runN (start 0x5000 codeEndCode)).2.1
 #guard (runN (start 0x5000 codeEndCode)).1.slot.wave.execError == some .illegalInstruction
+
+/-! ## A pending memory trap (P167) -/
+
+/-- `s_endpgm` at 0x6000 with a memory trap pending (`p`), TBA `tba`, `kmcnt` outstanding. -/
+def trapPending (p : MemoryTrapDelivery) (tba : BitVec 64) (km : BitVec 8 := 0) :
+    Isa.cdna5.State cfg :=
+  start 0x6000 #[0xbfb00000, 0xbfb00000] (f := fun s =>
+    { s with trap := { s.trap with pendingMemoryTrap := p }, cu := { s.cu with tba },
+             wait := { s.wait with kmcnt := km, lgkmcnt := km } })
+
+-- Unmaskable without a handler: the aperture and execution-failure offers, the dispatch cancelled
+-- at the instruction (which never issues).
+#guard cancelled (runN (trapPending .unmaskable 0)).2.1
+#guard (runN (trapPending .unmaskable 0)).1.slot.obs.apertureViolations == 1
+#guard (runN (trapPending .unmaskable 0)).1.slot.obs.executionFailures == 1
+#guard (runN (trapPending .unmaskable 0)).1.slot.obs.executed.size == 0
+#guard (runN (trapPending .unmaskable 0)).1.slot.wave.pc == 0x6000
+
+-- With a handler: the trap entry (trap id 0) at the instruction's PC, no longer pending.
+#guard (runN (trapPending .unmaskable 0x6004) 1).1.slot.obs.trapEntries == 1
+#guard (runN (trapPending .unmaskable 0x6004) 1).1.slot.wave.pc == 0x6004
+#guard (runN (trapPending .unmaskable 0x6004) 1).1.slot.wave.trap.pendingMemoryTrap ==
+  .none
+#guard halted (runN (trapPending .unmaskable 0x6004)).2.1
+
+-- A maskable one without a handler is dropped and the instruction issues.
+#guard halted (runN (trapPending .trapShaderOnly 0)).2.1
+#guard (runN (trapPending .trapShaderOnly 0)).1.slot.obs.executed.size == 1
+
+-- Outstanding counters first: the wave waits for all of them; KMcnt released at step 3.
+def kmRelease : Inputs := { releases := fun n => if n = 3 then [.kmcnt] else [] }
+
+def kmRun (n : Nat) := Isa.cdna5.run Isa.cdna5.table kmRelease n (trapPending .unmaskable 0 1) #[]
+
+#guard (kmRun 3).1.slot.wave.run == .waitcnt
+#guard (kmRun 3).1.slot.obs.apertureViolations == 0
+#guard cancelled (kmRun 8).2.1
+
+/-! ## ASYNCcnt, TENSORcnt, KMcnt released from outside -/
+
+/-- `s_wait_<cnt> 0` (`w`), `v_mov_b32 v0, 1`, `s_endpgm` with one `t` outstanding, released
+before step 4. -/
+def waitRun (t : WaitCounterType) (w : BitVec 32) : Isa.cdna5.State cfg × RunEnd × Array StepRec :=
+  let st := start 0x7000 #[w, 0x7e000281, 0xbfb00000] (f := fun s =>
+    { s with wait := s.wait.increment t })
+  Isa.cdna5.run Isa.cdna5.table { releases := fun n => if n = 4 then [t] else [] } 16 st #[]
+
+#guard [(WaitCounterType.asynccnt, (0xbfca0000 : BitVec 32)), (.tensorcnt, 0xbfcb0000),
+    (.kmcnt, 0xbfc70000)].all fun (t, w) =>
+  let r := waitRun t w
+  halted r.2.1 && r.1.slot.wave.wait.empty && vgpr r.1 0 0 == 1 &&
+    -- steps 1-3 wait (WAITCNT), step 4 releases and issues `v_mov_b32`, step 5 `s_endpgm`
+    r.2.2.size == 6 && r.2.2[1]?.any (·.run == .state .waitcnt) &&
+    r.2.2[3]?.any (·.run == .state .waitcnt)
+
+/-! ## Static ISA diagnostics (P153) -/
+
+/-- The undefined-behavior reports of one issue of `w` at PC 0 (`["gap"]` on a gap). -/
+def ubReports (w : Array (BitVec 32)) : List String :=
+  match RjIsa.Step.Cdna5.issueWords cfg w (WaveState.dispatchRaw cfg {} 0) with
+  | .done _ fx _ => fx.events.filterMap fun | .undefinedBehavior r => some r | _ => none
+  | .gap _ => ["gap"]
+
+-- `s_mov_b64` with an odd destination or source tuple: one report; aligned: none.
+#guard ubReports #[0xbe810104] == [RjIsa.Step.Cdna5.misalignedReason]
+#guard ubReports #[0xbe820105] == [RjIsa.Step.Cdna5.misalignedReason]
+#guard ubReports #[0xbe820104] == []
+-- `V_DOT4_I32_IU8` with NEG_LO[2]: the VFP body's report, once (the shared step adds none).
+#guard ubReports #[0xcc164000, 0x9c0e0501] == [Glue.Cdna5.Wmma.iuModifiers]
+#guard ubReports #[0xcc164000, 0x1c0e0501] == []
+
+-- The SMEM loads (their forms come with the memory families): SDATA and SBASE alignment.
+#guard RjIsa.Step.Cdna5.staticUb { cls := 264, words := #[0xf40020c0, 0xf8000000] } ==
+  [.undefinedBehavior RjIsa.Step.Cdna5.misalignedReason] -- s_load_b64 s[3:4]
+#guard RjIsa.Step.Cdna5.staticUb { cls := 264, words := #[0xf4002080, 0xf8000000] } == []
+#guard RjIsa.Step.Cdna5.staticUb { cls := 273, words := #[0xf4020081, 0xf8000000] } ==
+  [.undefinedBehavior RjIsa.Step.Cdna5.misalignedReason] -- s_buffer_load_b32, SBASE s[2:5]
+#guard RjIsa.Step.Cdna5.staticUb { cls := 273, words := #[0xf4020082, 0xf8000000] } == []
+-- A tuple that reaches VCC is not checked (`sdata + n <= 106`).
+#guard RjIsa.Step.Cdna5.staticUb { cls := 265, words := #[0xf4000000 ||| (103 <<< 6), 0] } == []
+
+-- No class reports a static diagnostic twice: the shared step's classes are SALU (`S_MOV_B64`)
+-- and SMEM, none of the families whose bodies report theirs (VFP, WMMA, VOPD).
+#guard RjIsa.Step.Cdna5.misalignedClasses.all fun k =>
+  !Exec.Families.Cdna5.Vfp.classes.contains k && !Exec.Families.Cdna5.Wmma.classes.contains k &&
+    !Exec.Families.Cdna5.Vopd.classes.contains k
+#guard RjIsa.Step.Cdna5.misalignedClasses.all fun k =>
+  k == 2 || (Decode.Cdna5.clsOf k).fam == .smem
+#guard RjIsa.Step.Cdna5.misalignedReason != Glue.Cdna5.Wmma.iuModifiers &&
+  RjIsa.Step.Cdna5.misalignedReason != Glue.Cdna5.Vopd.invalidReason
+
+/-! ## Several waves -/
+
+/-- Wave `k` of a two-wave workgroup: an `s4`-trip loop counting `s1` up to `s4`, then
+`v1 = s1`. -/
+def mwCode : Array (BitVec 32) :=
+  #[0xbe810080, -- s_mov_b32 s1, 0
+    0x80018101, -- s_add_co_u32 s1, s1, 1
+    0xbf070401, -- s_cmp_lg_u32 s1, s4
+    0xbfa2fffd, -- s_cbranch_scc1 -3
+    0x7e020201, -- v_mov_b32 v1, s1
+    0xbfb00000] -- s_endpgm
+
+def mwWave (k : Nat) : WaveState cfg :=
+  let s := WaveState.dispatchRaw cfg { slot := k } 0x8000
+  s.writeCell (.sgpr 4) (BitVec.ofNat 32 (3 + 2 * k))
+
+def cuRun : Isa.cdna5.CuState cfg × CuEnd × Array (Nat × Nat × Status) :=
+  Isa.cdna5.runCu Isa.cdna5.table {} (fun _ => false) 64
+    { slots := #[some { wave := mwWave 0 }, some { wave := mwWave 1 }],
+      cu := { mem := image 0x8000 mwCode } }
+    #[]
+
+#guard match cuRun.2.1 with | .done => true | _ => false
+#guard (cuRun.1.slot? 0).any fun sl => sl.wave.readCell (.vgpr 1 0) == 3
+#guard (cuRun.1.slot? 1).any fun sl => sl.wave.readCell (.vgpr 1 31) == 5
+-- Both waves issue every step in slot order: wave 0 (3 iterations) ends two loop trips before
+-- wave 1 (5 iterations).
+#guard cuRun.2.2.map (fun (n, i, _) => (n, i)) == #[(11, 0), (17, 1)]
+
+/-- The two waves on two CUs of one dispatch. -/
+def dispatchRun : Isa.cdna5.DState cfg × DEnd :=
+  let seeds : Array (Seed cfg) := #[{ cu := 0, slot := 0, wave := mwWave 0 },
+    { cu := 1, slot := 0, wave := mwWave 1 }]
+  Isa.cdna5.runDispatch Isa.cdna5.table {} seeds (Sched.placeAll 2) 0 4
+    (DStateOf.init 2 1 (fun _ => #[]) (image 0x8000 mwCode).vm)
+
+#guard match dispatchRun.2 with | .completed => true | _ => false
+#guard dispatchRun.1.retired.size == 2
+#guard dispatchRun.1.retired.all fun r =>
+  r.final.wave.readCell (.vgpr 1 0) == BitVec.ofNat 32 (3 + 2 * r.seed)
+
+/-! ## CU inputs -/
+
+/-- `s_get_shader_cycles_u64 s[2:3]`, `s_sendmsg_rtn_b64 s[4:5], GET_DOORBELL`,
+`s_sendmsg_rtn_b64 s[6:7], GET_REALTIME`, `s_endpgm`, with CU values `v` from step 1 on. -/
+def cuRunOf (v : Option Exec.Cdna5.CuInputs) : Isa.cdna5.State cfg × RunEnd × Array StepRec :=
+  Isa.cdna5.run Isa.cdna5.table { cuValues := fun n _ => if n = 0 then none else v } 8
+    (start 0x9000 #[0xbe820600, 0xbe844d80, 0xbe864d83, 0xbfb00000]) #[]
+
+def cuVals : Exec.Cdna5.CuInputs := { globalTime := 0x1234, doorbell := 0x77, realtimeNs := 99 }
+
+/-- A 64-bit SGPR pair. -/
+def sgpr64 (st : Isa.cdna5.State cfg) (r : Nat) : BitVec 64 := sgpr st (r + 1) ++ sgpr st r
+
+-- Step 0 (`s_get_shader_cycles_u64`) takes the defaults; steps 1 and 2 read the values.
+#guard halted (cuRunOf (some cuVals)).2.1
+#guard sgpr64 (cuRunOf (some cuVals)).1 2 == 0
+#guard sgpr64 (cuRunOf (some cuVals)).1 4 == 0x77
+#guard sgpr64 (cuRunOf (some cuVals)).1 6 == 99
+-- Without values: the recorder's CU (no resolver: 0xbad; model time 0).
+#guard sgpr64 (cuRunOf none).1 4 == 0xbad
+#guard sgpr64 (cuRunOf none).1 6 == 0
+-- With values at step 0: the engine's global time.
+#guard sgpr64 (Isa.cdna5.run Isa.cdna5.table { cuValues := fun _ _ => some cuVals } 4
+    (start 0x9000 #[0xbe820600, 0xbfb00000]) #[]).1 2 == 0x1234
 
 end RjIsa.Verify.MachineCdna5

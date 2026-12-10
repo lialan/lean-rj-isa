@@ -18,7 +18,11 @@ decoder (`Decode.Cdna5.decodeWindow` with the gfx1250 features), the class table
   VGLOBAL) but the SCTRL ones (`s_dcache_inv`, `ds_nop`, `global_inv`, `global_wbinv`, which hand
   over no request);
 * `memIssue`, `retryStep`: the memory issue of `RjIsa.Mem.Cdna5.Issue` (p8-mem1, p8-mem2); until
-  it is on the branch, a memory class is a model gap (`memIssueGap`).
+  it is on the branch, a memory class is a model gap (`memIssueGap`);
+* `preIssue`: a pending memory trap (`pendingMemoryTrap`, which a memory violation at the cdna5
+  issue boundary leaves) is delivered before the next fetch (`preIssue`);
+* `issueTable`: the CU values of `Inputs.cuValues` (global time, doorbell, real time) in the
+  bodies that read them (`withCuInputs`).
 
 The machine models `ComputeUnitCore::step()` (`step_impl<false>`): no async instruction window
 exists there, so its drain is a no-op and no submit clears the setreg hazard latch.
@@ -77,6 +81,75 @@ def retryStepGap (_tokens : List WaitCounterType) (_issuePc : BitVec 64) (_s : W
     Except Gap (RetryStepOf Pending c) :=
   .error { reason := "the cdna5 memory retry is not modeled on this branch" }
 
+/-- `s_get_shader_cycles_u64` with the CU values `v` (`withCuInputs`). -/
+def shaderCyclesKernel (v : Exec.Cdna5.CuInputs) : Exec.Cdna5.Kernel :=
+  .body fun c i => Glue.Cdna5.ScalarCtrl.sGetShaderCyclesU64Sop1 c v (Exec.Cdna5.opnd i.dsts 0)
+
+/-- `s_sendmsg_rtn_b32`/`_b64` with the CU values `v` (`withCuInputs`). -/
+def sendmsgRtnKernel (v : Exec.Cdna5.CuInputs) : Exec.Cdna5.Kernel :=
+  .full fun c i s => runBody (Glue.Cdna5.ScalarCtrl.sSendmsgRtn c v s.ident.dispatchId
+    (Exec.Cdna5.opnd i.dsts 0) (Exec.Cdna5.opnd i.srcs 0)) s
+
+/-- The cdna5 table with the CU values `v` the SCTRL bodies read outside `CuView`
+(`Exec.Cdna5.CuInputs`): `s_get_shader_cycles_u64` (class 7) reads the engine's global time,
+`s_sendmsg_rtn_b32`/`_b64` (66, 67) the doorbell resolver's answer (`GET_DOORBELL`) and the
+real-time timestamp in nanoseconds (`GET_REALTIME`: the host clock or the model time, as the
+wave is configured). `none` is the table as it is, whose bodies take the defaults (a CU without
+an engine or a doorbell resolver at model time 0).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:414-441 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.cpp:247-252 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.h:1232-1235 @ e74d2436 -/
+def withCuInputs (v : Option Exec.Cdna5.CuInputs) (t : Nat → Option Exec.Cdna5.Form) :
+    Nat → Option Exec.Cdna5.Form :=
+  match v with
+  | none => t
+  | some v => fun k =>
+    match k with
+    | 7 => (t 7).map fun f => { f with kernel := shaderCyclesKernel v }
+    | 66 | 67 => (t k).map fun f => { f with kernel := sendmsgRtnKernel v }
+    | k => t k
+
+/-- The start of `issue_instruction_impl`: a pending memory trap is delivered before the fetch.
+With a trap handler (TBA set, not in the handler) or an unmaskable trap, the wave first waits for
+every counter (`set_wait_all`; the async window it drains does not exist in `step()`); then the
+trap is no longer pending and
+
+* with a handler, the trap entry at the instruction's PC with trap id 0 (`enterTrapHandler5`);
+* an unmaskable one without a handler is offered to the aperture-violation handler, which
+  declines; no queue claims the exception (the CU runs no command processor), so the
+  execution-failure handler is offered it and declines, and the dispatch is cancelled
+  (`handle_instruction_failure`, `abort_dispatch`): the wave halts where it stands;
+* otherwise the instruction issues.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3163-3195 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1548-1568 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:1194 @ e74d2436 -/
+def preIssue {P : Type} (sl : SlotOf P c) : Except Gap (SlotOf P c ⊕ SlotOf P c × Status) :=
+  let s := sl.wave
+  let pending := s.trap.pendingMemoryTrap
+  if pending == .none then .ok (.inl sl)
+  else
+    let enters := s.cu.tba != 0 && !s.trap.inTrapHandler
+    let unmaskable := pending == .unmaskable
+    if (enters || unmaskable) && !s.wait.empty then
+      .ok (.inr ({ sl with wave := (Event.waitFor RjIsa.Step.waitAllTarget).apply s }, .live))
+    else
+      let s := { s with trap := { s.trap with pendingMemoryTrap := .none } }
+      if enters then
+        match RjIsa.Step.Cdna5.enterTrapHandler5 s 0 s.pc with
+        | none => .error { reason := "the HWREG table of this family cannot read STATE_PRIV" }
+        | some t =>
+          let o := { sl.obs with trapEntries := sl.obs.trapEntries + 1 }
+          .ok (.inr ({ sl with wave := t, obs := o }, .live))
+      else if unmaskable then
+        let o := { sl.obs with apertureViolations := sl.obs.apertureViolations + 1,
+                               executionFailures := sl.obs.executionFailures + 1 }
+        .ok (.inr ({ sl with wave := s.setRunState .halted, cancelled := true, obs := o },
+          .cancelled false))
+      else .ok (.inl { sl with wave := s })
+
 end RjIsa.Machine.Cdna5
 
 namespace RjIsa.Machine.Isa
@@ -105,5 +178,7 @@ open RjIsa.Exec RjIsa.Mem
   pendScalar := fun p => match p with
     | .scalar _ => true
     | .vector _ => false
+  preIssue := fun sl => Machine.Cdna5.preIssue sl
+  issueTable := fun inp n s t => Machine.Cdna5.withCuInputs (inp.cuValues n s.ident) t
 
 end RjIsa.Machine.Isa

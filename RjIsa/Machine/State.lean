@@ -71,8 +71,9 @@ abbrev Retained := RetainedOf Pending
 /-- What the CU's handlers observed for a wave, in order (the O2 recorder's handlers all record
 and decline): instructions reaching execution (`onAmdgpuBeforeExecuteInstruction`: step, PC,
 mnemonic), trap entries, messages, ALU exception offers (the pending causes), memory-violation
-offers (address, write, issue PC), execution-failure offers, and the cycle counter at each
-`S_MEMTIME` read. -/
+offers (address, write, issue PC), execution-failure offers, the cycle counter at each
+`S_MEMTIME` read, and aperture-violation offers (a pending unmaskable memory trap delivered with
+no trap handler; gfx1250 only, `RjIsa.Machine.Cdna5.preIssue`). -/
 structure Obs where
   executed : Array (Nat × BitVec 64 × String) := #[]
   trapEntries : Nat := 0
@@ -81,6 +82,7 @@ structure Obs where
   memviol : Array (Nat × Bool × Nat) := #[]
   executionFailures : Nat := 0
   cycleReads : Array Nat := #[]
+  apertureViolations : Nat := 0
   deriving Repr, Inhabited
 
 /-- One resident wave (`P`: the ISA's in-flight memory request, `RjIsa.Machine.Isa.Pend`). -/
@@ -123,6 +125,11 @@ structure Inputs where
   /-- The workgroup barrier completes at step `n`'s `update_wf_states` (a one-wave workgroup:
   always). -/
   barrier : Nat → Bool := fun _ => true
+  /-- The CU values a gfx1250 instruction issued at step `n` by the wave `ident` reads outside
+  `CuView` (`Exec.Cdna5.CuInputs`: the engine's global time, the doorbell resolver's answer, the
+  real-time timestamp); `none` keeps the family table's defaults (a CU without an engine or a
+  doorbell resolver at model time 0, the O1 and O2 recorders' CU). gfx950 reads none. -/
+  cuValues : Nat → WaveIdent → Option Exec.Cdna5.CuInputs := fun _ _ => none
 
 /-- The record of one `step()`: its return value (`has_runnable_wfs`), the wave's run state, PC,
 wait counters and sleep cycles after it; a step that halted or cancelled the wave reports only
