@@ -28,8 +28,9 @@ o3 check
 step "gfx1250 O3 check refuses a replaced recording"
 mkdir "$tmp/swap"
 cp $rec/*.json.gz "$tmp/swap/"
-first=$(ls $rec/*.json.gz | head -1)
-second=$(ls $rec/*.json.gz | sed -n 2p)
+recs=("$rec"/*.json.gz)
+first=${recs[0]}
+second=${recs[1]}
 cp "$second" "$tmp/swap/$(basename "$first")"
 if o3 check --records "$tmp/swap" > "$tmp/swap.log" 2>&1; then
   echo "o3_cdna5.py check accepted a replaced recording"
