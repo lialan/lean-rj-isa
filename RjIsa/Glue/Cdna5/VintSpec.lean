@@ -304,7 +304,7 @@ inputs, both `read_lane64`; `Glue.Cdna5.lane64Ub`), added around a shape's body 
 destination) read or write one SGPR and report nothing. -/
 
 /-- The diagnostics of the 64-bit sources a shape reads on the lanes of EXEC (`sources`), or of
-`EXEC & vgpr_write_mask` (`masked`, `execute_qsad`); none when that mask is empty.
+`EXEC & vgpr_write_mask` (`masked`: `execute_qsad`, `execute_packed_permutation`); none when that mask is empty.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:593-717 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:840-873 @ e74d2436 -/
@@ -313,6 +313,13 @@ def vector64UbP (c : WaveConfig) (sources : List Src) (masked : Bool := false) :
   let exec ← execMaskP c
   let wm ← vgprWriteMaskP c
   pure (Glue.Cdna5.vin64Ub c sources (if masked then exec &&& wm else exec))
+
+/-- The sources `execute_packed_permutation<Bits>` reads as `VectorInput64`, in read order: A for
+8-bit selectors, B for 6- and 8-bit ones, and C always.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_lane_exec.h:451-479 @ e74d2436 -/
+def packedPerm64 (bits : Nat) (a b cc : Src) : List Src :=
+  (if bits == 8 then [a] else []) ++ (if bits == 4 then [] else [b]) ++ [cc]
 
 /-- The diagnostics of `with_compare_inputs` (`Glue.Cdna5.compareInputsP`): the 64-bit sources,
 unless the predicate is constant (`skip`) or EXEC is empty.
@@ -395,6 +402,8 @@ def runShape (sp : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveConfig)
       (vector64UbP c (if packed then [src a, src cc] else [src a]) (masked := true)) <|
     Glue.Cdna5.executeQsad c entry m af (ev mods) (op dd) (src a) (src b) (src cc) packed
   | .packedPerm m bits dd a b cc =>
+    Glue.Cdna5.withSourceUb c (packedPerm64 bits (src a) (src b) (src cc))
+      (vector64UbP c (packedPerm64 bits (src a) (src b) (src cc)) (masked := true)) <|
     Glue.Cdna5.executePackedPermutation c entry m bits (op dd) (src a) (src b) (src cc)
   | .permlane16 m cross var mods dd a sel hi =>
     Glue.Cdna5.executePermlane16 c entry m cross var (ev mods) (op dd) (src a) (src sel) (src hi)

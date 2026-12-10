@@ -424,6 +424,33 @@ void test_campaign_fixtures() {
           "v_add_f64 with vcc_hi: one crossing-pair report (" + std::to_string(ub) + " reports; " +
               r.detail + why + ")");
   }
+  // v_perm_pk16_b{4,6,8}_u4 (classes 817, 820, 821) with SRC_FLAT_SCRATCH_BASE_HI as the 64-bit
+  // source C, B or A (p8-corpus src_special64_cross/4): execute_packed_permutation reads A for
+  // 8-bit selectors, B for 6- and 8-bit ones and C as VectorInput64 (rj_arith_lane_exec.h:451-479),
+  // so the crossing pair reports once.
+  struct PermCase {
+    uint32_t cls, w0, w1;
+    std::vector<uint32_t> keys;
+    const char *name;
+  };
+  for (const PermCase &pc :
+       {PermCase{817, 0xd63f00b8u, 0x039feb6eu, {110, 245, 184, 185}, "v_perm_pk16_b4_u4 (src2)"},
+        PermCase{820, 0xd6420064u, 0x06f1cfd0u, {208, 188, 189, 100, 101, 102},
+                 "v_perm_pk16_b6_u4 (src1)"},
+        PermCase{821, 0xd64300d2u, 0x06238ce7u, {198, 199, 136, 137, 210, 211, 212, 213},
+                 "v_perm_pk16_b8_u4 (src0)"}}) {
+    const uint32_t words[2] = {pc.w0, pc.w1};
+    const bool ok =
+        exec_call(pc.cls, words, 2, 0, keyed_request(pc.cls, 2, 0, pc.keys), rep) &&
+        parse(rep, pc.cls, r, why);
+    unsigned ub = 0;
+    for (const auto &e : r.events) {
+      ub += e.kind == wire::kEvUndefinedBehavior;
+    }
+    check(ok && r.status == wire::kServed && ub == 1,
+          std::string(pc.name) + " with SRC_FLAT_SCRATCH_BASE_HI: one crossing-pair report (" +
+              std::to_string(ub) + " reports; " + r.detail + why + ")");
+  }
 }
 
 // A memory request record's field (schema 1, docs/ffi.md "Memory requests"), or null.

@@ -740,7 +740,10 @@ theorem runShape_frame5 (sh : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveCon
     obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
     rw [hw] at hy
     exact executeQsad_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy
-  case packedPerm => exact executePackedPermutation_frame5 c _ _ _ _ _ _ _ g r hr y hy
+  case packedPerm =>
+    obtain ⟨r, hr, hw⟩ := withSourceUb_writes hr
+    rw [hw] at hy
+    exact executePackedPermutation_frame5 c _ _ _ _ _ _ _ g r hr y hy
   case permlane16 => exact executePermlane16_frame5 c _ _ _ _ _ _ _ _ _ g r hr y hy
   case permlane64 => exact executePermlane64_frame5 c g r hr y hy
   case groupPerm => exact executeGroupPermutation_frame5 c _ _ _ _ _ _ _ _ g r hr y hy
