@@ -5,6 +5,7 @@ import RjIsa.Verify.Cdna5VopdFrame
 import RjIsa.Verify.Cdna5VfpFrameForms
 import RjIsa.Verify.Cdna5V1Mem
 import RjIsa.Verify.Cdna5V1Mem1
+import RjIsa.Verify.Cdna5V1Mem2
 
 /-!
 # V1 write frames of the cdna5 families (p8-v1)
@@ -26,5 +27,8 @@ the locked body's slice.
 * MEM_VDS, MEM_SMEM, MEM_VBUFFER: `RjIsa.Verify.Cdna5V1Mem1` (`memvds_kframe`,
   `memsmem_kframe`, `memvbuffer_kframe`; `memvds_unchanged`, `memsmem_unchanged`,
   `memvbuffer_unchanged`: the forms change no cell at the callback boundary).
+* MEM_VGLOBAL, MEM_VFLAT, MEM_VSCRATCH, VIMAGE: `RjIsa.Verify.Cdna5V1Mem2`
+  (`spec_kframe`, `tensor_quiet`; `memvglobal_unchanged`, `memvflat_unchanged`,
+  `memvscratch_unchanged`, `vimage_unchanged`).
 * WMMA: `RjIsa.Verify.Cdna5Wmma` (`classes_frame`, `wmma_unchanged`, ...).
 -/
