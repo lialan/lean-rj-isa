@@ -17,8 +17,8 @@ The cdna5 (gfx1250) path writes the same two files for its classes (RULES5, `fam
 
 with the families SALU, SCTRL, VINT, VFP, WMMA, VOPD, BARRIER (named and cluster barriers),
 VIMAGE (tensor load/store) and the memory families MEM_SMEM, MEM_VDS, MEM_VFLAT, MEM_VGLOBAL,
-MEM_VSCRATCH, MEM_VBUFFER. cdna5 has no PILOT family: the walking-skeleton forms
-(RjIsa/Exec/Families/Cdna5Pilot.lean) sit in the classes' own families.
+MEM_VSCRATCH, MEM_VBUFFER. cdna5 has no PILOT family: the walking-skeleton forms sit in their
+classes' own family tables (RjIsa/Exec/Families/Cdna5/<Family>.lean).
 
 usage: families.py [--check]   (both arches)
 """
@@ -218,8 +218,8 @@ def render5(forms):
 # Unit assignment of cdna5 classes
 
 `assigned c` is the family that owns cdna5 class `c` (`inventory/isa/cdna5/families.json`, rules
-`RULES5` in `tools/inventory/families.py`). `RjIsa.Exec.Table.Cdna5` checks that each family
-table covers only its own classes.
+`RULES5` in `tools/inventory/families.py`). `RjIsa.Exec.Table` (`families5`) checks that each
+family table covers only its own classes.
 -/
 
 namespace RjIsa.Exec.Cdna5.FamilyAssign
