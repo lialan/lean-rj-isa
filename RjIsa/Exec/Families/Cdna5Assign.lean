@@ -5,8 +5,8 @@
 # Unit assignment of cdna5 classes
 
 `assigned c` is the family that owns cdna5 class `c` (`inventory/isa/cdna5/families.json`, rules
-`RULES5` in `tools/inventory/families.py`). `RjIsa.Exec.Table.Cdna5` checks that each family
-table covers only its own classes.
+`RULES5` in `tools/inventory/families.py`). `RjIsa.Exec.Table` (`families5`) checks that each
+family table covers only its own classes.
 -/
 
 namespace RjIsa.Exec.Cdna5.FamilyAssign
