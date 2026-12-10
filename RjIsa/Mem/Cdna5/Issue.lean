@@ -174,7 +174,7 @@ def issueRequest (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
       fun dn => (dn, { routed := #[(0, false)] })
   | .global q | .local q =>
     let q := Pipe.ldsSourceData c.waveSize.lanes s.exec m.lds q
-    match Pipe.unmodeled q with
+    match Pipe.unmodeled s.ident.clusterSize.toNat q with
     | some w => .error { reason := s!"cdna5 {w} is not modeled at issue" }
     | none =>
       let pipe : Pipeline := if tag == "local" then .local else .global
@@ -182,7 +182,8 @@ def issueRequest (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
       let obs := Pipe.observeVector s info tag st normalized shared pre m.lds.size memviol
       let x : Ext :=
         { routed := #[((Pipe.observedDds st.req dds memviol).toNat, q.requestForceL1Bypass)] }
-      (issueRouted table maxSteps vt pc size s { p := .vector st, dds, memviol }
+      let block := if q.isBlockTransfer then some q.blockDwordMask else none
+      (issueRouted table maxSteps vt pc size s { p := .vector st, dds, memviol, block }
         { requestTag := tag, issuePc := if pipe == .global then some pc else none,
           routed := #[obs] } m).map fun dn => (dn, x)
 
@@ -242,6 +243,18 @@ def bodyEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : Wa
       with
       | .error _ => []
       | .ok (_, r) => r.events
+
+/-- Whether the instruction at the PC hands a tensor DMA request over (`MemRequest.tensor`): the
+tensor DMA has its own boundary, not `issue`. -/
+def handsOverTensor (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : WaveState c)
+    (m : MemSys) : Bool :=
+  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (m.vm.fetch s.pc.toNat).1 with
+  | .error _ => false
+  | .ok (d, _) =>
+    let i := Step.Cdna5.instOfDecoded d
+    match (table i.cls).bind (formRequest · i s) with
+    | some (.tensor _) => true
+    | _ => false
 
 /-- `issue` with the class body's events (`bodyEvents`) on its effects. -/
 def issueWithEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)

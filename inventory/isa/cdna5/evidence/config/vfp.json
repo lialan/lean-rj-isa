@@ -1,0 +1,22 @@
+{
+  "proof_status": "partial V1 RjIsa/Verify/Cdna5Vfp.lean: kernelOf_off_modifier, kernelOf_dpp16_dpp8, kernelOf_none, kernelOf_static, suppressedMask_plain, stagedNanSet_zero, allowStaged_zero, stagedShift_of_packedDst_none, classes_length; per-helper write frame not proved",
+  "nan_allowance": true,
+  "decided_gaps": [
+    {
+      "match": "^rj_arith_v_(exp|log)_f(16|32)_w32_gfx1250: RjArith\\.RjError\\.notTranslated \"G3: loose FP(16|32) (EXP|LOG) calls glibc (exp2f|log2f)\"$",
+      "gap": "P148: loose v_exp/v_log (modes 0, 1) call glibc exp2f/log2f, lean-rj-arith gap G3 (SPEC §11 decision 3; lib/arith/src/math/unary_impl.h:71-87 @ e74d2436)"
+    },
+    {
+      "match": "^rj_arith_v_s_(exp|log)_f(16|32)_gfx1250: RjArith\\.RjError\\.notTranslated \"G3 (exp2f|log2f)\"$",
+      "gap": "P148: loose v_s_exp/v_s_log (modes 0, 1) call glibc exp2f/log2f, lean-rj-arith gap G3 (SPEC §11 decision 3; lib/arith/src/scalar/pseudo_scalar.cpp:99-113 @ e74d2436)"
+    },
+    {
+      "match": "^rj_arith_v_tanh_(f32|f16|bf16)_w32_gfx1250: RjArith\\.RjError\\.notTranslated \"G1 tanhf\"$",
+      "gap": "P148: v_tanh_{f32,f16,bf16} (modes 0, 1, 7) call glibc tanhf, lean-rj-arith gap G1 (SPEC §11 decision 3; tanhf at lib/arith/src/math/tanh_gfx1250.cpp:25 and bf16_gfx1250.cpp:44, Compatibility resolved to loose at tanh_gfx1250.cpp:33 @ e74d2436)"
+    },
+    {
+      "match": "^ALU exception delivery is not modeled$",
+      "gap": "P149: ALU exception delivery (pending ALU causes under the MODE trap enables) is not modeled at the cdna5 issue boundary; native records report effects.alu_exceptions"
+    }
+  ]
+}

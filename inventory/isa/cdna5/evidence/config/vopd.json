@@ -1,0 +1,9 @@
+{
+  "decided_gaps": [
+    {
+      "gap": "P96: ALU exception delivery is a Step gap: RjIsa/Step.lean:190-191 stops when pending ALU causes meet the MODE trap enables, where native advances the PC and offers the causes to the exception handler (compute_unit.cpp:4136-4156). Native witness: VOPD-00 record 135 (seed 0x9fa3df0e1827c129, control issue_excp_en/vopd3, mode 7, issue boundary, v_dual_add_f32 :: v_dual_cndmask_b32, MODE 0x3f0): alu_exceptions [0x2b], TRAPSTS 0x2b, PC +12, no trap handler",
+      "match": "^ALU exception delivery is not modeled$"
+    }
+  ],
+  "proof_status": "V1 RjIsa/Verify/Cdna5Vopd.lean: vopd_ops, vopd3_ops (every decoder-accepted slot opcode is one runSlot runs), vopd_eq_slice (slice factoring at the callback boundary); guards: every slot opcode issued, the static operand check, a 64-bit slot and Y reading X's destination before the commit; no write-frame lemma yet"
+}

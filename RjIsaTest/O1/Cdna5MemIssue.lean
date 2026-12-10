@@ -2,7 +2,6 @@
 import RjIsaTest.O1.MemIssue
 import RjIsaTest.O1.Cdna5Compare
 import RjIsaTest.O1.MemRecord
-import RjIsaTest.O1.MemIssue
 import RjIsa.Mem.Cdna5.Issue
 
 /-!
@@ -12,9 +11,9 @@ import RjIsa.Mem.Cdna5.Issue
 (`RjIsaTest.O1.Cdna5.Mem.verdictCallback`). The issue boundary (`ComputeUnitCore::step()` with
 the memory pipeline: routing, translation, backing accesses, faults, `issue.request_delta`) and
 the deferred cluster-multicast transaction of the `gate_deferred` records (`deferred.*`: the held
-request, the state at `S_WAIT_ASYNCCNT`, delivery) need the cdna5 memory pipeline, which the
-memory units add (`RjIsa/Mem/Cdna5/**`; the issue boundary is `RjIsa.Mem.Cdna5.Issue`): until
-then a verdict is `not-started` and counted as such, never as a failure.
+request, the state at `S_WAIT_ASYNCCNT`, delivery) run on the cdna5 memory pipeline
+(`RjIsa/Mem/Cdna5/**`; the issue boundary is `RjIsa.Mem.Cdna5.Issue`). A record a hook does not
+cover (no form, a tensor DMA hand-over) is `not-started` and counted as such, never as a failure.
 
 * `issueVerdict` (p8-mem1, then p8-mem2 for its classes): the cdna4 analogue is
   `RjIsaTest.O1.Mem.verdictMemIssue` (state, effects, `compareIssueMem` on the boundary's memory
@@ -55,14 +54,17 @@ def withCdna5Routed (want : BoundaryMem) (x : RjIsa.Mem.Cdna5.Issue.Ext) :
   pure { want with routed }
 
 /-- The issue-boundary verdict of a cdna5 memory record: `not-started` without a form or for the
-tensor DMA (its own `tensor` boundary); a gap of the model; else the cdna4 comparisons
-(`RjIsaTest.O1.Mem.verdictMemIssue`) on `RjIsa.Mem.Cdna5.Issue.issueWithEvents` from `pre` on the
-case's memory (`memSysOf`), the routed observations' gfx1250 fields first (`withCdna5Routed`). -/
+tensor DMA (its own `tensor` boundary: an `other` request in the record, or a form handing a tensor
+request over, `RjIsa.Mem.Cdna5.Issue.handsOverTensor`); a gap of the model; else the cdna4
+comparisons (`RjIsaTest.O1.Mem.verdictMemIssue`) on `RjIsa.Mem.Cdna5.Issue.issueWithEvents` from
+`pre` on the case's memory (`memSysOf`), the routed observations' gfx1250 fields first
+(`withCdna5Routed`). -/
 def issueVerdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (m : MemRec)
     (pre post : WaveState c) : Verdict :=
-  if (table r.cls).isNone || m.issue.requestTag == "other" then .notStarted else
-  match RjIsa.Mem.Cdna5.Issue.issueWithEvents c table m.setup.maxSteps pre
-      (memSysOf r.seed r.words m.setup) with
+  let ms := memSysOf r.seed r.words m.setup
+  if (table r.cls).isNone || m.issue.requestTag == "other" ||
+      RjIsa.Mem.Cdna5.Issue.handsOverTensor c table pre ms then .notStarted else
+  match RjIsa.Mem.Cdna5.Issue.issueWithEvents c table m.setup.maxSteps pre ms with
   | .error g => .gap g.reason
   | .ok (d, x) =>
     let ldsPre := ldsInitial r.seed m.setup.layout.ldsBytes m.setup.ldsInit
@@ -75,7 +77,7 @@ def issueVerdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (
     | some e => .fail e
     | none => .pass
 
-/-- The verdict of a `gate_deferred` record's deferred transaction (`not-started` until the
+/-- The verdict of a `gate_deferred` record's deferred transaction (compared once the
 cluster-multicast `Deferred` request exists). -/
 def deferredVerdict (_cmp : Comparator) (_hook : NanHook) (_table : Table) (r : Rec)
     (m : MemRec) (d : Json) (pre : WaveState c) : Verdict :=

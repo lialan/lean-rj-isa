@@ -30,13 +30,17 @@ families. What differs on gfx1250, and is modeled here:
   violation, a DDS lane fails unreported ("CDNA5 FLAT DDS backing is not implemented"), and a
   64-bit atomic to swizzled private lanes completes without access as a MEMVIOL
   (`completePrivateMemviol`: no register write, TRAPSTS.MEM_VIOL latched, a memory trap pending);
-* the completion (`complete`): the gfx1250 transposes (`RjIsa.Mem.Cdna5.Transpose`), and an
-  LDS-destination load writes its request lanes, not EXEC (`ldsDstLanes`).
+* the completion (`complete`): the gfx1250 transposes (`RjIsa.Mem.Cdna5.Transpose`), an
+  LDS-destination load writes its request lanes, not EXEC (`ldsDstLanes`), and a block load
+  writes the DWORDs its M0 mask enables, each checked against the allocation on its own
+  (`completeBlock`).
 
-Of the gfx1250-only request fields, the forced L1 bypass only selects the (unmodeled) L1 cache
-path and is reported in the routed observation; an async store from the LDS gets its payload
-from the LDS at issue (`ldsSourceData`); block transfers and cluster multicast are not modeled:
-`unmodeled` names them, and the issue boundary reports such a request as a gap.
+Of the other gfx1250-only request fields, the forced L1 bypass only selects the (unmodeled) L1
+cache path and is reported in the routed observation; an async store from the LDS gets its
+payload from the LDS at issue (`ldsSourceData`); a cluster multicast load in a cluster of one
+workgroup is an ordinary LDS-destination load. A multicast load in a larger cluster (its LDS
+writes go through the cluster multicast engine) is not modeled: `unmodeled` names it, and the
+issue boundary reports such a request as a gap.
 -/
 
 namespace RjIsa.Mem.Cdna5.Pipe
@@ -45,20 +49,23 @@ open RjIsa.Mem RjIsa.Glue.Mem
 
 variable {c : WaveConfig}
 
-/-- A routed request in flight on its pipeline, with what gfx1250 routing adds: the DDS lanes,
-the latched `ds_memviol`, and a private-atomic MEMVIOL completion. -/
+/-- A routed request in flight on its pipeline, with what gfx1250 adds: the DDS lanes, the latched
+`ds_memviol`, a private-atomic MEMVIOL completion, and a block transfer's M0 DWORD mask. -/
 structure Inflight where
   p : Pending
   dds : BitVec 64 := 0
   memviol : Bool := false
   privateMemviol : Bool := false
+  block : Option (BitVec 32) := none
   deriving Inhabited
 
-/-- What the model does not cover of a gfx1250 vector request (`none`: everything is modeled). -/
-def unmodeled (d : Cdna5.VectorReq) : Option String :=
-  if d.isBlockTransfer || d.blockDwordMask != 0xffffffff then some "block transfer"
-  else if d.clusterMulticast || d.clusterMcastMask != 0 then some "cluster multicast"
-  else none
+/-- What the model does not cover of a gfx1250 vector request in a cluster of `clusterSize`
+workgroups (`none`: everything is modeled): a cluster multicast load whose cluster has more than
+one workgroup (`complete_lds_dst_load`: one workgroup downgrades it to an ordinary load).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:588-635 @ e74d2436 -/
+def unmodeled (clusterSize : Nat) (d : Cdna5.VectorReq) : Option String :=
+  if d.clusterMulticast && clusterSize > 1 then some "cluster multicast" else none
 
 /-- The payload of an async store from the LDS (`lds_src`): each EXEC lane's leading
 `per_lane_lds_src_bytes` bytes of the LDS at its source address (`Lds::read`: zeros when the
@@ -380,16 +387,39 @@ def completePrivateMemviol (s : WaveState c) : WaveState c :=
     if s.modeRaw.getLsbD 20 && !s.trap.inTrapHandler then .trapShaderOnly else .unmaskable
   { s with trap := { s.trap with pendingMemoryTrap := pend } }
 
+/-- `vector_complete` of a block load (`is_block_transfer`, M0 DWORD mask `mask`): a destination
+DWORD is written when the mask enables it (`block_dword_enabled`: every DWORD past the 32-DWORD
+block) and the wave owns its register, checked DWORD by DWORD (no whole-range check); the result
+lanes get their response DWORD, the EXEC lanes without a result zero.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:720-765 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:854-883 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/block_memory.h:15-18 @ e74d2436 -/
+def completeBlock (s : WaveState c) (st : VState) (mask : BitVec 32) : WaveState c :=
+  let d := st.req
+  let base := d.dstRegBase.getD 0
+  let stride := d.numElems * d.elemSize
+  let words := (List.range (destinationVgprCount d)).filter fun w =>
+    (w ≥ 32 || mask.getLsbD w) && Operand.ownsVgpr c (base + w) 1
+  let s := (lanesOf (d.execMask &&& ~~~d.laneMask) d.wfSize).foldl (fun s l =>
+    words.foldl (fun s w => s.writeCell (.vgpr (base + w) l) 0) s) s
+  (lanesOf d.laneMask d.wfSize).foldl (fun s l =>
+    words.foldl (fun s w => s.writeCell (.vgpr (base + w) l)
+      (BitVec.ofNat 32 (leValue (slice st.response (l * stride + w * 4) 4)))) s) s
+
 /-- `complete_access` of the request's pipeline (`none`: a completion not modeled): cdna4's, with
-the gfx1250 transposes and LDS-destination lanes; a private MEMVIOL is `completePrivateMemviol`.
+the gfx1250 transposes and LDS-destination lanes; a private MEMVIOL is `completePrivateMemviol`,
+a block load `completeBlock` (a block store writes no register).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:2676-2688 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:2958-2973 @ e74d2436 -/
 def complete (s : WaveState c) (f : Inflight) (m : MemSys) : Option (WaveState c × MemSys) :=
   if f.privateMemviol then some (completePrivateMemviol s, m)
-  else match f.p with
-    | .scalar st => (completeScalar s st).map fun s => (s, m)
-    | .vector st =>
+  else match f.p, f.block with
+    | .scalar st, _ => (completeScalar s st).map fun s => (s, m)
+    | .vector st, some mask =>
+      if st.req.isLoad then some (completeBlock s st mask, m) else some (s, m)
+    | .vector st, none =>
       (transposed st).bind fun st =>
         (completeVector s (ldsDstLanes st) m.lds).map fun (s, lds) => (s, { m with lds })
 

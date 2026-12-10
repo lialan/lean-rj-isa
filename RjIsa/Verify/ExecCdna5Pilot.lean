@@ -164,9 +164,17 @@ def vin : WaveState cfg := fill (fill s0 1 fun l => BitVec.ofNat 32 l) 2 fun _ =
 #guard match run [vMov 4 1] vin with
   | some t => lane t 4 7 == 7 && lane t 4 31 == 31
   | none => false
--- DPP16 / DPP8 sources are a model gap.
-#guard gaps [{ vAddNc 3 1 2 with words := #[BitVec.ofNat 32 (37 * 2 ^ 25 + 3 * 2 ^ 17 + 250)] }]
-#guard gaps [{ vMov 4 1 with words := #[BitVec.ofNat 32 (0x7E000000 + 2 ^ 9 + 233)] }]
+-- DPP16 / DPP8 sources run the modifier path: v_add_nc_u32_dpp v3, v1, v2 row_shr:1 (without
+-- BOUND_CTRL the first lane of each row keeps v3), v_mov_b32 v4, v1 dpp8:[7,6,5,4,3,2,1,0].
+#guard match run [dec { vAddNc 3 1 2 with
+    words := #[BitVec.ofNat 32 (37 * 2 ^ 25 + 3 * 2 ^ 17 + 2 * 2 ^ 9 + 250), 0xFF011101] }] vin with
+  | some t => lane t 3 0 == 0 && lane t 3 1 == 100 && lane t 3 15 == 114 && lane t 3 16 == 0 &&
+      lane t 3 17 == 116
+  | none => false
+#guard match run [dec { vMov 4 1 with
+    words := #[BitVec.ofNat 32 (0x7E000000 + 4 * 2 ^ 17 + 2 ^ 9 + 233), 0x05397701] }] vin with
+  | some t => lane t 4 0 == 7 && lane t 4 7 == 0 && lane t 4 9 == 14 && lane t 4 31 == 24
+  | none => false
 
 /-! ## MSB-banked VGPRs -/
 
@@ -206,8 +214,12 @@ def vdin : WaveState cfg := fill vin 4 fun _ => 1000
     { vdin with exec := 0x2 } with
   | some t => lane t 4 1 == 1 && lane t 4 0 == 1000 && lane t 5 1 == 1100 && lane t 5 0 == 0
   | none => false
--- Other slot opcodes (v_dual_add_f32 = 4) and VOPD3 are model gaps.
-#guard gaps [vopd 4 xAdd 4 (256 + 1) 0 5 (256 + 4) 2] vdin
+-- The other slot opcodes run too: v_dual_add_f32 v4, v1, v0 (v0 = 1.0; v1 holds denormals or 0,
+-- so every lane sums to 1.0) :: v_dual_add_nc_u32 v5, v4, v2.
+#guard match run [vopd 4 xAdd 4 (256 + 1) 0 5 (256 + 4) 2] (fill vdin 0 fun _ => 0x3F800000) with
+  | some t => lane t 4 0 == 0x3F800000 && lane t 4 9 == 0x3F800000 && lane t 5 9 == 1100 &&
+      t.pc == 8
+  | none => false
 -- Decoded, the pair lists X src0, Y src0, Y vsrc1 (v_dual_mov_b32 has no vsrc1) and both
 -- destinations with their MSB roles, and runs the same.
 #guard ((decoded (vopd xMov xAdd 4 (256 + 1) 0 5 (256 + 4) 2)).map fun d =>
@@ -218,7 +230,12 @@ def vdin : WaveState cfg := fill vin 4 fun _ => 1000
 #guard match run [dec (vopd xMov xAdd 4 (256 + 1) 0 5 (256 + 4) 2)] vdin with
   | some t => lane t 4 9 == 9 && lane t 5 9 == 1100 && t.pc == 8
   | none => false
-#guard gaps [{ cls := 0, words := #[0xCF000000, 0, 0, 0] }]
+-- VOPD3 runs: v_dual_fmac_f32 v0, s0, v0 :: v_dual_fmac_f32 v0, s0, v0 (s0 = 1.0, v0 = 2.0):
+-- both slots read v0 = 2.0 and compute 4.0; Y commits last.
+#guard match run [{ cls := 0, words := #[0xCF000000, 0, 0, 0] }]
+    (fill (s0.writeSgpr 0 0x3F800000) 0 fun _ => 0x40000000) with
+  | some t => lane t 0 0 == 0x40800000 && lane t 0 31 == 0x40800000
+  | none => false
 
 /-! ## The setreg hazard (p8-isarec native gate facts)
 
@@ -360,8 +377,12 @@ def gmov : Inst := vMov 20 10
 
 /-! ## Table and family -/
 
--- Every class outside the skeleton is a reported gap.
-#guard gaps [{ cls := 1, words := #[0] }]
+-- Class 1 (`s_mov_b32`, SALU) is covered: s_mov_b32 s2, s0 copies and advances PC by 4.
+#guard match issueWords cfg #[0xBE820000] (s0.writeSgpr 0 7) with
+  | .done t _ _ => t.readCell (.sgpr 2) == 7 && t.pc == 4
+  | .gap _ => false
+-- A class id outside the cdna5 classes is a reported gap.
+#guard gaps [{ cls := Table.classCount5, words := #[0] }]
 -- A VGLOBAL transpose load (class 1622, `global_load_tr6_b96 v[30:32], v[10:11], off`) has its
 -- form and issues (p8-mem2).
 #guard (Table.forms5 1622).isSome
