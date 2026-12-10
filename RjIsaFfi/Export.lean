@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsaFfi.Arith
 import RjIsaFfi.Cdna4
+import RjIsaFfi.Cdna5
 
 /-!
 # Exported C symbols
@@ -42,5 +43,19 @@ def exportCdna4Coverage (_ : UInt32) : ByteArray := Cdna4.coverage
 def exportExecCdna4 (classId : UInt32) (words : ByteArray) (literal : UInt64) (slice : ByteArray) :
     ByteArray :=
   Cdna4.exec classId words literal slice
+
+@[export rjisa_lean_cdna5_count]
+def exportCdna5Count (_ : UInt32) : UInt32 := Gen.Cdna5Classes.names.size.toUInt32
+
+@[export rjisa_lean_cdna5_digest]
+def exportCdna5Digest (_ : UInt32) : UInt64 := fnv1a64 Gen.Cdna5Classes.names
+
+@[export rjisa_lean_cdna5_coverage]
+def exportCdna5Coverage (_ : UInt32) : ByteArray := Cdna5.coverage
+
+@[export rjisa_lean_exec_cdna5]
+def exportExecCdna5 (classId : UInt32) (words : ByteArray) (literal : UInt64) (slice : ByteArray) :
+    ByteArray :=
+  Cdna5.exec classId words literal slice
 
 end RjIsaFfi

@@ -104,6 +104,8 @@ structure Request where
   processId : UInt32
   wgId : UInt32
   waveSlot : UInt32
+  /-- `scratch_lane_size()` (wire version 5; a version 4 request reserves the word as 0). -/
+  scratchLaneSize : UInt32 := 0
   /-- `state()`, as `RunState.code` (the `WfState` order). -/
   run : Nat := 1
   /-- `wait_counters()`: vmcnt, lgkmcnt, expcnt, vscnt, dscnt, kmcnt, tensorcnt, asynccnt,

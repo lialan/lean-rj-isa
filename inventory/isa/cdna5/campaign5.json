@@ -1,0 +1,2059 @@
+{
+ "done_when": {
+  "every_unserved_path_classified": true,
+  "lean_serves_99_percent": true,
+  "runs_clean_and_agree_with_native": true,
+  "shadow_zero_mismatch": true
+ },
+ "generated_by": "tools/ffi/campaign5.py summary",
+ "identity": {
+  "build": "~/rjisa-builds/p8-ffi5-rocjitsu",
+  "lean_rj_isa": "d3c84854539f9b8209a0325ccd76fbd712525b99",
+  "library_sha256": "27c5c83dbdf008e6bc2b7473e48a6d77c961b1c6e9d97761aa0cca9a6dfc33d1",
+  "rocjitsu_test_corpus": "bd34554"
+ },
+ "schema": 2,
+ "suites": {
+  "fuzz": {
+   "agree_with_native": {
+    "lean": 1888,
+    "shadow": 1888
+   },
+   "cdna5_units": 1888,
+   "differs": [],
+   "lean": {
+    "calls": 24291,
+    "fallbacks": {
+     "batch_miss": 0,
+     "effect_unsupported": 0,
+     "guard": 0,
+     "model_gap": 13,
+     "not_covered": 190
+    },
+    "served": 24088,
+    "served_allowance": 376,
+    "served_dpp": 0,
+    "served_events": 2999,
+    "share": 0.991643
+   },
+   "mismatch_logs": [],
+   "native_failures": [],
+   "outcomes": {
+    "lean": {
+     "fail": 0,
+     "pass": 1888,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "native": {
+     "fail": 0,
+     "pass": 1888,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "shadow": {
+     "fail": 0,
+     "pass": 1888,
+     "skipped": 0,
+     "timeout": 0
+    }
+   },
+   "selection": "the seed corpora of rj_execution_fuzz --emit-seeds --target gfx1250 (128 inputs per base seed) for the base seeds 0, 1000, ..., 15000, each replayed with --input --target gfx1250; the CPU selector of byte 1 (bits 7:6) rewritten to 1 (RJ_CPU_BASELINE), as the cdna4 campaign",
+   "shadow": {
+    "allowed": 0,
+    "allowed_words": 0,
+    "calls": 24291,
+    "clock_allowed": 0,
+    "compared": 24088,
+    "mismatched": 0,
+    "ub_differ": 0
+   },
+   "units": 2048,
+   "unserved_calls_by_status": {
+    "lean": {
+     "decided": 203
+    },
+    "shadow": {
+     "decided": 203
+    }
+   }
+  },
+  "gtest": {
+   "agree_with_native": {
+    "lean": 191,
+    "shadow": 191
+   },
+   "cdna5_units": 191,
+   "differs": [],
+   "lean": {
+    "calls": 3370,
+    "fallbacks": {
+     "batch_miss": 0,
+     "effect_unsupported": 0,
+     "guard": 0,
+     "model_gap": 9,
+     "not_covered": 405
+    },
+    "served": 2956,
+    "served_allowance": 0,
+    "served_dpp": 0,
+    "served_events": 409,
+    "share": 0.877151
+   },
+   "mismatch_logs": [],
+   "native_failures": [],
+   "outcomes": {
+    "lean": {
+     "fail": 0,
+     "pass": 191,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "native": {
+     "fail": 0,
+     "pass": 191,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "shadow": {
+     "fail": 0,
+     "pass": 191,
+     "skipped": 0,
+     "timeout": 0
+    }
+   },
+   "selection": "every gtest case of rocjitsu_tests defined in $RJ/tests/cdna5_*_test.cpp and $RJ/tests/gfx1251_*_test.cpp; a unit is a cdna5 unit when its shadow run makes a cdna5 adapter callback (the native and lean modes run those)",
+   "shadow": {
+    "allowed": 0,
+    "allowed_words": 0,
+    "calls": 3370,
+    "clock_allowed": 0,
+    "compared": 2956,
+    "mismatched": 0,
+    "ub_differ": 0
+   },
+   "units": 618,
+   "unserved_calls_by_status": {
+    "lean": {
+     "decided": 414
+    },
+    "shadow": {
+     "decided": 414
+    }
+   }
+  },
+  "semantics": {
+   "agree_with_native": {
+    "lean": 36,
+    "shadow": 36
+   },
+   "cdna5_units": 36,
+   "differs": [],
+   "lean": {
+    "calls": 164359,
+    "fallbacks": {
+     "batch_miss": 0,
+     "effect_unsupported": 0,
+     "guard": 0,
+     "model_gap": 0,
+     "not_covered": 136
+    },
+    "served": 164223,
+    "served_allowance": 0,
+    "served_dpp": 0,
+    "served_events": 10611,
+    "share": 0.999173
+   },
+   "mismatch_logs": [],
+   "native_failures": [
+    {
+     "unit": "flat_scratch_scalar_hi_test",
+     "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base HI semantics: mismatch at 0: got 28, expected 31\" (and reports \"64-bit scalar source crosses a register region\" for s_mov_b64/s_lshl_b64 of src_flat_scratch_base_hi)"
+    },
+    {
+     "unit": "flat_scratch_scalar_lo_test",
+     "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base LO semantics: mismatch at 0: got 28, expected 31\""
+    },
+    {
+     "unit": "flat_scratch_vector_hi_test",
+     "why": "native rocjitsu e74d2436 fails the program's oracle: \"vector flat-scratch-base HI semantics: mismatch at 0: got 2, expected 7\""
+    },
+    {
+     "unit": "flat_scratch_vector_lo_test",
+     "why": "native rocjitsu e74d2436 fails the program's oracle: \"vector flat-scratch-base LO semantics: mismatch at 0: got 2, expected 7\""
+    },
+    {
+     "unit": "permute_pk16_test",
+     "why": "native rocjitsu e74d2436 fails variant 1 (full EXEC) of the program's oracle: \"permute EXEC-mask behavior: mismatch at 0: got 2309737967, expected 19088743\" (v_perm_pk16_*: 0x89abcdef where the oracle expects 0x01234567)"
+    }
+   ],
+   "outcomes": {
+    "lean": {
+     "fail": 5,
+     "pass": 31,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "native": {
+     "fail": 5,
+     "pass": 31,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "shadow": {
+     "fail": 5,
+     "pass": 31,
+     "skipped": 0,
+     "timeout": 0
+    }
+   },
+   "selection": "the programs of rocjitsu-test-corpus corpus/semantics/gfx1250 (its CMakeLists SEMANTIC_TESTS) built for gfx1250 as its CMakeLists does, with the hipcc of the TheRock ROCm SDK 7.13 (campaign5.py build-semantics), each run through the rocjitsu CLI with $RJ/configs/gfx1250_mi455x.json on that SDK's HIP runtime and ROCr (LD_LIBRARY_PATH; the system ROCm 7.2.3 ROCr enumerates no gfx1250 agent); the program's own oracle decides (exit 0) and its CORPUS_RESULT records must equal native",
+   "shadow": {
+    "allowed": 0,
+    "allowed_words": 0,
+    "calls": 164359,
+    "clock_allowed": 0,
+    "compared": 164223,
+    "mismatched": 0,
+    "ub_differ": 0
+   },
+   "units": 36,
+   "unserved_calls_by_status": {
+    "lean": {
+     "decided": 136
+    },
+    "shadow": {
+     "decided": 136
+    }
+   }
+  },
+  "simd": {
+   "agree_with_native": {
+    "lean": 143,
+    "shadow": 143
+   },
+   "cdna5_units": 143,
+   "differs": [],
+   "lean": {
+    "calls": 39883,
+    "fallbacks": {
+     "batch_miss": 0,
+     "effect_unsupported": 0,
+     "guard": 0,
+     "model_gap": 0,
+     "not_covered": 0
+    },
+    "served": 39883,
+    "served_allowance": 4,
+    "served_dpp": 6,
+    "served_events": 0,
+    "share": 1.0
+   },
+   "mismatch_logs": [],
+   "native_failures": [],
+   "outcomes": {
+    "lean": {
+     "fail": 0,
+     "pass": 143,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "native": {
+     "fail": 0,
+     "pass": 143,
+     "skipped": 0,
+     "timeout": 0
+    },
+    "shadow": {
+     "fail": 0,
+     "pass": 143,
+     "skipped": 0,
+     "timeout": 0
+    }
+   },
+   "selection": "every gtest case of rocjitsu_tests defined in $RJ/tests/simd_correctness/*.cpp (each runs its gfx1250 shapes next to other targets'; only the cdna5 decoders use the adapter); a unit is a cdna5 unit when its shadow run makes a cdna5 adapter callback",
+   "shadow": {
+    "allowed": 0,
+    "allowed_words": 0,
+    "calls": 39883,
+    "clock_allowed": 0,
+    "compared": 39883,
+    "mismatched": 0,
+    "ub_differ": 0
+   },
+   "units": 461,
+   "unserved_calls_by_status": {}
+  }
+ },
+ "totals": {
+  "lean_calls": 231903,
+  "lean_served": 231150,
+  "lean_share": 0.996753,
+  "shadow_calls": 231903,
+  "shadow_compared": 231150,
+  "shadow_mismatched": 0
+ },
+ "unclean_runs": [],
+ "unserved_paths": [
+  {
+   "calls": 1,
+   "class": "ClusterLoadAsyncToLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 13,
+   "class": "ClusterLoadAsyncToLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadAsyncToLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadAsyncToLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "GlobalStoreAsyncFromLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 5,
+   "class": "GlobalStoreAsyncFromLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 3,
+   "class": "SBarrierInitSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "SBarrierJoinSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 11,
+   "class": "SBarrierSignalIsfirstSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 11,
+   "class": "SBarrierSignalSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 25,
+   "class": "SBarrierWaitSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 12,
+   "class": "SGetBarrierStateSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SGetShaderCyclesU64Sop1",
+   "detail": "",
+   "kind": "cuinput",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the native body writes the engine's global time (generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436), which the request does not carry; the Lean form reads CuInputs, which the SCTRL table fixes at its defaults (RjIsa/Exec/Families/Cdna5/Sctrl.lean:84, :93, :95), so serving it gave a shadow mismatch (Lean 0, native 0x12); RjIsaFfi.Cdna5.cuInputClasses"
+  },
+  {
+   "calls": 143,
+   "class": "SGetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "calls": 1,
+   "class": "SSendmsgRtnB32Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SSendmsgRtnB64Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SSetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the HWREG write of an SGPR source on the full state (generated/cdna5/sopk_exec.cpp:113-121 @ e74d2436); only S_SETREG_IMM32_B32 to MODE is served (RjIsaFfi.Cdna5.setregClasses)"
+  },
+  {
+   "calls": 1,
+   "class": "SSetregImm32B32Sopk",
+   "detail": "HWREG 26 is not MODE: its state is outside the request",
+   "kind": "setreg",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "S_SETREG_IMM32_B32 is served for MODE only (RjIsaFfi.Cdna5.setregAnswer); another HWREG's state (TRAP_CTRL, STATE_PRIV, the exception, XNACK and scheduling words) is not in the request (vm/amdgpu/hwreg.cpp:757-951, 1071-1141 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SWakeupBarrierSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 96,
+   "class": "TensorLoadToLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 64,
+   "class": "TensorStoreFromLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "VPkAddF64Vop3p",
+   "detail": "rj_arith_v_pk_add_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkAddNcU64Vop3p",
+   "detail": "rj_arith_v_pk_add_nc_u64_w32: gfx1251 packed U64 (execute_packed_u64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkFmaF64Vop3p",
+   "detail": "rj_arith_v_pk_fma_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkLshlAddU64Vop3p",
+   "detail": "rj_arith_v_pk_lshl_add_u64_w32: gfx1251 packed U64 (execute_packed_u64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkMaxNumF64Vop3p",
+   "detail": "rj_arith_v_pk_max_num_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkMinNumF64Vop3p",
+   "detail": "rj_arith_v_pk_min_num_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkMulF64Vop3p",
+   "detail": "rj_arith_v_pk_mul_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkSubNcU64Vop3p",
+   "detail": "rj_arith_v_pk_sub_nc_u64_w32: gfx1251 packed U64 (execute_packed_u64) is not modeled",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadAsyncToLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 13,
+   "class": "ClusterLoadAsyncToLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadAsyncToLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadAsyncToLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "ClusterLoadB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "GlobalStoreAsyncFromLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 5,
+   "class": "GlobalStoreAsyncFromLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 3,
+   "class": "SBarrierInitSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "SBarrierJoinSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 11,
+   "class": "SBarrierSignalIsfirstSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 11,
+   "class": "SBarrierSignalSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 25,
+   "class": "SBarrierWaitSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 12,
+   "class": "SGetBarrierStateSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SGetShaderCyclesU64Sop1",
+   "detail": "",
+   "kind": "cuinput",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the native body writes the engine's global time (generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436), which the request does not carry; the Lean form reads CuInputs, which the SCTRL table fixes at its defaults (RjIsa/Exec/Families/Cdna5/Sctrl.lean:84, :93, :95), so serving it gave a shadow mismatch (Lean 0, native 0x12); RjIsaFfi.Cdna5.cuInputClasses"
+  },
+  {
+   "calls": 143,
+   "class": "SGetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "calls": 1,
+   "class": "SSendmsgRtnB32Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SSendmsgRtnB64Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SSetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "the HWREG write of an SGPR source on the full state (generated/cdna5/sopk_exec.cpp:113-121 @ e74d2436); only S_SETREG_IMM32_B32 to MODE is served (RjIsaFfi.Cdna5.setregClasses)"
+  },
+  {
+   "calls": 1,
+   "class": "SSetregImm32B32Sopk",
+   "detail": "HWREG 26 is not MODE: its state is outside the request",
+   "kind": "setreg",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "S_SETREG_IMM32_B32 is served for MODE only (RjIsaFfi.Cdna5.setregAnswer); another HWREG's state (TRAP_CTRL, STATE_PRIV, the exception, XNACK and scheduling words) is not in the request (vm/amdgpu/hwreg.cpp:757-951, 1071-1141 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SWakeupBarrierSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 96,
+   "class": "TensorLoadToLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 64,
+   "class": "TensorStoreFromLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "VPkAddF64Vop3p",
+   "detail": "rj_arith_v_pk_add_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkAddNcU64Vop3p",
+   "detail": "rj_arith_v_pk_add_nc_u64_w32: gfx1251 packed U64 (execute_packed_u64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkFmaF64Vop3p",
+   "detail": "rj_arith_v_pk_fma_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkLshlAddU64Vop3p",
+   "detail": "rj_arith_v_pk_lshl_add_u64_w32: gfx1251 packed U64 (execute_packed_u64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkMaxNumF64Vop3p",
+   "detail": "rj_arith_v_pk_max_num_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkMinNumF64Vop3p",
+   "detail": "rj_arith_v_pk_min_num_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkMulF64Vop3p",
+   "detail": "rj_arith_v_pk_mul_f64_w32: gfx1251 packed FP64 (execute_packed_f64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 1,
+   "class": "VPkSubNcU64Vop3p",
+   "detail": "rj_arith_v_pk_sub_nc_u64_w32: gfx1251 packed U64 (execute_packed_u64) is not modeled",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "gtest",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "calls": 7,
+   "class": "ClusterLoadAsyncToLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 10,
+   "class": "ClusterLoadAsyncToLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 12,
+   "class": "ClusterLoadAsyncToLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "ClusterLoadAsyncToLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "ClusterLoadB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "ClusterLoadB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 10,
+   "class": "ClusterLoadB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 12,
+   "class": "GlobalStoreAsyncFromLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 7,
+   "class": "GlobalStoreAsyncFromLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 4,
+   "class": "GlobalStoreAsyncFromLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 8,
+   "class": "GlobalStoreAsyncFromLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 7,
+   "class": "SBarrierInitSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 13,
+   "class": "SBarrierJoinSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "SBarrierLeaveSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 8,
+   "class": "SBarrierSignalIsfirstSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 7,
+   "class": "SBarrierSignalSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SBarrierWaitSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 3,
+   "class": "SGetBarrierStateSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "SGetShaderCyclesU64Sop1",
+   "detail": "",
+   "kind": "cuinput",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the native body writes the engine's global time (generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436), which the request does not carry; the Lean form reads CuInputs, which the SCTRL table fixes at its defaults (RjIsa/Exec/Families/Cdna5/Sctrl.lean:84, :93, :95), so serving it gave a shadow mismatch (Lean 0, native 0x12); RjIsaFfi.Cdna5.cuInputClasses"
+  },
+  {
+   "calls": 8,
+   "class": "SGetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "calls": 7,
+   "class": "SSendmsgRtnB32Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 8,
+   "class": "SSendmsgRtnB64Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "SSetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the HWREG write of an SGPR source on the full state (generated/cdna5/sopk_exec.cpp:113-121 @ e74d2436); only S_SETREG_IMM32_B32 to MODE is served (RjIsaFfi.Cdna5.setregClasses)"
+  },
+  {
+   "calls": 10,
+   "class": "SSleepSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the sleep credit: Wavefront::issue_sleep_with_credit reads and changes the wave's sleep credit, which the request does not carry (the wire's sleep_cycles event is set_sleep_cycles, without the credit) (generated/cdna5/sopp_exec.cpp:30-35, generated/shared/execute_shared.h:725-730 @ e74d2436)"
+  },
+  {
+   "calls": 3,
+   "class": "SSleepVarSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the sleep credit: Wavefront::issue_sleep_with_credit reads and changes the wave's sleep credit, which the request does not carry (the wire's sleep_cycles event is set_sleep_cycles, without the credit) (generated/cdna5/sopp_exec.cpp:30-35, generated/shared/execute_shared.h:725-730 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "TensorLoadToLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 6,
+   "class": "TensorStoreFromLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 3,
+   "class": "VExpF16Vop1",
+   "detail": "rj_arith_v_exp_f16_w32_gfx1250: RjArith.RjError.notTranslated \"G3: loose FP16 EXP calls glibc exp2f\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "calls": 1,
+   "class": "VExpF16Vop3",
+   "detail": "rj_arith_v_exp_f16_w32_gfx1250: RjArith.RjError.notTranslated \"G3: loose FP16 EXP calls glibc exp2f\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "calls": 1,
+   "class": "VExpF32Vop3",
+   "detail": "rj_arith_v_exp_f32_w32_gfx1250: RjArith.RjError.notTranslated \"G3: loose FP32 EXP calls glibc exp2f\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "calls": 2,
+   "class": "VTanhBf16Vop1",
+   "detail": "rj_arith_v_tanh_bf16_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "VTanhBf16Vop3",
+   "detail": "rj_arith_v_tanh_bf16_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "VTanhF16Vop3",
+   "detail": "rj_arith_v_tanh_f16_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "VTanhF32Vop1",
+   "detail": "rj_arith_v_tanh_f32_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "VTanhF32Vop3",
+   "detail": "rj_arith_v_tanh_f32_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "lean",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 7,
+   "class": "ClusterLoadAsyncToLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 10,
+   "class": "ClusterLoadAsyncToLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 12,
+   "class": "ClusterLoadAsyncToLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "ClusterLoadAsyncToLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "ClusterLoadB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "ClusterLoadB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 10,
+   "class": "ClusterLoadB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 12,
+   "class": "GlobalStoreAsyncFromLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 7,
+   "class": "GlobalStoreAsyncFromLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 4,
+   "class": "GlobalStoreAsyncFromLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 8,
+   "class": "GlobalStoreAsyncFromLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "calls": 7,
+   "class": "SBarrierInitSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 13,
+   "class": "SBarrierJoinSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "SBarrierLeaveSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 8,
+   "class": "SBarrierSignalIsfirstSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 7,
+   "class": "SBarrierSignalSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "SBarrierWaitSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 3,
+   "class": "SGetBarrierStateSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "SGetShaderCyclesU64Sop1",
+   "detail": "",
+   "kind": "cuinput",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the native body writes the engine's global time (generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436), which the request does not carry; the Lean form reads CuInputs, which the SCTRL table fixes at its defaults (RjIsa/Exec/Families/Cdna5/Sctrl.lean:84, :93, :95), so serving it gave a shadow mismatch (Lean 0, native 0x12); RjIsaFfi.Cdna5.cuInputClasses"
+  },
+  {
+   "calls": 8,
+   "class": "SGetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "calls": 7,
+   "class": "SSendmsgRtnB32Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 8,
+   "class": "SSendmsgRtnB64Sop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "SSetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the HWREG write of an SGPR source on the full state (generated/cdna5/sopk_exec.cpp:113-121 @ e74d2436); only S_SETREG_IMM32_B32 to MODE is served (RjIsaFfi.Cdna5.setregClasses)"
+  },
+  {
+   "calls": 10,
+   "class": "SSleepSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the sleep credit: Wavefront::issue_sleep_with_credit reads and changes the wave's sleep credit, which the request does not carry (the wire's sleep_cycles event is set_sleep_cycles, without the credit) (generated/cdna5/sopp_exec.cpp:30-35, generated/shared/execute_shared.h:725-730 @ e74d2436)"
+  },
+  {
+   "calls": 3,
+   "class": "SSleepVarSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "the sleep credit: Wavefront::issue_sleep_with_credit reads and changes the wave's sleep credit, which the request does not carry (the wire's sleep_cycles event is set_sleep_cycles, without the credit) (generated/cdna5/sopp_exec.cpp:30-35, generated/shared/execute_shared.h:725-730 @ e74d2436)"
+  },
+  {
+   "calls": 9,
+   "class": "TensorLoadToLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 6,
+   "class": "TensorStoreFromLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 3,
+   "class": "VExpF16Vop1",
+   "detail": "rj_arith_v_exp_f16_w32_gfx1250: RjArith.RjError.notTranslated \"G3: loose FP16 EXP calls glibc exp2f\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "calls": 1,
+   "class": "VExpF16Vop3",
+   "detail": "rj_arith_v_exp_f16_w32_gfx1250: RjArith.RjError.notTranslated \"G3: loose FP16 EXP calls glibc exp2f\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "calls": 1,
+   "class": "VExpF32Vop3",
+   "detail": "rj_arith_v_exp_f32_w32_gfx1250: RjArith.RjError.notTranslated \"G3: loose FP32 EXP calls glibc exp2f\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "calls": 2,
+   "class": "VTanhBf16Vop1",
+   "detail": "rj_arith_v_tanh_bf16_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "VTanhBf16Vop3",
+   "detail": "rj_arith_v_tanh_bf16_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "VTanhF16Vop3",
+   "detail": "rj_arith_v_tanh_f16_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "VTanhF32Vop1",
+   "detail": "rj_arith_v_tanh_f32_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 1,
+   "class": "VTanhF32Vop3",
+   "detail": "rj_arith_v_tanh_f32_w32_gfx1250: RjArith.RjError.notTranslated \"G1 tanhf\"",
+   "kind": "body",
+   "mode": "shadow",
+   "reason": "model_gap",
+   "status": "decided",
+   "suite": "fuzz",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 6,
+   "class": "ClusterLoadB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "SBarrierSignalIsfirstSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 25,
+   "class": "SBarrierSignalSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 27,
+   "class": "SBarrierWaitSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 5,
+   "class": "SGetBarrierStateSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 44,
+   "class": "SGetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "calls": 3,
+   "class": "TensorLoadToLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "lean",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadAsyncToLdsB8Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadB128Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 6,
+   "class": "ClusterLoadB32Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 4,
+   "class": "ClusterLoadB64Vglobal",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "calls": 2,
+   "class": "SBarrierSignalIsfirstSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 25,
+   "class": "SBarrierSignalSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 27,
+   "class": "SBarrierWaitSopp",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 5,
+   "class": "SGetBarrierStateSop1",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "calls": 44,
+   "class": "SGetregB32Sopk",
+   "detail": "",
+   "kind": "full",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "calls": 3,
+   "class": "TensorLoadToLdsVimage",
+   "detail": "",
+   "kind": "mem",
+   "mode": "shadow",
+   "reason": "not_covered",
+   "status": "decided",
+   "suite": "semantics",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  }
+ ]
+}

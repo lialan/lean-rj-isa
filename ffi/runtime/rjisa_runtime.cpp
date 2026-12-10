@@ -13,6 +13,9 @@ namespace {
 struct Loaded {
   Api api{};
   bool initialized = false;
+  void *handle = nullptr;
+  Api5 api5{};
+  bool has5 = false;
 };
 
 std::mutex &mu() {
@@ -47,6 +50,7 @@ bool open_library(const std::string &path, Loaded &l, std::string &error) {
     error = std::string("cannot load ") + path + ": " + dlerror();
     return false;
   }
+  l.handle = h;
   Api &a = l.api;
   a.path = path;
   return sym(h, "rjisa_ffi_abi_version", a.abi_version, error) &&
@@ -111,6 +115,27 @@ const Api *load(const std::string &path, std::string &error, uint32_t expected_a
     return nullptr;
   }
   return &l.api;
+}
+
+const Api5 *load_cdna5(const std::string &path, std::string &error) {
+  const Api *base = load(path, error);
+  if (!base) {
+    return nullptr;
+  }
+  std::lock_guard<std::mutex> lock(mu());
+  Loaded &l = *libs()[path];
+  if (!l.has5) {
+    Api5 &a = l.api5;
+    if (!sym(l.handle, "rjisa_ffi_cdna5_table", a.cdna5_table, error) ||
+        !sym(l.handle, "rjisa_ffi_cdna5_coverage", a.cdna5_coverage, error) ||
+        !sym(l.handle, "rjisa_ffi_exec_cdna5", a.exec_cdna5, error)) {
+      error += " (a library without the cdna5 backend)";
+      return nullptr;
+    }
+    a.base = base;
+    l.has5 = true;
+  }
+  return &l.api5;
 }
 
 bool enter_thread(const Api &api) {
