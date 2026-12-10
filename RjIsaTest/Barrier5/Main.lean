@@ -22,6 +22,10 @@ wave's state at dispatch (its seed) and at its end. The replay:
   (PC, EXEC, VCC, FLAT_SCRATCH, M0, STATUS, MODE, TRAPSTS, TTMPs, the gfx1250 frame words and
   latch, its SGPRs and VGPRs), and the memory ranges the record observed after the dispatch.
 
+It then counts, per class of the BARRIER family (`inventory/isa/cdna5/families.json`), the
+passing records in which the machine executed it (the instructions that reached execution,
+decoded at their PC); a class no passing record executes is a failure.
+
 Usage: `isatest_barrier5 DIR` (`DIR/manifest.json` and the records). Exit status 1 on a failure.
 -/
 
@@ -136,11 +140,25 @@ def imageOf (base : Nat) (code : Array (BitVec 32)) (data : Array (Nat × Array 
 def renderBytes (bs : Array (BitVec 8)) : String :=
   bs.foldl (fun acc b => acc ++ hexDigits 2 b.toNat) ""
 
+/-- The BARRIER family of gfx1250 (`inventory/isa/cdna5/families.json`). -/
+def barrierClasses : List Nat := [68, 69, 70, 71, 72, 74, 149, 150, 1333, 1354]
+
+/-- The class of the instruction at `pc` in the code at `base` (`none`: outside the code or not
+decoded). -/
+def classAt (base : Nat) (code : Array (BitVec 32)) (pc : Nat) : Option Nat :=
+  if pc < base || (pc - base) % 4 != 0 then none
+  else
+    let k := (pc - base) / 4
+    match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features
+        (code.extract k (k + 4) ++ Array.replicate 4 0) with
+    | .ok (d, _) => some d.cls
+    | .error _ => none
+
 /-- Rounds of the default order: plenty for the corpus (every case ends in a few hundred steps). -/
 def rounds : Nat := 64
 
-/-- Replay one record: the number of waves and the failures. -/
-def replay (j : Json) : Except String (Nat × List String) := do
+/-- Replay one record: the number of waves, the failures and the classes the machine executed. -/
+def replay (j : Json) : Except String (Nat × List String × List Nat) := do
   let launch ← j.getObjVal? "launch"
   let codeAddr ← hexOf 64 launch "code_addr"
   let code ← (← strs launch "code").mapM (hexBV 32)
@@ -226,7 +244,9 @@ def replay (j : Json) : Except String (Nat × List String) := do
         match diffs (← w.getObjVal? "final") (render numS numV s) with
         | [] => pure ()
         | d => fails := fails ++ [s!"{tag}: {d}"]
-  pure (waves.size, fails)
+  let classes := b.ds.retired.toList.flatMap fun r =>
+    r.final.obs.executed.toList.filterMap fun (_, pc, _) => classAt codeAddr.toNat code pc.toNat
+  pure (waves.size, fails, classes.eraseDups)
 
 def main (args : List String) : IO UInt32 := do
   let [dir] := args | IO.eprintln "usage: isatest_barrier5 DIR"; return 64
@@ -235,6 +255,7 @@ def main (args : List String) : IO UInt32 := do
   let mut nWaves := 0
   let mut nFail := 0
   let mut nCases := 0
+  let mut covered : List (Nat × Nat) := barrierClasses.map (·, 0)
   for e in cases do
     let name ← IO.ofExcept (str e "case")
     let j ← IO.ofExcept (Json.parse (← IO.FS.readFile s!"{dir}/{name}.json"))
@@ -243,16 +264,22 @@ def main (args : List String) : IO UInt32 := do
     | .error why =>
       nFail := nFail + 1
       IO.println s!"FAIL {name}: {why}"
-    | .ok (n, []) =>
+    | .ok (n, [], cls) =>
       nWaves := nWaves + n
+      covered := covered.map fun (k, m) => (k, if cls.contains k then m + 1 else m)
       IO.println s!"pass {name}: {n} waves"
-    | .ok (n, fs) =>
+    | .ok (n, fs, _) =>
       nWaves := nWaves + n
       nFail := nFail + 1
       IO.println s!"FAIL {name}: {n} waves"
       for f in fs do IO.println s!"  {f}"
   IO.println s!"{nCases} cases, {nWaves} waves, {nFail} failing"
-  return if nFail == 0 then 0 else 1
+  for (k, m) in covered do
+    IO.println s!"BARRIER class {k}: executed in {m} passing cases"
+  let missing := covered.filter (·.2 == 0)
+  unless missing.isEmpty do
+    IO.println s!"FAIL BARRIER classes not executed: {missing.map (·.1)}"
+  return if nFail == 0 && missing.isEmpty then 0 else 1
 
 end RjIsaTest.Barrier5
 
