@@ -483,7 +483,7 @@ def withOut (cls : Nat) (out : Out) (t : Nat → Option Exec.Cdna5.Form) :
 /-- The wave and instruction the issue of slot `sl` on the CU `cu` will execute: the step before
 the fetch (`Isa.cdna5.preIssue`) continues, the window fetches and decodes. `none` when the
 issue ends before an instruction (a pending memory trap, a fetch fault, a decode failure). -/
-def peek (cu : Cu) (sl : SlotOf Pending c) : Option (WaveState c × Decode.Cdna5.DecodedInst) :=
+def peek (cu : Cu) (sl : Isa.cdna5.Slot c) : Option (WaveState c × Decode.Cdna5.DecodedInst) :=
   match Isa.cdna5.preIssue sl with
   | .ok (.inl sl) =>
     match fetch cu.icache cu.mem.vm sl.wave.pc.toNat with
