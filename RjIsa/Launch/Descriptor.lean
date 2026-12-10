@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: MIT
+import RjIsa.Arch
 import RjIsa.Launch.Bytes
 
 /-!
@@ -7,7 +8,9 @@ import RjIsa.Launch.Bytes
 The 64-byte `kernel_descriptor_t` the command processor reads at the dispatch packet's
 `kernel_object` (`read_kernel_descriptor`), its fields, and what admission derives from it on
 gfx950: wave size, granulated register counts, AccVGPR base, user-SGPR count and enables, and the
-initial MODE.
+initial MODE; and the per-family forms of those rules gfx1250 admission uses (wave32, 16-VGPR
+granules, SGPR count from the CU when the granule is 0, six-bit USER_SGPR_COUNT, named barriers,
+no DX10_CLAMP/IEEE/DEBUG in MODE).
 -/
 
 namespace RjIsa.Launch
@@ -110,6 +113,82 @@ def initialMode : BitVec 32 :=
   BitVec.ofNat 32 (kd.floatRound32 ||| kd.floatRound16_64 <<< 2 ||| kd.floatDenorm32 <<< 4 |||
     kd.floatDenorm16_64 <<< 6 ||| kd.dx10Clamp <<< 8 ||| kd.ieeeMode <<< 9 |||
     kd.debugMode <<< 11 ||| kd.fp16Ovfl <<< 23)
+
+/-! ## Per-family forms
+
+The definitions above are CDNA4's (gfx950). The forms below take the ISA family, as admission
+does; on CDNA4 each equals the definition above (`*_cdna4`), and the gfx1250 (`cdna5`) launch
+path uses them. -/
+
+/-- `kernel_wavefront_size`: 64 on CDNA1-4, 32 on gfx1250 (wave32 only; the descriptor bit is not
+read), the ENABLE_WAVEFRONT_SIZE32 bit on RDNA.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_scan.cpp:237-262 @ e74d2436 -/
+def waveSizeOn (f : IsaFamily) : Nat :=
+  if f.isCdna4OrLower then 64
+  else if f = .cdna5 then 32
+  else if f.isRdna then (if kd.kcpWave32 then 32 else 64)
+  else 64
+
+/-- `descriptor_vgpr_count_granule_for_wavefront`: VGPRs per descriptor granule for a wave size,
+`none` when the family's descriptor does not encode that wave size (`UnsupportedKernelWaveSize`).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/isa_properties.h:53-268 @ e74d2436 -/
+def vgprGranuleSize (f : IsaFamily) (waveSize : Nat) : Option Nat :=
+  let (g32, g64) : Nat × Nat := match f with
+    | .cdna1 => (0, 4) | .cdna2 | .cdna3 | .cdna4 => (0, 8)
+    | .rdna1 | .rdna2 | .rdna3 | .rdna3_5 | .rdna4 => (8, 4)
+    | .cdna5 => (16, 0)
+  if waveSize == 32 && g32 != 0 then some g32
+  else if waveSize == 64 && g64 != 0 then some g64
+  else none
+
+/-- The VGPR request `(granule + 1) * granule size` (16 on gfx1250); `none` as
+`vgprGranuleSize`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:4536-4543 @ e74d2436 -/
+def vgprsOn (f : IsaFamily) : Option Nat :=
+  (vgprGranuleSize f (kd.waveSizeOn f)).map fun g => (kd.vgprGranule + 1) * g
+
+/-- `sgpr_count_is_descriptor_encoded`: a nonzero granule always counts; a zero granule only on
+families whose descriptor encodes the SGPR count (CDNA1-4). Not encoded: 0, and admission takes
+the CU's `sgprs_per_wf`.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:469-474 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:4554 @ e74d2436 -/
+def sgprsOn (f : IsaFamily) : Nat :=
+  if f.isCdna4OrLower || kd.sgprGranule != 0 then (kd.sgprGranule + 1) * 8 else 0
+
+/-- `kernel_descriptor_user_sgpr_count`: gfx1250 widens USER_SGPR_COUNT to bits [6:1].
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_scan.cpp:292-301 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_abi.h:64-66 @ e74d2436 -/
+def userSgprCountOn (f : IsaFamily) : Nat :=
+  if f = .cdna5 then bits kd.rsrc2 1 6 else kd.userSgprCount
+
+/-- COMPUTE_PGM_RSRC3 NAMED_BAR_CNT (gfx1250): named barriers in blocks of four.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_abi.h:80 @ e74d2436 -/
+def namedBarrierBlocks : Nat := bits kd.rsrc3 14 3
+
+/-- `initial_mode_from_compute_pgm_rsrc1`: round and denorm modes in MODE[7:0], DX10_CLAMP in
+MODE[8] and IEEE in MODE[9] where the MODE layout keeps them (CDNA1-4, RDNA1-3.5), DEBUG in MODE[11]
+likewise, FP16_OVFL in MODE[23].
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:476-551 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.h:663 @ e74d2436 -/
+def initialModeOn (f : IsaFamily) : BitVec 32 :=
+  let legacy := f.isCdna4OrLower || (f.isRdna && f != .rdna4)
+  BitVec.ofNat 32 (kd.floatRound32 ||| kd.floatRound16_64 <<< 2 ||| kd.floatDenorm32 <<< 4 |||
+    kd.floatDenorm16_64 <<< 6 ||| (if legacy then kd.dx10Clamp else 0) <<< 8 |||
+    (if legacy then kd.ieeeMode else 0) <<< 9 ||| (if legacy then kd.debugMode else 0) <<< 11 |||
+    kd.fp16Ovfl <<< 23)
+
+theorem waveSizeOn_cdna4 : kd.waveSizeOn .cdna4 = kd.waveSize := rfl
+theorem vgprsOn_cdna4 : kd.vgprsOn .cdna4 = some kd.vgprs := rfl
+theorem sgprsOn_cdna4 : kd.sgprsOn .cdna4 = kd.sgprs := rfl
+theorem userSgprCountOn_cdna4 : kd.userSgprCountOn .cdna4 = kd.userSgprCount := rfl
+theorem initialModeOn_cdna4 : kd.initialModeOn .cdna4 = kd.initialMode := rfl
 
 end KernelDescriptor
 

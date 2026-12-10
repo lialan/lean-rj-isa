@@ -387,6 +387,39 @@ grid-y/z-valid bit, cluster rank and size per wave, scratch slots
 `⌈priv · 32⌉₁₀₂₄`-byte wave slices, no s32/s33 stack SGPRs, 2048-byte LDS granules,
 16-register VGPR granules.
 
+Lean launch (`RjIsa/Launch`, the device `DeviceConfig.mi455x`, selected by the fixture file's
+`target` gfx1250 and `device` mi455x): the cdna4 definitions are unchanged and the gfx1250 path
+sits beside them.
+* Descriptor: `KernelDescriptor.waveSizeOn`, `vgprsOn` (16-register granule for wave32),
+  `sgprsOn` (gfx1250 does not encode SGPRs: 0 means the CU's 128 per wave), `userSgprCountOn`
+  (6 bits), `initialModeOn` (no DX10_CLAMP, IEEE or DEBUG), `namedBarrierBlocks`; each has an
+  `_cdna4` lemma (`rfl`) equating it with the cdna4 field.
+* Admission (`admitGfx1250`): wave32 only; a cluster shape of at most 16 workgroups that tiles
+  the workgroup grid (`invalidClusterShape`); at most 16 named barriers; scratch slots
+  `(xcc + 1) · SEs · 512`.
+* Placement (`dispatchWavesGfx1250`): unclustered workgroups use the cdna4 round-robin
+  (`PlacementState.allocateBy`, equal to `allocate` on cdna4 by `allocateBy_cdna4`) with the
+  2048-byte LDS granule and, under scratch, 32 slots per CU; a clustered dispatch places one
+  cluster at a time on the CP's CU list (`planCluster`, rocjitsu `plan_cluster_workgroups`) and
+  backs out a cluster that does not fit.
+* Wave state (`initWaveGfx1250At`): TTMP6-9 (cluster-local ids and shape, cluster-grid or
+  workgroup ids, packet id, wave id, grid-y/z-valid), workgroup info without the first-wave
+  bit, the cluster rank and size, FLAT_SCRATCH_INIT at the wave's scratch slice, no workgroup-id
+  or stack SGPRs, the gfx1250 MODE.
+
+`isatest_launch` compares the cdna4 fields plus each dispatch's cluster shape and code target
+and each wave's GFX12 wait counters and targets and VGPR-MSB mode. Result on
+`oracle/launch/fixtures_cdna5.json`: 65 fixtures, 57 launched, 7 rejected (`lds_over`
+capacity, `cluster_17` cluster shape, `raw_preload_bad` preload past the user SGPRs,
+`gfx950_object` no gfx1250 code object, `missing_kernel`, `truncated`, `empty`), 1 partial
+(`lds_full_40wg`: workgroup 32 waits), 318 waves compared, 0 mismatches. On
+`oracle/launch/fixtures.json` its output is line for line the one before the change (61
+fixtures, 42 launched, 18 rejected, 1 partial, 518 waves, 0 mismatches).
+
 Checks (`scripts/ci_launch_cdna5.sh`): the fixture file regenerates identically and the
-manifest matches the tree; the exporter is rebuilt against the pinned build and reproduces every
-cdna4 and every gfx1250 record byte for byte; both manifests accept the fresh records.
+manifest matches the tree; `isatest_launch` replays every gfx1250 fixture with no mismatch and
+reports a mismatch for 14 tampered records (`tools/launch/tamper.py` sgpr, vgpr, exec, memory,
+kernarg, wave, outcome; `tools/o3/tamper5.py` TTMP8, TTMP6, cluster rank, FLAT_SCRATCH, lane 31,
+GFX12 wait target, dispatch cluster shape); the exporter is rebuilt against the pinned build and
+reproduces every cdna4 and every gfx1250 record byte for byte; both manifests accept the fresh
+records.
