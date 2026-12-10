@@ -14,10 +14,11 @@ decoder (`Decode.Cdna5.decodeWindow` with the gfx1250 features), the class table
 * `reachesExecute`: the before-execute hook, which `s_trap` (entering a handler) and `s_code_end`
   reach only once every counter has drained, and which no gfx1250 instruction skips (no cdna5
   class is VSKIP-affected);
-* `isMemClass`: the classes with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`), as on gfx950;
-  the memory encodings without a request (the SCTRL ones, `s_dcache_inv`, `ds_nop`, `global_inv`,
-  `global_wbinv`, and the VINT DS lane operations, `ds_swizzle_b32`, `ds_permute_b32`,
-  `ds_bpermute_b32`, `ds_bpermute_fi_b32`) issue as ALU classes;
+* `isMemClass`: the classes with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`), as on gfx950, and
+  the tensor DMA classes (`Exec.Families.Cdna5.Vimage.classes`: their request is a gap of
+  `memIssue`, which the ALU path would drop); the memory encodings without a request (the SCTRL
+  ones, `s_dcache_inv`, `ds_nop`, `global_inv`, `global_wbinv`, and the VINT DS lane operations,
+  `ds_swizzle_b32`, `ds_permute_b32`, `ds_bpermute_b32`, `ds_bpermute_fi_b32`) issue as ALU classes;
 * `memIssue`, `retryStep`, `Pend`: the memory issue of `RjIsa.Mem.Cdna5.Issue` taken apart into
   the first step and the re-initiations of a kept request (`RjIsa.Machine.Cdna5.Mem`);
 * `preIssue`: a pending memory trap (`pendingMemoryTrap`, which a memory violation at the cdna5
@@ -38,8 +39,10 @@ open RjIsa.Exec RjIsa.Mem
 variable {c : WaveConfig}
 
 /-- A cdna5 memory class: one with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`, the classes
-`Mem.Cdna5.Issue` issues as memory instructions). -/
-def isMemClass (cls : Nat) : Bool := (Mem.Cdna5.Gen.Meta.classMeta cls).isSome
+`Mem.Cdna5.Issue` issues as memory instructions) or a tensor DMA class (`TENSOR_LOAD_TO_LDS`,
+`TENSOR_STORE_FROM_LDS`: `Mem.Cdna5.TensorIssue`'s, a gap of `memIssue`). -/
+def isMemClass (cls : Nat) : Bool :=
+  (Mem.Cdna5.Gen.Meta.classMeta cls).isSome || Exec.Families.Cdna5.Vimage.classes.contains cls
 
 /-- The gfx1250 decoder. -/
 def decode (w : Array (BitVec 32)) : Except String (Decode.Cdna5.DecodedInst × Nat) :=

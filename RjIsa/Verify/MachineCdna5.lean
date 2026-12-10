@@ -407,4 +407,53 @@ def memviolRun (tba : BitVec 64) :=
 #guard (memviolRun 0xc010).1.slot.wave.trap.inTrapHandler
 #guard (memviolRun 0xc010).1.slot.obs.apertureViolations == 0
 
+/-- VGLOBAL and VFLAT (p8-mem2's forms) at 0xd000 with `v[0:1]` = 0x1_0000_0040 and the LDS
+dword at 24 = 5: a global load, a store and its reload, an async store from the LDS (source `v5` +
+the offset 16 = 24, its payload read at issue, `Pipe.ldsSourceData`) and its reload, and a FLAT
+load (a `memAt` form: its body reads the scratch lane size from the state). -/
+def globalCode : Array (BitVec 32) :=
+  #[0x7e0002c0,                         -- v_mov_b32 v0, 64
+    0x7e020281,                         -- v_mov_b32 v1, 1
+    0x7e060287,                         -- v_mov_b32 v3, 7
+    0x7e0a0288,                         -- v_mov_b32 v5, 8
+    0xee05007c, 0x00000002, 0x00000000, -- global_load_b32 v2, v[0:1], off
+    0xee06807c, 0x01800000, 0x00000800, -- global_store_b32 v[0:1], v3, off offset:8
+    0xbfc10000,                         -- s_wait_storecnt 0
+    0xee05007c, 0x00000004, 0x00000800, -- global_load_b32 v4, v[0:1], off offset:8
+    0xee19007c, 0x02800000, 0x00001000, -- global_store_async_from_lds_b32 v[0:1], v5, off offset:16
+    0xbfca0000,                         -- s_wait_asynccnt 0
+    0xee05007c, 0x00000008, 0x00001000, -- global_load_b32 v8, v[0:1], off offset:16
+    0xec05007c, 0x00000007, 0x00000000, -- flat_load_b32 v7, v[0:1]
+    0xbfc00000,                         -- s_wait_loadcnt 0
+    0xbfc60000,                         -- s_wait_dscnt 0
+    0xbfb00000]                         -- s_endpgm
+
+/-- 64 KiB of LDS, the dword at 24 = 5. -/
+def globalLds : Array (BitVec 8) := Array.replicate 24 0 ++ #[5] ++ Array.replicate (65536 - 25) 0
+
+def globalRun :=
+  let m := dataImage 0xd000 globalCode
+  runN { slot := { wave := { WaveState.dispatchRaw cfg {} 0xd000 with
+                             lds := { base := 0, size := 65536 } } },
+         cu := { mem := { m with lds := globalLds } } }
+
+#guard halted globalRun.2.1
+#guard (List.range 32).all fun l =>
+  vgpr globalRun.1 2 l == 0xdeadbeef && vgpr globalRun.1 4 l == 7 && vgpr globalRun.1 8 l == 5 &&
+    vgpr globalRun.1 7 l == 0xdeadbeef
+
+-- `tensor_load_to_lds s[0:3], s[4:11]`: a memory class whose request (`.tensor`) the machine does
+-- not issue; the step is a gap, not the ALU path without the transfer.
+#guard match (runN (start 0xe000 #[0xd0710001, 0x7c000000, 0x7c7c0400, 0xbfb00000])).2.1 with
+  | .status (.gap g) => g.reason == "the tensor DMA issue is not modeled here"
+  | _ => false
+
+/-- A class has a memory body (`Form.mem`, `Form.memAt`) in the cdna5 table. -/
+def memBody (k : Nat) : Bool := (Exec.Table.forms5 k).any fun f => f.mem.isSome || f.memAt.isSome
+
+-- The memory classes are exactly the classes with a memory body (every class id, 0-1622): every
+-- request reaches `memIssue`, and no memory class stops at a missing body.
+#guard (List.range 1623).all fun k => memBody k == Machine.Cdna5.isMemClass k
+#guard ((List.range 1623).filter Machine.Cdna5.isMemClass).length == 372
+
 end RjIsa.Verify.MachineCdna5
