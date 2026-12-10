@@ -51,6 +51,11 @@ extern uint32_t rjisa_lean_cdna4_count(uint32_t);
 extern uint64_t rjisa_lean_cdna4_digest(uint32_t);
 extern lean_object *RJISA_LEAN_CDNA4_COVERAGE(uint32_t);
 extern lean_object *RJISA_LEAN_EXEC_CDNA4(uint32_t, lean_object *, uint64_t, lean_object *);
+/* cdna5 (wire version 5): the production exports in both libraries. */
+extern uint32_t rjisa_lean_cdna5_count(uint32_t);
+extern uint64_t rjisa_lean_cdna5_digest(uint32_t);
+extern lean_object *rjisa_lean_cdna5_coverage(uint32_t);
+extern lean_object *rjisa_lean_exec_cdna5(uint32_t, lean_object *, uint64_t, lean_object *);
 
 /* 0: not started, 1: running, 2: done (init_status is final). */
 static atomic_int init_state;
@@ -201,6 +206,43 @@ int rjisa_ffi_exec_cdna4(uint32_t class_id, const uint32_t *words, uint32_t nwor
   }
   lean_object *w = bytes_in((const uint8_t *)words, (size_t)nwords * 4);
   return bytes_out(RJISA_LEAN_EXEC_CDNA4(class_id, w, literal, bytes_in(slice, size)), reply);
+}
+
+int rjisa_ffi_cdna5_table(uint32_t *count, uint64_t *digest) {
+  int rc = rjisa_ffi_thread_enter();
+  if (rc) {
+    return rc;
+  }
+  if (!count || !digest) {
+    return RJISA_FFI_EARG;
+  }
+  *count = rjisa_lean_cdna5_count(0);
+  *digest = rjisa_lean_cdna5_digest(0);
+  return RJISA_FFI_OK;
+}
+
+int rjisa_ffi_cdna5_coverage(rjisa_ffi_buf *out) {
+  int rc = rjisa_ffi_thread_enter();
+  if (rc) {
+    return rc;
+  }
+  if (!out) {
+    return RJISA_FFI_EARG;
+  }
+  return bytes_out(rjisa_lean_cdna5_coverage(0), out);
+}
+
+int rjisa_ffi_exec_cdna5(uint32_t class_id, const uint32_t *words, uint32_t nwords, uint64_t literal,
+                         const uint8_t *slice, size_t size, rjisa_ffi_buf *reply) {
+  int rc = rjisa_ffi_thread_enter();
+  if (rc) {
+    return rc;
+  }
+  if ((!words && nwords) || (!slice && size) || !reply || nwords > 64) {
+    return RJISA_FFI_EARG;
+  }
+  lean_object *w = bytes_in((const uint8_t *)words, (size_t)nwords * 4);
+  return bytes_out(rjisa_lean_exec_cdna5(class_id, w, literal, bytes_in(slice, size)), reply);
 }
 
 void rjisa_ffi_buf_free(rjisa_ffi_buf *buf) {

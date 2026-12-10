@@ -296,6 +296,42 @@ def runSwaprel (vd s0 : Opnd) (c : WaveConfig) : Body := do
     Glue.Cdna5.executeSwap c false (Glue.Cdna5.relOpnd vd.size di) (Glue.Cdna5.relOpnd s0.size si)
   | _, _ => return { writes := [] }
 
+/-! ## Diagnostics
+
+The undefined-behaviour reports of the 64-bit sources (`VectorInput64` and the 64-bit compare
+inputs, both `read_lane64`; `Glue.Cdna5.lane64Ub`), added around a shape's body with
+`Glue.Cdna5.withSourceUb`. The Wave32 mask reads and commits (carry-in, condition, scalar mask
+destination) read or write one SGPR and report nothing. -/
+
+/-- The diagnostics of the 64-bit sources a shape reads on the lanes of EXEC (`sources`), or of
+`EXEC & vgpr_write_mask` (`masked`: `execute_qsad`, `execute_packed_permutation`); none when that mask is empty.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:593-717 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_vector_exec.h:840-873 @ e74d2436 -/
+def vector64UbP (c : WaveConfig) (sources : List Src) (masked : Bool := false) :
+    Rd (List Event) := do
+  let exec ← execMaskP c
+  let wm ← vgprWriteMaskP c
+  pure (Glue.Cdna5.vin64Ub c sources (if masked then exec &&& wm else exec))
+
+/-- The sources `execute_packed_permutation<Bits>` reads as `VectorInput64`, in read order: A for
+8-bit selectors, B for 6- and 8-bit ones, and C always.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_lane_exec.h:451-479 @ e74d2436 -/
+def packedPerm64 (bits : Nat) (a b cc : Src) : List Src :=
+  (if bits == 8 then [a] else []) ++ (if bits == 4 then [] else [b]) ++ [cc]
+
+/-- The diagnostics of `with_compare_inputs` (`Glue.Cdna5.compareInputsP`): the 64-bit sources,
+unless the predicate is constant (`skip`) or EXEC is empty.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_compare_exec.h:23-50 @ e74d2436 -/
+def compareInputsUbP (c : WaveConfig) (a b : Src) (bitsA bitsB : Nat) (skip : Bool) :
+    Rd (List Event) := do
+  let exec ← execMaskP c
+  pure (if skip || exec == 0 then []
+    else (if bitsA == 64 then Glue.Cdna5.lane64Ub c a else []) ++
+      (if bitsB == 64 then Glue.Cdna5.lane64Ub c b else []))
+
 /-- The body of a shape on the decoded instruction, the DPP context and the operands: the shared
 helper with the modifier word, byte selections and operands of the generated body. Compares and
 carry ops narrow their commits by the context; `V_CNDMASK` returns on an empty EXEC before
@@ -313,9 +349,11 @@ def runShape (sp : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveConfig)
   let af := c.arithmeticFlags
   match sp with
   | .cmp m bA bB k mods a b commit sd =>
+    Glue.Cdna5.withSourceUb c [src a, src b] (compareInputsUbP c (src a) (src b) bA bB k) <|
     Glue.Cdna5.executeCompare c entry m bA bB (ev mods) (src a) (src b) k
       (fun r => runMaskCommit c (op sd) commit (Dpp.Ctx.cmpResult x r))
   | .fcmp m bits k mods a b commit sd =>
+    Glue.Cdna5.withSourceUb c [src a, src b] (compareInputsUbP c (src a) (src b) bits bits k) <|
     Glue.Cdna5.executeFloatCompare c entry m bits (ev mods) (src a) (src b) k (Dpp.Ctx.execMask x)
       (fun r => runMaskCommit c (op sd) commit (Dpp.Ctx.cmpResult x r))
   | .unary m mods dd a aB dB =>
@@ -325,7 +363,9 @@ def runShape (sp : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveConfig)
     let mv := ev mods
     Glue.Cdna5.executeBinary32 c entry m af mv (op dd) (src a) (src b) (bytesEval d mv dB)
       (bytesEval d mv aB) pres
-  | .binary64 m mods dd a b => Glue.Cdna5.executeBinary64 c entry m af (ev mods) (op dd) (src a) (src b)
+  | .binary64 m mods dd a b =>
+    Glue.Cdna5.withSourceUb c [src a, src b] (vector64UbP c [src a, src b]) <|
+    Glue.Cdna5.executeBinary64 c entry m af (ev mods) (op dd) (src a) (src b)
   | .ternary m mods dd a b cc aB bB =>
     let mv := ev mods
     Glue.Cdna5.executeTernary32 c entry m af mv (op dd) (src a) (src b) (src cc) (bytesEval d mv aB)
@@ -341,18 +381,29 @@ def runShape (sp : Shape) (x : Dpp.Ctx) (entry : String) (c : WaveConfig)
     if exec == 0 then return { writes := [] }
     let (cv, rs) ← liftRd (condRead c ss dsts cond)
     Glue.Cdna5.executeConditional c entry m af (ev mods) half (op dd) (src a) (src b) cv rs
-  | .shift64 m mods dd a b => Glue.Cdna5.executeShift64 c entry m af (ev mods) (op dd) (src a) (src b)
+  | .shift64 m mods dd a b =>
+    Glue.Cdna5.withSourceUb c [src b] (vector64UbP c [src b]) <|
+    Glue.Cdna5.executeShift64 c entry m af (ev mods) (op dd) (src a) (src b)
   | .shiftAdd64 m mods dd a b cc =>
+    Glue.Cdna5.withSourceUb c [src a, src cc] (vector64UbP c [src a, src cc]) <|
     Glue.Cdna5.executeShiftAdd64 c entry m af (ev mods) (op dd) (src a) (src b) (src cc)
   | .mad64 m mods dd a b cc sd =>
+    Glue.Cdna5.withSourceUb c [src cc] (vector64UbP c [src cc]) <|
     Glue.Cdna5.executeMad64 c entry m af (ev mods) (op dd) (src a) (src b) (src cc)
       (runMaskCommit c (op sd) .sdst)
   | .mad64nc m mods dd a b cc =>
+    Glue.Cdna5.withSourceUb c [src cc] (vector64UbP c [src cc]) <|
     Glue.Cdna5.executeMad64Nc c entry m af (ev mods) (op dd) (src a) (src b) (src cc)
-  | .pairMove dd a => Glue.Cdna5.executePairMove c (op dd) (src a)
+  | .pairMove dd a =>
+    Glue.Cdna5.withSourceUb c [src a] (vector64UbP c [src a]) <|
+    Glue.Cdna5.executePairMove c (op dd) (src a)
   | .qsad m mods dd a b cc packed =>
+    Glue.Cdna5.withSourceUb c (if packed then [src a, src cc] else [src a])
+      (vector64UbP c (if packed then [src a, src cc] else [src a]) (masked := true)) <|
     Glue.Cdna5.executeQsad c entry m af (ev mods) (op dd) (src a) (src b) (src cc) packed
   | .packedPerm m bits dd a b cc =>
+    Glue.Cdna5.withSourceUb c (packedPerm64 bits (src a) (src b) (src cc))
+      (vector64UbP c (packedPerm64 bits (src a) (src b) (src cc)) (masked := true)) <|
     Glue.Cdna5.executePackedPermutation c entry m bits (op dd) (src a) (src b) (src cc)
   | .permlane16 m cross var mods dd a sel hi =>
     Glue.Cdna5.executePermlane16 c entry m cross var (ev mods) (op dd) (src a) (src sel) (src hi)

@@ -1,0 +1,108 @@
+{
+ "comment": "Unserved paths of the cdna5 campaign (docs/campaign5.md, \"Unserved paths\"). An entry matches a path (class, reason, detail) by `classes` (class names) or `kinds` (tools/ffi/cdna5_kinds.lean: body, cuinput, setreg, full, mem, noform), `reason` (the adapter's fallback counter) and, for model gaps, `detail_regex` (a match of the whole detail). `status`: decided (out of scope, with native evidence) or open (work that is not done). A path no entry matches is unclassified. `native_failures`: units whose program fails natively at the pin; they count as clean when every mode fails alike and agrees with native.",
+ "native_failures": [
+  {"suite": "semantics", "unit": "flat_scratch_scalar_hi_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base HI semantics: mismatch at 0: got 28, expected 31\" (and reports \"64-bit scalar source crosses a register region\" for s_mov_b64/s_lshl_b64 of src_flat_scratch_base_hi)"},
+  {"suite": "semantics", "unit": "flat_scratch_scalar_lo_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base LO semantics: mismatch at 0: got 28, expected 31\""},
+  {"suite": "semantics", "unit": "flat_scratch_vector_hi_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"vector flat-scratch-base HI semantics: mismatch at 0: got 2, expected 7\""},
+  {"suite": "semantics", "unit": "flat_scratch_vector_lo_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"vector flat-scratch-base LO semantics: mismatch at 0: got 2, expected 7\""},
+  {"suite": "semantics", "unit": "permute_pk16_test",
+   "why": "native rocjitsu e74d2436 fails variant 1 (full EXEC) of the program's oracle: \"permute EXEC-mask behavior: mismatch at 0: got 2309737967, expected 19088743\" (v_perm_pk16_*: 0x89abcdef where the oracle expects 0x01234567)"}
+ ],
+ "entries": [
+  {
+   "status": "decided",
+   "classes": ["TensorLoadToLdsVimage", "TensorStoreFromLdsVimage"],
+   "reason": "*",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["ClusterLoadB32Vglobal", "ClusterLoadB64Vglobal", "ClusterLoadB128Vglobal",
+               "ClusterLoadAsyncToLdsB8Vglobal", "ClusterLoadAsyncToLdsB32Vglobal",
+               "ClusterLoadAsyncToLdsB64Vglobal", "ClusterLoadAsyncToLdsB128Vglobal"],
+   "reason": "*",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["GlobalStoreAsyncFromLdsB8Vglobal", "GlobalStoreAsyncFromLdsB32Vglobal",
+               "GlobalStoreAsyncFromLdsB64Vglobal", "GlobalStoreAsyncFromLdsB128Vglobal"],
+   "reason": "*",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "status": "decided",
+   "classes": ["SGetShaderCyclesU64Sop1"],
+   "kinds": ["cuinput"],
+   "reason": "not_covered",
+   "why": "the native body writes the engine's global time (generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436), which the request does not carry; the Lean form reads CuInputs, which the SCTRL table fixes at its defaults (RjIsa/Exec/Families/Cdna5/Sctrl.lean:84, :93, :95), so serving it gave a shadow mismatch (Lean 0, native 0x12); RjIsaFfi.Cdna5.cuInputClasses"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_(exp|log)_f(16|32)_w32_gfx1250: RjArith\\.RjError\\.notTranslated \"G3: loose FP(16|32) (EXP|LOG) calls glibc (exp2f|log2f)\"$",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_s_(exp|log)_f(16|32)_gfx1250: RjArith\\.RjError\\.notTranslated \"G3 (exp2f|log2f)\"$",
+   "why": "declared lean-rj-arith gap G3, P148 (vfp.json): loose v_s_exp/v_s_log call glibc exp2f/log2f (lib/arith/src/scalar/pseudo_scalar.cpp:99-113 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_tanh_(f32|f16|bf16)_w32_gfx1250: RjArith\\.RjError\\.notTranslated \"G1 tanhf\"$",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_pk_[a-z_0-9]+_w32: gfx1251 packed (FP64 \\(execute_packed_f64\\)|U64 \\(execute_packed_u64\\)) is not modeled$",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "status": "decided",
+   "classes": ["SBarrierSignalSop1", "SBarrierSignalIsfirstSop1", "SGetBarrierStateSop1",
+               "SBarrierInitSop1", "SBarrierJoinSop1", "SWakeupBarrierSop1", "SBarrierWaitSopp",
+               "SBarrierLeaveSopp"],
+   "reason": "not_covered",
+   "why": "named barriers: the body reads and changes the barrier state the workgroup's waves share (Wavefront::barrier_signal, barrier_init, barrier_join, barrier_leave, barrier_state; ComputeUnit::wake_sleeping_workgroup), which is outside one wave's request; the Lean forms are full-state kernels (Exec.Cdna5.Kernel.full) (generated/cdna5/sop1_exec.cpp:1232-1281, sopp_exec.cpp:89-93, generated/shared/execute_shared.h:264-330 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSleepSopp", "SSleepVarSop1"],
+   "reason": "not_covered",
+   "why": "the sleep credit: Wavefront::issue_sleep_with_credit reads and changes the wave's sleep credit, which the request does not carry (the wire's sleep_cycles event is set_sleep_cycles, without the credit) (generated/cdna5/sopp_exec.cpp:30-35, generated/shared/execute_shared.h:725-730 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSendmsgRtnB32Sop1", "SSendmsgRtnB64Sop1"],
+   "reason": "not_covered",
+   "why": "the returned value comes from the CU (ComputeUnit::return_message: the doorbell, realtime and the other message returns), which the request does not carry (generated/shared/execute_shared.h:604-634 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SGetregB32Sopk"],
+   "reason": "not_covered",
+   "why": "read_hwreg_field reads HWREG state the request does not carry for most HWREGs (STATE_PRIV with the barrier and sleep flags, IB_STS/IB_STS2, TRAP_CTRL, the XNACK and scheduling words, HW_ID1) (generated/cdna5/sopk_exec.cpp:102-111, vm/amdgpu/hwreg.cpp:974-1059 @ e74d2436); the Lean form is a full-state kernel"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSetregB32Sopk"],
+   "reason": "not_covered",
+   "why": "the HWREG write of an SGPR source on the full state (generated/cdna5/sopk_exec.cpp:113-121 @ e74d2436); only S_SETREG_IMM32_B32 to MODE is served (RjIsaFfi.Cdna5.setregClasses)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SSetregImm32B32Sopk"],
+   "reason": "model_gap",
+   "detail_regex": "^HWREG [0-9]+ is not MODE: its state is outside the request$",
+   "why": "S_SETREG_IMM32_B32 is served for MODE only (RjIsaFfi.Cdna5.setregAnswer); another HWREG's state (TRAP_CTRL, STATE_PRIV, the exception, XNACK and scheduling words) is not in the request (vm/amdgpu/hwreg.cpp:757-951, 1071-1141 @ e74d2436)"
+  }
+ ]
+}

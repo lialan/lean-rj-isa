@@ -42,6 +42,19 @@ struct Api {
 const Api *load(const std::string &path, std::string &error,
                 uint32_t expected_abi = RJISA_FFI_ABI_VERSION);
 
+// The cdna5 (gfx1250) functions of a loaded library (wire version 5).
+struct Api5 {
+  const Api *base = nullptr;
+  int (*cdna5_table)(uint32_t *, uint64_t *) = nullptr;
+  int (*cdna5_coverage)(rjisa_ffi_buf *) = nullptr;
+  int (*exec_cdna5)(uint32_t, const uint32_t *, uint32_t, uint64_t, const uint8_t *, size_t,
+                    rjisa_ffi_buf *) = nullptr;
+};
+
+// Load the library at `path` (as `load`) and resolve its cdna5 functions. Returns null and sets
+// `error` when the load fails or the library lacks them.
+const Api5 *load_cdna5(const std::string &path, std::string &error);
+
 // Enter the calling thread into the Lean runtime (once per thread). False on failure.
 bool enter_thread(const Api &api);
 
