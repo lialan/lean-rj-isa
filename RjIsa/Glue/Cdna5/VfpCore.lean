@@ -29,7 +29,7 @@ namespace RjIsa.Exec.Cdna5.Vfp
 
 open RjIsa.Operand (Rd Write failed getCell)
 open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjArith
-open RjIsa.Exec.Vfp (Entry)
+open RjIsa.Exec.Vfp (Entry outLaneReg)
 
 /-- A complete Wave32 VGPR operand from VGPR-major lane functions. -/
 def vgprs32 (regs : List (Nat → BitVec 32)) : RjArith.Operand :=
@@ -129,6 +129,42 @@ def invoke (k : Call) (d : List (Nat → BitVec 32)) (mask : BitVec 64) :
     BodyM (Option MirrorOut) :=
   callMirror k.entry.name k.entry.mirror (k.frame (vgprs32 d) mask)
 
+/-- The bit a staged write places output `d`'s selected bytes at, above their own position: 16
+for a packed 16-bit high-half destination (a VOP2 `.h` VGPR, `packedDst`), whose operand stores
+the low half of the output word; otherwise 0. -/
+def stagedShift (o : Opnd) : Nat := ((packedDst o).map (·.2)).getD 0
+
+/-- `RjIsa.Exec.Vfp.stagedNanSet` with the output's bytes placed `shift` bits up: the register
+word with the bytes `bits` does not select taken from `old`; register element `e` is free only
+when the output frees the element `shift` bits below it and `bits` selects all of it. -/
+def stagedNanSet (m : MirrorOut) (name : String) (old bits : BitVec 32) (shift l : Nat) :
+    Option NanSet :=
+  match nanSetOf m name 0 l with
+  | some s =>
+    if s.reps.size == 1 then
+      let w := s.fmt.width
+      some { s with
+        reps := #[(old &&& ~~~bits) ||| ((s.reps.getD 0 0 <<< shift) &&& bits)],
+        free := fun e => shift ≤ e * w && s.free (e - shift / w) &&
+          (bits.toNat >>> (e * w)) % 2 ^ w == 2 ^ w - 1 }
+    else none
+  | none => none
+
+/-- `RjIsa.Exec.Vfp.allowStaged` with the output's bytes placed `shift` bits up
+(`stagedShift`): a byte-masked write admits a recorded word whose unselected bytes are the old
+ones (`old l`) and whose selected bytes, moved back to the output's position and merged into the
+representative, are allowed. With `shift = 0` it is `allowStaged`. -/
+def allowStaged (m : MirrorOut) (name : String) (old : Nat → BitVec 32) (shift : Nat)
+    (ws : List Write) : List Allow :=
+  ws.filterMap fun w => match w with
+    | .bits (.vgpr r l) bits _ =>
+      some { cell := .vgpr r l,
+             ok := fun x => (x &&& ~~~bits) == (old l &&& ~~~bits) &&
+               laneOk m name 0 l ((outLaneReg m name 0 l &&& ~~~(bits >>> shift)) |||
+                 ((x &&& bits) >>> shift)),
+             wire := stagedNanSet m name (old l) bits shift l }
+    | _ => none
+
 end RjIsa.Exec.Cdna5.Vfp
 
 namespace RjIsa.Glue.Cdna5.Vfp
@@ -138,7 +174,7 @@ open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP ownsVgpr byteBitMas
 open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Cdna5.Vfp RjArith
 open RjIsa.Exec.Hand.Cdna5 (srcSimdCapable srcLane32P srcLane64P srcScalar32P srcInput32P
   srcInput32BytesP srcInput64P)
-open RjIsa.Exec.Vfp (Entry outLaneReg outWordN allowStaged)
+open RjIsa.Exec.Vfp (Entry outLaneReg outWordN)
 open RjIsa.Glue.Cdna5 (bulkWritableP writeLanesBytesP writeLanes64P)
 
 /-! ## true16 e32 operands -/
@@ -292,8 +328,9 @@ def publish (c : WaveConfig) (k : Call) : BodyM Pub := do
       | some out =>
         if failed wr then return { out := none, writes := wr }
         let ws ← liftRd (writeLanesBytesP c o k.mask (outLaneReg out "d" 0) bm)
-        let old ← liftRd (regLanes (base.getD 0) (List.range c.lanes))
-        return { out := some out, writes := wr ++ ws, allow := allowStaged out "d" old ws }
+        let old ← liftRd (regLanes (lowVgpr ws) (List.range c.lanes))
+        return { out := some out, writes := wr ++ ws,
+                 allow := allowStaged out "d" old (stagedShift o) ws }
   | .w64 o allowDirect =>
     let direct ← liftRd (if allowDirect then bulkWritableP c o 2 else pure false)
     let base ← liftRd (simdVgprBaseP c o true)
