@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Families.Cdna5Form
 import RjIsa.Mem.Cdna5.FlatSpec
+import RjIsa.Mem.Cdna5.Cluster
 
 /-!
 # cdna5 family MEM_VGLOBAL (Phase 8)
@@ -15,7 +16,8 @@ generated from the class bodies; `Flat.Spec.form`): loads (sign-extending, D16, 
 monitor, cluster), stores, `ADDTID`, block, atomics, the async loads to LDS and stores from LDS
 and the cluster multicast loads to LDS. Every form but the async stores is a memory form with
 its request (`RjIsa.Mem.Cdna5.memForm`); the async stores' payload is LDS bytes
-(`Flat.Env.ldsByte`), outside the read locations.
+(`Flat.Env.ldsByte`), outside the read locations. A cluster multicast load completes through
+`RjIsa.Mem.Cdna5.Cluster` (the deferred request).
 -/
 
 namespace RjIsa.Exec.Families.Cdna5.MemVglobal
