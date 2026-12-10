@@ -58,13 +58,15 @@ def WgInputs.issueInputs (inp : WgInputs) : Inputs := { env := inp.env, cuValues
 
 /-- A CU with its resident waves and the retained-request queues of its scalar and global memory
 pipelines (slot ids in queue order; an entry whose slot no longer retains a request is dropped
-when it is reached, as an entry of a freed wave generation is). `P` is the ISA's retained request
-(`Machine.Isa.Pend`); `CuState` is the cdna4 one. -/
+when it is reached, as an entry of a freed wave generation is), and of its tensor DMA pipeline
+(gfx1250; empty on gfx950). `P` is the ISA's retained request (`Machine.Isa.Pend`); `CuState` is
+the cdna4 one. -/
 structure CuStateOf (P : Type) (c : WaveConfig) where
   slots : Array (Option (SlotOf P c))
   cu : Cu
   scalarQ : List Nat := []
   globalQ : List Nat := []
+  tensorQ : List Nat := []
 
 /-- The cdna4 CU state. -/
 abbrev CuState (c : WaveConfig) := CuStateOf Pending c

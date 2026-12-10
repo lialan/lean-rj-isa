@@ -24,7 +24,7 @@ gfx950 code natively, one `step()` at a time, and replays every record on the ma
 | `inventory/isa/cdna4/o2_regions.json`, `o2_manifest.json` | assembled regions; full-corpus manifest |
 | `RjIsa/Machine/Isa.lean` | `Isa` (the ISA bundle), `Isa.tick`, `issue`, `step`, `run`; `Isa.cdna4` = gfx950 (p8-mach5) |
 | `RjIsa/Machine/Cdna5/Isa.lean` | `Isa.cdna5` and its parts (`Machine.Cdna5.preIssue`, `withCuInputs`, ...) (p8-mach5) |
-| `RjIsa/Machine/Cdna5/Mem.lean` | `Machine.Cdna5.memIssue`, `retryStep`: `Mem.Cdna5.Issue` taken apart by step (p8-mach5) |
+| `RjIsa/Machine/Cdna5/Mem.lean` | `Machine.Cdna5.memIssueAll` (`memIssue`, `tensorIssue`), `retryStep`, `Pend`: `Mem.Cdna5.Issue` and `TensorIssue` taken apart by step (p8-mach5) |
 | `RjIsa/Machine/IsaWorkgroup.lean`, `IsaDispatch.lean` | `Isa.stepCu`, `runCu`, `runDispatch` over the bundle (p8-mach5) |
 | `RjIsa/Verify/MachineCdna5.lean`, `MachineCdna5Step.lean`, `MachineCdna5Mem.lean` | gfx1250 machine checks; the one-slot step is `Step.Cdna5.issue` / `Mem.Cdna5.Issue` (p8-mach5) |
 
@@ -83,9 +83,10 @@ state is `{ slot := { wave }, cu := { mem } }` with everything else at its defau
 
 The step's status: `live`, `halted`, `cancelled fault` (`fault` = a memory or fetch fault the VM
 reported) or `gap` (a case the model does not cover; the state is the one that could not be
-stepped). `run table inp n st` takes at most `n` steps and stops on a status that is not `live`,
-on a gap, or when the step returns false (`has_runnable_wfs`: no runnable wave, e.g. paused by
-`s_sethalt`); it keeps one `StepRec` (return value, run state, PC, counters, sleep) per step.
+stepped; the CU machine does not keep it, "Workgroups"). `run table inp n st` takes at most `n`
+steps and stops on a status that is not `live`, on a gap, or when the step returns false
+(`has_runnable_wfs`: no runnable wave, e.g. paused by `s_sethalt`); it keeps one `StepRec`
+(return value, run state, PC, counters, sleep) per step.
 
 ### Handlers
 
@@ -228,8 +229,8 @@ replaying the full corpus takes about 10 s on nod.
   ALU-exception, memory-violation and execution-failure paths take the decline branch.
 * `Step.issue` gaps stay gaps (`Status.gap`): what it does not model (ALU-exception delivery
   apart from the declining handler, classes without a form) stops the run with the state that
-  could not be stepped. `Mem.Issue` gaps likewise (a completion not modeled, an execution error
-  on retry).
+  could not be stepped (on the CU machine with an empty CU, "Workgroups"). `Mem.Issue` gaps
+  likewise (a completion not modeled, an execution error on retry).
 * Asynchronous (`EnableAsync`) stepping, GWS, debugger single-step and the PM4 paths are not
   modeled.
 * Aperture violations are not raised by the model; the replay requires the recorded count to be
@@ -264,6 +265,17 @@ window (`WaveState.lds`: base and size from the placement); a workgroup placed i
 by retired waves reuses the CU's LDS as native does. The issue moves the slot and the memory
 system out of the CU state while it runs (`issueSlots`, `retryPass`, `Machine.issue`), so the
 memory system, the access log and the LDS are updated in place.
+
+For the same reason a gap ends `runCu` with an empty CU (`default`) in place of the CU that
+stopped: the state at the gap is the slot and memory system the issue took out, which the gap
+does not return, and keeping the state before each step would make every step copy the register
+files, the LDS and the memory system it updates. The result keeps the gap's slot and reason and
+the slots that ended in earlier steps; a dispatch (`runAt`) keeps its other CUs, but its global
+address space, which the run moves into the CU, is the empty CU's. Unlike the single-wave `run`,
+the CU machine therefore does not keep the stopped wave's registers and PC; the machine is a
+function, so a diagnostic can run the same start again with a `stop` that ends it before the
+gap. The generic machine (`Isa.runCu`, "The machine for gfx1250") does the same:
+`cdna4_runCu` states that at `Isa.cdna4` it is this `runCu`.
 
 ## Dispatch (p4-wg)
 
@@ -322,22 +334,23 @@ recordings).
 ## The machine for gfx1250 (p8-mach5)
 
 **The ISA bundle.** The machine above was written for gfx950, but most of it is the compute unit
-(`ComputeUnitCore`), which rocjitsu shares between the ISA families: the slot, the instruction
-cache and the fetch, the pipelines' retry, `update_wf_states`, the sleep, the step records, the
-workgroup barrier pass and the dispatch. `RjIsa.Machine.Isa` collects what depends on the ISA:
-the decoder (`decode`, `cls`, `mnemonic`), the class table type `Form` and its table, the locked
-step (`locked`), the issue paths (`aluIssue`, `memIssue`, `retryStep`, `reachesExecute`,
-`isMemClass`), the retained request type `Pend` and its pipeline (`pendScalar`), the step before
-the fetch (`preIssue`) and the table an ALU class issues with (`issueTable`); `waveSize` and
-`laneMaskBits` are informational (the machine reads both from the wave's `WaveConfig`).
-`Isa.tick`, `issue`, `step`, `run`, `stepCu`, `runCu` and `runDispatch` are the gfx950 functions
-with the bundle's paths. The state types are generic in the retained request (`SlotOf`,
-`StateOf`, `RetainedOf`, `MemStepOf`, `RetryStepOf`, `CuStateOf`, `RetiredOf`, `DStateOf`); the
-gfx950 names (`Slot`, `State`, `Retained`, `MemStep`, `RetryStep`, `CuState`, `Retired`, `DState`)
-are abbreviations at `Mem.Pending`, so the gfx950 definitions, `RjIsa/Logic/**`, V5 and the
-O2/O3/launch replays are unchanged. `Isa.cdna4` is gfx950, and its machine is the gfx950 machine
-as functions (`cdna4_tick`, `cdna4_issue`, `cdna4_step`, `cdna4_run`, `cdna4_stepCu`,
-`cdna4_runCu`, `cdna4_runDispatch`), so every gfx950 lemma applies to it.
+(`ComputeUnitCore`), which rocjitsu shares between the ISA families: the slot, the instruction cache
+and the fetch, the pipelines' retry, `update_wf_states`, the sleep, the step records, the workgroup
+barrier pass and the dispatch. `RjIsa.Machine.Isa` collects what depends on the ISA: the decoder
+(`decode`, `cls`, `mnemonic`), the class table type `Form` and its table, the locked step
+(`locked`), the issue paths (`aluIssue`, `memIssue`, `retryStep`, `reachesExecute`, `isMemClass`),
+the retained request type `Pend` and its pipeline (`pendScalar`, `pendTensor`; `tensorPipe`: the CU
+ticks a tensor DMA pipeline, `CuStateOf.tensorQ`, after the global one; gfx950 has none, so its
+`tickCu` is unchanged), the step before the fetch (`preIssue`) and the table an ALU class issues
+with (`issueTable`); `waveSize` and `laneMaskBits` are informational (the machine reads both from
+the wave's `WaveConfig`). `Isa.tick`, `issue`, `step`, `run`, `stepCu`, `runCu` and `runDispatch`
+are the gfx950 functions with the bundle's paths. The state types are generic in the retained
+request (`SlotOf`, `StateOf`, `RetainedOf`, `MemStepOf`, `RetryStepOf`, `CuStateOf`, `RetiredOf`,
+`DStateOf`); the gfx950 names (`Slot`, `State`, `Retained`, `MemStep`, `RetryStep`, `CuState`,
+`Retired`, `DState`) are abbreviations at `Mem.Pending`, so the gfx950 definitions,
+`RjIsa/Logic/**`, V5 and the O2/O3/launch replays are unchanged. `Isa.cdna4` is gfx950, and its
+machine is the gfx950 machine as functions (`cdna4_tick`, `cdna4_issue`, `cdna4_step`, `cdna4_run`,
+`cdna4_stepCu`, `cdna4_runCu`, `cdna4_runDispatch`), so every gfx950 lemma applies to it.
 
 **Running gfx1250 code.** `Isa.cdna5.run Isa.cdna5.table inp n { slot := { wave := s }, cu :=
 { mem := m } } #[]` for a wave `s : WaveState WaveConfig.gfx1250Full` (wave32, 1,024 VGPRs) and
@@ -353,18 +366,24 @@ a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
   handler at the issue boundary (P149, as gfx950's machine path does). The before-execute hook
   (`reachesExecute`) is not reached by an `s_trap` that enters a handler or an `s_code_end` until
   every counter has drained; no gfx1250 class is VSKIP-affected.
-* Memory classes (those with issue metadata, `Mem.Cdna5.Gen.Meta.classMeta`, as on gfx950, and
-  the tensor DMA classes) issue through `Mem.Cdna5.Issue` taken apart by step
-  (`RjIsa/Machine/Cdna5/Mem.lean`): `memIssue` is the first `step()`, which keeps an
-  `unavailable` request on its pipeline (`Pend`: `Mem.Cdna5.Pipe.Inflight` with its tokens and
-  issue PC), and `retryStep` re-initiates it at each later `step()` (`tick_pipelines`). The
-  request comes from the wave's state: a VFLAT body (`memFormAt`) reads the scratch lane size from
-  it, and an async store from the LDS (`GLOBAL_STORE_ASYNC_FROM_LDS_*`, classes 1607-1610) gets
-  its payload from the CU's LDS at issue (`Pipe.ldsSourceData`). The memory classes are exactly
-  the classes with a memory body in `Exec.Table.forms5` (372, checked). The VINT DS lane
-  operations (`ds_swizzle_b32`, `ds_*permute*_b32`) and the SCTRL memory encodings hand over no
-  request and issue as ALU classes. A tensor DMA request and a multicast load in a cluster of
-  several workgroups are gaps.
+* Memory classes (those with issue metadata, `Mem.Cdna5.Gen.Meta.classMeta`, as on gfx950, and the
+  tensor DMA classes) issue through `Mem.Cdna5.Issue` taken apart by step
+  (`RjIsa/Machine/Cdna5/Mem.lean`): `memIssue` is the first `step()`, which keeps an `unavailable`
+  request on its pipeline (`Pend.pipe`: `Mem.Cdna5.Pipe.Inflight` with its tokens and issue PC), and
+  `retryStep` re-initiates it at each later `step()` (`tick_pipelines`). An instruction that hands a
+  tensor DMA request over (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) issues through
+  `Mem.Cdna5.TensorIssue` instead (`tensorIssue`, chosen by `memIssueAll` as the O1 boundary
+  chooses): the transfer runs at issue, and an `unavailable` one stays in the tensor DMA pipeline
+  (`Pend.tensor`, `CuStateOf.tensorQ`, ticked after the global pipeline,
+  `compute_unit.cpp:1682-1697`) with TENSORcnt held and the wave in VM_RETRY; `retryStep` resumes it
+  from the element it stopped at and releases TENSORcnt on completion. The request comes from the
+  wave's state: a VFLAT body (`memFormAt`) reads the scratch lane size from it, and an async store
+  from the LDS (`GLOBAL_STORE_ASYNC_FROM_LDS_*`, classes 1607-1610) gets its payload from the CU's
+  LDS at issue (`Pipe.ldsSourceData`). The memory classes are exactly the classes with a memory body
+  in `Exec.Table.forms5` (372, checked). The VINT DS lane operations (`ds_swizzle_b32`,
+  `ds_*permute*_b32`) and the SCTRL memory encodings hand over no request and issue as ALU classes.
+  A multicast load in a cluster of several workgroups and a tensor transfer `Tensor.Desc.modeled`
+  rejects (gather, iterate, LDS padding, atomic barrier, rank > 2) are gaps.
 * Wave32 lane masks and the VGPR-MSB banks are wave state (`WaveConfig`, MODE[19:12]), so a bank
   selected by one instruction is the bank of the next.
 * A pending memory trap (P167: `pendingMemoryTrap`, left by a memory violation at the cdna5 issue
@@ -410,17 +429,20 @@ a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
 * U108: a jump to address 0 (`s_set_pc_i64` / `s_swap_pc_i64`) ends the wave like `s_endpgm`,
   the PC not advanced (`Step.Cdna5.indirect`; `Verify/MachineCdna5.lean`, `nullPcCode`).
 
-**Lemmas** (`RjIsa/Verify/MachineCdna5Step.lean`): `Isa.step_issue` (on any ISA, the step of a
-slot that can issue is its issue); for gfx1250, a wave with no pending memory trap at a fetched
-window of a class that is not a memory class steps to the wave `Step.Cdna5.issue` returns on the
-decoded instruction, with the inputs' clocks and the table with the inputs' CU values
-(`step_alu`, live, no request kept, its trap entries counted), a gap of that issue is a gap of the
-step (`step_alu_gap`), and with no CU values on `Exec.Table.forms5` it is `Step.Cdna5.issue` on
-the cdna5 table (`step_alu_forms5`). `RjIsa/Verify/MachineCdna5Mem.lean`: `Mem.Cdna5.Issue.issue`
-(without its gfx1250 observation fields) is the fetch, the machine's first memory step on the
-fetched window and the retry of a kept request (`issue_eq`, from `issueRouted_eq` and
-`issueRequest_eq`), and a wave that can issue at a memory class steps to that first step's
-result (`step_mem_done`, `step_mem_retained`).
+**Lemmas** (`RjIsa/Verify/MachineCdna5Step.lean`): `Isa.step_issue` (on any ISA, the step of a slot
+that can issue is its issue); for gfx1250, a wave with no pending memory trap at a fetched window of
+a class that is not a memory class steps to the wave `Step.Cdna5.issue` returns on the decoded
+instruction, with the inputs' clocks and the table with the inputs' CU values (`step_alu`, live, no
+request kept, its trap entries counted), a gap of that issue is a gap of the step (`step_alu_gap`),
+and with no CU values on `Exec.Table.forms5` it is `Step.Cdna5.issue` on the cdna5 table
+(`step_alu_forms5`). `RjIsa/Verify/MachineCdna5Mem.lean`: `Mem.Cdna5.Issue.issue` (without its
+gfx1250 observation fields) is the fetch, the machine's first memory step on the fetched window and
+the retry of a kept request (`issue_eq`, from `issueRouted_eq` and `issueRequest_eq`), and a wave
+that can issue at a memory class steps to that first step's result (`step_mem_done`,
+`step_mem_retained`). `tensor_issue_eq`: `Mem.Cdna5.TensorIssue.issue` is the fetch, `tensorIssue`
+and the resumption of a kept transfer; `boundary_eq`: the O1 issue boundary of a memory instruction
+(`TensorIssue.issue` for a tensor DMA hand-over, else `Issue.issue`, as `issueVerdict` chooses) is
+the fetch, `memIssueAll` and the retries (`memIssueAll_of_tensor`, `memIssueAll_of_not_tensor`).
 
 **Checks** (`RjIsa/Verify/MachineCdna5.lean`, gfx1250 words from `llvm-mc -mcpu=gfx1250`): a counted
 loop with a VGPR-MSB bank switch and the setreg latch; an ALU exception under the TRAP_CTRL enables
@@ -433,15 +455,18 @@ CUs (`runDispatch`); CU values reaching `s_get_shader_cycles_u64` and `s_sendmsg
 load, the same load after an `unavailable` access (VM_RETRY, then the retry in the next step), an
 LDS store and load, and a misaligned DS atomic whose pending memory trap is delivered at the next
 issue (cancel without a handler, trap entry with one); a global load, store, async store from the
-LDS and FLAT load; `tensor_load_to_lds` stopping at a gap. The P149 records (8 VFP, 1 VOPD) pass the
-O1 issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
+LDS and FLAT load; `tensor_load_to_lds` of a dense 2D tile (completed at issue, and resumed after an
+`unavailable` access with TENSORcnt held), and a NULL descriptor. The P149 records (8 VFP, 1 VOPD)
+pass the O1 issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
 
-**Gaps.** Everything listed for gfx950, plus: the machine's memory step drops what `Mem.Cdna5.Issue`
+**Gaps.** Everything listed for gfx950 (a gap ends `runCu` and `runDispatch` with an empty CU,
+"Workgroups"), plus: the machine's memory step drops what `Mem.Cdna5.Issue`
 returns besides the step (`Ext`: the routed accesses' DDS lane masks and forced L1 bypass), which
-changes no state (decided); memory classes stop at a gap when pending ALU-exception causes meet the
-trap enables (as on gfx950); tensor DMA, named and cluster barriers and multicast are p8-cluster's;
-the launch of gfx1250 code objects and the CP's per-dispatch initialisation (user SGPRs, work-item
-VGPRs, descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") are p8-launch5's.
+changes no state (decided); memory classes on `memIssue` stop at a gap when pending ALU-exception
+causes meet the trap enables (as on gfx950); named and cluster barriers and multicast are
+p8-cluster's; the launch of gfx1250 code objects and the CP's per-dispatch initialisation (user
+SGPRs, work-item VGPRs, descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") are
+p8-launch5's.
 
 ## O2 region oracle, cdna5
 

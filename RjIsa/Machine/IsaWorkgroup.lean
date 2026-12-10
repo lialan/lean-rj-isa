@@ -113,6 +113,7 @@ abbrev CuState (c : WaveConfig) := CuStateOf I.Pend c
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_pipeline.cpp:199-252 @ e74d2436 -/
 def enqueue (st : I.CuState c) (i : Nat) (r : I.Retained) : I.CuState c :=
   if I.pendScalar r.pending then { st with scalarQ := st.scalarQ ++ [i] }
+  else if I.pendTensor r.pending then { st with tensorQ := st.tensorQ ++ [i] }
   else { st with globalQ := st.globalQ ++ [i] }
 
 /-- One pass of `MemoryPipeline::retry_entries` over a queue (`Machine.retryPass`).
@@ -142,7 +143,8 @@ def retryPass : Nat → List Nat → List Nat → I.CuState c → Array (Nat × 
           else if sl'.retained.isSome then retryPass k q (back ++ [i]) st ev
           else retryPass k q back st ev
 
-/-- Step 1: `tick_pipelines` (`Machine.tickCu`).
+/-- Step 1: `tick_pipelines` (`Machine.tickCu`), then the tensor DMA pipeline when the CU has one
+(`tensorPipe`; the local pipeline never keeps a request).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:1682-1697 @ e74d2436 -/
 def tickCu (st : I.CuState c) (ev : Array (Nat × Status)) :
@@ -150,7 +152,11 @@ def tickCu (st : I.CuState c) (ev : Array (Nat × Status)) :
   let (sq, st, ev) ← I.retryPass st.scalarQ.length st.scalarQ [] st ev
   let st := { st with scalarQ := sq }
   let (gq, st, ev) ← I.retryPass st.globalQ.length st.globalQ [] st ev
-  return ({ st with globalQ := gq }, ev)
+  if I.tensorPipe then
+    let st := { st with globalQ := gq }
+    let (tq, st, ev) ← I.retryPass st.tensorQ.length st.tensorQ [] st ev
+    return ({ st with tensorQ := tq }, ev)
+  else return ({ st with globalQ := gq }, ev)
 
 /-- Step 3: the slot loop of `step_impl` (`Machine.issueSlots`).
 
@@ -232,7 +238,9 @@ def stepCu (table : Nat → Option I.Form) (inp : WgInputs) (st : I.CuState c) :
   let (st, ev) ← I.issueSlots table inp.issueInputs n st.ids st ev
   return (st, { ret := st.runnable, ended := ev })
 
-/-- At most `fuel` steps of the CU (`Machine.runCu`). -/
+/-- At most `fuel` steps of the CU (`Machine.runCu`). A gap ends the run with an empty CU, as
+`Machine.runCu`'s does: the step moves the slot and the memory system out of the CU state, and
+keeping the state before each step would copy what every step updates. -/
 def runCu (table : Nat → Option I.Form) (inp : WgInputs) (stop : I.CuState c → Bool) :
     Nat → I.CuState c → Array (Nat × Nat × Status) →
     I.CuState c × CuEnd × Array (Nat × Nat × Status)

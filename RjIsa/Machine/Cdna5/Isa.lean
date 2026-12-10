@@ -15,12 +15,15 @@ decoder (`Decode.Cdna5.decodeWindow` with the gfx1250 features), the class table
   reach only once every counter has drained, and which no gfx1250 instruction skips (no cdna5
   class is VSKIP-affected);
 * `isMemClass`: the classes with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`), as on gfx950, and
-  the tensor DMA classes (`Exec.Families.Cdna5.Vimage.classes`: their request is a gap of
-  `memIssue`, which the ALU path would drop); the memory encodings without a request (the SCTRL
+  the tensor DMA classes (`Exec.Families.Cdna5.Vimage.classes`, which have no metadata and whose
+  request the ALU path would drop); the memory encodings without a request (the SCTRL
   ones, `s_dcache_inv`, `ds_nop`, `global_inv`, `global_wbinv`, and the VINT DS lane operations,
   `ds_swizzle_b32`, `ds_permute_b32`, `ds_bpermute_b32`, `ds_bpermute_fi_b32`) issue as ALU classes;
-* `memIssue`, `retryStep`, `Pend`: the memory issue of `RjIsa.Mem.Cdna5.Issue` taken apart into
-  the first step and the re-initiations of a kept request (`RjIsa.Machine.Cdna5.Mem`);
+* `memIssue`, `retryStep`, `Pend`: the memory issue of `RjIsa.Mem.Cdna5.Issue` and the tensor DMA
+  issue of `RjIsa.Mem.Cdna5.TensorIssue`, each taken apart into the first step and the
+  re-initiations of a kept request (`memIssueAll`, `RjIsa.Machine.Cdna5.Mem`);
+* `pendScalar`, `pendTensor`, `tensorPipe`: a kept request waits in the scalar, the global or the
+  tensor DMA pipeline; the tensor DMA pipeline ticks after the global one;
 * `preIssue`: a pending memory trap (`pendingMemoryTrap`, which a memory violation at the cdna5
   issue boundary leaves) is delivered before the next fetch (`preIssue`);
 * `issueTable`: the CU values of `Inputs.cuValues` (global time, doorbell, real time) in the
@@ -40,7 +43,7 @@ variable {c : WaveConfig}
 
 /-- A cdna5 memory class: one with issue metadata (`Mem.Cdna5.Gen.Meta.classMeta`, the classes
 `Mem.Cdna5.Issue` issues as memory instructions) or a tensor DMA class (`TENSOR_LOAD_TO_LDS`,
-`TENSOR_STORE_FROM_LDS`: `Mem.Cdna5.TensorIssue`'s, a gap of `memIssue`). -/
+`TENSOR_STORE_FROM_LDS`, which `Mem.Cdna5.TensorIssue` issues: `memIssueAll`). -/
 def isMemClass (cls : Nat) : Bool :=
   (Mem.Cdna5.Gen.Meta.classMeta cls).isSome || Exec.Families.Cdna5.Vimage.classes.contains cls
 
@@ -161,9 +164,11 @@ open RjIsa.Exec RjIsa.Mem
   locked := fun c f d s => RjIsa.Step.Cdna5.executeLocked c f (RjIsa.Step.Cdna5.instOfDecoded d) s
   reachesExecute := fun w s table => Machine.Cdna5.reachesExecute w s table
   aluIssue := fun c w s table => RjIsa.Step.Cdna5.issueWords c w s table
-  memIssue := Machine.Cdna5.memIssue
+  memIssue := Machine.Cdna5.memIssueAll
   retryStep := fun tokens issuePc s p m t fx => Machine.Cdna5.retryStep tokens issuePc s p m t fx
   pendScalar := Machine.Cdna5.pendScalar
+  pendTensor := Machine.Cdna5.pendTensor
+  tensorPipe := true
   preIssue := fun sl => Machine.Cdna5.preIssue sl
   issueTable := fun inp n s t => Machine.Cdna5.withCuInputs (inp.cuValues n s.ident) t
 
