@@ -1,4 +1,6 @@
 {
+  "proof_status": "V1 RjIsa/Verify/Cdna5V1Mem2.lean: memvglobal_kframe (every form is Flat.Spec.form: spec_kframe, body_quiet, run_quiet (the only writes are the SADDR reads' reports: globalAddressesP_quiet, scratchAddressesP_quiet, addtidAddressesP_quiet, readSreg64OperandP_quiet, readSregM0OperandP_quiet, readScalar64P_locs; error writes, no location); the async LDS stores 1607-1610 and the cluster multicast loads 1614-1617 carry their LDS fields in the request and write no register), callback boundary memvglobal_unchanged (every cell, each SGPR and VGPR lane included); memvglobal_covers, Table.forms5_of_family; RjIsa/Verify/Cdna5V1Mem1.lean: toBody_frame, memForm_kframe, memFormAt_kframe, quiet_unchanged (the register-level kernel writes only the body result: no location; returns are the handed-over request's, written by the memory pipeline after the callback); RjIsa/Verify/Cdna5Scalar.lean: executeInstruction5_unchanged",
+  "nan_allowance": false,
   "decided_gaps": [
     {
       "match": "^cdna5 cluster multicast is not modeled at issue$",

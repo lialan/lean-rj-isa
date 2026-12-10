@@ -58,7 +58,10 @@ status and `status`:
 A family's decided gaps, proof status and NaN policy live in
 inventory/isa/cdna5/evidence/config/<family>.json (optional):
   {"proof_status": "V1 ...", "nan_allowance": false,
+   "proof_status_classes": [{"classes": [1333, 1354], "proof_status": "V1 ..."}],
    "decided_gaps": [{"match": "REGEX on the gap reason", "gap": "P140: DPP16/DPP8 ..."}]}
+A class listed in `proof_status_classes` takes that entry's proof status (a family whose
+classes are proved in different files, such as BARRIER's SOP and DS classes).
 `family` and `evidence` take the NaN policy from the config's `nan_allowance`: true replays
 with the NaN allowance hook (modes 0, 1, 7), false or a missing key compares NaNs exactly; a
 missing key (or config) is warned about, naming the config, and every summary states the policy
@@ -436,6 +439,14 @@ def config_of(family):
         return json.load(f)
 
 
+def proof_status_of(cfg, cls):
+    """The proof status of class `cls`: its `proof_status_classes` entry, else `proof_status`."""
+    for e in cfg.get('proof_status_classes', []):
+        if cls in e['classes']:
+            return e['proof_status']
+    return cfg.get('proof_status', 'none')
+
+
 NAN_POLICIES = {True: 'NaN allowance hook (modes 0, 1, 7)', False: 'exact (NaN payloads compared)'}
 _nan_warned = set()
 
@@ -594,7 +605,7 @@ def evidence_rows(res, family, fams):
                          'budget': sorted(bud.get(cls, ()))},
             'witness': res.get('coverage', {}).get(fk, {}),
             'comparison_policy': policy,
-            'proof_status': cfg.get('proof_status', 'none'),
+            'proof_status': proof_status_of(cfg, cls),
             'status': st,
             'records': sum(v.values()),
         }
@@ -670,7 +681,8 @@ ROW_KEYS = {'pin', 'arch', 'class_id', 'path', 'mode', 'control_case', 'oracle_b
             'native_outcome', 'coverage', 'witness', 'comparison_policy', 'proof_status', 'status',
             'records'}
 ROW_OPTIONAL = {'decided_gap_records', 'gap', 'open_gaps', 'open_gap_records', 'failing_records'}
-CONFIG_KEYS = {'proof_status', 'comparison_policy', 'nan_allowance', 'decided_gaps'}
+CONFIG_KEYS = {'proof_status', 'proof_status_classes', 'comparison_policy', 'nan_allowance',
+               'decided_gaps'}
 
 
 def check_evidence(fams):
@@ -726,6 +738,16 @@ def check_evidence(fams):
         if fam not in names or not set(cfg) <= CONFIG_KEYS:
             bad.append(f'{where}: family {fam}, keys {sorted(cfg)}')
             continue
+        listed = []
+        for e in cfg.get('proof_status_classes', []):
+            if set(e) != {'classes', 'proof_status'} or not isinstance(e['proof_status'], str) or \
+                    not all(fams.get(c) == fam for c in e['classes']):
+                bad.append(f'{where}: proof_status_classes entry {e} needs "classes" of {fam} '
+                           'and a "proof_status" string')
+            else:
+                listed += e['classes']
+        if len(listed) != len(set(listed)):
+            bad.append(f'{where}: a class is in two proof_status_classes entries')
         for d in cfg.get('decided_gaps', []):
             if set(d) != {'match', 'gap'} or not re.match(r'[A-Z]+\d+: ', d['gap']):
                 bad.append(f'{where}: decided gap {d} needs "match" and "gap": "ID: reason"')
