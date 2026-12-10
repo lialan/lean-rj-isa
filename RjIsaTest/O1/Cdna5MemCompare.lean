@@ -21,7 +21,8 @@ reused unchanged.
   boundary's pre-state;
 * `verdictCallback`: no form, `gap` (`noForm`); otherwise `Step.Cdna5.executeInstruction` on the
   pre-state with the case's memory setup and the comparison of the full register post-state, the
-  effects and the handed-over request (`replayRequest`, every `exact` field, all lanes).
+  effects and the handed-over request (`handedOver`, the locked kernel's `Result.mem`, rendered
+  by `replayRequest`; every `exact` field, all lanes).
 -/
 
 namespace RjIsaTest.O1.Cdna5.Mem
@@ -149,25 +150,44 @@ def compareReplayRequest (wantTag : String) (want : Fields) (got : String × Fie
     | some schema => compareFields schema .exact want fields
     | none => some s!"request tag {tag}"
 
+/-- The request a form hands over at the callback boundary: `Result.mem` of its locked kernel on
+`pre` (`Step.Cdna5.executeLocked`; a cdna5 memory form puts its request's cdna4 projection
+there), `none` on a gap. `Step.Cdna5.executeInstruction`'s effects do not carry it
+(`Step.bodyEffects`). -/
+def handedOver (c : WaveConfig) (f : Exec.Cdna5.Form) (i : Exec.Cdna5.Inst) (pre : WaveState c) :
+    Option RjIsa.Mem.MemRequest :=
+  match Step.Cdna5.executeLocked c f i pre with
+  | .ok (_, r) => r.mem
+  | .error _ => none
+
 /-- The callback-boundary verdict of a cdna5 memory record: `gap` (`noForm`) without a form, the
 model's gap, else the register part (`Cdna5.compareStates`, `compareEffects`) and the request
-(`compareReplayRequest` on `replayRequest`). `pre` is the state with the case's memory setup
-(`withSetup`), `post` the recorded callback post-state on it, `cb` the callback view. -/
+(`compareReplayRequest` on `replayRequest` of the effects with the form's `handedOver` request).
+`pre` is the state with the case's memory setup (`withSetup`), `post` the recorded callback
+post-state on it, `cb` the callback view. -/
 def verdictCallback (cmp : Comparator) (hook : NanHook) (table : Table) (cb : Rec)
     (wantTag : String) (want : Fields) (pre post : WaveState c) : Verdict :=
   if (table cb.cls).isNone then .gap noForm else
-  match callback table c cb.words pre with
-  | .gap g => .gap g.reason
-  | .done got fx allow =>
-    match Cdna5.compareStates cmp hook cb allow post got with
-    | some d => .fail d
-    | none =>
-      match compareEffects cb fx got with
-      | some d => .fail d
-      | none =>
-        match compareReplayRequest wantTag want (replayRequest pre.ident.vgprBase fx) with
+  match decodeFirst cb.words with
+  | .error e => .gap s!"cdna5 decode: {e}"
+  | .ok (d, _) =>
+    let i := Step.Cdna5.instOfDecoded d
+    match table i.cls with
+    | none => .gap noForm
+    | some f =>
+      match Step.Cdna5.executeInstruction c i pre table with
+      | .gap g => .gap g.reason
+      | .done got fx allow =>
+        match Cdna5.compareStates cmp hook cb allow post got with
         | some d => .fail d
-        | none => .pass
+        | none =>
+          match compareEffects cb fx got with
+          | some d => .fail d
+          | none =>
+            let fx := { fx with mem := handedOver c f i pre }
+            match compareReplayRequest wantTag want (replayRequest pre.ident.vgprBase fx) with
+            | some d => .fail d
+            | none => .pass
 
 #guard (recordKeys false).length == 25 && (recordKeys true).length == 26
 #guard deferredKeys.length == 14 && submitKeys.length == 16
