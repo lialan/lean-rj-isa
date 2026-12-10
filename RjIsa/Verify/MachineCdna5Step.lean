@@ -16,7 +16,7 @@ request and counts the issue's trap entries (`step_alu`). A gap of the issue is 
 (`step_alu_gap`). With no CU values (`Inputs.cuValues` `none`, the default) the table is the one
 given (`withCuInputs_none`), so on `Exec.Table.forms5` (`Isa.cdna5.table`) the step's wave is the
 one `Step.Cdna5.issue` on `Exec.Table.forms5` returns (`step_alu_forms5`). Memory classes:
-`RjIsa.Mem.Cdna5.Issue` is not on this branch, so their issue is a gap (`step_mem_gap`).
+`RjIsa.Verify.MachineCdna5Mem` (`Mem.Cdna5.Issue`).
 -/
 
 namespace RjIsa.Machine.Isa
@@ -137,22 +137,6 @@ theorem step_alu_forms5
         st.slot.obs.trapEntries + fx.trapEntries :=
   step_alu hh hrel hret hrun hp hsl hpend hf hd hm (by rw [hcv, withCuInputs_none]; exact ha) hc
     hhalt
-
-/-- A memory class: the issue is a gap until `RjIsa.Mem.Cdna5.Issue` is on the branch. -/
-theorem step_mem_gap
-    (hh : st.slot.wave.isHalted = false) (hrel : inp.releases st.cu.steps = [])
-    (hret : st.slot.retained = none) (hrun : st.slot.wave.run = .running)
-    (hp : st.slot.wave.debugPaused = false) (hsl : st.slot.wave.sleep.cycles = 0)
-    (hpend : st.slot.wave.trap.pendingMemoryTrap = .none)
-    (hf : fetch st.cu.icache st.cu.mem.vm st.slot.wave.pc.toNat = .ok (w, ic, vm))
-    (hd : Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features w = .ok (d, k))
-    (hm : Machine.Cdna5.isMemClass d.cls = true) :
-    (Isa.cdna5.step table inp st).2 =
-      .gap { reason := "the cdna5 memory issue is not modeled on this branch" } := by
-  rw [Isa.step_issue hh hrel hret hrun hp hsl]
-  have hd' : Machine.Cdna5.decode w = .ok (d, k) := hd
-  simp only [Isa.issue, preIssue_none st.slot hpend, hf, hd', hm, ↓reduceIte]
-  rfl
 
 end
 

@@ -24,8 +24,9 @@ gfx950 code natively, one `step()` at a time, and replays every record on the ma
 | `inventory/isa/cdna4/o2_regions.json`, `o2_manifest.json` | assembled regions; full-corpus manifest |
 | `RjIsa/Machine/Isa.lean` | `Isa` (the ISA bundle), `Isa.tick`, `issue`, `step`, `run`; `Isa.cdna4` = gfx950 (p8-mach5) |
 | `RjIsa/Machine/Cdna5/Isa.lean` | `Isa.cdna5` and its parts (`Machine.Cdna5.preIssue`, `withCuInputs`, ...) (p8-mach5) |
+| `RjIsa/Machine/Cdna5/Mem.lean` | `Machine.Cdna5.memIssue`, `retryStep`: `Mem.Cdna5.Issue` taken apart by step (p8-mach5) |
 | `RjIsa/Machine/IsaWorkgroup.lean`, `IsaDispatch.lean` | `Isa.stepCu`, `runCu`, `runDispatch` over the bundle (p8-mach5) |
-| `RjIsa/Verify/MachineCdna5.lean`, `MachineCdna5Step.lean` | gfx1250 machine checks; the one-slot step is `Step.Cdna5.issue` (p8-mach5) |
+| `RjIsa/Verify/MachineCdna5.lean`, `MachineCdna5Step.lean`, `MachineCdna5Mem.lean` | gfx1250 machine checks; the one-slot step is `Step.Cdna5.issue` / `Mem.Cdna5.Issue` (p8-mach5) |
 
 ## State
 
@@ -352,6 +353,18 @@ a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
   handler at the issue boundary (P149, as gfx950's machine path does). The before-execute hook
   (`reachesExecute`) is not reached by an `s_trap` that enters a handler or an `s_code_end` until
   every counter has drained; no gfx1250 class is VSKIP-affected.
+* Memory classes (those with issue metadata, `Mem.Cdna5.Gen.Meta.classMeta`, as on gfx950, and
+  the tensor DMA classes) issue through `Mem.Cdna5.Issue` taken apart by step
+  (`RjIsa/Machine/Cdna5/Mem.lean`): `memIssue` is the first `step()`, which keeps an
+  `unavailable` request on its pipeline (`Pend`: `Mem.Cdna5.Pipe.Inflight` with its tokens and
+  issue PC), and `retryStep` re-initiates it at each later `step()` (`tick_pipelines`). The
+  request comes from the wave's state: a VFLAT body (`memFormAt`) reads the scratch lane size from
+  it, and an async store from the LDS (`GLOBAL_STORE_ASYNC_FROM_LDS_*`, classes 1607-1610) gets
+  its payload from the CU's LDS at issue (`Pipe.ldsSourceData`). The memory classes are exactly
+  the classes with a memory body in `Exec.Table.forms5` (372, checked). The VINT DS lane
+  operations (`ds_swizzle_b32`, `ds_*permute*_b32`) and the SCTRL memory encodings hand over no
+  request and issue as ALU classes. A tensor DMA request and a multicast load in a cluster of
+  several workgroups are gaps.
 * Wave32 lane masks and the VGPR-MSB banks are wave state (`WaveConfig`, MODE[19:12]), so a bank
   selected by one instruction is the bank of the next.
 * A pending memory trap (P167: `pendingMemoryTrap`, left by a memory violation at the cdna5 issue
@@ -364,12 +377,15 @@ a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
   (`Obs.apertureViolations`, `executionFailures`); a maskable one without a handler is dropped.
 * Static ISA diagnostics (P153, `compute_unit.cpp:2050-2083`, checked at issue,
   `compute_unit.h:1688`): `MISALIGNED_SCALAR_DATA` (`S_MOV_B64` and the 15 `S_LOAD_*` /
-  `S_BUFFER_LOAD_*` classes, `sop1.cpp:73-75`, `smem.cpp`) is the shared step
-  `Step.Cdna5.staticUb`, reported before the body's events. The other gfx1250 flags stay with the family bodies that report them:
-  `INVALID_IU_MODIFIERS` (VFP's `V_DOT4_I32_IU8`, WMMA IU8), `INVALID_VOPD_OPERANDS` (VOPD),
-  `RESERVED_CVT_SCALE_SELECTOR` and `CHECK_CVT_SCALE_OVERLAP` (VFP); `INVALID_MFMA_BROADCAST` is
-  gfx950-only. No class reports one twice: `staticUb_classes` bounds the shared step to its 16
-  classes, and `Verify/MachineCdna5.lean` checks that none of them is a VFP, WMMA or VOPD class.
+  `S_BUFFER_LOAD_*` classes, `sop1.cpp:73-75`, `smem.cpp`) is the shared step `Step.Cdna5.staticUb`,
+  reported before the body's events by `Step.Cdna5.issue` and, for the SMEM loads, by the memory
+  boundary (`Mem.Cdna5.Issue.bodyEvents`, `issueWithEvents`). The machine's memory step leaves the
+  class body's events out, as on gfx950 (`Mem.Issue.issue`). The other gfx1250 flags stay with the
+  family bodies that report them: `INVALID_IU_MODIFIERS` (VFP's `V_DOT4_I32_IU8`, WMMA IU8),
+  `INVALID_VOPD_OPERANDS` (VOPD), `RESERVED_CVT_SCALE_SELECTOR` and `CHECK_CVT_SCALE_OVERLAP` (VFP);
+  `INVALID_MFMA_BROADCAST` is gfx950-only. No class reports one twice: `staticUb_classes` bounds the
+  shared step to its 16 classes, and `Verify/MachineCdna5.lean` checks that none of them is a VFP,
+  WMMA or VOPD class.
 * The counters gfx1250 adds are released from outside through `Inputs.releases` like gfx950's:
   ASYNCcnt, TENSORcnt and KMcnt (`WaitCounters.decrement`; KMcnt also releases LGKMcnt).
 * No async instruction window: the machine is `step()` (`step_impl<false>`), and at the pin
@@ -400,25 +416,32 @@ window of a class that is not a memory class steps to the wave `Step.Cdna5.issue
 decoded instruction, with the inputs' clocks and the table with the inputs' CU values
 (`step_alu`, live, no request kept, its trap entries counted), a gap of that issue is a gap of the
 step (`step_alu_gap`), and with no CU values on `Exec.Table.forms5` it is `Step.Cdna5.issue` on
-the cdna5 table (`step_alu_forms5`); a memory class is a gap until `Mem.Cdna5.Issue` is on the
-machine (`step_mem_gap`).
+the cdna5 table (`step_alu_forms5`). `RjIsa/Verify/MachineCdna5Mem.lean`: `Mem.Cdna5.Issue.issue`
+(without its gfx1250 observation fields) is the fetch, the machine's first memory step on the
+fetched window and the retry of a kept request (`issue_eq`, from `issueRouted_eq` and
+`issueRequest_eq`), and a wave that can issue at a memory class steps to that first step's
+result (`step_mem_done`, `step_mem_retained`).
 
-**Checks** (`RjIsa/Verify/MachineCdna5.lean`, gfx1250 words from `llvm-mc -mcpu=gfx1250`): a
-counted loop with a VGPR-MSB bank switch and the setreg latch; an ALU exception under the
-TRAP_CTRL enables (P149); `s_trap` with and without a handler; a jump to 0 (U108); `s_code_end`
-without a handler; a pending memory trap with a handler, unmaskable without one, maskable
-without one, and behind outstanding counters; ASYNCcnt, TENSORcnt and KMcnt released from
-outside; `MISALIGNED_SCALAR_DATA` once (`S_MOV_B64`, `S_LOAD_B64`, `S_BUFFER_LOAD_B32` SBASE,
-a tuple reaching VCC unchecked) and `V_DOT4_I32_IU8`'s IU-modifier report once; two waves on one
-CU (`runCu`) and a dispatch over two CUs (`runDispatch`); CU values reaching
-`s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`. The P149 records (8 VFP, 1 VOPD) pass the O1
-issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
+**Checks** (`RjIsa/Verify/MachineCdna5.lean`, gfx1250 words from `llvm-mc -mcpu=gfx1250`): a counted
+loop with a VGPR-MSB bank switch and the setreg latch; an ALU exception under the TRAP_CTRL enables
+(P149); `s_trap` with and without a handler; a jump to 0 (U108); `s_code_end` without a handler; a
+pending memory trap with a handler, unmaskable without one, maskable without one, and behind
+outstanding counters; ASYNCcnt, TENSORcnt and KMcnt released from outside; `MISALIGNED_SCALAR_DATA`
+once (`S_MOV_B64`, `S_LOAD_B64`, `S_BUFFER_LOAD_B32` SBASE, a tuple reaching VCC unchecked) and
+`V_DOT4_I32_IU8`'s IU-modifier report once; two waves on one CU (`runCu`) and a dispatch over two
+CUs (`runDispatch`); CU values reaching `s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`; an SMEM
+load, the same load after an `unavailable` access (VM_RETRY, then the retry in the next step), an
+LDS store and load, and a misaligned DS atomic whose pending memory trap is delivered at the next
+issue (cancel without a handler, trap entry with one); a global load, store, async store from the
+LDS and FLAT load; `tensor_load_to_lds` stopping at a gap. The P149 records (8 VFP, 1 VOPD) pass the
+O1 issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
 
-**Gaps.** Everything listed for gfx950, plus: memory classes are a model gap until
-`RjIsa.Mem.Cdna5.Issue` (p8-mem1, p8-mem2) is on the machine; tensor DMA, named and cluster
-barriers and multicast are p8-cluster's; the launch of gfx1250 code objects and the CP's
-per-dispatch initialisation (user SGPRs, work-item VGPRs, descriptor MODE, IN_TG, LDS window,
-`docs/state.md`, "Deferred") are p8-launch5's.
+**Gaps.** Everything listed for gfx950, plus: the machine's memory step drops what `Mem.Cdna5.Issue`
+returns besides the step (`Ext`: the routed accesses' DDS lane masks and forced L1 bypass), which
+changes no state (decided); memory classes stop at a gap when pending ALU-exception causes meet the
+trap enables (as on gfx950); tensor DMA, named and cluster barriers and multicast are p8-cluster's;
+the launch of gfx1250 code objects and the CP's per-dispatch initialisation (user SGPRs, work-item
+VGPRs, descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") are p8-launch5's.
 
 ## O2 region oracle, cdna5
 
