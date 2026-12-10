@@ -1,0 +1,38 @@
+{
+ "corpus_identity": "e4d9b492c81d6d1aea16c217dfd2fe25",
+ "records": 552,
+ "selection": "records of the skeleton classes 0, 137, 142, 186, 187, 189, 292, 597: the first record of every (class, boundary, mode, control family), every sequence record, and every VOPD record whose halves are both v_dual_mov_b32 or v_dual_add_nc_u32",
+ "shards": [
+  {
+   "path": "SOP2-00.jsonl.gz",
+   "records": 63,
+   "sha256": "fcc0c19813d1257a59c1b83050fc6e607b175c9cfa3f193ce247308c7b2b1ad2"
+  },
+  {
+   "path": "SOPK-00.jsonl.gz",
+   "records": 95,
+   "sha256": "3c8d581b28ac898bb4f2e774b95af0ac2d3cc849a6552f76b49d60b94a585428"
+  },
+  {
+   "path": "SOPP-00.jsonl.gz",
+   "records": 70,
+   "sha256": "ef9366ef23121d7cbdc799bd10a0122ba09b7e3c85e8d4fdde2e5d53c9772aa0"
+  },
+  {
+   "path": "VOP1-00.jsonl.gz",
+   "records": 135,
+   "sha256": "42648473d8a9e827eeb45e43ac9cbc6c39c94ec34697412fcf8fac899961e0e5"
+  },
+  {
+   "path": "VOP2-00.jsonl.gz",
+   "records": 135,
+   "sha256": "4cb8c9a607c293ca6795c6c38778d77f54984f42b71a72c6770a360496b828e2"
+  },
+  {
+   "path": "VOPD-00.jsonl.gz",
+   "records": 54,
+   "sha256": "c6ee3cb8f68f04a103eb158ae6fa70f7c940ac60b68ec976ab4536409e48bb40"
+  }
+ ],
+ "source": "inventory/isa/cdna5/o1_manifest.json"
+}
