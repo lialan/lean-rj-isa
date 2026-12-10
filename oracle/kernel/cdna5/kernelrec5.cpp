@@ -9,7 +9,8 @@
 /// the `.kd` symbol), the kernarg segment at its address, every declared region, one AQL kernel
 /// dispatch packet (or, with a cluster shape, the AMD extended kernel dispatch packet) on XCD 0 of
 /// the given config with one engine thread and one CPU dispatch thread, a completion signal at
-/// 0x500000. The observer records every wave's live-outs at the halt (or cancel) hook, as
+/// 0x500000, the SimulatedKfd flat apertures of GPU 0 (as the HIP runtime's device has them). The
+/// observer records every wave's live-outs at the halt (or cancel) hook, as
 /// kernelrec does, and the declared regions after the dispatch completed.
 ///
 /// Spec (spec.txt, one item per line):
@@ -66,6 +67,8 @@ using namespace rocjitsu;
 constexpr uint64_t CODE_BASE = 0x10000;
 constexpr uint64_t SIGNAL_ADDR = 0x500000;
 constexpr uint64_t RING_ADDR = 0xF0000000ULL;
+constexpr uint64_t SHARED_APERTURE = 0x1000000000000ULL;  // SimulatedKfd GPU 0 LDS aperture
+constexpr uint64_t PRIVATE_APERTURE = 0x2000000000000ULL; // and scratch aperture
 constexpr const char *TARGET = "gfx1250";
 
 // ---- text helpers --------------------------------------------------------------------------
@@ -598,6 +601,11 @@ int run(const Args &a) {
   loaded.engine_config.num_threads = 1;
   r.max_ticks = loaded.engine_config.max_ticks;
   soc->set_dispatch_threads(1);
+  // The flat apertures the HIP runtime's device gets from SimulatedKfd (simulated_kfd.cpp:3548,
+  // gpu_apertures(0) at 6886-6898): without them src_shared_base reads 0 and flat accesses to
+  // LDS or scratch are global (compute_unit.cpp:1879).
+  soc->set_apertures(SHARED_APERTURE, SHARED_APERTURE + 0xFFFFFFFFULL, PRIVATE_APERTURE,
+                     PRIVATE_APERTURE + 0xFFFFFFFFULL);
   auto engine = std::make_unique<simdojo::SimulationEngine>(loaded.engine_config);
   engine->topology().set_root(loaded.take_root());
   if (loaded.wire_links(engine->topology(), diag.emitter()).failed() ||

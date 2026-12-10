@@ -6,10 +6,11 @@ import RjIsaTest.Launch.Compare
 
     isatest_launch --fixtures FILE --objects DIR --records DIR [--only NAME]... [--max-notes N]
 
-For every fixture of FILE (`oracle/launch/fixtures.json`): read the object DIR/<code_object> and
-the record DIR/<name>.json (decompressed), replay the launch in Lean and compare
-(`RjIsaTest.Launch.checkRecord`). Prints one line per fixture (`ok` or `mismatch` with the first
-differences) and a summary; exits 1 on any mismatch, missing record or malformed input.
+For every fixture of FILE (`oracle/launch/fixtures.json`, or `oracle/launch/fixtures_cdna5.json`
+whose `target` gfx1250 and `device` mi455x select `DeviceConfig.mi455x`): read the object
+DIR/<code_object> and the record DIR/<name>.json (decompressed), replay the launch in Lean and
+compare (`RjIsaTest.Launch.checkRecord`). Prints one line per fixture (`ok` or `mismatch` with the
+first differences) and a summary; exits 1 on any mismatch, missing record or malformed input.
 -/
 
 open Lean RjIsaTest.Launch
@@ -38,6 +39,8 @@ def main (args : List String) : IO UInt32 := do
   let schema ← IO.ofExcept (doc.getObjValAs? String "schema")
   unless schema == "rjisa-launch-inputs/1" do
     throw (IO.userError s!"{o.fixtures}: schema {schema}")
+  let dev ← IO.ofExcept (deviceFor (doc.getObjValAs? String "target").toOption
+    (doc.getObjValAs? String "device").toOption)
   let fixtures ← IO.ofExcept ((← IO.ofExcept (doc.getObjVal? "fixtures")).getArr?)
   let fixtures ← IO.ofExcept (fixtures.mapM Fixture.parse)
   let fixtures := if o.only.isEmpty then fixtures else fixtures.filter (o.only.contains ·.name)
@@ -54,7 +57,7 @@ def main (args : List String) : IO UInt32 := do
       continue
     let obj ← IO.FS.readBinFile (System.FilePath.mk o.objects / f.codeObject)
     let rec ← IO.ofExcept (Json.parse (← IO.FS.readFile recPath))
-    match (checkRecord f obj rec).run #[] with
+    match (checkRecord dev f obj rec).run #[] with
     | .error e =>
       IO.println s!"error {f.name}: {e}"
       bad := bad + 1

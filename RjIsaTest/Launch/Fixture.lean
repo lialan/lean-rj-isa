@@ -8,8 +8,9 @@ import RjIsa.Launch
 One fixture is one launch (`docs/launch.md`, "Fixtures"): the object name, kernel, grid,
 workgroup, dimension count, code base, kernarg address, kernarg (`hex`, or `args` by
 explicit-argument index with `u64`/`u32`/`hex` values and the `hidden` rule), buffers (`hex`,
-`word` repeated, or `ramp32` [start, step] words), dynamic group and private segment sizes.
-Addresses and 64-bit values are "0x" hex strings or JSON numbers.
+`word` repeated, or `ramp32` [start, step] words), dynamic group and private segment sizes, and on
+gfx1250 an optional cluster size (`cluster`). Addresses and 64-bit values are "0x" hex strings or
+JSON numbers. The fixture file's `target` (absent: gfx950) selects the device (`deviceFor`).
 -/
 
 namespace RjIsaTest.Launch
@@ -88,6 +89,7 @@ structure Fixture where
   buffers : List (Nat × ByteArray)
   groupSegmentSize : Nat
   privateSegmentSize : Nat
+  cluster : Option Dim3 := none
 
 def Fixture.parse (j : Json) : Except String Fixture := do
   let name ← j.getObjValAs? String "name"
@@ -117,13 +119,24 @@ def Fixture.parse (j : Json) : Except String Fixture := do
     codeBase := ← jsonNat (← j.getObjVal? "code_base"),
     kernargAddress := ← jsonNat (← j.getObjVal? "kernarg_address"),
     groupSegmentSize := ← j.getObjValAs? Nat "group_segment_size",
-    privateSegmentSize := ← j.getObjValAs? Nat "private_segment_size" }
+    privateSegmentSize := ← j.getObjValAs? Nat "private_segment_size",
+    cluster := ← match j.getObjVal? "cluster" with
+      | .ok c => some <$> dim3 c
+      | .error _ => pure none }
 
-/-- The launch inputs of a fixture with its object's bytes (the mi350x device). -/
-def Fixture.inputs (f : Fixture) (obj : ByteArray) : LaunchInputs :=
+/-- The device of a fixture file's `target` and `device`: the mi350x defaults for gfx950 (no
+`target`), `DeviceConfig.mi455x` for gfx1250. -/
+def deviceFor (target device : Option String) : Except String DeviceConfig :=
+  match target, device with
+  | none, _ | some "gfx950", _ => pure {}
+  | some "gfx1250", some "mi455x" => pure DeviceConfig.mi455x
+  | t, d => throw s!"no device for target {t} and device {d}"
+
+/-- The launch inputs of a fixture with its object's bytes on the device `dev`. -/
+def Fixture.inputs (f : Fixture) (obj : ByteArray) (dev : DeviceConfig := {}) : LaunchInputs :=
   { codeObject := obj, kernel := f.kernel, grid := f.grid, workgroup := f.workgroup,
     dims := f.dims, codeBase := f.codeBase, kernargAddress := f.kernargAddress,
     kernarg := f.kernarg, buffers := f.buffers, groupSegmentSize := f.groupSegmentSize,
-    privateSegmentSize := f.privateSegmentSize }
+    privateSegmentSize := f.privateSegmentSize, device := dev, cluster := f.cluster }
 
 end RjIsaTest.Launch
