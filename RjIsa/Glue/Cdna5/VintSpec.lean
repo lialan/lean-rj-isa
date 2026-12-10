@@ -187,7 +187,7 @@ def e32Word (s : Src) : Src :=
 /-- The operand in a slot: a position in the constructor's `src_operands_` (with its DPP
 delegate) or `dst_operands_`, or the full-word operand of one.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:4416-4426 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:4235-4242 @ e74d2436 -/
 def slotSrc (ss : List Src) (dsts : List Opnd) : Slot → Src
   | .src k => srcAt ss k
   | .dst k => ⟨opnd dsts k, none⟩
@@ -197,7 +197,7 @@ def slotSrc (ss : List Src) (dsts : List Opnd) : Slot → Src
 /-- A modifier term on a decoded instruction and its operands.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_cmp.cpp:968-972 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:4416-4426 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:4235-4242 @ e74d2436 -/
 def termEval (d : Decode.Cdna5.DecodedInst) (ss : List Src) (dsts : List Opnd) : Term → BitVec 64
   | .bit f mask b => if fieldGet d f &&& mask != 0 then b else 0
   | .bitop3 => BitVec.ofNat 64 ((d.get "omod" <<< 6) ||| (d.get "abs" <<< 3) ||| d.get "neg")
@@ -215,7 +215,7 @@ def evalMods (d : Decode.Cdna5.DecodedInst) (ss : List Src) (dsts : List Opnd) (
 
 /-- A byte selection on a decoded instruction and its modifier word.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:4416-4426 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:4235-4242 @ e74d2436 -/
 def bytesEval (d : Decode.Cdna5.DecodedInst) (mods : BitVec 64) : Bytes → BitVec 4
   | .const b => b
   | .mods bit y n => if mods &&& bit != 0 then y else n
@@ -224,7 +224,8 @@ def bytesEval (d : Decode.Cdna5.DecodedInst) (mods : BitVec 64) : Bytes → BitV
 /-- The carry-in mask and its reads: `wf.exec() ? wf.vcc() : 0u` (VOP2) or
 `wf.exec() ? read_wave_mask_scalar(src2, wf) : 0u` (VOP3).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop2_exec.cpp:1282 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop2_exec.cpp:1262 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_alu.cpp:6392 @ e74d2436 -/
 def carryInRead (c : WaveConfig) (ss : List Src) (dsts : List Opnd) :
     CarryIn → Rd (BitVec 64 × List Write)
   | .zero => pure (0, [])
@@ -250,7 +251,7 @@ def condRead (c : WaveConfig) (ss : List Src) (dsts : List Opnd) :
 
 /-- The byte offset of the LDS lane ops, `offset0 | offset1 << 8`.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/ds_exec.cpp:2210 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vds_exec.cpp:1254 @ e74d2436 -/
 def dsOffset (d : Decode.Cdna5.DecodedInst) : Nat := d.get "offset0" ||| (d.get "offset1" <<< 8)
 
 /-- The M0-relative moves (`V_MOVRELD`, `V_MOVRELS`, `V_MOVRELSD`, `V_MOVRELSD_2`): the relative

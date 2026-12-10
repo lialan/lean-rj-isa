@@ -106,7 +106,7 @@ row/bank and source-write lanes); unchanged otherwise. The VOPC bodies apply it 
 to the committed VCC (EXEC for CMPX), which keeps the same lane bits.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/dpp_sdwa_ops.h:520-523 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_cmp.cpp:2700-2707 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_cmp.cpp:2703-2710 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vopc_exec_cmp.cpp:2289-2300 @ e74d2436 -/
 def Ctx.cmpResult (x : Ctx) (r : BitVec 64) : BitVec 64 :=
   if x.dpp16 then r &&& x.oldExec &&& x.rowBank &&& x.sw else r
@@ -332,7 +332,7 @@ selectors (DPP16 only without `spec.dpp8`: `modifier_dispatch_dpp`), otherwise t
 `execute_impl` on the undelegated sources (`Ctx.plain`).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop2_exec.cpp:1402-1409 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_alu.cpp:3854-3858 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_alu.cpp:3926-3930 @ e74d2436 -/
 def body (name : String) (m : Spec) (c : WaveConfig) (d : Decode.Cdna5.DecodedInst)
     (srcs : List Opnd) (tail : Ctx → List Src → Body) : Body :=
   if isModifierPath d && (m.dpp8 || d.get "src0" == 250) then modifierBody name m c d srcs tail
