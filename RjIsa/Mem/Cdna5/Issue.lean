@@ -244,6 +244,18 @@ def bodyEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : Wa
       | .error _ => []
       | .ok (_, r) => r.events
 
+/-- Whether the instruction at the PC hands a tensor DMA request over (`MemRequest.tensor`): the
+tensor DMA has its own boundary, not `issue`. -/
+def handsOverTensor (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : WaveState c)
+    (m : MemSys) : Bool :=
+  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (m.vm.fetch s.pc.toNat).1 with
+  | .error _ => false
+  | .ok (d, _) =>
+    let i := Step.Cdna5.instOfDecoded d
+    match (table i.cls).bind (formRequest · i s) with
+    | some (.tensor _) => true
+    | _ => false
+
 /-- `issue` with the class body's events (`bodyEvents`) on its effects. -/
 def issueWithEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (maxSteps : Nat)
     (s : WaveState c) (m : MemSys) : Except Gap (Done c × Ext) :=

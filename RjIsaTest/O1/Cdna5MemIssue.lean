@@ -54,14 +54,17 @@ def withCdna5Routed (want : BoundaryMem) (x : RjIsa.Mem.Cdna5.Issue.Ext) :
   pure { want with routed }
 
 /-- The issue-boundary verdict of a cdna5 memory record: `not-started` without a form or for the
-tensor DMA (its own `tensor` boundary); a gap of the model; else the cdna4 comparisons
-(`RjIsaTest.O1.Mem.verdictMemIssue`) on `RjIsa.Mem.Cdna5.Issue.issueWithEvents` from `pre` on the
-case's memory (`memSysOf`), the routed observations' gfx1250 fields first (`withCdna5Routed`). -/
+tensor DMA (its own `tensor` boundary: an `other` request in the record, or a form handing a tensor
+request over, `RjIsa.Mem.Cdna5.Issue.handsOverTensor`); a gap of the model; else the cdna4
+comparisons (`RjIsaTest.O1.Mem.verdictMemIssue`) on `RjIsa.Mem.Cdna5.Issue.issueWithEvents` from
+`pre` on the case's memory (`memSysOf`), the routed observations' gfx1250 fields first
+(`withCdna5Routed`). -/
 def issueVerdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (m : MemRec)
     (pre post : WaveState c) : Verdict :=
-  if (table r.cls).isNone || m.issue.requestTag == "other" then .notStarted else
-  match RjIsa.Mem.Cdna5.Issue.issueWithEvents c table m.setup.maxSteps pre
-      (memSysOf r.seed r.words m.setup) with
+  let ms := memSysOf r.seed r.words m.setup
+  if (table r.cls).isNone || m.issue.requestTag == "other" ||
+      RjIsa.Mem.Cdna5.Issue.handsOverTensor c table pre ms then .notStarted else
+  match RjIsa.Mem.Cdna5.Issue.issueWithEvents c table m.setup.maxSteps pre ms with
   | .error g => .gap g.reason
   | .ok (d, x) =>
     let ldsPre := ldsInitial r.seed m.setup.layout.ldsBytes m.setup.ldsInit
