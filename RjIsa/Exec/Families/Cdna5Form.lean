@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Exec.Mirror
 import RjIsa.Operand.Cdna5
+import RjIsa.Mem.Cdna5.Request
 
 /-!
 # The cdna5 form
@@ -59,6 +60,9 @@ structure Form where
   indirectPc : Bool := false
   setVgprMsb : Bool := false
   kernel : Kernel
+  /-- A memory form's body with the cdna5 request it hands over (`RjIsa.Mem.Cdna5.memForm`);
+  `kernel` runs the same body at register level. -/
+  mem : Option (WaveConfig → Inst → RjIsa.Mem.Cdna5.Body) := none
 
 /-- A complete one-VGPR Wave32 operand from its lane values. -/
 def vgprOf32 (f : Nat → BitVec 32) : RjArith.Vgpr 32 := Vector.ofFn fun i => f i.val
