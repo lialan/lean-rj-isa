@@ -321,6 +321,25 @@ void test_campaign_fixtures() {
     check(ok && r.status == wire::kNotCovered && !coverage[7],
           "s_get_shader_cycles_u64: not covered (" + r.detail + why + ")");
   }
+  // global_store_async_from_lds_b32 (gtest GlobalStoreAsyncFromLdsAppliesIoffsetToGlobalAndLdsSource,
+  // class 1608): the native request's store data holds the LDS source bytes, which the request
+  // does not carry, so the class runs natively, as do tensor DMA (1447, 1448) and the cluster
+  // multicast loads (1611-1617).
+  {
+    const uint32_t cls = 1608, words[3] = {0xee190000u, 0x00000000u, 0xffffc000u};
+    const bool ok = exec_call(cls, words, 3, 0, keyed_request(cls, 3, 0, {}), rep) &&
+                    parse(rep, cls, r, why);
+    bool native = coverage.size() > 1617;
+    for (const uint32_t c : {1447u, 1448u}) {
+      native = native && !coverage[c];
+    }
+    for (uint32_t c = 1607; native && c <= 1617; ++c) {
+      native = !coverage[c];
+    }
+    check(ok && r.status == wire::kNotCovered && native,
+          "global_store_async_from_lds_b32, tensor DMA and cluster multicast: not covered (" +
+              r.detail + why + ")");
+  }
   // v_movrels_b32 v1, v2 with M0 = 5 reads physical v7, which the adapter gathers
   // (gather_relative); without v7 in the batch the call is a batch miss.
   {
@@ -496,18 +515,47 @@ void test_memory_requests() {
           "ds_store_b32: one local record, a store, lane-major data and addresses (" + r.detail +
               why + ")");
   }
+  // flat_load_b32 v1, v[2:3] (VFLAT, class 1453, a memAt body): the addresses lie in the 4 GiB
+  // above FLAT_SCRATCH. With scratch lane size 0 they stay global; with the header's lane size
+  // 0x100 (offset 156) the body translates them as private, scratch lanes = EXEC.
+  for (const uint32_t lane_size : {0u, 0x100u}) {
+    constexpr uint64_t kScratch = 0x1000000000ull;
+    auto h = header(1453, kExec, 0);
+    h.nwords = 3;
+    h.flat_scratch = kScratch;
+    h.scratch_lane_size = lane_size;
+    wire::Batch b;
+    b.clear(32);
+    lanes(b, 1, [](uint32_t) { return 0u; });
+    lanes(b, 2, [](uint32_t l) { return static_cast<uint32_t>(kScratch) + 0x40 + 4 * l; });
+    lanes(b, 3, [](uint32_t) { return static_cast<uint32_t>(kScratch >> 32); });
+    const uint32_t w[3] = {0xec05007cu, 0x00000001u, 0x00000002u};
+    const bool ok = exec_call(1453, w, 3, 0, wire::encode_request(h, b, kV5), rep) &&
+                    parse(rep, 1453, r, why) && r.status == wire::kServed && r.mem.size() == 1;
+    bool addrs = ok;
+    for (uint32_t l = 0; addrs && l < 32; ++l) {
+      const bool raw = mem_u(r.mem[0], "per_lane_addr", 8 * l) == kScratch + 0x40 + 4 * l;
+      addrs = !(kExec >> l & 1) || raw == (lane_size == 0);
+    }
+    const bool priv = ok && mem_u(r.mem[0], "requires_scratch_backing", 0, 1) == 1 &&
+                      mem_u(r.mem[0], "scratch_lane_mask") == kExec;
+    check(ok && r.mem[0].kind == wire::kMemGlobal && addrs && priv == (lane_size != 0),
+          "flat_load_b32 with scratch lane size " + std::to_string(lane_size) +
+              (lane_size ? ": private, translated" : ": global, unchanged") + " (" + r.detail +
+              why + ")");
+  }
 }
 
 // s_setreg_imm32_b32 (class 187, a full-state kernel served for MODE): the MODE write and, for the
-// armed hazard latch, the version 5 event setreg_vgpr_msb_hazard; any other HWREG is a model gap
-// that leaves the latch alone. The event is version 5 only.
+// armed hazard latch, the version 5 event setreg_vgpr_msb_hazard (gfx1250 arms it, gfx1251 does
+// not); any other HWREG is a model gap that leaves the latch alone. The event is version 5 only.
 void test_setreg() {
   constexpr uint32_t cls = 187;
   std::vector<uint8_t> rep;
   Reply r;
   std::string why;
-  const auto request = [&](uint32_t mode) {
-    auto h = header(cls, 0xffffffffull, mode);
+  const auto request = [&](uint32_t mode, uint32_t target = RJISA_TARGET_GFX1250) {
+    auto h = header(cls, 0xffffffffull, mode, target);
     h.nwords = 2;
     wire::Batch b;
     b.clear(32);
@@ -531,6 +579,19 @@ void test_setreg() {
                        r.writes[0].values.size() == 1 && r.writes[0].values[0] == 0x800003u;
     check(ok && r.status == wire::kServed && write && r.events.size() == 1 && latch_events() == 1,
           "s_setreg_imm32_b32 MODE: MODE 0x800003 and the hazard latch armed (" +
+              std::to_string(r.events.size()) + " events; " + r.detail + why + ")");
+  }
+  // The same write on gfx1251, which has no VGPR-MSB fixup: the plain field insertion (MODE
+  // 0x809003) and the latch not armed (hwreg.cpp:1126-1134).
+  {
+    const uint32_t words[2] = {0xb98005c1u, 0x00000001u};
+    const uint32_t mode = msb_mode(2, 1) | 3u;
+    const bool ok = exec_call(cls, words, 2, 0, request(mode, RJISA_TARGET_GFX1251), rep) &&
+                    parse(rep, cls, r, why);
+    const bool write = r.writes.size() == 1 && r.writes[0].kind == wire::kMode &&
+                       r.writes[0].values.size() == 1 && r.writes[0].values[0] == 0x809003u;
+    check(ok && r.status == wire::kServed && write && r.events.empty(),
+          "s_setreg_imm32_b32 MODE on gfx1251: MODE 0x809003, the hazard latch not armed (" +
               std::to_string(r.events.size()) + " events; " + r.detail + why + ")");
   }
   // hwreg(HW_REG_WAVE_TRAP_CTRL, 0, 1), 1: TRAP_CTRL is not in the request, so a model gap

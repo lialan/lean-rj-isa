@@ -13,7 +13,7 @@ def kindOf (i : Nat) : String :=
   match Exec.Table.forms5 i with
   | none => "noform"
   | some f =>
-    if f.mem.isSome then "mem" else
+    if f.mem.isSome || f.memAt.isSome then "mem" else
     match f.kernel with
     | .body _ => if Cdna5.cuInputClasses.contains i then "cuinput" else "body"
     | .full _ => if Cdna5.setregClasses.contains i then "setreg" else "full"

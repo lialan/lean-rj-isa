@@ -16,9 +16,10 @@ answers `notCovered`, and the adapter (`ffi/rocjitsu/cdna5/lean_backend_cdna5.cp
 native callback.
 
 **Served classes** (`servedClasses5`): every class of `forms5` whose form has a body kernel
-(`Exec.Cdna5.Kernel.body`) or a memory body (`Form.mem`) and reads no CU input the request lacks
-(`cuInputClasses`), except the tensor DMA and cluster multicast classes (`nativeMemClasses`), so a
-class a cdna5 family unit adds is served without an FFI change.
+(`Exec.Cdna5.Kernel.body`) or a memory body (`Form.mem`, or `Form.memAt` on the request's scratch
+lane size, `memStateOf`) and reads no CU input the request lacks (`cuInputClasses`), except the
+tensor DMA, cluster multicast and async store from LDS classes (`nativeMemClasses`), so a class
+a cdna5 family unit adds is served without an FFI change.
 The handler is the kernel itself, the definition `RjIsa.Step.Cdna5.executeLocked` runs inside
 `execute_instruction_locked` (without the TTMP SCC rule, which rocjitsu applies around the
 callback), on the instruction carrier of the Lean decode (`Step.Cdna5.instOfDecoded`). Its
@@ -218,6 +219,52 @@ def memAnswer (b : WaveConfig → Exec.Cdna5.Inst → RjIsa.Mem.Cdna5.Body) : An
         (Batch.ofRequest req c))
     else malformedBatch
 
+/-! ## Memory bodies on the wave state
+
+A form whose memory body reads wave state outside the read locations has a `memAt` body on the
+state (`Mem.Cdna5.memFormAt`). The only such forms are VFLAT's (`Mem.Cdna5.Flat.Spec.form`),
+which read the scratch lane size to translate private addresses. The request carries the lane
+size (`Cdna5Wire`, header offset 156), so the answer runs the body on `memStateOf`: the dispatch
+state with that lane size. `memVflat_memAt_laneSize` proves that a VFLAT body on it is the body on
+any state with the same lane size, so on the state the semantics runs it on. The guard below
+checks that every `memAt` form is a VFLAT class. -/
+
+/-- The state a `memAt` body runs on: `WaveState.dispatchRaw` with the request's scratch lane
+size. -/
+def memStateOf (r : Request) (c : WaveConfig) : WaveState c :=
+  let s := WaveState.dispatchRaw c {} (ofU64 r.pc)
+  { s with scratch := { s.scratch with laneSize := r.scratchLaneSize.toBitVec } }
+
+/-- A VFLAT form's `memAt` body depends on the state only through its scratch lane size. -/
+theorem flat_memAt_laneSize (s : Mem.Cdna5.Flat.Spec) (c : WaveConfig) (i : Exec.Cdna5.Inst)
+    (st st' : WaveState c) (h : st.scratch.laneSize = st'.scratch.laneSize) :
+    (s.form.memAt.map fun b => b c i st) = (s.form.memAt.map fun b => b c i st') := by
+  unfold Mem.Cdna5.Flat.Spec.form
+  split <;> simp [Mem.Cdna5.memFormAt, Mem.Cdna5.memForm, h]
+
+/-- The same for every form of the VFLAT table (`MemVflat.table`, `Flat.Spec.form` of each
+class), so `memStateOf` gives such a body the semantics on any state with the request's lane
+size. -/
+theorem memVflat_memAt_laneSize (cls : Nat) (f : Exec.Cdna5.Form)
+    (hf : Exec.Families.Cdna5.MemVflat.table cls = some f) (c : WaveConfig)
+    (i : Exec.Cdna5.Inst) (st st' : WaveState c) (h : st.scratch.laneSize = st'.scratch.laneSize) :
+    (f.memAt.map fun b => b c i st) = (f.memAt.map fun b => b c i st') := by
+  unfold Exec.Families.Cdna5.MemVflat.table at hf
+  cases hv : Mem.Cdna5.Flat.vflat cls with
+  | none => simp [hv] at hf
+  | some s =>
+    simp only [hv, Option.map_some, Option.some.injEq] at hf
+    subst hf
+    exact flat_memAt_laneSize s c i st st' h
+
+/-- The classes whose form has a `memAt` body. -/
+def memAtClasses : List Nat :=
+  (List.range classCount5).filter fun i => (formTable[i]!).any (·.memAt.isSome)
+
+#guard !memAtClasses.isEmpty &&
+  memAtClasses.all Exec.Families.Cdna5.MemVflat.classes.contains &&
+  memAtClasses.all fun i => (Exec.Families.Cdna5.MemVflat.table i).any (·.memAt.isSome)
+
 /-! ## The HWREG write to MODE
 
 `S_SETREG_IMM32_B32` has a full-state kernel (`Kernel.full`): on gfx1250 its MODE write also arms
@@ -292,13 +339,20 @@ def cuInputClasses : List Nat := [7]
 
 /-- Memory classes rocjitsu runs natively (docs/campaign5.md, "Unserved paths"): the tensor DMA
 (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`: the tensor data mover copies a tile inside the
-native body, outside a request state) and the cluster multicast loads (`CLUSTER_LOAD_*`: one load
-delivered to the waves of several workgroups). -/
+native body, outside a request state), the cluster multicast loads (`CLUSTER_LOAD_*`: one load
+delivered to the waves of several workgroups) and the async stores from LDS
+(`GLOBAL_STORE_ASYNC_FROM_LDS_*`: the native callback copies the LDS source bytes into the
+request's store data, and the request does not carry LDS contents; the Lean body leaves a zero
+payload that the issue boundary fills).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436 -/
 def nativeMemNames : List String :=
   ["TensorLoadToLdsVimage", "TensorStoreFromLdsVimage", "ClusterLoadB32Vglobal",
    "ClusterLoadB64Vglobal", "ClusterLoadB128Vglobal", "ClusterLoadAsyncToLdsB8Vglobal",
    "ClusterLoadAsyncToLdsB32Vglobal", "ClusterLoadAsyncToLdsB64Vglobal",
-   "ClusterLoadAsyncToLdsB128Vglobal"]
+   "ClusterLoadAsyncToLdsB128Vglobal", "GlobalStoreAsyncFromLdsB8Vglobal",
+   "GlobalStoreAsyncFromLdsB32Vglobal", "GlobalStoreAsyncFromLdsB64Vglobal",
+   "GlobalStoreAsyncFromLdsB128Vglobal"]
 
 /-- The class ids of `nativeMemNames`. -/
 def nativeMemClasses : List Nat :=
@@ -306,12 +360,14 @@ def nativeMemClasses : List Nat :=
 
 #guard nativeMemClasses.length == nativeMemNames.length
 
-/-- The answer of a form, when the backend serves it: a memory form (`Form.mem`) by its body with
-the gfx1250 request (`memAnswer`), any other body kernel by itself (`bodyAnswer`). -/
+/-- The answer of a form, when the backend serves it: a memory form by its body with the gfx1250
+request (`memAnswer`), its `memAt` body on `memStateOf` when it has one, else its `mem` body; any
+other body kernel by itself (`bodyAnswer`). -/
 def answerOf (f : Exec.Cdna5.Form) : Option Answer :=
-  match f.mem with
-  | some b => some (memAnswer b)
-  | none =>
+  match f.memAt, f.mem with
+  | some b, _ => some fun req => memAnswer (fun c i => b c i (memStateOf req c)) req
+  | none, some b => some (memAnswer b)
+  | none, none =>
     match f.kernel with
     | .body b => some (bodyAnswer b)
     | .full _ => none

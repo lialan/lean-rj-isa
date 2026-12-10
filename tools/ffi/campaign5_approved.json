@@ -29,6 +29,13 @@
   },
   {
    "status": "decided",
+   "classes": ["GlobalStoreAsyncFromLdsB8Vglobal", "GlobalStoreAsyncFromLdsB32Vglobal",
+               "GlobalStoreAsyncFromLdsB64Vglobal", "GlobalStoreAsyncFromLdsB128Vglobal"],
+   "reason": "*",
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests; RjIsaFfi.Cdna5.nativeMemClasses"
+  },
+  {
+   "status": "decided",
    "classes": ["SGetShaderCyclesU64Sop1"],
    "kinds": ["cuinput"],
    "reason": "not_covered",
@@ -96,12 +103,6 @@
    "reason": "model_gap",
    "detail_regex": "^HWREG [0-9]+ is not MODE: its state is outside the request$",
    "why": "S_SETREG_IMM32_B32 is served for MODE only (RjIsaFfi.Cdna5.setregAnswer); another HWREG's state (TRAP_CTRL, STATE_PRIV, the exception, XNACK and scheduling words) is not in the request (vm/amdgpu/hwreg.cpp:757-951, 1071-1141 @ e74d2436)"
-  },
-  {
-   "status": "open",
-   "kinds": ["noform", "mem"],
-   "reason": "not_covered",
-   "why": "memory classes: no cdna5 form until the memory families land (p8-mem1, p8-mem2), then served through the memory request path except tensor DMA and cluster multicast"
   }
  ]
 }

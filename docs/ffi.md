@@ -1207,21 +1207,32 @@ mismatch. The contract test keeps that request as a fixture.
 `RjIsaFfi.Cdna5.answer` serves every class of `RjIsa.Exec.Table.forms5` whose form has a body
 kernel (`Kernel.body`) or a memory body (`Form.mem`). The production path is cdna4's
 `Cdna4.execExec`, which runs the read program on the batch with the Lean decode's instruction
-carrier; a memory body runs the same way (`runMemRd`). These classes are not served and run
+carrier; a memory body runs the same way (`runMemRd`). A VFLAT body that translates private
+addresses (`Form.memAt`) also reads the wave's scratch lane size, so the adapter runs it on
+`memStateOf`: `WaveState.dispatchRaw` with the header's `scratch_lane_size`. Theorem
+`memVflat_memAt_laneSize` shows that such a body reads no other part of that state, and a
+`#guard` checks that every `memAt` class is a VFLAT class. These classes are not served and run
 natively:
 - full-state kernels (`Kernel.full`): S_GETREG, S_SETREG_B32, S_SLEEP*, S_SENDMSG_RTN* and the
   barrier forms, and S_SETREG_IMM32_B32 for any HWREG but MODE (see below);
 - class 7, `s_get_shader_cycles_u64`. It reads the engine's global time, which the request does
   not carry, and the SCTRL table fixes `CuInputs` at its defaults;
 - the tensor DMA (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) and the cluster multicast loads
-  (`CLUSTER_LOAD_*`), by design (`nativeMemClasses`).
+  (`CLUSTER_LOAD_*`), by design (`nativeMemClasses`);
+- the async stores from LDS (`GLOBAL_STORE_ASYNC_FROM_LDS_*`, `nativeMemClasses`). The native
+  callback copies each lane's LDS source bytes into the request's store data
+  (`vglobal_exec.cpp:2025-2035`). The request carries no LDS contents, and the Lean body leaves a
+  zero payload for the issue boundary to fill (`Mem.Cdna5.Flat.Spec.form`). In the campaign
+  these classes gave 4 shadow mismatches on `store_data` and 4 failing lean-mode gtests before
+  they were made native.
 
 **S_SETREG_IMM32_B32 to MODE** (`setregAnswer`). On gfx1250 the MODE write of
 `S_SETREG_IMM32_B32` also arms the `S_SET_VGPR_MSB` hazard latch, so the class has a full-state
 kernel. For a MODE HWREG, `write_hwreg_field` reads only MODE and the literal, and changes only
 MODE and the latch. The answer runs the form's own kernel on the request's wave (`waveOf`:
-`WaveState.dispatchRaw` with the header's words). It replies with the MODE write and the
-`setreg_vgpr_msb_hazard` event. It is a model gap when the kernel changes anything else that it
+`WaveState.dispatchRaw` with the header's words). It replies with the MODE write and, when the
+kernel armed the latch, the `setreg_vgpr_msb_hazard` event (gfx1250 arms it, gfx1251 has no
+fixup and does not). It is a model gap when the kernel changes anything else that it
 checks (`setregOthersKept`). Any other HWREG is a model gap ("HWREG n is not MODE").
 
 ### Memory requests
@@ -1243,7 +1254,11 @@ The adapter handles the record as the cdna4 adapter does (`../lean_mem_cdna4.h`)
 - In `shadow` mode it compares the native callback's request field by field with the state built
   from the record (`mem::compare`), and the presence of a request.
 
-The library covers 1,235 of the 1,623 classes.
+The library covers 1,595 of the 1,623 classes: 1,235 body kernels, 359 memory bodies and
+S_SETREG_IMM32_B32. The other 28 are:
+- the 14 full-state kernels;
+- class 7;
+- the 13 tensor DMA (2), cluster multicast (7) and async store from LDS (4) classes.
 
 ### Modes and reports
 
@@ -1285,8 +1300,13 @@ The contract test covers:
 - every request rejection;
 - the cdna4 entry unchanged: a version 4 request is served and a version 5 request is rejected;
 - the memory request records of `s_load_b32`, `ds_load_b32` and `ds_store_b32`;
-- `s_setreg_imm32_b32`: the MODE write with the hazard latch event, a model gap for TRAP_CTRL,
-  and the event valid in version 5 only;
+- `flat_load_b32` on addresses above FLAT_SCRATCH: with a scratch lane size of 0 they stay
+  global, and with 0x100 the body translates them as private;
+- `s_setreg_imm32_b32`:
+  - the MODE write on gfx1250, with the hazard latch event;
+  - the same write on gfx1251, which does not arm the latch;
+  - a model gap for TRAP_CTRL;
+  - the event valid in version 5 only;
 - the campaign's triage fixtures (docs/campaign5.md, "Triage").
 
 `ffi5_contract_test LIB --replay LOG` re-runs the cdna5 records of a shadow log byte for byte.
@@ -1317,7 +1337,8 @@ has the cdna4 measurement.
 ### Limits of version 5
 
 - Full-state kernels and class 7 run natively (see "Served classes"). Tensor DMA and cluster
-  multicast stay native by design (docs/campaign5.md).
+  multicast stay native by design. The async stores from LDS stay native because the request
+  carries no LDS contents. docs/campaign5.md, "Unserved paths", lists each class with its reason.
 - In `lean` mode the SWMMAC classes' reads of their destination (the tied accumulator) are not
   published as reads, as for every destination operand.
 - The cdna4 limits above apply (register callbacks in `lean` mode, uncompared events).
