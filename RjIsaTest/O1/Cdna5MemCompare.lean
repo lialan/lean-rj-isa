@@ -2,6 +2,7 @@
 import RjIsaTest.O1.MemImage
 import RjIsaTest.O1.Cdna5MemRequest
 import RjIsaTest.O1.Cdna5MemIssue
+import RjIsaTest.O1.Cdna5MemTensor
 
 /-!
 # cdna5 O1 memory records: round trip and callback verdict
@@ -89,6 +90,13 @@ def callbackRoundTrip (cr : Rec) (pre : WaveState c) : Except String Unit := do
 DMA (`TENSOR_LOAD_TO_LDS`, `TENSOR_STORE_FROM_LDS`) records it with no fields
 (`oracle/isarec/comparator_mem_cdna5.json`). -/
 def otherTag : String := "other"
+
+/-- The tensor DMA classes: their callback request is the `other` request, and
+`isatest_o1_mem_cdna5` tallies their `tensorVerdict` under boundary `tensor`. -/
+def tensorClasses : List Nat := [1447, 1448]
+
+#guard tensorClasses.map (fun k => Decode.Cdna5.Gen.classes[k]?.map (·.ir)) ==
+  [some "TENSOR_LOAD_TO_LDS", some "TENSOR_STORE_FROM_LDS"]
 
 /-- `MemRec.parse` for a cdna5 record: a boundary whose request tag is `other` must have an empty
 request (resp. request delta) and parses as a field-less request of that tag. -/
