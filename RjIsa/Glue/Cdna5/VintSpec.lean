@@ -113,7 +113,7 @@ inductive Shape where
   | packedPerm (m : Mirror) (bits : Nat) (d a b c : Slot)
   | permlane16 (m : Mirror) (cross isVar : Bool) (mods : List Term) (d a sel hi : Slot)
   | permlane64
-  | groupPerm (m : Mirror) (k : Glue.Cdna5.PermKind) (d a sel width : Slot)
+  | groupPerm (m : Mirror) (k : PermKind) (d a sel width : Slot)
   | permlaneIdx (d a width : Slot)
   | readLane (first : Bool) (d a lane : Slot)
   | writeLane (d a sel : Slot)

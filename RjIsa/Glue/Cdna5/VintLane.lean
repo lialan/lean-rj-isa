@@ -15,10 +15,22 @@ source lanes (`DS_BPERMUTE_FI_B32`) sees every lane; the other entries consume t
 read masks only (`valu_permutation_lanes`, EXEC), which the glue reads.
 -/
 
+namespace RjIsa.Exec.Cdna5.Vint
+
+/-- The permutation kinds of `valu_permutation_source` the cdna5 bodies use.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:129-142 @ e74d2436 -/
+inductive PermKind where
+  | perm16 | x16 | bcast | down | up | xor
+  deriving DecidableEq, Repr
+
+end RjIsa.Exec.Cdna5.Vint
+
 namespace RjIsa.Glue.Cdna5
 
 open RjIsa.Operand (Rd Write failed execMaskP execRawP vgprWriteMaskP getCell validOperandVgprRange)
 open RjIsa.Operand.Cdna5 RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Exec.Hand.Cdna5 RjArith
+open RjIsa.Exec.Cdna5.Vint (PermKind)
 
 /-- `execute_read_lane<First>`: the selected lane (`First`: the lowest EXEC lane, lane 0 for an
 empty EXEC; otherwise `lane mod 32`) of the source (`read_scalar_selected_lane`); nothing more
@@ -140,13 +152,6 @@ def executePermlaneSwap16 (c : WaveConfig) (dst src : Opnd) : Body := do
     return { writes := rs ++ w1 ++ w2 }
 
 /-! ## VALU lane permutations -/
-
-/-- The permutation kinds of `valu_permutation_source` the cdna5 bodies use.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:129-142 @ e74d2436 -/
-inductive PermKind where
-  | perm16 | x16 | bcast | down | up | xor
-  deriving DecidableEq, Repr
 
 /-- `valu_permutation_source`: the source lane of `lane`.
 

@@ -308,7 +308,9 @@ def executeQsad (c : WaveConfig) (name : String) (m : Mirror) (flags mods : BitV
     let ws ← liftRd (writeWordsP c dst mask out (List.range 4))
     return { writes := rs ++ ws }
 
-/-- An entry operand of `k` Wave32 VGPRs of a source read as a word (`k = 1`) or a pair. -/
+/-- An entry operand of `k` Wave32 VGPRs of a source read as a word (`k = 1`) or a pair.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/rj_arith_lane_exec.h:460-478 @ e74d2436 -/
 def regsOf (k : Nat) (v1 : Nat → BitVec 32) (v2 : Nat → BitVec 64) : RjArith.Operand :=
   if k == 1 then lanes32 v1 else pair32 v2
 
