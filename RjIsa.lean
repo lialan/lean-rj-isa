@@ -143,3 +143,4 @@ import RjIsa.Logic.Export.Gen.Pr237629_v3p3_v2p3_3_2_2
 import RjIsa.Logic.Export.Gen.Pr243196_or_sext_bool
 import RjIsa.Logic.Export.Gen.Pr243196_or_sext_bool_uniform_cond
 -- export:end
+import RjIsa.Mem.Cdna5.Request
