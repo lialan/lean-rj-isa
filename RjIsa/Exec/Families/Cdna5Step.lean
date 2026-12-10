@@ -16,8 +16,9 @@ the instruction carrier `Exec.Cdna5.Inst` (built by hand, or from the cdna5 deco
   counter; clear the pending ALU causes; `s_trap` / `s_code_end` take the trap path (`trapIssue`:
   trap entry with the GFX12.5 wave-state layout, `enterTrapHandler5`, or `s_code_end`'s fatal
   halt, or `s_trap`'s PC advance); an indirect PC write checks its target (`indirect`);
-  otherwise execute locked and finish like cdna4 (`Step.finish`: a failed instruction halts with
-  PC at the instruction, else PC advances).
+  otherwise execute locked and finish (`finish`: a failed instruction halts with PC at the
+  instruction, else PC advances; pending ALU causes under the trap enables are offered to the ALU
+  exception handler, which declines, as the wave machine does on cdna4: `Machine.finishD`).
 
 Differences from the cdna4 locked step (`Step.lockedX`):
 
@@ -31,8 +32,9 @@ Differences from the cdna4 locked step (`Step.lockedX`):
 clears the hazard latch itself (`begin_trap`) when the instruction proceeds.
 
 Not modeled here: static ISA diagnostics, memory, the async window (whose submit clears the
-latch), ALU exception delivery, an illegal-instruction handler for `s_code_end` (the CU has none:
-the wave takes the fatal halt).
+latch), an illegal-instruction handler for `s_code_end` (the CU has none: the wave takes the fatal
+halt). Handlers decline (`docs/machine.md`, "Handlers"): an ALU exception offer is recorded in
+`Effects.aluExceptions` and the PC advances.
 -/
 
 namespace RjIsa.Step.Cdna5
@@ -172,6 +174,36 @@ def trapIssue (f : Form) (i : Inst) (s : WaveState c) (size : BitVec 64) (enters
     let t := { s with pc := s.pc + size }
     .done t { step := runnable t } []
 
+/-- The tail of an issue after the locked body ran on `s` (the state at the instruction) and its
+writes gave `t` (`Step.finish` with the ALU exception handler of the wave machine,
+`Machine.finishD`):
+
+1. on an execution error, `fail_current_instruction`: PC back at the instruction and the dispatch
+   cancelled (the wave halts; the error stays visible);
+2. a halted wave (`s_endpgm` with nothing outstanding) stops: no PC advance;
+3. otherwise the PC advances by the size (onto a written target); pending causes under the trap
+   enables (`alu_exception_trap_enables`: TRAP_CTRL on gfx1250) are offered to the ALU exception
+   handler, which declines (`Effects.aluExceptions`); a return from the trap handler that leaves the
+   wave debug-halted after MSG_INTERRUPT notifies the trap completion.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:3759-3782 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4136-4164 @ e74d2436 -/
+def finish (s : WaveState c) (size : BitVec 64) (t : WaveState c) (r : Result) : Outcome c :=
+  let t := afterBody t r
+  let fx : Effects := { sendmsg := Event.sendmsgs r.events, events := r.events }
+  if t.execError.isSome then
+    .done { t with pc := s.pc, run := .halted } { fx with cancelled := true } []
+  else if t.isHalted then
+    .done t { fx with halted := true } r.allow
+  else
+    let u := { t with pc := t.pc + size }
+    let offered := if t.trap.pendingAluCauses &&& t.aluExceptionTrapEnables != 0 then
+      [t.trap.pendingAluCauses.toNat] else []
+    let ret := s.trap.inTrapHandler && !u.trap.inTrapHandler && u.trap.debugHalted &&
+      u.trap.interruptSent
+    .done u { fx with step := runnable u, aluExceptions := offered,
+                      events := r.events ++ (if ret then [.notifyTrapComplete] else []) } r.allow
+
 /-- An indirect PC write (`s_set_pc_i64`, `s_swap_pc_i64`) reads its target first
 (`src_operand(0)`, 64 bits, with its diagnostics): a failed read fails the instruction, target 0
 ends the program like `s_endpgm` (no PC advance, the hazard latch untouched), any other target
@@ -202,7 +234,7 @@ def indirect (c : WaveConfig) (f : Form) (i : Inst) (s : WaveState c) (size : Bi
 3. clear the pending ALU causes;
 4. `s_trap` / `s_code_end` take the trap path (`trapIssue`); their bodies never run;
 5. an indirect PC write checks its target (`indirect`);
-6. otherwise execute locked and finish (`Step.finish`).
+6. otherwise execute locked and finish (`finish`).
 
 No cdna5 class is VSKIP-affected, so MODE.VSKIP skips nothing.
 

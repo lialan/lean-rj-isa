@@ -57,12 +57,16 @@ def fill (ic : ICache) (line : Nat) : ICache :=
 end ICache
 
 /-- A memory request retained after an `unavailable` attempt (`PipelineEntry`): the request with
-its progress, its wait-counter tokens and the issue PC (the memory-violation offer's PC). -/
-structure Retained where
-  pending : Pending
+its progress (`P`, the in-flight request of the ISA: `Pending` on cdna4), its wait-counter tokens
+and the issue PC (the memory-violation offer's PC). -/
+structure RetainedOf (P : Type) where
+  pending : P
   tokens : List WaitCounterType
   issuePc : BitVec 64
   deriving Repr
+
+/-- The cdna4 retained request. -/
+abbrev Retained := RetainedOf Pending
 
 /-- What the CU's handlers observed for a wave, in order (the O2 recorder's handlers all record
 and decline): instructions reaching execution (`onAmdgpuBeforeExecuteInstruction`: step, PC,
@@ -79,14 +83,17 @@ structure Obs where
   cycleReads : Array Nat := #[]
   deriving Repr, Inhabited
 
-/-- One resident wave. -/
-structure Slot (c : WaveConfig) where
+/-- One resident wave (`P`: the ISA's in-flight memory request, `RjIsa.Machine.Isa.Pend`). -/
+structure SlotOf (P : Type) (c : WaveConfig) where
   wave : WaveState c
-  retained : Option Retained := none
+  retained : Option (RetainedOf P) := none
   /-- The dispatch was cancelled (`abort_dispatch`, `handle_terminal_vm_fault`): the wave halted
   without ending normally. -/
   cancelled : Bool := false
   obs : Obs := {}
+
+/-- A cdna4 wave slot. -/
+abbrev Slot (c : WaveConfig) := SlotOf Pending c
 
 /-- What the CU owns and its waves share. -/
 structure Cu where
@@ -98,10 +105,13 @@ structure Cu where
   /-- `step()` calls so far (the index of `Inputs.releases` and `Inputs.barrier`). -/
   steps : Nat := 0
 
-/-- The single-wave machine. -/
-structure State (c : WaveConfig) where
-  slot : Slot c
+/-- The single-wave machine (`P`: the ISA's in-flight memory request). -/
+structure StateOf (P : Type) (c : WaveConfig) where
+  slot : SlotOf P c
   cu : Cu
+
+/-- The cdna4 single-wave machine. -/
+abbrev State (c : WaveConfig) := StateOf Pending c
 
 /-- Inputs from outside the CU. -/
 structure Inputs where
