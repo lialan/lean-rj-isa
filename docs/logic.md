@@ -352,6 +352,80 @@ address set and memory window of memory regions; per-exit labels and the branch 
 control-flow regions; per-instruction read and write sets (the step footprint has to be
 re-derived); and the values of the frame items (only their names).
 
+## Program logic on gfx1250
+
+The definitions and rules above are generic over the issue step and the machine. The gfx1250
+instances are in `RjIsa/Logic/Cdna5/`:
+
+* `Wave.lean` (V3):
+  * `issueStep c table` classifies `Step.Cdna5.issueWords` as a `Logic.Step`. `issueWords`
+    decodes with the gfx1250 features, then runs `Step.Cdna5.issue` over a cdna5 class table
+    (`Exec.Table.forms5` by default).
+  * `machine c table` is `Wave.machine c (issueStep c table)`.
+  * `aluMachine` keeps only plain ALU issues (`plainIssue`): no memory class, no class that
+    reads CU values, no clock read, the sleep counter and the CU view kept, and no pending
+    memory trap.
+  * `reach_of_alu` and `Equiv.of_alu` carry results from `aluMachine` to `machine`.
+  * `issue_alu` is the step equation of a plain body: `issuePost s ws n` applies the writes on
+    `issuePre`, then advances the PC by `4n`.
+* `MachineWave.lean` (V3/V4):
+  * `isaMachine I c table inp` is the machine of any ISA bundle `I` as a `Logic.Machine`. For
+    gfx950, `isaMachine_cdna4` shows it is the existing `MachineWave.machine`.
+  * `mmachine` is the gfx1250 instance (`Isa.cdna5`).
+  * Step lemmas: `machine_step_issue`, `step_alu_cu`, `issueWords_withCuInputs`,
+    `machine_step_halted`.
+* `MachineLift.lean` (V4):
+  * `Equiv.lift` lifts an `aluMachine` equivalence to `mmachine`, with the code in memory.
+  * Its precondition `MPre` is the issue-level precondition, `Idle` (which here includes "no
+    pending memory trap") and both codes `Loaded`. `mpre_sat` shows `MPre` is satisfiable.
+
+The gfx1250 V5 theorems are stated over these machines (`docs/v5.md`, "V5 on gfx1250").
+
+## rj_isa_diff export on gfx1250
+
+`export_lean.py --arch cdna5` exports gfx1250 wave32 region pairs. The default, `--arch cdna4`,
+is the gfx950 export above, and its output is unchanged byte for byte.
+
+* Vocabulary: `RjIsa/Logic/Export/Cdna5/Basic.lean` (namespace `RjIsa.Logic.Export.Cdna5`).
+  * The contract data are the gfx950 export's types: `Key`, `Constraint`, `Item`, `Contract`,
+    `FrameItem`.
+  * `cfg` is `WaveConfig.gfx1250Full` and `machine` is `Logic.Cdna5.machine cfg`.
+  * `Pre k` is `Contract.Pre` plus two facts that rj_isa_diff's gfx1250 wave fixes: no pending
+    memory trap (`noMemTrap`), and every lane in the VGPR write mask (`writeMask`).
+  * `Obs k`, `InputsOnly` and `Preserves` are as on gfx950, over lanes 0-31.
+* Modules: `RjIsa/Logic/Export/Cdna5/Gen/*.lean`, from `oracle/isadiff/cdna5/manifest.json`. The
+  generator also writes the index `Cdna5/Gen.lean` and the `export5` block of `RjIsa.lean`.
+  * Each module states `goal`, `inputs` and `frame` as on gfx950.
+  * It adds `keep := KeepsInactive machine (Pre contract) keepInactive rOld rNew`. This is the
+    contract's `vgpr_keep_inactive`: on the lanes outside the entry EXEC, new's exit agrees with
+    old's on the listed VGPRs.
+  * `full := goal ∧ inputs ∧ frame ∧ keep`.
+* Contract fields beyond the gfx950 table:
+  * `target` must be `gfx1250` and `wave` must be `wave32` (otherwise R1).
+  * `vgpr_undef_inactive_old` and `vgpr_undef_inactive_new` mark undefined inactive input lanes.
+    The goal compares them exactly, and the module docstring notes it.
+  * `vgpr_keep_inactive` becomes `keep`.
+  * The target has 106 SGPRs.
+* Proofs: `RjIsa/Logic/Export/Cdna5/Adapt.lean`.
+  * `ready_of_pre`: the MODE banks are 0, so `Pre` implies `Ready`.
+  * `StepAt` and `Prog` are as on gfx950, with `VgprW` writes.
+  * `goal_of_v5` is as on gfx950.
+  * `keep_of_v5` needs every lane of each kept VGPR to be compared by the V5 theorem or outside
+    both footprints (`keepOk`). It uses that a run has one exit (`Reach.det`).
+
+| Module (`RjIsa.Logic.Export.Cdna5.Gen.`) | Window | proved |
+|---|---|---|
+| `Pr247220_permlane16_uniform` | `oracle/isadiff/cdna5/corpus/pr247220.ll` `permlane16_uniform`, 0x1308 | `goal`, `keep`: `Proofs.Pr247220_permlane16_uniform.goal_holds`, `keep_holds`, from `Examples.Cdna5.Pr247220.equivAt false` |
+| `Pr247220_permlanex16_uniform` | `permlanex16_uniform`, 0x1308 | `goal_holds`, `keep_holds`, from `equivAt true` |
+
+`scripts/ci_export_cdna5.sh` runs three checks:
+
+1. `--arch cdna4 gen --check`;
+2. `--arch cdna5 gen --check`;
+3. a build of the gfx1250 modules and their proofs.
+
+As on gfx950, `inputs` and `frame` are stated, not proved.
+
 ## What a proof means relative to rocjitsu
 
 A proof is a theorem about the Lean model, not about rocjitsu. The differential runs tie each form
@@ -385,4 +459,5 @@ and zero mismatches. The logic itself uses no axioms beyond `propext`, `Classica
 - rj_isa_diff exports Lean goals for straight-line gfx950 wave64 region pairs without memory
   ("rj_isa_diff export"). Memory, branches, NaN-tolerant and don't-care comparisons, register
   maps and other targets are refused with a reason; `inputs` and `frame` of the exported modules
-  are stated, not proved.
+  are stated, not proved. gfx1250 wave32 pairs export with `--arch cdna5` ("rj_isa_diff export on
+  gfx1250").
