@@ -353,13 +353,18 @@ a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
   handler at the issue boundary (P149, as gfx950's machine path does). The before-execute hook
   (`reachesExecute`) is not reached by an `s_trap` that enters a handler or an `s_code_end` until
   every counter has drained; no gfx1250 class is VSKIP-affected.
-* Memory classes (those with issue metadata, `Mem.Cdna5.Gen.Meta.classMeta`, as on gfx950) issue
-  through `Mem.Cdna5.Issue` taken apart by step (`RjIsa/Machine/Cdna5/Mem.lean`): `memIssue` is
-  the first `step()`, which keeps an `unavailable` request on its pipeline (`Pend`:
-  `Mem.Cdna5.Pipe.Inflight` with its tokens and issue PC), and `retryStep` re-initiates it at each
-  later `step()` (`tick_pipelines`). The VINT DS lane operations (`ds_swizzle_b32`,
-  `ds_*permute*_b32`) and the SCTRL memory encodings hand over no request and issue as ALU
-  classes. A tensor DMA request and a multicast load in a cluster of several workgroups are gaps.
+* Memory classes (those with issue metadata, `Mem.Cdna5.Gen.Meta.classMeta`, as on gfx950, and
+  the tensor DMA classes) issue through `Mem.Cdna5.Issue` taken apart by step
+  (`RjIsa/Machine/Cdna5/Mem.lean`): `memIssue` is the first `step()`, which keeps an
+  `unavailable` request on its pipeline (`Pend`: `Mem.Cdna5.Pipe.Inflight` with its tokens and
+  issue PC), and `retryStep` re-initiates it at each later `step()` (`tick_pipelines`). The
+  request comes from the wave's state: a VFLAT body (`memFormAt`) reads the scratch lane size from
+  it, and an async store from the LDS (`GLOBAL_STORE_ASYNC_FROM_LDS_*`, classes 1607-1610) gets
+  its payload from the CU's LDS at issue (`Pipe.ldsSourceData`). The memory classes are exactly
+  the classes with a memory body in `Exec.Table.forms5` (372, checked). The VINT DS lane
+  operations (`ds_swizzle_b32`, `ds_*permute*_b32`) and the SCTRL memory encodings hand over no
+  request and issue as ALU classes. A tensor DMA request and a multicast load in a cluster of
+  several workgroups are gaps.
 * Wave32 lane masks and the VGPR-MSB banks are wave state (`WaveConfig`, MODE[19:12]), so a bank
   selected by one instruction is the bank of the next.
 * A pending memory trap (P167: `pendingMemoryTrap`, left by a memory violation at the cdna5 issue
@@ -417,28 +422,26 @@ fetched window and the retry of a kept request (`issue_eq`, from `issueRouted_eq
 `issueRequest_eq`), and a wave that can issue at a memory class steps to that first step's
 result (`step_mem_done`, `step_mem_retained`).
 
-**Checks** (`RjIsa/Verify/MachineCdna5.lean`, gfx1250 words from `llvm-mc -mcpu=gfx1250`): a
-counted loop with a VGPR-MSB bank switch and the setreg latch; an ALU exception under the
-TRAP_CTRL enables (P149); `s_trap` with and without a handler; a jump to 0 (U108); `s_code_end`
-without a handler; a pending memory trap with a handler, unmaskable without one, maskable
-without one, and behind outstanding counters; ASYNCcnt, TENSORcnt and KMcnt released from
-outside; `MISALIGNED_SCALAR_DATA` once (`S_MOV_B64`, `S_LOAD_B64`, `S_BUFFER_LOAD_B32` SBASE,
-a tuple reaching VCC unchecked) and `V_DOT4_I32_IU8`'s IU-modifier report once; two waves on one
-CU (`runCu`) and a dispatch over two CUs (`runDispatch`); CU values reaching
-`s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`; an SMEM load, the same load after an
-`unavailable` access (VM_RETRY, then the retry in the next step), an LDS store and load, and a
-misaligned DS atomic whose pending memory trap is delivered at the next issue (cancel without a
-handler, trap entry with one). The P149 records (8 VFP, 1 VOPD) pass the O1
-issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
+**Checks** (`RjIsa/Verify/MachineCdna5.lean`, gfx1250 words from `llvm-mc -mcpu=gfx1250`): a counted
+loop with a VGPR-MSB bank switch and the setreg latch; an ALU exception under the TRAP_CTRL enables
+(P149); `s_trap` with and without a handler; a jump to 0 (U108); `s_code_end` without a handler; a
+pending memory trap with a handler, unmaskable without one, maskable without one, and behind
+outstanding counters; ASYNCcnt, TENSORcnt and KMcnt released from outside; `MISALIGNED_SCALAR_DATA`
+once (`S_MOV_B64`, `S_LOAD_B64`, `S_BUFFER_LOAD_B32` SBASE, a tuple reaching VCC unchecked) and
+`V_DOT4_I32_IU8`'s IU-modifier report once; two waves on one CU (`runCu`) and a dispatch over two
+CUs (`runDispatch`); CU values reaching `s_get_shader_cycles_u64` and `s_sendmsg_rtn_b64`; an SMEM
+load, the same load after an `unavailable` access (VM_RETRY, then the retry in the next step), an
+LDS store and load, and a misaligned DS atomic whose pending memory trap is delivered at the next
+issue (cancel without a handler, trap entry with one); a global load, store, async store from the
+LDS and FLAT load; `tensor_load_to_lds` stopping at a gap. The P149 records (8 VFP, 1 VOPD) pass the
+O1 issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
 
-**Gaps.** Everything listed for gfx950, plus: the machine's memory step drops what
-`Mem.Cdna5.Issue` returns besides the step (`Ext`: the routed accesses' DDS lane masks and forced
-L1 bypass), which changes no state (decided); the memory classes `Mem.Cdna5.Issue` does not
-cover yet are gaps (forms without a memory body, until p8-mem2's FLAT/GLOBAL/SCRATCH bodies);
-memory classes stop at a gap when pending ALU-exception causes meet the trap enables (as on
-gfx950); tensor DMA, named and cluster barriers and multicast are p8-cluster's; the launch of
-gfx1250 code objects and the CP's per-dispatch initialisation (user SGPRs, work-item VGPRs,
-descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") are p8-launch5's.
+**Gaps.** Everything listed for gfx950, plus: the machine's memory step drops what `Mem.Cdna5.Issue`
+returns besides the step (`Ext`: the routed accesses' DDS lane masks and forced L1 bypass), which
+changes no state (decided); memory classes stop at a gap when pending ALU-exception causes meet the
+trap enables (as on gfx950); tensor DMA, named and cluster barriers and multicast are p8-cluster's;
+the launch of gfx1250 code objects and the CP's per-dispatch initialisation (user SGPRs, work-item
+VGPRs, descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") are p8-launch5's.
 
 ## O2 region oracle, cdna5
 
