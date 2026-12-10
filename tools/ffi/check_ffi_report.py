@@ -11,9 +11,10 @@ EXPR compares one value of the report's `totals` with a number: `name==N`, `name
 or run natively by a guard (Level B). --class NAME:EXPR compares one counter of the per-class
 row of class NAME (a class the run did not execute has every counter 0). --modes requires the
 report's mode list. Prints the totals, a Level B summary (served, with memory requests, events,
-DPP and SDWA words, fallbacks by reason, compared, allowed differences, mismatches, diagnostics)
-and the rows of the --class classes, then the batch misses of each class (count and first
-reason); exit status 1 when a check fails.
+DPP and SDWA words, fallbacks by reason, compared, allowed differences, clock allowances,
+mismatches, diagnostics) and the rows of the --class classes, then the batch misses of each class
+(count and first reason) and every fallback detail of each class (`fallback_details`); exit status
+1 when a check fails.
 """
 
 import argparse
@@ -21,12 +22,12 @@ import json
 import re
 import sys
 
-# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v5).
+# Level B counters (lean_backend_cdna4.cpp, kCounterNames; report schema v6).
 LEVEL_B = ["calls", "guard", "not_covered", "model_gap", "batch_miss", "served",
            "effect_unsupported", "effect_memory", "served_allowance", "served_memory",
            "served_events", "served_dpp", "served_sdwa", "shadow_compared", "shadow_mismatched",
-           "shadow_allowed", "shadow_allowed_words", "shadow_events_uncompared", "ub_lean",
-           "shadow_ub_native", "shadow_ub_differ"]
+           "shadow_allowed", "shadow_allowed_words", "shadow_clock_allowed",
+           "shadow_events_uncompared", "ub_lean", "shadow_ub_native", "shadow_ub_differ"]
 
 
 def summary(t):
@@ -40,7 +41,8 @@ def summary(t):
             f"{t.get('served_dpp', 0)}, SDWA {t.get('served_sdwa', 0)}); fallback "
             + ", ".join(f"{k} {v}" for k, v in fb.items())
             + f"; compared {t.get('shadow_compared', 0)}, allowed {t.get('shadow_allowed', 0)} "
-            f"({t.get('shadow_allowed_words', 0)} words), mismatched "
+            f"({t.get('shadow_allowed_words', 0)} words), clock allowances "
+            f"{t.get('shadow_clock_allowed', 0)}, mismatched "
             f"{t.get('shadow_mismatched', 0)}; diagnostics: Lean {t.get('ub_lean', 0)}, native "
             f"{t.get('shadow_ub_native', 0)}, calls differing {t.get('shadow_ub_differ', 0)}")
 
@@ -101,6 +103,13 @@ def main():
         if row.get("batch_miss", 0):
             print(f"  batch_miss {row['class']}: {row['batch_miss']} of {row['calls']} calls; "
                   f"first: {row.get('first_batch_miss', '')}")
+    # Every fallback detail (report schema v6): kind, calls and the detail text.
+    for row in r.get("per_class", []):
+        for d in row.get("fallback_details", []):
+            print(f"  fallback {row['class']}: {d['kind']} {d['calls']}: {d['detail']}")
+        if row.get("fallback_details_other", 0):
+            print(f"  fallback {row['class']}: {row['fallback_details_other']} calls with "
+                  f"further details")
     for b in bad:
         print("FAIL", b)
     sys.exit(1 if bad else 0)

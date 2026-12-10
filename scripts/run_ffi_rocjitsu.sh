@@ -13,10 +13,11 @@
 #      effect, no allowance, no mismatch; memory requests served and compared), and with the
 #      config key; the resident-page store/load kernel (tools/ffi/mem_pair.py): lean and shadow
 #      equal to native, each pilot memory class served with its request and compared; the
-#      events/HWREG kernel and the DPP/SDWA kernel with the docs/v5.md windows
-#      (tools/ffi/ffi_kernels.py): lean and shadow equal to native, each event class served with
-#      its events and compared, the HWREG classes and every DPP/SDWA modifier path served and
-#      compared, every docs/v5.md class compared, no model gap, no mismatch;
+#      events/HWREG kernel, the DPP/SDWA kernel with the docs/v5.md windows and the VGPR indexing
+#      kernel (tools/ffi/ffi_kernels.py): lean and shadow equal to native, each event class served
+#      with its events and compared, the HWREG classes and every DPP/SDWA modifier path served and
+#      compared, every docs/v5.md class compared, v_mov_b32 with indexed sources and destinations
+#      served and compared, no model gap, no mismatch;
 #   4. the pilot fixture (oracle/pilot, docs/pilot.md) natively, in lean mode and in shadow mode:
 #      equal to oracle/pilot/manifest.json, each pilot class served and compared exactly as often
 #      as the manifest's dynamic count, no fallback, no mismatch; and in loose arithmetic
@@ -130,7 +131,7 @@ step "Level B: the resident-page store/load pair (ffi/test/mem_pair.s) natively,
 python3 -I tools/ffi/mem_pair.py --exe "$OUT/mempair/native_launch" --out "$OUT/runs/mem_pair" \
   --lib "$LIB" --leanshared "$LEANSHARED"
 
-step "Level B: the events/HWREG and DPP/SDWA kernels (ffi/test/ffi_events.s, ffi_modifiers.s) natively, in lean and in shadow mode"
+step "Level B: the events/HWREG, DPP/SDWA and VGPR indexing kernels (ffi/test/ffi_events.s, ffi_modifiers.s, ffi_gpr_idx.s) natively, in lean and in shadow mode"
 python3 -I tools/ffi/build_ffi_harness.py --rjb "$BUILD" --rj "$RJ" \
   --source ffi/test/kernel_launch.cpp --out "$OUT/kernels" > "$OUT/kernels.build.log"
 python3 -I tools/ffi/ffi_kernels.py --exe "$OUT/kernels/native_launch" --out "$OUT/runs/kernels" \
