@@ -176,3 +176,4 @@ import RjIsa.Machine.IsaWorkgroup
 import RjIsa.Machine.IsaDispatch
 import RjIsa.Verify.MachineCdna5Step
 import RjIsa.Verify.MachineCdna5Mem
+import RjIsa.Verify.Cdna5V1
