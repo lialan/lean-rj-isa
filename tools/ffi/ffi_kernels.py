@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""The events/HWREG and DPP/SDWA kernels of the Level B check (docs/ffi.md, "Events",
-"Modifier paths").
+"""The events/HWREG, DPP/SDWA and VGPR indexing kernels of the Level B check (docs/ffi.md,
+"Events", "Modifier paths", "Register batch").
 
   ffi_kernels.py --exe HARNESS --out DIR --lib LIB --leanshared LIBLEANSHARED [--config CONFIG]
 
-Assembles ffi/test/ffi_events.s and ffi/test/ffi_modifiers.s (ROCm clang and ld.lld), runs each
+Assembles ffi/test/ffi_events.s, ffi_modifiers.s and ffi_gpr_idx.s (ROCm clang and ld.lld), runs each
 with HARNESS (ffi/test/kernel_launch.cpp built by build_ffi_harness.py) natively, in lean mode and
 in shadow mode with LIB, and checks:
   * native: the completion signal is 0, every wave halts without an execution error; ffi_events:
     the HWREG reads of the trap addresses, MODE after the writes and after the restore, M0, and
     one message per wave; ffi_modifiers: the before and after windows of each docs/v5.md case
     study agree on their live-out rows, and loop_count on its unrolled result, with a full and
-    with a partial EXEC;
+    with a partial EXEC; ffi_gpr_idx: the indexed source, destination and partial-EXEC rows hold
+    the values the kernel's comment gives;
   * lean and shadow equal native: the output bytes, the halted waves, the messages and the
     plugin event counts (in lean mode the register callbacks are the adapter's, which publishes
     a read of each source operand on EXEC and one write per destination register: their counts
     are reported per mnemonic where they differ, not checked);
   * the reports: no model gap, no fallback for an effect, no mismatch; each event class served
     with its events (lean) and compared (shadow); the HWREG classes served and compared; every
-    DPP and SDWA class of ffi_modifiers served and compared on its modifier path; every class of
-    the docs/v5.md windows compared (the V6 classes 61, 63, 138, 570, 571, 864, the DPP path of
+    DPP and SDWA class of ffi_modifiers served and compared on its modifier path; ffi_gpr_idx:
+    v_mov_b32 and s_set_gpr_idx_on/off served and compared (the batch holds the indexed VGPRs);
+    every class of the docs/v5.md windows compared (the V6 classes 61, 63, 138, 570, 571, 864, the DPP path of
     265, and 496, 804, 128, 79 and 647 of the divergent variants, loop_count and #237629 among
     them).
 Prints, per class, served / compared / mismatched, the event and modifier counts and the
@@ -76,7 +78,19 @@ KERNELS = {
     # name: (source, grid, block, waves, out pages)
     "ffi_events": ("ffi/test/ffi_events.s", 256, 128, 4, 1),
     "ffi_modifiers": ("ffi/test/ffi_modifiers.s", 64, 64, 1, 10),
+    "ffi_gpr_idx": ("ffi/test/ffi_gpr_idx.s", 64, 64, 1, 1),
 }
+GPR_IDX_CLASSES = ["VMovB32Vop1", "SSetGprIdxOnSopc", "SSetGprIdxOffSopp"]
+
+
+def gpr_idx_rows():
+    """The rows ffi_gpr_idx.s stores (its comment): vK = 0x10000 * K + lane before the cases."""
+    f = lambda k, l: 0x10000 * k + l
+    partial = lambda l: f(12, l) if EXEC_PARTIAL >> l & 1 else f(44, l)
+    return [[f(13, l) for l in range(64)], [f(14, l) for l in range(64)],
+            [f(20, l) for l in range(64)], [f(11, l) for l in range(64)],
+            [f(30, l) for l in range(64)], [f(12, l) for l in range(64)],
+            [f(40, l) for l in range(64)], [partial(l) for l in range(64)]]
 
 
 def words(hexs):
@@ -92,6 +106,8 @@ def inputs(kernel):
     """The input region of a kernel, as bytes."""
     if kernel == "ffi_events":
         return b"".join(struct.pack("<I", 0xC0DE0000 + i) for i in range(1024))
+    if kernel == "ffi_gpr_idx":
+        return bytes(256)
     a = [(0x9E3779B9 * (l + 1)) & 0xFFFFFFFF for l in range(64)]
     b = [(0x85EBCA6B * (l + 3) ^ 0x5BD1E995) & 0xFFFFFFFF for l in range(64)]
     specials = [0x7FC00000, 0xFFC00001, 0x7F800000, 0xFF800000, 0x00000001, 0x80000000, 0,
@@ -146,6 +162,13 @@ def check_native(name, run):
             for k, v in want.items():
                 if r[k] != v:
                     bad.append(f"{name}: wave {w} word {k} = {r[k]:#x}, expected {v:#x}")
+    elif name == "ffi_gpr_idx":
+        rows = [out[64 * i:64 * i + 64] for i in range(len(out) // 64)]
+        for i, want in enumerate(gpr_idx_rows()):
+            if rows[i] != want:
+                lane = next(l for l in range(64) if rows[i][l] != want[l])
+                bad.append(f"{name}: row {i} lane {lane} = {rows[i][lane]:#x}, expected "
+                           f"{want[lane]:#x}")
     else:
         rows = [out[64 * i:64 * i + 64] for i in range(len(out) // 64)]
         per_pass = DPP_SDWA_ROWS + 2 * len(V5_ROWS)
@@ -224,6 +247,9 @@ def check_report(name, path, mode):
             need(c, "served_events", "event class")
         for c in HWREG_CLASSES:
             need(c, cmp, "HWREG class")
+    elif name == "ffi_gpr_idx":
+        for c in GPR_IDX_CLASSES:
+            need(c, cmp, "VGPR indexing")
     else:
         for c in DPP_CLASSES:
             need(c, "served_dpp", "DPP path")
@@ -298,7 +324,7 @@ def main():
         print("FAIL", b)
     if bad:
         return 1
-    print("PASSED: ffi_kernels (events, HWREG, DPP/SDWA, docs/v5.md windows)")
+    print("PASSED: ffi_kernels (events, HWREG, DPP/SDWA, docs/v5.md windows, VGPR indexing)")
     return 0
 
 

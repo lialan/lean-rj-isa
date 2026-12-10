@@ -153,10 +153,11 @@ it follows):
 - **shadow, zero semantic mismatch**: compared > 0, every class row partitions, and every
   mismatched call is non-semantic: a run's mismatching calls of a class count as non-semantic only
   when every one was logged and each logged record matches a triage entry with
-  `"semantic": false` (an input the two sides sample separately, such as a wall clock); they stay
-  listed with their classification;
+  `"semantic": false` (an input the two sides sample separately; the clock reads have their own
+  allowance, below); they stay listed with their classification;
 - **shadow, supported subset**: no unapproved fallback in shadow mode and every executed class
-  compared at least once;
+  compared at least once, except a class whose every shadow call is an approved fallback (it is
+  outside the supported subset and listed as `executed_only_on_approved_fallback`);
 - **lean passes**: every lean run passes its output check and no unapproved fallback occurs in
   lean mode;
 - **Lean serves ≥ 99%** of the eligible callbacks in lean mode and in shadow mode, every unserved
@@ -167,11 +168,23 @@ it follows):
   not a gfx950 case: it is listed with its skip location and not run in the other modes; a case
   that skips after a callback fails.
 
-An unserved path is approved when `tools/campaign/approved.json` has its class (or `*`), its reason
-and a substring of its detail, with the reason it is out of scope. Two approvals exist: wave32
-requests (gfx950 waves are wave64; one upstream test dispatches a 32-lane cdna4 wave) and
-lean-rj-arith's declared gap G3 (`Loose` transcendentals evaluated with the host's libm, which the
-fuzz harness selects).
+An unserved path is a class, suite, mode, reason and detail: model gaps and unsupported effects
+split by the adapter's per-class detail histogram (`fallback_details`, docs/ffi.md "Reports"; the
+calls beyond its 16 details per class form one path without a detail). A path is approved when an
+entry of `tools/campaign/approved.json` names its class (`class`, or a `classes` list; `*` is
+any), its reason, and its detail (`detail`: a substring; `detail_regex`: a match of the whole
+detail), and, with `"batch_miss": true`, every call of the path is a batch miss; `why` gives the
+reason it is out of scope. The approvals: wave32 requests (gfx950 waves are wave64; one upstream
+test dispatches a 32-lane cdna4 wave), lean-rj-arith's declared gap G3 (`Loose` transcendentals
+evaluated with the host's libm, which the fuzz harness selects), and three rocjitsu bugs the fuzz
+harness reaches, each limited to its classes, batch misses and the cells of its selector or field
+(issue log U94: scalar selectors 104/105; U95: AccVGPR source fields below 256; U96: MFMA source
+fields below 256).
+
+Shadow mode compares every result exactly, except the clock allowance: an `s_memtime` or
+`s_memrealtime` result is accepted when native's value is greater than the clock sample the
+request carries (native samples its clock again; docs/ffi.md "Allowances"). Those calls count as
+compared and as `shadow_clock_allowed`, reported per suite beside the comparisons.
 
 ## Triage
 
@@ -205,8 +218,8 @@ rather than generated from ExecSpec (p6-wire4's files, reported, not changed her
 
 The adapter counts callbacks only. The counters still missing (`campaign.json`
 `missing_counters`, with where they would go): issue attempts for every suite (simd_correctness
-calls `execute_instruction` directly), pre-callback exits by reason, the effective arithmetic
-flags per callback, and a per-class histogram of model-gap details (the report keeps the first).
+calls `execute_instruction` directly), pre-callback exits by reason, and the effective arithmetic
+flags per callback.
 
 ## CI
 
