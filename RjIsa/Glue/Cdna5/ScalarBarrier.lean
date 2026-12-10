@@ -88,7 +88,10 @@ def readId (c : WaveConfig) (o : Opnd) (s : WaveState c) : Int × WaveState c :=
   let (v, t) := runRead s (readScalar32P c o)
   (operandId v (sourceIsM0 o), t)
 
-/-- A body that leaves the state as it is. -/
+/-- A body that leaves the state as it is: a barrier operation that touches no counter
+(`barrier_signal` without a group or cluster returns at once).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/shared/execute_shared.h:264-272 @ e74d2436 -/
 def unchanged (s : WaveState c) : Except Gap (WaveState c × Result) := .ok (s, { writes := [] })
 
 /-- `execute_s_barrier_signal_sop1`: signal `id` with the M0 member count.

@@ -5,9 +5,10 @@ import RjIsa.Verify.StateHwreg
 /-!
 # Lemmas about the cdna5 SCTRL and BARRIER families (p8-scalar)
 
-V1 lemmas per glue shape for the forms of `RjIsa.Exec.Families.Cdna5.Sctrl.table` and
-`RjIsa.Exec.Families.Cdna5.Barrier.table`, instantiated for every form, at the cdna5 callback
-boundary of `RjIsa.Verify.Cdna5Scalar` (`KFrame`, `executeInstruction5_unchanged`).
+V1 lemmas per glue shape for the forms of `RjIsa.Exec.Families.Cdna5.Sctrl.table` and the
+SOP1/SOPP forms of the BARRIER family (`RjIsa.Exec.Families.Cdna5.Barrier.sopTable`; its DS
+barrier-arrive section is p8-mem1's), instantiated for every form, at the cdna5 callback boundary
+of `RjIsa.Verify.Cdna5Scalar` (`KFrame`, `executeInstruction5_unchanged`).
 
 * Writes ⊆ the ExecSpec write set: every form changes only the cells its class declares
   (`declared5`; `sctrl_kframe`, `barrier_kframe`): the PC for a branch, `s_set_pc_i64` and
@@ -28,8 +29,8 @@ boundary of `RjIsa.Verify.Cdna5Scalar` (`KFrame`, `executeInstruction5_unchanged
   (`sctrl_vgpr_unchanged`, `barrier_vgpr_unchanged`).
 * Slice factoring: an SCTRL class with a body kernel runs as the slice execution of its locked
   body (`sctrl_eq_slice`); the full kernels (`s_sendmsg_rtn_*`, `s_sleep*`, `s_getreg_b32`,
-  `s_setreg*`, every BARRIER class) change state outside the storage words or read CU state and
-  are framed on the state instead.
+  `s_setreg*`, every SOP1/SOPP BARRIER class) change state outside the storage words or read CU
+  state and are framed on the state instead.
 * Coverage: every listed class has a form (`sctrl_covers`, `barrier_covers`), the form of
   `RjIsa.Exec.Table.forms5` (`forms5_of_sctrl`, `forms5_of_barrier`).
 -/
@@ -143,14 +144,14 @@ theorem sRfeI64Sop1_frame (c : WaveConfig) (ssrc0 : Operand.Cdna5.Opnd) (size : 
 
 /-! ## Messages, halts, clocks -/
 
-theorem sGetShaderCyclesU64Sop1_frame (c : WaveConfig) (inp : CuInputs)
+theorem sGetShaderCyclesU64Sop1_frame (c : WaveConfig) (inp : Exec.Cdna5.CuInputs)
     (sdst : Operand.Cdna5.Opnd) : Frames (sGetShaderCyclesU64Sop1 c inp sdst) ScalarCell := by
   intro g r hr x hx
   simp only [sGetShaderCyclesU64Sop1, run_bindX, run_liftRd, run_pureX, Except.ok.injEq] at hr
   subst hr
   exact writeScalar64P_scalar5 c sdst _ g x hx
 
-theorem sSendmsgRtn_frame (c : WaveConfig) (inp : CuInputs) (dispatchId : BitVec 32)
+theorem sSendmsgRtn_frame (c : WaveConfig) (inp : Exec.Cdna5.CuInputs) (dispatchId : BitVec 32)
     (sdst ssrc0 : Operand.Cdna5.Opnd) :
     Frames (sSendmsgRtn c inp dispatchId sdst ssrc0) ScalarCell := by
   intro g r hr x hx
@@ -553,10 +554,10 @@ theorem sctrl_covers :
 /-! ## Every BARRIER form -/
 
 open Families.Cdna5.Barrier in
-/-- Every form of the BARRIER table changes only its class's declared cells. -/
-theorem barrier_kframe {k : Nat} {f : Cdna5.Form} (hf : table k = some f) :
+/-- Every SOP1/SOPP form of the BARRIER table changes only its class's declared cells. -/
+theorem barrier_kframe {k : Nat} {f : Cdna5.Form} (hf : sopTable k = some f) :
     KFrame f (declared5 k) := by
-  unfold table at hf
+  unfold sopTable at hf
   split at hf <;> simp only [Option.some.injEq, reduceCtorEq] at hf <;> subst hf
   · exact fullKFrame rfl fun c i s t r h x _ => sBarrierSignalSop1_cells c _ s h x
   · exact fullKFrame rfl fun c i s t r h x _ => sBarrierSignalIsfirstSop1_cells c _ s h x
@@ -569,9 +570,16 @@ theorem barrier_kframe {k : Nat} {f : Cdna5.Form} (hf : table k = some f) :
       sBarrierLeaveSopp_cells s h fun he => hx (by subst he; rfl)
 
 open Families.Cdna5.Barrier in
-/-- A form of the BARRIER table belongs to a listed class. -/
-theorem barrier_table_mem {k : Nat} {f : Cdna5.Form} (h : table k = some f) : k ∈ classes := by
-  unfold table at h
+/-- A SOP1/SOPP form is the family table's form of its class. -/
+theorem barrier_table_of_sop {k : Nat} {f : Cdna5.Form} (h : sopTable k = some f) :
+    table k = some f := by
+  simp only [table, h]
+
+open Families.Cdna5.Barrier in
+/-- A SOP1/SOPP form belongs to a listed class. -/
+theorem barrier_sop_mem {k : Nat} {f : Cdna5.Form} (h : sopTable k = some f) :
+    k ∈ sopClasses := by
+  unfold sopTable at h
   split at h <;> first | (simp only [reduceCtorEq] at h; done) | decide
 
 /-- The BARRIER family is one of `RjIsa.Exec.Table.families5`. -/
@@ -579,15 +587,16 @@ theorem barrier_mem_families5 :
     (Families.Cdna5.Barrier.table, Families.Cdna5.Barrier.classes) ∈ Table.families5 := by
   simp [Table.families5]
 
-/-- A class of the BARRIER table has the same form in `RjIsa.Exec.Table.forms5`. -/
+/-- A SOP1/SOPP class of the BARRIER table has the same form in `RjIsa.Exec.Table.forms5`. -/
 theorem forms5_of_barrier {k : Nat} {f : Cdna5.Form}
-    (h : Families.Cdna5.Barrier.table k = some f) : Table.forms5 k = some f := by
-  rw [Table.forms5_of_family barrier_mem_families5 (barrier_table_mem h), h]
+    (h : Families.Cdna5.Barrier.sopTable k = some f) : Table.forms5 k = some f := by
+  rw [Table.forms5_of_family barrier_mem_families5
+    (List.mem_append_left _ (barrier_sop_mem h)), barrier_table_of_sop h]
 
-/-- Every listed BARRIER class has a form. -/
+/-- Every listed SOP1/SOPP class has a form. -/
 theorem barrier_covers :
-    ∀ k ∈ Families.Cdna5.Barrier.classes, (Families.Cdna5.Barrier.table k).isSome = true :=
-  fun _ hk => Table.family_covers5 barrier_mem_families5 hk
+    ∀ k ∈ Families.Cdna5.Barrier.sopClasses, (Families.Cdna5.Barrier.sopTable k).isSome = true := by
+  decide
 
 /-! ## The callback boundary -/
 
@@ -602,7 +611,7 @@ theorem sctrl_unchanged {i : Cdna5.Inst} {s t : WaveState c} {e : Effects} {al :
 /-- At the callback boundary of `Table.forms5`, a BARRIER class changes only its declared cells:
 `s_get_barrier_state` its `sdst`, `s_barrier_leave` SCC, the others no cell. -/
 theorem barrier_unchanged {i : Cdna5.Inst} {s t : WaveState c} {e : Effects} {al : List Allow}
-    {f : Cdna5.Form} (hf : Families.Cdna5.Barrier.table i.cls = some f)
+    {f : Cdna5.Form} (hf : Families.Cdna5.Barrier.sopTable i.cls = some f)
     (h : Step.Cdna5.executeInstruction c i s = .done t e al) {x : Cell}
     (hx : ¬ declared5 i.cls (.cell x)) : t.readCell x = s.readCell x :=
   executeInstruction5_unchanged (forms5_of_barrier hf) (barrier_kframe hf) h hx
@@ -641,7 +650,7 @@ theorem sctrl_vgpr_unchanged {i : Cdna5.Inst} {s t : WaveState c} {e : Effects}
 
 /-- No BARRIER class writes a VGPR lane. -/
 theorem barrier_vgpr_unchanged {i : Cdna5.Inst} {s t : WaveState c} {e : Effects}
-    {al : List Allow} {f : Cdna5.Form} (hf : Families.Cdna5.Barrier.table i.cls = some f)
+    {al : List Allow} {f : Cdna5.Form} (hf : Families.Cdna5.Barrier.sopTable i.cls = some f)
     (h : Step.Cdna5.executeInstruction c i s = .done t e al) (reg lane : Nat) :
     t.readCell (.vgpr reg lane) = s.readCell (.vgpr reg lane) :=
   barrier_unchanged hf h (not_declared5_vgpr _ _ _)
@@ -683,7 +692,7 @@ only the class's declared cells. -/
 theorem classes_kframe :
     (∀ k ∈ Families.Cdna5.Sctrl.classes, ∃ f, Families.Cdna5.Sctrl.table k = some f ∧
       KFrame f (declared5 k)) ∧
-    (∀ k ∈ Families.Cdna5.Barrier.classes, ∃ f, Families.Cdna5.Barrier.table k = some f ∧
+    (∀ k ∈ Families.Cdna5.Barrier.sopClasses, ∃ f, Families.Cdna5.Barrier.sopTable k = some f ∧
       KFrame f (declared5 k)) := by
   constructor
   · intro k hk

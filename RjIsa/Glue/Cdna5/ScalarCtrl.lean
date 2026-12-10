@@ -23,12 +23,27 @@ Bodies write the PC as the target minus the instruction size; the issue step add
 bodies shared with cdna4 (`execute_shared.h` helpers) call the cdna4 ports
 (`RjIsa.Exec.Hand.Cdna4.Sctrl`).
 
-CU values that `CuView` does not carry are `CuInputs`; the family table uses the defaults, a CU
-without an engine or a doorbell resolver at model time 0 (the O1 recorder's CU).
+CU values that `CuView` does not carry are `RjIsa.Exec.Cdna5.CuInputs`; the family table uses the
+defaults, a CU without an engine or a doorbell resolver at model time 0 (the O1 recorder's CU).
 -/
+
+namespace RjIsa.Exec.Cdna5
+
+/-- CU values the gfx1250 SCTRL bodies read that `CuView` does not carry: the engine's global time
+(`s_get_shader_cycles_u64`), the doorbell resolver's answer (`GET_DOORBELL`) and the real-time
+timestamp in nanoseconds (`GET_REALTIME`). The defaults are a CU without an engine or a doorbell
+resolver at model time 0. -/
+structure CuInputs where
+  globalTime : BitVec 64 := 0
+  doorbell : BitVec 64 := 0xbad
+  realtimeNs : BitVec 64 := 0
+  deriving Repr
+
+end RjIsa.Exec.Cdna5
 
 namespace RjIsa.Glue.Cdna5.ScalarCtrl
 
+open RjIsa.Exec.Cdna5 (CuInputs)
 open RjIsa.Operand (Rd Write getCell getFlag get64 sccP execMaskP vccMaskP writeSccW runRead)
 open RjIsa.Operand.Cdna5 (Opnd readScalar32P readScalar64P writeScalar32P writeScalar64P)
 open RjIsa.Exec RjIsa.Glue.Cdna5.Scalar
@@ -141,20 +156,6 @@ def sRfeI64Sop1 (c : WaveConfig) (ssrc0 : Opnd) (size : Nat) : Body := do
            events := ub ++ ev }
 
 /-! ## CU inputs, messages, clocks -/
-
-/-- CU values the gfx1250 SCTRL bodies read that `CuView` does not carry: the engine's global time
-(`s_get_shader_cycles_u64`), the doorbell resolver's answer (`GET_DOORBELL`) and the real-time
-timestamp in nanoseconds (`GET_REALTIME`). The defaults are a CU without an engine or a doorbell
-resolver at model time 0.
-
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:414-441 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/wavefront.cpp:247-252 @ e74d2436 -/
-structure CuInputs where
-  globalTime : BitVec 64 := 0
-  doorbell : BitVec 64 := 0xbad
-  realtimeNs : BitVec 64 := 0
-  deriving Repr
 
 /-- `SGetShaderCyclesU64Sop1::execute_impl`: the engine's global time (0 without an engine).
 

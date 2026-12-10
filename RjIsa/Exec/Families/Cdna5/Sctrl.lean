@@ -19,7 +19,7 @@ setreg / `S_SET_VGPR_MSB` adjacency hazard (`RjIsa.Exec.Families.Cdna5Step`: `s_
 sets the form's `setVgprMsb` flag, and the HWREG write arms the latch), and the rest by the hand
 bodies of `RjIsa.Glue.Cdna5.ScalarCtrl`. `s_trap` (`softwareTrap`), `s_code_end` (`codeEnd`) and
 `s_set_pc_i64` / `s_swap_pc_i64` (`indirectPc`) also have issue-step behaviour
-(`RjIsa.Step.Cdna5.issue`). CU inputs outside `CuView` take `ScalarCtrl.CuInputs`' defaults.
+(`RjIsa.Step.Cdna5.issue`). CU inputs outside `CuView` take `Exec.Cdna5.CuInputs`' defaults.
 -/
 
 namespace RjIsa.Exec.Hand.Cdna5
