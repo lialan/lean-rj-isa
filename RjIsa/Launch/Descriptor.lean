@@ -123,7 +123,7 @@ path uses them. -/
 /-- `kernel_wavefront_size`: 64 on CDNA1-4, 32 on gfx1250 (wave32 only; the descriptor bit is not
 read), the ENABLE_WAVEFRONT_SIZE32 bit on RDNA.
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_scan.cpp:237-262 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/code/kernel_descriptor_scan.cpp:237-260 @ e74d2436 -/
 def waveSizeOn (f : IsaFamily) : Nat :=
   if f.isCdna4OrLower then 64
   else if f = .cdna5 then 32
