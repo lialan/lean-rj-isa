@@ -62,6 +62,14 @@ structure Spec where
   signs : List Sign := []
   /-- DPP16 binds `ScopedVgprWriteMask` around the helper call. -/
   scope : Bool := true
+  /-- The template stages source `stage` (false: the class stages an operand of its own, as the
+  `V_MOVRELS*` bodies stage their M0-relative source with `stageOpndP`). -/
+  staged : Bool := true
+  /-- A source without a decoded VGPR is staged as zeros (`dpp_src_.emplace(src, wf_size)`), as the
+  VOP3 `V_SUBREV*` bodies do for `src1`. -/
+  zeroUnlessVgpr : Bool := false
+  /-- DPP8 selectors dispatch to the modifier body (false: `modifier_dispatch_dpp`, DPP16 only). -/
+  dpp8 : Bool := true
   deriving DecidableEq, Repr
 
 /-- What a modifier body's helper call sees of the routing: DPP16 or not, `dpp_old_exec_`, and
@@ -251,6 +259,13 @@ without one).
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/shared/instruction_encoding.h:732-740 @ e74d2436 -/
 def vop3Opsel (d : Decode.Cdna5.DecodedInst) : Nat := d.get "opsel"
 
+/-- `decoded_vgpr()` holds: a field-bearing operand whose selector names a VGPR (the VOP3
+`V_SUBREV*` modifier bodies stage zeros for a `src1` without one).
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/operand.h:375-380 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_alu.cpp:3907-3914 @ e74d2436 -/
+def decodedVgpr (o : Opnd) : Bool := !o.fieldless && (staticVgprOffset o.type o.ev).isSome
+
 /-! ## The template -/
 
 /-- The modifier-path selector of `execute_impl`: `src0 = SRC_DPP` or `is_src_dpp8(src0)`.
@@ -298,8 +313,12 @@ def modifierBody (name : String) (m : Spec) (c : WaveConfig) (d : Decode.Cdna5.D
       Glue.DppSdwa.makeDppPlan c.lanes dp.ctrl dp.rowMask dp.bankMask dp.boundCtrl dp.fi exec true
     else makeDpp8Plan c.lanes dp.laneSel dp.fi exec
   let ss := Src.ofList srcs
-  let (st, pre) ← liftRd (stageDppP c (srcAt ss m.stage).o plan exec bm)
-  let ss := delegateAt ss m.stage (some st)
+  let o := (srcAt ss m.stage).o
+  let (st, pre) ← liftRd (if !m.staged then pure (none, [])
+    else if m.zeroUnlessVgpr && !decodedVgpr o then
+      pure (some (Array.replicate c.lanes 0), [])
+    else (fun r => (some r.1, r.2)) <$> stageDppP c o plan exec bm)
+  let ss := delegateAt ss m.stage st
   let (absM, negM) := d.dppMods
   let (ss, pre2) ← liftRd (applySignsP c absM negM m.signs ss)
   let x : Ctx := if dpp16 then { dpp16, oldExec := exec, rowBank := plan.rowBank, sw := plan.sw }
@@ -309,12 +328,32 @@ def modifierBody (name : String) (m : Spec) (c : WaveConfig) (d : Decode.Cdna5.D
      else tail x ss)
 
 /-- A class body with a modifier path: `execute_modifier_impl` (`modifierBody`) on the DPP16/DPP8
-selectors, otherwise the tail of `execute_impl` on the undelegated sources (`Ctx.plain`).
+selectors (DPP16 only without `spec.dpp8`: `modifier_dispatch_dpp`), otherwise the tail of
+`execute_impl` on the undelegated sources (`Ctx.plain`).
 
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop2_exec.cpp:1402-1409 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop2_exec.cpp:1402-1409 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop3_exec_alu.cpp:3854-3858 @ e74d2436 -/
 def body (name : String) (m : Spec) (c : WaveConfig) (d : Decode.Cdna5.DecodedInst)
     (srcs : List Opnd) (tail : Ctx → List Src → Body) : Body :=
-  if isModifierPath d then modifierBody name m c d srcs tail
+  if isModifierPath d && (m.dpp8 || d.get "src0" == 250) then modifierBody name m c d srcs tail
   else tail Ctx.plain (Src.ofList srcs)
+
+/-- `apply_dpp` / `apply_dpp8` of an operand a modifier body builds itself (the M0-relative
+source of `V_MOVRELS*`): on the DPP16/DPP8 selectors, the plan of the controls on EXEC and the
+operand staged with it; otherwise nothing.
+
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vop1_exec.cpp:2536-2548 @ e74d2436 -/
+def stageOpndP (c : WaveConfig) (d : Decode.Cdna5.DecodedInst) (o : Opnd) :
+    Rd (Option (Array (BitVec 64)) × List Write) :=
+  match d.dpp with
+  | some dp =>
+    if !isModifierPath d then pure (none, [])
+    else do
+      let exec ← execMaskP c
+      let plan : DppPlan := if d.get "src0" == 250 then
+          Glue.DppSdwa.makeDppPlan c.lanes dp.ctrl dp.rowMask dp.bankMask dp.boundCtrl dp.fi exec true
+        else makeDpp8Plan c.lanes dp.laneSel dp.fi exec
+      (fun r => (some r.1, r.2)) <$> stageDppP c o plan exec none
+  | none => pure (none, [])
 
 end RjIsa.Exec.Hand.Cdna5.Dpp
