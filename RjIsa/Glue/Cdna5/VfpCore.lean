@@ -22,7 +22,9 @@ The cdna5 (gfx1250, Wave32) counterpart of `RjIsa.Glue.VfpCore`, over the cdna5 
 The MODE controls, the flag translations, the FP16/BF16 narrowing and the entry record are the
 cdna4 ones (`RjIsa.Glue.Vfp`, `RjIsa.Exec.Vfp.Entry`): MODE has the same layout on gfx1250.
 
-Wave64 is not a gfx1250 wave size: every call on a Wave64 configuration is a model gap.
+Wave64 is not a gfx1250 wave size: every vector entry call (`runCall`) on a Wave64
+configuration is a model gap. The pseudo-scalar entries (`RjIsa.Glue.Cdna5.Vfp.pseudoScalar`)
+read and write no VGPR lane and have no Wave64 gap.
 -/
 
 namespace RjIsa.Exec.Cdna5.Vfp

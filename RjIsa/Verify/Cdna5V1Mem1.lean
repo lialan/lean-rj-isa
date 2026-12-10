@@ -12,7 +12,8 @@ an error write and no location. Loads and returning atomics write their destinat
 handed-over request, in the memory pipeline after the callback.
 
 * Bodies: `AllRes` (every result a body ends in satisfies a property), `Quiet` (a result whose
-  register part writes no location), `toBody_frame`, `memForm_kframe`; `smemLoad_quiet` (with
+  register part writes no location), `toBody_frame`, `memForm_kframe`,
+  `memFormAt_kframe` (state-aware bodies), `handOver_quiet`, `fail_quiet`; `smemLoad_quiet` (with
   `addressP_quiet` over the read program, `RdAll`), `vbufferLoad_quiet`, `vbufferStore_quiet`,
   `vbufferStoreBytes_quiet`, `vbufferAtomic_quiet`.
 * Every form changes no cell: `memvds_kframe`, `memsmem_kframe`, `memvbuffer_kframe`.
@@ -92,6 +93,21 @@ theorem toBody_frame {b : RjIsa.Mem.Cdna5.Body} (h : AllRes b Quiet) (D : Loc �
 theorem memForm_kframe {name : String} {b : MemFn} (h : ∀ c i, AllRes (b c i) Quiet) :
     KFrame (memForm name b) (fun _ => False) :=
   bodyKFrame rfl fun c i => toBody_frame (h c i) _
+
+/-- The form of a state-aware memory body (`RjIsa.Mem.Cdna5.memFormAt`: `Kernel.full`, `memAt`)
+whose results are quiet on every state changes no cell. -/
+theorem memFormAt_kframe {name : String} {b : RjIsa.Mem.Cdna5.MemFnAt}
+    (h : ∀ c i (st : WaveState c), AllRes (b c i st) Quiet) :
+    KFrame (RjIsa.Mem.Cdna5.memFormAt name b) (fun _ => False) :=
+  fullKFrame rfl fun c i st _ _ hr _ hx =>
+    Cdna5ScalarCtrl.runBody_unchanged (toBody_frame (h c i st) (fun _ => False)) hr hx
+
+/-- A handed-over request writes no location. -/
+theorem handOver_quiet (q : RjIsa.Mem.Cdna5.MemRequest) : Quiet (RjIsa.Mem.Cdna5.handOver q) :=
+  rfl
+
+/-- A failed instruction's report is an error write, no location. -/
+theorem fail_quiet (e : RjIsa.ExecError) : Quiet (RjIsa.Mem.Cdna5.fail e) := rfl
 
 /-- The `UnimplementedInstruction` report writes no location. -/
 theorem unimplementedIf_locs (b : Bool) : writeSet (unimplementedIf b) = [] := by

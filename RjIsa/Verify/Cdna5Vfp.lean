@@ -20,8 +20,9 @@ form:
   (`stagedShift_of_packedDst_none`).
 * The family has 394 classes (`classes_length`).
 
-The per-helper write frame that `RjIsa.Verify.ExecVfp` proves for cdna4 (writes within the
-destination, inactive lanes unchanged) is not yet proved for cdna5.
+The per-helper write frame (writes within the destination, inactive lanes unchanged; the
+cdna4 one is `RjIsa.Verify.ExecVfp`) is `RjIsa.Verify.Cdna5VfpFrame` and
+`RjIsa.Verify.Cdna5VfpFrameForms` (`classes_frame`, `vfp_unchanged`, `vfp_inactive`).
 -/
 
 namespace RjIsa.Verify.Cdna5Vfp
