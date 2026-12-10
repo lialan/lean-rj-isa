@@ -186,3 +186,4 @@ import RjIsa.Verify.MachineCdna5Mem
 import RjIsa.Mem.Cdna5.TensorIssue
 import RjIsa.Logic.Cdna5.Wave
 import RjIsa.Logic.Cdna5.MachineWave
+import RjIsa.Logic.Cdna5.MachineLift
