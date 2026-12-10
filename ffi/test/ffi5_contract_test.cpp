@@ -7,6 +7,7 @@
 //                                       banks, wave32 lane masks, gfx1250 and gfx1251 targets,
 //                                       batch misses, and the cdna4 functions unchanged next to
 //                                       them
+//   ffi5_contract_test LIB --bench N    time N calls of one served class
 //   ffi5_contract_test LIB --replay F   re-run the cdna5 records of F (JSON lines with
 //                                       "arch":"cdna5", the adapter's shadow log) and require Lean
 //                                       to reproduce each logged reply byte for byte
@@ -15,6 +16,7 @@
 #include "rjisa_runtime.h"
 #include "rjisa_wire.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -384,12 +386,55 @@ int replay(const std::string &path) {
   return n > 0 && same == n ? 0 : 1;
 }
 
+// The mean time of `n` calls (after one warm-up call) of: V_MOV_B32 served (banks 1 and 2),
+// S_MOV_B32 answered "not covered" after the decode check when Lean does not serve it, and a
+// request rejected by the header parse (a literal argument).
+int bench(int n) {
+  const auto time = [&](const char *what, uint32_t cls, uint32_t word, const std::vector<uint8_t> &req,
+                        uint64_t literal) {
+    std::vector<uint8_t> rep;
+    exec_call(cls, word, req, rep, literal);
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < n; ++i) {
+      exec_call(cls, word, req, rep, literal);
+    }
+    const double ns =
+        std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count();
+    Reply r;
+    std::string why;
+    parse(rep, cls, r, why);
+    std::printf("bench: %d calls, %s (status %u), %.0f ns per call\n", n, what, r.status, ns / n);
+  };
+  const auto vmov = vmov_request(0xffffffffull, msb_mode(1, 2), kSrc + 256, kDst + 512);
+  time("V_MOV_B32 served", kVMovClass, kVMovWord, vmov, 0);
+  wire::Batch b;
+  b.clear(32);
+  time("S_MOV_B32", kSMovClass, kSMovWord,
+       wire::encode_request(header(kSMovClass, 0xffffffffull, 0), b, kV5), 0);
+  time("rejected by the header parse", kVMovClass, kVMovWord, vmov, 1ull << 32);
+  {
+    auto h = header(kVMovClass, 0xffffffffull, 0);
+    h.num_vgprs = 64;
+    wire::Batch v;
+    v.clear(32);
+    for (uint32_t key : {kSrc, kDst}) {
+      uint32_t *lanes = v.add_vector(static_cast<uint16_t>(key), wire::kVgprKeyBound5);
+      for (uint32_t l = 0; l < 32; ++l) {
+        lanes[l] = src_value(l);
+      }
+    }
+    time("V_MOV_B32 served, 64 VGPRs", kVMovClass, kVMovWord, wire::encode_request(h, v, kV5), 0);
+  }
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
   std::vector<std::string> args(argv + 1, argv + argc);
-  if (args.empty() || (args.size() != 1 && !(args.size() == 3 && args[1] == "--replay"))) {
-    std::fprintf(stderr, "usage: %s LIB [--replay FILE]\n", argv[0]);
+  if (args.empty() ||
+      (args.size() != 1 && !(args.size() == 3 && (args[1] == "--replay" || args[1] == "--bench")))) {
+    std::fprintf(stderr, "usage: %s LIB [--replay FILE | --bench N]\n", argv[0]);
     return 2;
   }
   if (args.size() == 3) {
@@ -400,7 +445,7 @@ int main(int argc, char **argv) {
       return 1;
     }
     api = api5->base;
-    return replay(args[2]);
+    return args[1] == "--bench" ? bench(std::stoi(args[2])) : replay(args[2]);
   }
   test_startup(args[0]);
   if (!api5) {

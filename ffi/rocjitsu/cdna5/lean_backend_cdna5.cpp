@@ -1570,7 +1570,12 @@ struct Reporter {
 } // namespace
 
 const rj::IsaExecutionBackend *select_execution_backend(std::string_view configured) {
-  const char *env = std::getenv("RJ_EXECUTION_BACKEND");
+  // RJ_EXECUTION_BACKEND_CDNA5 selects the cdna5 backend alone (the cdna4 decoders of the same
+  // process keep RJ_EXECUTION_BACKEND or their key); otherwise as the cdna4 adapter.
+  const char *env = std::getenv("RJ_EXECUTION_BACKEND_CDNA5");
+  if (!env || !*env) {
+    env = std::getenv("RJ_EXECUTION_BACKEND");
+  }
   const std::string_view mode = env && *env ? std::string_view(env) : configured;
   if (mode.empty() || mode == "native") {
     return &rj::cdna5::execution_backend();
