@@ -2,6 +2,7 @@
 import RjIsaTest.O1.Cdna5State
 import RjIsaTest.O1.Compare
 import RjIsa.Exec.Families.Cdna5Step
+import RjIsa.Decode.Cdna5.Disasm
 
 /-!
 # cdna5 O1 comparison driver
@@ -62,6 +63,19 @@ def fetchWindow (words : Array (BitVec 32)) (pc : BitVec 64) : Option (Array (Bi
 `isarec5::Harness::decode` pads). -/
 def decodeFirst (ws : Array (BitVec 32)) : Except String (Decode.Cdna5.DecodedInst × Nat) :=
   Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (ws ++ Array.replicate 4 sNop)
+
+/-- The decode check of one instruction against a recorded `{id, size, dis}`: the Lean gfx1250
+decoder's class, size and disassembly. -/
+def checkDecode (ws : Array (BitVec 32)) (want : Json) : Except String Unit := do
+  let id ← want.getObjValAs? Int "id"
+  let size ← want.getObjValAs? Nat "size"
+  let dis ← want.getObjValAs? String "dis"
+  match decodeFirst ws with
+  | .error e => throw s!"Lean decode failed: {e} (record class {id})"
+  | .ok (d, _) =>
+    unless (d.cls : Int) == id && d.size == size do
+      throw s!"Lean decodes class {d.cls} size {d.size}, record {id} size {size}"
+    unless d.disasm == dis do throw s!"Lean disassembles \"{d.disasm}\", record \"{dis}\""
 
 /-- The modifier path of a decoded instruction (`tools/isa_status.py` path names): the DPP16 or
 DPP8 encodings reach `execute_modifier_impl`. -/
@@ -204,14 +218,16 @@ def seedWrongMask (table : Table) : Table := fun cls =>
   match table cls with
   | some f =>
     if cls == 292 then
-      match f.kernel with
-      | .body b =>
-        let k : (c : WaveConfig) → Exec.Cdna5.Inst → WaveState c →
-            Except Exec.Gap (WaveState c × Exec.Result) := fun c i s =>
-          (Exec.runBody (b c i) { s with exec := s.exec ||| c.laneMask }).map
-            fun (t, r) => ({ t with exec := s.exec }, r)
-        some { f with kernel := .full k }
-      | .full _ => some f
+      let run : (c : WaveConfig) → Exec.Cdna5.Inst → WaveState c →
+          Except Exec.Gap (WaveState c × Exec.Result) := fun c i s =>
+        match f.kernel with
+        | .body b => Exec.runBody (b c i) s
+        | .full k => k c i s
+      let k : (c : WaveConfig) → Exec.Cdna5.Inst → WaveState c →
+          Except Exec.Gap (WaveState c × Exec.Result) := fun c i s =>
+        (run c i { s with exec := s.exec ||| c.laneMask }).map
+          fun (t, r) => ({ t with exec := s.exec }, r)
+      some { f with kernel := .full k }
     else some f
   | none => none
 

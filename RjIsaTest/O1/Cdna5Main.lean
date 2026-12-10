@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Decode.Cdna5.Disasm
-import RjIsaTest.O1.Cdna5Compare
+import RjIsaTest.O1.Cdna5Results
 
 /-!
 `isatest_o1_cdna5`: replay cdna5 (gfx1250) O1 ALU records (`oracle/isarec/README.md`, "cdna5
@@ -18,15 +17,16 @@ For every record of every shard:
 4. comparison (`RjIsaTest.O1.Cdna5.verdict`) at the record's boundary (`callback`, `issue`,
    `sequence`): `pass`, `fail` or `gap`. A class without a form is a `gap` (reason `no form`),
    never a failure. Records are tallied per form key `class boundary mMODE path` (path
-   `execute_impl`, `modifier:dpp`, `modifier:dpp8`), with the native outcome and the comparator
+   `execute_impl`, `modifier:dpp`, `modifier:dpp8`), with the native outcome, the comparator
    coverage of the passing records (VGPR-MSB banks set, latch armed, EXEC/VCC upper halves set,
-   TRAP_CTRL set, UB reports, native execution errors, sequence steps).
+   TRAP_CTRL set, UB reports, native execution errors, sequence steps) and the gap reasons
+   (`RjIsaTest.O1.Cdna5.Tally`).
 
 Exit status 1 on any identity, decode, round-trip or comparison failure.
 
 Options:
 * `--classes LIST`: replay only the records of these classes (comma-separated ids; the shard
-  record counts are still checked); for one family's run (`tools/o1_cdna5/o1h.py`);
+  record counts are still checked); for one family's run (`tools/o1_cdna5/o1.py`);
 * `--seed wrong-mask|no-hazard-drop`: replay on a seeded faulty table
   (`seedWrongMask`, `seedNoHazardDrop`); the exit status is 0 only when the comparison detects
   it: some record of the seeded class (292, resp. a sequence through 142) fails and no record of
@@ -41,54 +41,6 @@ Usage: isatest_o1_cdna5 --manifest FILE --comparator FILE [--results FILE] [--pa
 -/
 
 open Lean RjIsa RjIsaTest.O1 RjIsaTest.O1.Cdna5
-
-/-- Counters of one form key. -/
-abbrev Counts := Std.HashMap String Nat
-
-structure Tally where
-  records : Nat := 0
-  skipped : Nat := 0
-  decodeOk : Nat := 0
-  roundTripOk : Nat := 0
-  verdicts : Counts := {}
-  failures : Array String := #[]
-  failed : Nat := 0
-  /-- `class boundary mN path` → verdict → count, for classes with a form. -/
-  forms : Std.HashMap String Counts := {}
-  /-- The same key → native outcome (`success` or the execution error) → count. -/
-  native : Std.HashMap String Counts := {}
-  /-- The same key → coverage flag → passing records with it. -/
-  coverage : Std.HashMap String Counts := {}
-  /-- class → records of a class without a form. -/
-  noForm : Std.HashMap Nat Nat := {}
-  /-- `class: reason` → gaps of a class with a form. -/
-  gaps : Counts := {}
-  /-- Seeded run: failures of the seeded class, failures of other classes. -/
-  seedHits : Nat := 0
-  seedOther : Nat := 0
-  failedLines : Array String := #[]
-
-def Tally.fail (t : Tally) (msg : String) : Tally :=
-  { t with failed := t.failed + 1,
-           failures := if t.failures.size < 30 then t.failures.push msg else t.failures }
-
-def bump (m : Counts) (k : String) (n : Nat := 1) : Counts := m.insert k (m.getD k 0 + n)
-
-def bumpIn (m : Std.HashMap String Counts) (k v : String) (n : Nat := 1) :
-    Std.HashMap String Counts :=
-  m.insert k (bump (m.getD k {}) v n)
-
-/-- The decode check of one instruction against a recorded `{id, size, dis}`. -/
-def checkDecode (ws : Array (BitVec 32)) (want : Json) : Except String Unit := do
-  let id ← want.getObjValAs? Int "id"
-  let size ← want.getObjValAs? Nat "size"
-  let dis ← want.getObjValAs? String "dis"
-  match decodeFirst ws with
-  | .error e => throw s!"Lean decode failed: {e} (record class {id})"
-  | .ok (d, _) =>
-    unless (d.cls : Int) == id && d.size == size do
-      throw s!"Lean decodes class {d.cls} size {d.size}, record {id} size {size}"
-    unless d.disasm == dis do throw s!"Lean disassembles \"{d.disasm}\", record \"{dis}\""
 
 /-- The decode step: the record's words (and every instruction of a sequence). -/
 def checkDecodes (r : Rec) : Except String Unit := do
@@ -106,27 +58,6 @@ def checkDecodes (r : Rec) : Except String Unit := do
 def stepsOf (r : Rec) : Nat :=
   ((r.json.getObjVal? "sequence" >>= (·.getObjValAs? (Array Json) "steps")).toOption.map
     (·.size)).getD 0
-
-/-- Coverage flags of a record: what its pre-state and native effects exercise. -/
-def coverageFlags (r : Rec) {c : WaveConfig} (pre : WaveState c) : List String :=
-  let fx := r.json.getObjValD "effects"
-  let ub := ((fx.getObjValAs? Nat "isa_diagnostics").toOption.getD 0) > 0
-  let err := (fx.getObjValAs? String "exec_error").toOption.getD "none" != "none"
-  [("msb", vgprMsbOfMode pre.mode != 0), ("latch", pre.ext.setregVgprMsbHazard),
-   ("exec_hi", pre.exec >>> 32 != 0), ("vcc_hi", pre.vcc >>> 32 != 0),
-   ("trap_ctrl", pre.ext.gfx12TrapCtrl != 0), ("ub", ub), ("exec_error", err),
-   ("sequence", r.boundary == "sequence")].filterMap fun (k, b) => if b then some k else none
-
-def nativeOf (r : Rec) : String :=
-  match (r.json.getObjVal? "effects" >>= (·.getObjValAs? String "exec_error")).toOption with
-  | some "none" => "success"
-  | some e => e
-  | none => "?"
-
-/-- The class id of a record line without parsing it (`"class":N,`). -/
-def classOfLine (line : String) : Option Nat := do
-  let rest ← (line.splitOn "\"class\":")[1]?
-  (String.ofList (rest.toList.takeWhile Char.isDigit)).toNat?
 
 def checkRecord (m : Manifest) (cmp : Comparator) (table : Table) (hook : NanHook)
     (seeded : Option (Rec → Bool)) (t : Tally) (where_ : String) (j : Json) : Tally := Id.run do
@@ -153,17 +84,10 @@ def checkRecord (m : Manifest) (cmp : Comparator) (table : Table) (hook : NanHoo
       | .ok (pre, post) =>
         t := { t with roundTripOk := t.roundTripOk + 1 }
         let v := Cdna5.verdict cmp hook table r (stepsOf r) pre post
+        let fx := j.getObjValD "effects"
         t := { t with verdicts := bump t.verdicts v.name }
-        let key := s!"{r.cls} {r.boundary} m{r.mode} {path}"
-        match v with
-        | .gap g =>
-          if g == noForm then t := { t with noForm := t.noForm.insert r.cls (t.noForm.getD r.cls 0 + 1) }
-          else t := { t with gaps := bump t.gaps s!"{r.cls}: {g}" }
-        | _ => pure ()
-        unless (match v with | .gap g => g == noForm | _ => false) do
-          t := { t with forms := bumpIn t.forms key v.name, native := bumpIn t.native key (nativeOf r) }
-        if let .pass := v then
-          for f in coverageFlags r pre do t := { t with coverage := bumpIn t.coverage key f }
+        t := t.cell r.cls (formKey r.cls r.boundary r.mode path) v (nativeOf fx)
+          (coverageFlags r fx pre)
         match v with
         | .fail d =>
           t := t.fail s!"{tag}: differs at {d}"
@@ -173,17 +97,6 @@ def checkRecord (m : Manifest) (cmp : Comparator) (table : Table) (hook : NanHoo
         | .error e => t := t.fail s!"{tag}: executor error: {e}"
         | _ => pure ()
         return t
-
-def baseName (p : String) : String := (p.splitOn "/").getLast!
-
-def sorted {α : Type} (m : Std.HashMap String α) : Array (String × α) :=
-  m.toList.toArray.qsort (fun a b => a.1 < b.1)
-
-def countsJson (m : Counts) : Json :=
-  Json.mkObj ((sorted m).toList.map fun (k, v) => (k, toJson v))
-
-def nestedJson (m : Std.HashMap String Counts) : Json :=
-  Json.mkObj ((sorted m).toList.map fun (k, v) => (k, countsJson v))
 
 /-- The comparator's `compare` entries this replay implements. -/
 def implemented : List String :=
@@ -260,30 +173,16 @@ def main (args : List String) : IO UInt32 := do
   unless partialRun do
     for sh in man.shards do
       unless seen.contains sh.path do t := t.fail s!"manifest shard {sh.path} not replayed"
-  let verdicts := sorted t.verdicts
-  IO.println s!"isatest_o1_cdna5: {t.records} records ({t.skipped} skipped); decode ok {t.decodeOk}; round trip ok {t.roundTripOk}; verdicts {verdicts.toList}; failures {t.failed}"
-  for msg in t.failures do IO.println s!"  {msg}"
-  for (k, vs) in sorted t.forms do IO.println s!"  form {k}: {(sorted vs).toList}"
-  for (k, n) in sorted t.gaps do IO.println s!"  gap {k}: {n}"
-  let noForm := t.noForm.toList.toArray.qsort (fun a b => a.1 < b.1)
-  IO.println s!"  no form: {noForm.size} classes, {noForm.foldl (· + ·.2) 0} records"
+  IO.println s!"isatest_o1_cdna5: {t.records} records ({t.skipped} skipped); decode ok {t.decodeOk}; round trip ok {t.roundTripOk}; verdicts {(sortedPairs t.verdicts).toList}; failures {t.failed}"
+  t.print
   if let some fo := failedOut then
     IO.FS.writeFile fo (String.join (t.failedLines.toList.map (· ++ "\n")))
   if let some o := out then
-    let j := Json.mkObj [
-      ("arch", .str "cdna5"),
-      ("results_identity", .str man.resultsIdentity),
-      ("corpus_identity", .str man.corpusIdentity),
-      ("records", toJson t.records), ("skipped", toJson t.skipped),
-      ("decode_ok", toJson t.decodeOk), ("round_trip_ok", toJson t.roundTripOk),
-      ("failures", toJson t.failed),
-      ("covered_classes", toJson Exec.Table.coveredClasses5),
-      ("verdicts", Json.mkObj (verdicts.toList.map fun (k, v) => (k, toJson v))),
-      ("forms", nestedJson t.forms), ("native", nestedJson t.native),
-      ("coverage", nestedJson t.coverage),
-      ("gaps", countsJson t.gaps),
-      ("no_form", Json.mkObj (noForm.toList.map fun (k, n) => (toString k, toJson n)))]
-    IO.FS.writeFile o (j.pretty ++ "\n")
+    let seed := match seedArg with
+      | some k => [("seed", Json.mkObj [("kind", .str k), ("hits", toJson t.seedHits),
+          ("other", toJson t.seedOther)])]
+      | none => []
+    IO.FS.writeFile o ((t.json man seed).pretty ++ "\n")
   if seeded.isSome then
     IO.println s!"seeded {seedArg.getD ""}: {t.seedHits} records of the seeded fault fail, {t.seedOther} other failures"
     return if t.seedHits > 0 && t.seedOther = 0 && t.failed = t.seedHits then 0 else 1

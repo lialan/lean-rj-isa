@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Refresh every family's O1 evidence rows (inventory/isa/cdna4/evidence/*.jsonl) on the current
-# corpus, then the status (on nod; not part of scripts/ci.sh). Run it after a merge that
+# Refresh every family's O1 evidence rows (inventory/isa/{cdna4,cdna5}/evidence/*.jsonl) on the
+# current corpus, then the status (on nod; not part of scripts/ci.sh). Run it after a merge that
 # regenerates the O1 corpus: tools/isa_status.py counts a row whose corpus identity is not the
 # committed o1_manifest.json's as stale (not passing) and prints this command.
 #   0. every evidence file must be one this script refreshes (a new family's file fails here
@@ -16,18 +16,28 @@
 #      check_o1_vint.py --require-modes, each on the shards its full check names;
 #   4. scripts/vfp_full.sh, scripts/mfma_full.sh and scripts/dppsdwa_full.sh with their evidence
 #      switches;
-#   5. python3 -I tools/isa_status.py; fails unless no evidence row is stale.
-# The O1 memory corpus (o1_mem_manifest.json) has no evidence rows yet: its classes report through
-# o1_mem_verdicts.json (scripts/isarec_mem_full.sh).
+#   5. cdna5: every inventory/isa/cdna5/evidence/<family>.jsonl is rewritten by
+#      `tools/o1_cdna5/o1.py family <FAMILY> --evidence` (the family's full-corpus Lean O1 replay;
+#      o1.py checks the cdna5 corpora against their manifests and re-records them when they
+#      differ, keeping the committed manifests);
+#   6. python3 -I tools/isa_status.py; fails unless no evidence row of either arch is stale.
+# The cdna4 O1 memory corpus (o1_mem_manifest.json) has no evidence rows yet: its classes report
+# through o1_mem_verdicts.json (scripts/isarec_mem_full.sh).
+#
+#   evidence_refresh.sh [--arch cdna4|cdna5]   (default: both; the status step always runs)
 #
 #   RJ, RJB          pinned rocjitsu source and Release build (read-only; step 1's re-record)
 #   ISAREC_BUILD     recorder build directory (default ~/rjisa-builds/isarec)
 #   ISAREC_RECORDS   record directory; must be oracle/isarec/records, the one
 #                    scripts/mfma_full.sh reads (gitignored)
-#   JOBS             parallel recorder jobs and replays (default 16)
+#   ISAREC_CDNA5_RECORDS, ISAREC_MEM_CDNA5_RECORDS   the cdna5 corpora (tools/o1_cdna5/o1.py)
+#   JOBS             parallel recorder jobs and replays (default 16; the cdna5 part 8)
 #   EVIDENCE_OUT     work directory (default: a temporary one, removed on exit)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+arch=all
+if [ "${1:-}" = "--arch" ]; then arch=${2:?--arch cdna4|cdna5}; fi
+case $arch in all|cdna4|cdna5) ;; *) echo "unknown --arch $arch"; exit 2 ;; esac
 : "${RJ:=$HOME/rj-arith-upstream/rocm-systems/emulation/rocjitsu}"
 : "${RJB:=$HOME/rj-arith-upstream/build-rocjitsu-e74d2436}"
 : "${ISAREC_RECORDS:=oracle/isarec/records}"
@@ -38,6 +48,44 @@ ev=inventory/isa/cdna4/evidence
 if [ -n "${EVIDENCE_OUT:-}" ]; then out=$EVIDENCE_OUT; rm -rf "$out"; mkdir -p "$out"; else
   out=$(mktemp -d); trap 'rm -rf "$out"' EXIT; fi
 step() { echo "-- $*"; }
+
+# cdna5: one o1.py run per evidence file (a family of inventory/isa/cdna5/families.json).
+refresh_cdna5() {
+  local ev5=inventory/isa/cdna5/evidence f fam
+  for f in "$ev5"/*.jsonl; do
+    [ -e "$f" ] || continue
+    fam=$(basename "$f" .jsonl | tr a-z A-Z)
+    step "cdna5 $fam evidence (tools/o1_cdna5/o1.py family $fam --evidence)"
+    python3 -I tools/o1_cdna5/o1.py family "$fam" --evidence --jobs "${JOBS5:-8}" \
+      --out "$out/cdna5/$fam" > "$out/cdna5-$fam.log" 2>&1 ||
+      { tail -30 "$out/cdna5-$fam.log"; exit 1; }
+    grep "^wrote" "$out/cdna5-$fam.log"
+  done
+}
+
+# Regenerate the status; no evidence row of either arch may be stale.
+status_check() {
+  step "status (tools/isa_status.py)"
+  python3 -I tools/isa_status.py
+  local a stale
+  for a in cdna4 cdna5; do
+    stale=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["evidence_identity"]["stale"])' \
+      "inventory/isa/$a/isa_status.json")
+    if [ "$stale" != 0 ]; then
+      echo "FAILED: $stale $a evidence rows are still stale"
+      exit 1
+    fi
+  done
+  git status --short -- inventory/isa/cdna4/evidence inventory/isa/cdna5/evidence inventory/isa \
+    reports/isa
+  echo "PASSED: evidence refresh (commit inventory/isa/*/evidence/, inventory/isa/*/isa_status.json, reports/isa/status.md)"
+}
+
+if [ "$arch" = cdna5 ]; then
+  refresh_cdna5
+  status_check
+  exit 0
+fi
 
 step "evidence files with a refresher"
 families="pilot salu sctrl vint vfp mfma dppsdwa"
@@ -120,12 +168,5 @@ DPPSDWA_EVIDENCE=1 DPPSDWA_OUT="$out/dppsdwa" scripts/dppsdwa_full.sh > "$out/dp
   { tail -20 "$out/dppsdwa.log"; exit 1; }
 tail -1 "$out/dppsdwa.log"
 
-step "status (tools/isa_status.py)"
-python3 -I tools/isa_status.py
-stale=$(python3 -I -c 'import json; print(json.load(open("inventory/isa/cdna4/isa_status.json"))["evidence_identity"]["stale"])')
-if [ "$stale" != 0 ]; then
-  echo "FAILED: $stale evidence rows are still stale"
-  exit 1
-fi
-git status --short -- "$ev" inventory/isa reports/isa
-echo "PASSED: evidence refresh (commit $ev/, inventory/isa/*/isa_status.json, reports/isa/status.md)"
+if [ "$arch" = all ]; then refresh_cdna5; fi
+status_check

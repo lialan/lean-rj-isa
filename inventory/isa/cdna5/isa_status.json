@@ -8,7 +8,7 @@
  },
  "inputs": {
   "forms.jsonl": "8e4e6f17fdf433d80d1f6d7fe6078e7b14dc1213c1b7a12d2ed45f9e645f5707",
-  "evidence.jsonl": 0,
+  "evidence.jsonl": 89,
   "decided_gaps.json": 0,
   "o1_mem_verdicts.json": 0
  },
@@ -53,17 +53,34 @@
    "o1_manifest.json": "e4d9b492c81d6d1aea16c217dfd2fe25",
    "o1_mem_manifest.json": "0bf923ccda3458c3d40c76c2bd123111"
   },
-  "rows": 0,
+  "rows": 89,
   "stale": 0,
-  "files": {}
+  "files": {
+   "salu": {
+    "rows": 7,
+    "stale": 0
+   },
+   "sctrl": {
+    "rows": 31,
+    "stale": 0
+   },
+   "vint": {
+    "rows": 44,
+    "stale": 0
+   },
+   "vopd": {
+    "rows": 7,
+    "stale": 0
+   }
+  }
  },
  "summary": {
   "classes": 1623,
   "paths": 2873,
   "by_status": {
-   "not-started": 1623,
-   "partial": 0,
-   "passing": 0,
+   "not-started": 1615,
+   "partial": 3,
+   "passing": 5,
    "gap": 0
   }
  },
@@ -73,36 +90,36 @@
    "classes": 201,
    "paths": 201,
    "by_status": {
-    "not-started": 201,
+    "not-started": 200,
     "partial": 0,
-    "passing": 0,
+    "passing": 1,
     "gap": 0
    },
-   "status": "not-started"
+   "status": "partial"
   },
   "U-SCTRL": {
    "text": "control, program state, cache and no-op bodies",
    "classes": 67,
    "paths": 67,
    "by_status": {
-    "not-started": 67,
+    "not-started": 63,
     "partial": 0,
-    "passing": 0,
+    "passing": 4,
     "gap": 0
    },
-   "status": "not-started"
+   "status": "partial"
   },
   "U-VINT": {
    "text": "VALU integer/bit/move/lane and compares",
    "classes": 539,
    "paths": 539,
    "by_status": {
-    "not-started": 539,
+    "not-started": 537,
     "partial": 0,
-    "passing": 0,
+    "passing": 2,
     "gap": 0
    },
-   "status": "not-started"
+   "status": "partial"
   },
   "U-VFP": {
    "text": "VALU floating point",
@@ -133,12 +150,12 @@
    "classes": 658,
    "paths": 1250,
    "by_status": {
-    "not-started": 1250,
-    "partial": 0,
+    "not-started": 1246,
+    "partial": 4,
     "passing": 0,
     "gap": 0
    },
-   "status": "not-started"
+   "status": "partial"
   },
   "U-ADDR": {
    "text": "memory address calculation (every memory class)",
@@ -193,12 +210,12 @@
    "classes": 1,
    "paths": 1,
    "by_status": {
-    "not-started": 1,
-    "partial": 0,
+    "not-started": 0,
+    "partial": 1,
     "passing": 0,
     "gap": 0
    },
-   "status": "not-started"
+   "status": "partial"
   },
   "U-BARRIER": {
    "text": "named and cluster barriers (S_BARRIER_*, DS barrier-arrive atomics)",
@@ -225,8 +242,248 @@
    "status": "not-started"
   }
  },
+ "assigned_families": {
+  "BARRIER": {
+   "classes": 10,
+   "by_status": {
+    "not-started": 10,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "MEM_SMEM": {
+   "classes": 20,
+   "by_status": {
+    "not-started": 20,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "MEM_VBUFFER": {
+   "classes": 58,
+   "by_status": {
+    "not-started": 58,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "MEM_VDS": {
+   "classes": 121,
+   "by_status": {
+    "not-started": 121,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "MEM_VFLAT": {
+   "classes": 61,
+   "by_status": {
+    "not-started": 61,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "MEM_VGLOBAL": {
+   "classes": 84,
+   "by_status": {
+    "not-started": 84,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "MEM_VSCRATCH": {
+   "classes": 24,
+   "by_status": {
+    "not-started": 24,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "SALU": {
+   "classes": 201,
+   "by_status": {
+    "not-started": 200,
+    "partial": 0,
+    "passing": 1,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 7,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "partial"
+  },
+  "SCTRL": {
+   "classes": 67,
+   "by_status": {
+    "not-started": 63,
+    "partial": 0,
+    "passing": 4,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 31,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "partial"
+  },
+  "VFP": {
+   "classes": 394,
+   "by_status": {
+    "not-started": 394,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "VIMAGE": {
+   "classes": 2,
+   "by_status": {
+    "not-started": 2,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  },
+  "VINT": {
+   "classes": 539,
+   "by_status": {
+    "not-started": 537,
+    "partial": 2,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 20,
+    "gap": 0,
+    "open-gap": 24,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "partial"
+  },
+  "VOPD": {
+   "classes": 1,
+   "by_status": {
+    "not-started": 0,
+    "partial": 1,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 7,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "partial"
+  },
+  "WMMA": {
+   "classes": 41,
+   "by_status": {
+    "not-started": 41,
+    "partial": 0,
+    "passing": 0,
+    "gap": 0
+   },
+   "rows": {
+    "passing": 0,
+    "gap": 0,
+    "open-gap": 0,
+    "failing": 0
+   },
+   "stale": 0,
+   "status": "not-started"
+  }
+ },
  "classes": [
-  {"id":0,"class":"Vopd","mnemonic":"VOPD","encoding":"VOPD","kind":"rj_arith_direct","family":"U-VOPD","units":["U-VOPD"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":0,"class":"Vopd","mnemonic":"VOPD","encoding":"VOPD","kind":"rj_arith_direct","family":"U-VOPD","units":["U-VOPD"],"status":"partial","records":{"O0":0,"O1":770,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"partial","unreachable":null,"native_outcomes":["success","success,unsupportedOperandValue","unsupportedOperandValue"],"coverage":["{\"budget\": [\"vopd\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","open_gap_records":19,"open_gaps":["VOPD3 is not modeled","v_dual opcode 0 is not modeled","v_dual opcode 11 is not modeled","v_dual opcode 2 is not modeled","v_dual opcode 23 is not modeled","v_dual opcode 3 is not modeled","v_dual opcode 4 is not modeled","v_dual opcode 6 is not modeled"],"oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":19,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","open_gap_records":19,"open_gaps":["VOPD3 is not modeled","v_dual opcode 1 is not modeled","v_dual opcode 11 is not modeled","v_dual opcode 2 is not modeled","v_dual opcode 3 is not modeled","v_dual opcode 5 is not modeled","v_dual opcode 7 is not modeled","v_dual opcode 9 is not modeled"],"oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":19,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success,unsupportedOperandValue","open_gap_records":18,"open_gaps":["VOPD3 is not modeled","v_dual opcode 1 is not modeled","v_dual opcode 2 is not modeled","v_dual opcode 3 is not modeled","v_dual opcode 5 is not modeled","v_dual opcode 7 is not modeled","v_dual opcode 9 is not modeled"],"oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":18,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success,unsupportedOperandValue","open_gap_records":31,"open_gaps":["VOPD3 is not modeled","v_dual opcode 0 is not modeled","v_dual opcode 1 is not modeled","v_dual opcode 10 is not modeled","v_dual opcode 11 is not modeled","v_dual opcode 2 is not modeled","v_dual opcode 3 is not modeled","v_dual opcode 4 is not modeled","v_dual opcode 6 is not modeled","v_dual opcode 7 is not modeled"],"oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":31,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"unsupportedOperandValue","open_gap_records":1,"open_gaps":["v_dual opcode 5 is not modeled"],"oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":668,"open_gaps":["VOPD3 is not modeled","v_dual opcode 0 is not modeled","v_dual opcode 1 is not modeled","v_dual opcode 10 is not modeled","v_dual opcode 11 is not modeled","v_dual opcode 17 is not modeled","v_dual opcode 2 is not modeled","v_dual opcode 20 is not modeled","v_dual opcode 21 is not modeled","v_dual opcode 22 is not modeled","v_dual opcode 24 is not modeled","v_dual opcode 3 is not modeled","v_dual opcode 4 is not modeled","v_dual opcode 5 is not modeled","v_dual opcode 6 is not modeled","v_dual opcode 7 is not modeled","v_dual opcode 9 is not modeled"],"oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":671,"status":"open-gap","witness":{"exec_hi":3,"vcc_hi":3}},{"arch":"cdna5","class_id":0,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["vopd"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":10,"open_gaps":["VOPD3 is not modeled","v_dual opcode 0 is not modeled","v_dual opcode 11 is not modeled","v_dual opcode 5 is not modeled"],"oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":11,"status":"open-gap","witness":{"exec_hi":1,"vcc_hi":1}}]}]},
   {"id":1,"class":"SMovB32Sop1","mnemonic":"S_MOV_B32","encoding":"SOP1","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":2,"class":"SMovB64Sop1","mnemonic":"S_MOV_B64","encoding":"SOP1","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":3,"class":"SCmovB32Sop1","mnemonic":"S_CMOV_B32","encoding":"SOP1","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
@@ -363,12 +620,12 @@
   {"id":134,"class":"SCmpNeqF16Sopc","mnemonic":"S_CMP_NEQ_F16","encoding":"SOPC","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":135,"class":"SCmpNltF32Sopc","mnemonic":"S_CMP_NLT_F32","encoding":"SOPC","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":136,"class":"SCmpNltF16Sopc","mnemonic":"S_CMP_NLT_F16","encoding":"SOPC","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":137,"class":"SNopSopp","mnemonic":"S_NOP","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":137,"class":"SNopSopp","mnemonic":"S_NOP","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"passing","records":{"O0":0,"O1":90,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"sctrl\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":11,"status":"passing","witness":{"exec_hi":11,"vcc_hi":11}},{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":49,"status":"passing","witness":{"exec_hi":48,"latch":1,"msb":4,"vcc_hi":48}},{"arch":"cdna5","class_id":137,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":14,"status":"passing","witness":{"exec_hi":14,"latch":1,"msb":1,"trap_ctrl":1,"vcc_hi":14}}]}]},
   {"id":138,"class":"SSethaltSopp","mnemonic":"S_SETHALT","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":139,"class":"SSleepSopp","mnemonic":"S_SLEEP","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":140,"class":"SMonitorSleepSopp","mnemonic":"S_MONITOR_SLEEP","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":141,"class":"SClauseSopp","mnemonic":"S_CLAUSE","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":142,"class":"SSetVgprMsbSopp","mnemonic":"S_SET_VGPR_MSB","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":142,"class":"SSetVgprMsbSopp","mnemonic":"S_SET_VGPR_MSB","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"passing","records":{"O0":0,"O1":176,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"gate\", \"sctrl\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"passing","witness":{"exec_hi":4,"vcc_hi":4}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":110,"status":"passing","witness":{"exec_hi":109,"latch":35,"msb":72,"vcc_hi":109}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":43,"status":"passing","witness":{"exec_hi":43,"latch":19,"msb":36,"trap_ctrl":1,"vcc_hi":43}},{"arch":"cdna5","class_id":142,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:sequence","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":3,"status":"passing","witness":{"exec_hi":3,"latch":1,"sequence":3,"vcc_hi":3}}]}]},
   {"id":143,"class":"SDelayAluSopp","mnemonic":"S_DELAY_ALU","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":144,"class":"SWaitAluSopp","mnemonic":"S_WAIT_ALU","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":145,"class":"SWaitIdleSopp","mnemonic":"S_WAIT_IDLE","encoding":"SOPP","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
@@ -412,10 +669,10 @@
   {"id":183,"class":"SAddkCoI32Sopk","mnemonic":"S_ADDK_CO_I32","encoding":"SOPK","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":184,"class":"SMulkI32Sopk","mnemonic":"S_MULK_I32","encoding":"SOPK","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":185,"class":"SGetregB32Sopk","mnemonic":"S_GETREG_B32","encoding":"SOPK","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":186,"class":"SSetregB32Sopk","mnemonic":"S_SETREG_B32","encoding":"SOPK","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":187,"class":"SSetregImm32B32Sopk","mnemonic":"S_SETREG_IMM32_B32","encoding":"SOPK","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":186,"class":"SSetregB32Sopk","mnemonic":"S_SETREG_B32","encoding":"SOPK","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"passing","records":{"O0":0,"O1":422,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"gate\", \"sctrl\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":33,"status":"passing","witness":{"exec_hi":33,"msb":28,"vcc_hi":33}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":350,"status":"passing","witness":{"exec_hi":346,"latch":1,"msb":230,"vcc_hi":346}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":21,"status":"passing","witness":{"exec_hi":21,"latch":1,"msb":15,"trap_ctrl":1,"vcc_hi":21}},{"arch":"cdna5","class_id":186,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:sequence","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"sequence":2,"vcc_hi":2}}]}]},
+  {"id":187,"class":"SSetregImm32B32Sopk","mnemonic":"S_SETREG_IMM32_B32","encoding":"SOPK","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"passing","records":{"O0":0,"O1":427,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"gate\", \"sctrl\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":5,"status":"passing","witness":{"exec_hi":5,"vcc_hi":5}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":33,"status":"passing","witness":{"exec_hi":33,"msb":28,"vcc_hi":33}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":350,"status":"passing","witness":{"exec_hi":346,"latch":1,"msb":230,"vcc_hi":346}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":21,"status":"passing","witness":{"exec_hi":21,"latch":1,"msb":15,"trap_ctrl":1,"vcc_hi":21}},{"arch":"cdna5","class_id":187,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["gate","sctrl"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:sequence","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":7,"status":"passing","witness":{"exec_hi":7,"sequence":7,"vcc_hi":7}}]}]},
   {"id":188,"class":"SCallI64Sopk","mnemonic":"S_CALL_I64","encoding":"SOPK","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":189,"class":"SAddCoU32Sop2","mnemonic":"S_ADD_CO_U32","encoding":"SOP2","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":189,"class":"SAddCoU32Sop2","mnemonic":"S_ADD_CO_U32","encoding":"SOP2","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"passing","records":{"O0":0,"O1":196,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"salu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"passing","witness":{"exec_hi":9,"vcc_hi":9}},{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":7,"status":"passing","witness":{"exec_hi":7,"vcc_hi":7}},{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":7,"status":"passing","witness":{"exec_hi":7,"vcc_hi":7}},{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":26,"status":"passing","witness":{"exec_hi":26,"vcc_hi":26}},{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":137,"status":"passing","witness":{"exec_hi":125,"latch":1,"msb":3,"vcc_hi":125}},{"arch":"cdna5","class_id":189,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["salu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"passing","witness":{"exec_hi":9,"latch":1,"msb":1,"trap_ctrl":1,"vcc_hi":9}}]}]},
   {"id":190,"class":"SSubCoU32Sop2","mnemonic":"S_SUB_CO_U32","encoding":"SOP2","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":191,"class":"SAddCoI32Sop2","mnemonic":"S_ADD_CO_I32","encoding":"SOP2","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":192,"class":"SSubCoI32Sop2","mnemonic":"S_SUB_CO_I32","encoding":"SOP2","kind":"rj_arith_direct","family":"U-SALU","units":["U-SALU"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
@@ -518,7 +775,7 @@
   {"id":289,"class":"SBufferPrefetchDataSmem","mnemonic":"S_BUFFER_PREFETCH_DATA","encoding":"SMEM","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":290,"class":"SPrefetchDataPcRelSmem","mnemonic":"S_PREFETCH_DATA_PC_REL","encoding":"SMEM","kind":"other","family":"U-SCTRL","units":["U-SCTRL"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":291,"class":"VNopVop1","mnemonic":"V_NOP","encoding":"VOP1","kind":"other","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":292,"class":"VMovB32Vop1","mnemonic":"V_MOV_B32","encoding":"VOP1","kind":"rj_arith_helper","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp8","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":292,"class":"VMovB32Vop1","mnemonic":"V_MOV_B32","encoding":"VOP1","kind":"rj_arith_helper","family":"U-VINT","units":["U-VINT"],"status":"partial","records":{"O0":0,"O1":190,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"dpp\", \"valu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":11,"status":"passing","witness":{"exec_hi":11,"msb":1,"trap_ctrl":1,"vcc_hi":11}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"trap_ctrl":1,"vcc_hi":2}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":10,"status":"passing","witness":{"exec_hi":10,"msb":1,"vcc_hi":10}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":11,"status":"passing","witness":{"exec_hi":11,"msb":1,"trap_ctrl":1,"vcc_hi":11}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"trap_ctrl":1,"vcc_hi":2}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":15,"status":"passing","witness":{"exec_hi":15,"msb":2,"vcc_hi":15}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"vcc_hi":2}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":50,"status":"passing","witness":{"exec_hi":47,"latch":1,"msb":8,"trap_ctrl":1,"vcc_hi":47}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":7,"status":"passing","witness":{"exec_hi":7,"latch":1,"msb":1,"trap_ctrl":1,"vcc_hi":7}}]},{"path":"modifier:dpp","required":true,"status":"partial","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"dpp\", \"valu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","open_gap_records":9,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","open_gap_records":9,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","open_gap_records":9,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","open_gap_records":10,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":10,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":16,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":16,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":2,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:issue","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"open-gap","witness":{}}]},{"path":"modifier:dpp8","required":true,"status":"partial","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"dpp\", \"valu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","open_gap_records":3,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":3,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","open_gap_records":4,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","open_gap_records":4,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","open_gap_records":4,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":8,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":8,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":292,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":1,"open_gaps":["v_mov_b32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:issue","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"open-gap","witness":{}}]}]},
   {"id":293,"class":"VReadfirstlaneB32Vop1","mnemonic":"V_READFIRSTLANE_B32","encoding":"VOP1","kind":"rj_arith_helper","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":294,"class":"VCvtI32F64Vop1","mnemonic":"V_CVT_I32_F64","encoding":"VOP1","kind":"rj_arith_direct","family":"U-VFP","units":["U-VFP"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":295,"class":"VCvtF64I32Vop1","mnemonic":"V_CVT_F64_I32","encoding":"VOP1","kind":"rj_arith_direct","family":"U-VFP","units":["U-VFP"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
@@ -823,7 +1080,7 @@
   {"id":594,"class":"VSubrevCoCiU32Vop2","mnemonic":"V_SUBREV_CO_CI_U32","encoding":"VOP2","kind":"rj_arith_direct","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp8","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":595,"class":"VFmamkF64Vop2","mnemonic":"V_FMAMK_F64","encoding":"VOP2","kind":"rj_arith_helper","family":"U-VFP","units":["U-VFP"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":596,"class":"VFmaakF64Vop2","mnemonic":"V_FMAAK_F64","encoding":"VOP2","kind":"rj_arith_helper","family":"U-VFP","units":["U-VFP"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
-  {"id":597,"class":"VAddNcU32Vop2","mnemonic":"V_ADD_NC_U32","encoding":"VOP2","kind":"rj_arith_direct","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp8","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
+  {"id":597,"class":"VAddNcU32Vop2","mnemonic":"V_ADD_NC_U32","encoding":"VOP2","kind":"rj_arith_direct","family":"U-VINT","units":["U-VINT"],"status":"partial","records":{"O0":0,"O1":191,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"passing","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"dpp\", \"valu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":11,"status":"passing","witness":{"exec_hi":11,"msb":1,"trap_ctrl":1,"vcc_hi":11}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"trap_ctrl":1,"vcc_hi":2}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":10,"status":"passing","witness":{"exec_hi":10,"msb":1,"vcc_hi":10}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"passing","witness":{"exec_hi":1,"vcc_hi":1}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":11,"status":"passing","witness":{"exec_hi":11,"msb":1,"trap_ctrl":1,"vcc_hi":11}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"trap_ctrl":1,"vcc_hi":2}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":15,"status":"passing","witness":{"exec_hi":15,"msb":2,"vcc_hi":15}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"passing","witness":{"exec_hi":2,"vcc_hi":2}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:callback","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":50,"status":"passing","witness":{"exec_hi":47,"latch":1,"msb":8,"trap_ctrl":1,"vcc_hi":47}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","oracle_boundary":"O1:issue","path":"execute_impl","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":7,"status":"passing","witness":{"exec_hi":7,"latch":1,"msb":1,"trap_ctrl":1,"vcc_hi":7}}]},{"path":"modifier:dpp","required":true,"status":"partial","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"dpp\", \"valu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","open_gap_records":9,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","open_gap_records":9,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","open_gap_records":9,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":9,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","open_gap_records":10,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":10,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":17,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":17,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":2,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:issue","path":"modifier:dpp","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":2,"status":"open-gap","witness":{}}]},{"path":"modifier:dpp8","required":true,"status":"partial","unreachable":null,"native_outcomes":["success"],"coverage":["{\"budget\": [\"dpp\", \"valu\"], \"corpus\": [\"e4d9b492c81d6d1aea16c217dfd2fe25\"], \"corpus_kind\": \"alu\"}"],"comparison_policy":["exact (oracle/isarec/comparator_cdna5.json)"],"proof_status":["none"],"evidence":[{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":0,"native_outcome":"success","open_gap_records":3,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":3,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":1,"native_outcome":"success","open_gap_records":4,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":2,"native_outcome":"success","open_gap_records":4,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":3,"native_outcome":"success","open_gap_records":4,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":4,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":8,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:callback","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":8,"status":"open-gap","witness":{}},{"arch":"cdna5","class_id":597,"comparison_policy":"exact (oracle/isarec/comparator_cdna5.json)","control_case":"corpus","coverage":{"budget":["dpp","valu"],"corpus":["e4d9b492c81d6d1aea16c217dfd2fe25"],"corpus_kind":"alu"},"mode":7,"native_outcome":"success","open_gap_records":1,"open_gaps":["v_add_nc_u32 DPP/DPP8 modifier path is not modeled"],"oracle_boundary":"O1:issue","path":"modifier:dpp8","pin":"e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3","proof_status":"none","records":1,"status":"open-gap","witness":{}}]}]},
   {"id":598,"class":"VSubNcU32Vop2","mnemonic":"V_SUB_NC_U32","encoding":"VOP2","kind":"rj_arith_direct","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp8","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":599,"class":"VSubrevNcU32Vop2","mnemonic":"V_SUBREV_NC_U32","encoding":"VOP2","kind":"rj_arith_direct","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp8","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
   {"id":600,"class":"VAddNcU64Vop2","mnemonic":"V_ADD_NC_U64","encoding":"VOP2","kind":"rj_arith_direct","family":"U-VINT","units":["U-VINT"],"status":"not-started","records":{"O0":0,"O1":0,"O2":0,"O3":0,"O4":0,"O5":0},"decided_gap":null,"paths":[{"path":"execute_impl","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]},{"path":"modifier:dpp","required":true,"status":"not-started","unreachable":null,"native_outcomes":[],"coverage":[],"comparison_policy":[],"proof_status":[],"evidence":[]}]},
