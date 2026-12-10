@@ -2,6 +2,7 @@
 import RjIsa.Verify.Cdna5V1Base
 import RjIsa.Verify.Cdna5VintFrame
 import RjIsa.Verify.Cdna5VopdFrame
+import RjIsa.Verify.Cdna5VfpFrameForms
 
 /-!
 # V1 write frames of the cdna5 families (p8-v1)
@@ -15,5 +16,8 @@ the locked body's slice.
   helpers, the DPP16/DPP8 template (`dppBody_frame`) and the boundary lemma `boundary_unchanged`.
 * `RjIsa.Verify.Cdna5VintFrame`: VINT (`classes_frame`, `vint_unchanged`, `vint_inactive`, ...).
 * `RjIsa.Verify.Cdna5VopdFrame`: VOPD (`classes_frame`, `vopd_unchanged`, `vopd_inactive`, ...).
+* `RjIsa.Verify.Cdna5VfpFrame`, `RjIsa.Verify.Cdna5VfpFrameForms`: VFP (`classes_frame`,
+  `vfp_unchanged`, `vfp_inactive`, `vfp_scc_vcc_exec`, `vfp_eq_slice`, ...).
+* SALU, SCTRL, BARRIER (SOP1/SOPP): `RjIsa.Verify.Cdna5Scalar`, `RjIsa.Verify.Cdna5ScalarCtrl`.
 * WMMA: `RjIsa.Verify.Cdna5Wmma` (`classes_frame`, `wmma_unchanged`, ...).
 -/
