@@ -105,6 +105,22 @@ def m0_post(j):
     j["diff"]["frame"]["m0"] = v
 
 
+def flip_hex_digit(path):
+    """Flip the first hex digit of a byte string."""
+    def f(j):
+        o = j
+        for k in path[:-1]:
+            o = o[k]
+        v = o[path[-1]]
+        o[path[-1]] = "%x" % (int(v[0], 16) ^ 1) + v[1:]
+    return f
+
+
+def add_cluster(j):
+    j["cluster"] = {"rank": 0, "size": 1, "deliver": [0]}
+    j["multicast"] = {"targets_calls": [], "submits": [], "deliveries": [], "held_at_end": 0}
+
+
 def first_hazard(j):
     for s in j["steps"]:
         if s["hazard"]:
@@ -151,6 +167,12 @@ PROBES = [
     ("m_fetches", region("alu_straight"), add(["fetches"], 1), "fail: fetches: want"),
     ("m_aperture", region("alu_straight"), add(["aperture_violations"], 1),
      "fail: aperture_violations: want 1 got 0"),
+    ("m_accesses", region("smem"), xor_hex(["accesses", 0, "addr"], 8, 16), "fail: accesses[0]."),
+    ("m_pages_touched", region("smem"), setp(["pages_touched"], []), "fail: pages_touched"),
+    ("m_pages", region("buffer"), flip_hex_digit(["pages", 0, "bytes"]),
+     "fail: pages: final bytes differ"),
+    ("m_lds", region("lds"), flip_hex_digit(["lds", 0, "bytes"]), "fail: lds: final bytes differ"),
+    ("m_multicast", region("alu_straight"), add_cluster, "fail: multicast: want"),
     ("m_prefix_step", region("vgpr_bank"), xor_hex(["steps", 0, "pc"], 4, 16),
      "fail: steps before the pending gap[0]"),
     ("m_prefix_executed", region("vgpr_bank"), setp(["executed", 1, 2], "s_bogus"),

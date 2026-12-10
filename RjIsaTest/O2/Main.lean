@@ -20,7 +20,7 @@ For every record of every shard:
    `Isa.cdna5`, with the policy of `RjIsaTest.O2.Cdna5Policy`); `pass`, `fail` (a difference) or
    `gap` (the machine stopped at a model gap). A cdna5 gap is `gap-decided` when the policy lists
    it (`decidedGaps`) and `pending` when it waits on a part of the machine another unit owns
-   (`pendingGaps`); neither is a pass or a failure, and both are counted.
+   (`pendingOf`); neither is a pass or a failure, and both are counted.
 
 `--parse-only` (cdna5) stops after step 2: the count is of records that round-trip, not of
 records that pass.

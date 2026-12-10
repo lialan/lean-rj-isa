@@ -35,7 +35,7 @@ structure Tally where
   outcomes : Std.HashMap String Nat := {}
   /-- Records whose verdict is a decided gap (`RjIsaTest.O2.Cdna5.decidedGaps`). -/
   decided : Nat := 0
-  /-- Records whose verdict is a pending gap (`RjIsaTest.O2.Cdna5.pendingGaps`). -/
+  /-- Records whose verdict is a pending gap (`RjIsaTest.O2.Cdna5.pendingOf`). -/
   pending : Nat := 0
   /-- The steps the machine took, and that agree with the record, before the pending gaps. -/
   pendingSteps : Nat := 0

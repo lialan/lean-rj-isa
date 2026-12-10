@@ -74,19 +74,24 @@ cluster placement. Every record key has one role in `Cdna5Policy.lean` (identity
 compared, unused with a reason); the comparison is exact: outcome, every step record with the
 latch and MODE (`runExt`, proved equal to `Isa.run` without them), executed instructions, all
 registers v0..v1023 and the wave fields, effects, access log, faults, memory-violation offers,
-counts, touched pages and bytes, LDS bytes, no clock read. A machine gap is a failure unless
-decided (`decidedGaps`, none) or pending (`pendingGaps`: the cdna5 memory issue and retry, which
-`Isa.cdna5` leaves to p8-mach5's memory wiring); a pending run is compared up to the gap.
-Full corpus: 312 pass, 0 decided gaps, 192 pending (150 steps before the gap agree), 0 fail;
-fixtures: 52 / 0 / 32 (25 steps) / 0. Passing regions (27): `alu_exception`, `alu_straight`,
-`barrier`, `branch_scc`, `branch_vcc_exec`, `cache_ops`, `decode_failure`, `endpgm_drain`,
-`exec_error`, `fetch_fault`, `loop_count`, `mode_ops`, `msgs_clock`, `nested_loop`, `pc_ops`,
-`sctrl_misc`, `setreg_banks`, `setreg_hazard`, `setreg_hazard_entry`, `setreg_mode_bank0`,
-`sleep_halt`, `trap`, `trap_loop`, `vopd`, `waits`, `wave32_lanes`, `wmma`; pending (21): every
-region that issues a memory instruction (`vgpr_bank`, `cluster_deferred` and the memory, async,
-fault and retry regions). `tools/region/gen_cdna5_probes.py` alters one fixture record per probe
-(30 probes: identity, shape, round trip, steps, latch, MODE, executed, outcome, state, effects,
-counts, the run before a pending gap); the replay must fail exactly that record.
+counts, touched pages and bytes, LDS bytes, no clock read, and an engine-less multicast section
+(the machine has no cluster engine). A machine gap is a failure unless decided (`decidedGaps`,
+none) or pending (`pendingOf`: a FLAT/GLOBAL/SCRATCH class whose memory body is p8-mem2's, a
+tensor DMA class, p8-mem2/p8-cluster, the tensor DMA issue and multicast in a cluster of several
+workgroups, p8-cluster); a pending run is compared up to the gap.
+Full corpus: 348 pass, 0 decided gaps, 156 pending (150 steps before the gap agree), 0 fail;
+fixtures: 58 / 0 / 26 (25 steps) / 0. Passing regions (32): `alu_exception`, `alu_straight`,
+`barrier`, `branch_scc`, `branch_vcc_exec`, `buffer`, `cache_ops`, `decode_failure`,
+`endpgm_drain`, `exec_error`, `fetch_fault`, `lds`, `loop_count`, `mode_ops`, `msgs_clock`,
+`nested_loop`, `pc_ops`, `sctrl_misc`, `setreg_banks`, `setreg_hazard`, `setreg_hazard_entry`,
+`setreg_mode_bank0`, `sleep_halt`, `smem`, `smem_fault`, `smem_retry`, `trap`, `trap_loop`,
+`vopd`, `waits`, `wave32_lanes`, `wmma`. Pending (16 regions): GLOBAL bodies (132 records:
+`async_lds`, `atomic_fault`, `cluster_deferred`, `global_atomic`, `global_rw`, `kernel_saxpy`,
+`loop_mem`, `mem_fault`, `store_fault`, `store_retry`, `vgpr_bank`, `vm_retry`), FLAT (12:
+`flat_global`, `flat_rw`), SCRATCH (6: `scratch`), tensor DMA (6: `tensor`).
+`tools/region/gen_cdna5_probes.py` alters one fixture record per probe (35 probes: identity,
+shape, round trip, steps, latch, MODE, executed, outcome, state, effects, counts, accesses, pages,
+LDS, multicast, the run before a pending gap); the replay must fail exactly that record.
 
 **cdna4 unchanged.** `tools/region/gen.py` routes `--arch` (default cdna4) and is in neither
 identity; `tools/region/gen_cdna4.py` is the former `gen.py` byte for byte (sha256 d2b25076...,

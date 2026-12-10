@@ -29,10 +29,12 @@ record, the instructions that reached execution, the final register state and wa
 `RjIsaTest.O2.Cdna5.comparator`), the effects, the backing access log, the fault reports, the
 memory-violation offers, the fetch, translation-fault, execution-failure and aperture-violation
 counts, the touched data pages and their final bytes and the final LDS bytes; the machine must
-read no clock value. The machine has no cluster multicast engine: a record with a cluster that
-the machine runs to its end is a gap (`multicastGap`), never a pass. A run that stops at a pending
-gap (`pendingGaps`: the memory issue) is compared up to the gap (`comparePrefix`): a difference
-there is a failure, agreement leaves the record pending.
+read no clock value. The machine has no cluster multicast engine (a multicast load in a cluster of
+several workgroups is a gap): a record with a cluster must show none either (`multicastJson`: no
+`lds_targets` call, no transaction handed over, nothing held, an empty delivery at each delivery
+step the run reached). A run that stops at a pending gap (`pendingOf`: a p8-mem2 memory class not
+covered yet, the tensor DMA and the cluster multicast, p8-cluster's) is compared up to the gap (`comparePrefix`): a difference there
+is a failure, agreement leaves the record pending.
 -/
 
 namespace RjIsaTest.O2.Cdna5
@@ -78,21 +80,24 @@ theorem runExt_run (I : Isa) {α : Type} (ext : I.State c → Status → α)
     | halted => simp only [Array.map_push]
     | cancelled f => simp only [Array.map_push]
 
-/-- The pending gap reasons (`pendingGaps`) are the ones the gfx1250 machine reports for a memory
-issue and a retry. -/
-theorem memIssueGap_pending (t : Nat → Option Exec.Cdna5.Form) (w : Array (BitVec 32))
-    (s : WaveState c) (m : MemSys) :
-    (match Machine.Cdna5.memIssueGap c t w s m with
+/-- The pending gap reasons (`pendingGaps`) are the ones the gfx1250 machine's memory issue
+reports for a tensor DMA request and for a multicast load in a cluster of several workgroups. -/
+theorem tensor_pending (d : Decode.Cdna5.DecodedInst) (i : Exec.Cdna5.Inst) (pc size : BitVec 64)
+    (s : WaveState c) (t : Mem.Cdna5.TensorReq) (m : MemSys) :
+    (match Machine.Cdna5.issueRequest1 d i pc size s (.tensor t) m with
      | .error g => pendingGaps.any (·.1 == g.reason)
      | .ok _ => false) = true := by
-  simp [Machine.Cdna5.memIssueGap, pendingGaps]
+  simp [Machine.Cdna5.issueRequest1, pendingGaps]
 
-theorem retryStepGap_pending (tokens : List WaitCounterType) (pc : BitVec 64) (s : WaveState c)
-    (p : Pending) (m : MemSys) (t : Issue.Trace) (fx : Exec.Effects) :
-    (match Machine.Cdna5.retryStepGap tokens pc s p m t fx with
+theorem multicast_pending (d : Decode.Cdna5.DecodedInst) (i : Exec.Cdna5.Inst)
+    (pc size : BitVec 64) (s : WaveState c) (q : Mem.Cdna5.VectorReq) (m : MemSys)
+    (h : Mem.Cdna5.Pipe.unmodeled s.ident.clusterSize.toNat
+      (Mem.Cdna5.Pipe.ldsSourceData c.waveSize.lanes s.exec m.lds q) = some "cluster multicast") :
+    (match Machine.Cdna5.issueRequest1 d i pc size s (.global q) m with
      | .error g => pendingGaps.any (·.1 == g.reason)
      | .ok _ => false) = true := by
-  simp [Machine.Cdna5.retryStepGap, pendingGaps]
+  simp [Machine.Cdna5.issueRequest1, h, pendingGaps]
+  exact Or.inr rfl
 
 /-- What a cdna5 step record adds: the setreg latch and MODE after the step (`false` and 0 on the
 step that halts or cancels the wave, whose record holds only the return value and the run state). -/
@@ -105,8 +110,32 @@ def stepJson (r : StepRec × Bool × BitVec 32) : Json :=
     ("wait", toJson ((counters r.1.wait).toList.map (·.toNat))), ("sleep", toJson r.1.sleep.toNat),
     ("hazard", .bool r.2.1), ("mode", .str (hex32 r.2.2))]
 
-/-- The gap of a record with a cluster that the machine ran to its end. -/
-def multicastGap : String := "the cluster multicast engine is not modeled"
+/-- The multicast section of an engine-less run of `steps` steps (`Multicast`,
+`oracle/region/rec/cdna5/harness.cpp`): no `lds_targets` call, no transaction, an empty delivery
+before each delivery step the run reached, nothing held at the end. -/
+def multicastJson (cl : Cluster) (steps : Nat) : Json :=
+  Json.mkObj [("targets_calls", Json.arr #[]), ("submits", Json.arr #[]),
+    ("deliveries", Json.arr ((cl.deliver.filter (· < steps)).map fun d =>
+      Json.mkObj [("step", toJson d), ("delivered", toJson (0 : Nat)),
+        ("bytes_written", toJson (0 : Nat))])),
+    ("held_at_end", toJson (0 : Nat))]
+
+/-- The effects of a run in record form (`RjIsaTest.O2.effectsOf` on a slot of any request type):
+`isa_diagnostics` is 0 (the machine counts none; every record has 0), `slot_released` false (the
+recorder snapshots the halted wave before the CU frees it). -/
+def effectsOf {P : Type} (st : StateOf P c) (e : RunEnd) (recs : Array StepRec) :
+    List (String × Json) :=
+  let o := st.slot.obs
+  [("result", .str "ok"), ("exec_error", .str (execErrorName st.slot.wave.execError)),
+   ("halted", .bool (match e with | .status .halted => true | _ => false)),
+   ("cancelled", .bool st.slot.cancelled), ("slot_released", .bool false),
+   ("trap_entries", toJson o.trapEntries),
+   ("sendmsg", toJson (o.sendmsg.toList.map fun (m, m0) =>
+      [hex32 (BitVec.ofNat 32 m), hex32 (BitVec.ofNat 32 m0)])),
+   ("alu_exceptions", toJson (o.aluExceptions.toList.map fun e => hex32 (BitVec.ofNat 32 e))),
+   ("isa_diagnostics", toJson (0 : Nat)),
+   ("step", .bool ((recs.back?.map (·.ret)).getD false)),
+   ("load_mismatch", .str "")]
 
 /-- The machine's inputs for a parsed record (module docstring). -/
 def inputsOf (p : Parsed c) : Inputs :=
@@ -156,6 +185,11 @@ def compareRun (p : Parsed c) (st : Isa.cdna5.State c) (e : RunEnd)
   if !st.slot.obs.cycleReads.isEmpty || st.cu.cursor.shaderCycles != 0 ||
       st.cu.cursor.realtime != 0 then
     return some "clock reads: the machine read a clock value the record does not hold"
+  if let some cl := p.cluster then
+    let w ← j.getObjVal? "multicast"
+    let g := multicastJson cl recs.size
+    if !jeq w g then
+      return some s!"multicast: want {w.compress.take 300} got {g.compress}"
   return none
 
 /-- A run that stopped at a pending gap: the steps before it must be the record's first steps and
@@ -173,7 +207,7 @@ def comparePrefix (j : Json) (st : Isa.cdna5.State c) (recs : Array (StepRec × 
   return none
 
 /-- The verdict of one record on a cdna5 class table: the machine's run compared with it; at a
-pending gap (`pendingGaps`), the run up to the gap (`comparePrefix`). With it, the number of step
+pending gap (`pendingOf`), the run up to the gap (`comparePrefix`). With it, the number of step
 records the machine produced (compared with the record's unless the verdict is another gap). -/
 def verdict (table : Nat → Option Exec.Cdna5.Form) (j : Json) : Except String (Verdict × Nat) := do
   let ⟨c, p⟩ ← parse j
@@ -182,13 +216,12 @@ def verdict (table : Nat → Option Exec.Cdna5.Form) (j : Json) : Except String 
   let (st, e, recs) := runExt Isa.cdna5 latchMode table (inputsOf p) p.budget s0 #[]
   let v ← match e with
     | .status (.gap g) =>
-      if pendingGaps.any (·.1 == g.reason) then
+      if (pendingOf g.reason).isSome then
         match ← comparePrefix p.record.json st recs with
         | some d => pure (.fail d)
         | none => pure (.gap g.reason)
       else pure (.gap g.reason)
     | _ =>
-      if p.multicast.isSome then pure (.gap multicastGap) else
       match ← compareRun p st e recs with
       | some d => pure (.fail d)
       | none => pure .pass
