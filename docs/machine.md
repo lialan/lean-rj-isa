@@ -355,7 +355,9 @@ machine is the gfx950 machine as functions (`cdna4_tick`, `cdna4_issue`, `cdna4_
 **Running gfx1250 code.** `Isa.cdna5.run Isa.cdna5.table inp n { slot := { wave := s }, cu :=
 { mem := m } } #[]` for a wave `s : WaveState WaveConfig.gfx1250Full` (wave32, 1,024 VGPRs) and
 a memory `m`; several waves on a CU: `Isa.cdna5.runCu`; a dispatch over CUs:
-`Isa.cdna5.runDispatch`. The launch (`initWaveAt`, `launchSeeds`, `runLaunch`) is gfx950's.
+`Isa.cdna5.runDispatch`, or with the barrier groups and the cluster state `runDispatchB` ("Barriers
+and clusters, gfx1250" below). A launched wave starts from `initWaveGfx1250At` (`docs/launch.md`,
+the gfx1250 launch path); `initWaveAt`, `launchSeeds` and `runLaunch` are gfx950's.
 
 **The gfx1250 step** (`Isa.cdna5`, `RjIsa/Machine/Cdna5/Isa.lean`):
 
@@ -463,10 +465,66 @@ pass the O1 issue boundary (`tools/o1_cdna5/o1.py family VFP`, `VOPD`).
 "Workgroups"), plus: the machine's memory step drops what `Mem.Cdna5.Issue`
 returns besides the step (`Ext`: the routed accesses' DDS lane masks and forced L1 bypass), which
 changes no state (decided); memory classes on `memIssue` stop at a gap when pending ALU-exception
-causes meet the trap enables (as on gfx950); named and cluster barriers and multicast are
-p8-cluster's; the launch of gfx1250 code objects and the CP's per-dispatch initialisation (user
-SGPRs, work-item VGPRs, descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") are
-p8-launch5's.
+causes meet the trap enables (as on gfx950); the workgroup, named and cluster barriers and a
+multicast load in a cluster of several workgroups need the CU's barrier groups and the command
+processor's cluster state, so on `Isa.cdna5` alone they are gaps and they run on `runDispatchB`
+("Barriers and clusters, gfx1250" below); the CP's per-dispatch initialisation (user SGPRs,
+work-item VGPRs, descriptor MODE, IN_TG, LDS window, `docs/state.md`, "Deferred") is
+`initWaveGfx1250At` (`docs/launch.md`, the gfx1250 launch path).
+
+## Barriers and clusters, gfx1250 (p8-cluster)
+
+`RjIsa/Machine/Cdna5/{Cluster,Barrier,BarrierCu,ClusterMem,ClusterDispatch}.lean` add to the
+gfx1250 machine the state that is not the wave's:
+
+* **CU barrier groups** (`CuBarriers`, rocjitsu `barrier_wgs_`, `active_wgs_`): per workgroup the
+  two workgroup barriers (-1, -2: members, signals, generation), the named barriers (the
+  descriptor's `min(4 · blocks, 16)`), the live wave count; `begin_workgroup` creates them,
+  `release_wf` (a halted wave) and `abort_dispatch` remove members.
+* **Cluster state** (`Clusters`, the command processor's): per workgroup of a clustered dispatch
+  its placement (cluster key, peers in rank order, CU, LDS base), per cluster the barriers -3 and
+  -4 counted in workgroups; `register_cluster_workgroup`, `mark_cluster_workgroup_complete`,
+  `erase_cluster_workgroups`.
+* **The CU step** (`BCu`, `stepCuB`): `Isa.cdna5.stepCu` with the barrier work in native order:
+  the releases, `tick_pipelines`, `update_wf_states`, then the slot loop. Before a wave issues,
+  its next instruction is found (`peek`); a barrier instruction (`opOf`: `S_BARRIER_SIGNAL`,
+  `_ISFIRST`, `S_BARRIER_WAIT`, `S_BARRIER_INIT`, `_JOIN`, `_LEAVE`, `S_GET_BARRIER_STATE`,
+  `S_WAKEUP_BARRIER`, `S_WAKEUP`) is performed on the CU (`commit`), and the class body takes
+  the CU's answer in place of its `machineGap` (`withOut`, `RjIsa.Glue.Cdna5.ScalarBarrier`).
+  The rounds it completes set the members' completion bits (`completeSlots`), a wake-up reaches
+  the peers (`wakeSlots`), and at the end of the step every workgroup whose last wave halted
+  completes for the command processor.
+* **Multicast** (`cdna5B`, `ClusterMem`): the bundle whose memory issue on CU `k` issues a
+  `CLUSTER_LOAD_ASYNC_TO_LDS_*` (1614-1617) in a cluster of several workgroups on the cluster
+  state, and every other instruction with `Isa.cdna5.memIssue` (`memIssueAll`, the tensor DMA
+  included). The request is routed and initiated as a global one, then resolves its targets
+  (`ldsTargets`, `cluster_lds_targets`) and is submitted to the CU's engine,
+  `ImmediateClusterLdsMulticastEngine` (the default of every CU). That engine writes the issuing
+  workgroup's own LDS when the mask is 0 or selects its rank, and nothing else: a peer's LDS
+  receives only its own loads (`Txn.deliver`). The access completes at issue, so ASYNCcnt is
+  released with the delivery. A rejected transaction fails the instruction with
+  `UnsupportedOperandValue`.
+* **DS barrier arrive** (`DS_ATOMIC_ASYNC_BARRIER_ARRIVE_B64` 1333 on ASYNCcnt,
+  `DS_ATOMIC_BARRIER_ARRIVE_RTN_B64` 1354): memory classes on the CU's LDS through `memIssue`
+  (`Atomic.barrierArrive`).
+* **The dispatch** (`runDispatchB`): every workgroup is dispatched first (`WgPlan`: CU, dispatch,
+  workgroup, waves, named barriers, LDS base, cluster base and peers), then the seeds run as in
+  `Isa.runDispatch`. A cluster round completed on one CU reaches another CU's waves before that
+  CU next steps (`BDState.inbox`), which is what native serial mode observes. A cancelled
+  dispatch is aborted on every CU and erased from the cluster state.
+
+**Evidence.** Native whole-device witnesses (`tools/barrier5/gen.py`, recorder `oracle/barrier5`,
+`configs/gfx1250_mi455x.json`, AQL or clustered dispatch packets) replayed by `isatest_barrier5`
+(`scripts/ci_barrier5.sh`): 25 cases, 79 waves on up to 4 CUs. Every wave's end, execution
+error and end state, and the observed memory, are compared. Every BARRIER class (68, 69, 70, 71,
+72, 74, 149, 150, 1333, 1354) executes in a passing case. The gfx1250 O3 runner
+(`RjIsaTest/O3/Cdna5.lean`, `plans5`) runs on `runDispatchB`: 122 of 122 recordings pass.
+
+**Gaps.** A multicast access that is `unavailable` (it would be kept and retried as an ordinary
+LDS-destination load). A wave that halts or is cancelled in `tick_pipelines` is released after
+the pass, not during it. `Isa.barrierPass` (the single-instruction barrier of gfx950) leaves
+every gfx1250 wave alone. A peer placement missing from the cluster state is skipped where
+rocjitsu asserts.
 
 ## O2 region oracle, cdna5
 
