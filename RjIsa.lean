@@ -156,3 +156,10 @@ import RjIsa.Mem.Cdna5.Transpose
 import RjIsa.Mem.Cdna5.Pipeline
 import RjIsa.Mem.Cdna5.Issue
 import RjIsa.Verify.Cdna5Mem1
+import RjIsa.Exec.Families.Cdna5.Dpp
+import RjIsa.Glue.Cdna5.VintCore
+import RjIsa.Glue.Cdna5.VintVector
+import RjIsa.Glue.Cdna5.VintCompare
+import RjIsa.Glue.Cdna5.VintLane
+import RjIsa.Glue.Cdna5.VintSpec
+import RjIsa.Verify.Cdna5Vint
