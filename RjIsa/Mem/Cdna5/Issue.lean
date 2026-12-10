@@ -35,7 +35,8 @@ decoder, table and locked step, with the gfx1250 routing and pipelines (`RjIsa.M
 A request the model does not cover (`Pipe.unmodeled`, the tensor DMA) is a gap, and so is a memory
 class (one with `Gen.Meta` metadata) whose form has no memory body. The routed observations are
 cdna4's; what gfx1250 adds to them (DDS lanes, forced L1 bypass) comes with the result (`Ext`).
-`issueWithEvents` adds the class body's events to the effects, as on cdna4.
+`issueWithEvents` adds the class body's events to the effects, as on cdna4, after the shared
+static ISA diagnostics (`Step.Cdna5.staticUb`, P153: `MISALIGNED_SCALAR_DATA` for the SMEM loads).
 -/
 
 namespace RjIsa.Mem.Cdna5.Issue
@@ -228,7 +229,8 @@ def issue (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (maxSteps : 
               ({ dn with allow := r.allow ++ dn.allow }, x)
 
 /-- The events of the class body `issue` runs (once, in its first step): its undefined-behavior
-reports. None when `issue` stops before it. -/
+reports, after the shared static ISA diagnostics (`Step.Cdna5.staticUb`), as `Step.Cdna5.issue`
+reports them. None when `issue` stops before it. -/
 def bodyEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : WaveState c)
     (m : MemSys) : List Event :=
   match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (m.vm.fetch s.pc.toNat).1 with
@@ -242,7 +244,7 @@ def bodyEvents (c : WaveConfig) (table : Nat → Option Exec.Cdna5.Form) (s : Wa
       match Step.Cdna5.executeLocked c f i { s with trap := { s.trap with pendingAluCauses := 0 } }
       with
       | .error _ => []
-      | .ok (_, r) => r.events
+      | .ok (_, r) => Step.Cdna5.staticUb i ++ r.events
 
 /-- Whether the instruction at the PC hands a tensor DMA request over (`MemRequest.tensor`): the
 tensor DMA has its own boundary, not `issue`. -/
