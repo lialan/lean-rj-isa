@@ -1257,22 +1257,22 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 18612, decided gaps: 23.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 18612, decided gaps: 32.
 
 | status | classes |
 |---|---|
-| not-started | 381 |
+| not-started | 372 |
 | partial | 49 |
 | passing | 1193 |
-| gap | 0 |
+| gap | 9 |
 
 | family | scope | classes | rows | not-started | partial | passing | gap | rollup |
 |---|---|---|---|---|---|---|---|---|
 | U-SALU | scalar ALU reaching rj-arith | 201 | 201 | 0 | 0 | 201 | 0 | passing |
 | U-SCTRL | control, program state, cache and no-op bodies | 67 | 67 | 0 | 0 | 67 | 0 | passing |
 | U-VINT | VALU integer/bit/move/lane and compares | 539 | 539 | 0 | 0 | 539 | 0 | passing |
-| U-VFP | VALU floating point | 394 | 394 | 8 | 0 | 386 | 0 | partial |
-| U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 1 | 0 | 40 | 0 | partial |
+| U-VFP | VALU floating point | 394 | 394 | 0 | 0 | 386 | 8 | passing |
+| U-MFMA | matrix (MFMA/SMFMAC/WMMA) | 41 | 41 | 0 | 0 | 40 | 1 | passing |
 | U-DPPSDWA | execute_modifier_impl paths (DPP/SDWA/DPP8) | 658 | 1250 | 55 | 0 | 1172 | 23 | partial |
 | U-ADDR | memory address calculation (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
 | U-MEMSYS | functional memory (every memory class) | 370 | 370 | 370 | 0 | 0 | 0 | not-started |
@@ -1295,11 +1295,11 @@ cdna5 by `families.json` family (one unit each; evidence rows by row status: `op
 | MEM_VSCRATCH | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 | SALU | 201 | 0 | 0 | 201 | 0 | 1407 | 0 | 0 | 0 | 0 | passing |
 | SCTRL | 67 | 0 | 0 | 67 | 0 | 472 | 0 | 0 | 0 | 0 | passing |
-| VFP | 394 | 8 | 43 | 343 | 0 | 6428 | 60 | 0 | 0 | 0 | partial |
+| VFP | 394 | 0 | 43 | 343 | 8 | 6428 | 60 | 0 | 0 | 0 | partial |
 | VIMAGE | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not-started |
 | VINT | 539 | 0 | 6 | 533 | 0 | 9782 | 0 | 0 | 0 | 0 | partial |
 | VOPD | 1 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | passing |
-| WMMA | 41 | 1 | 0 | 40 | 0 | 400 | 0 | 0 | 0 | 0 | partial |
+| WMMA | 41 | 0 | 0 | 40 | 1 | 400 | 0 | 0 | 0 | 0 | passing |
 
 O1 evidence identity: a row counts only when it names the current corpus (`o1_manifest.json` `e4d9b492`, `o1_mem_manifest.json` `0bf923cc`; the memory manifest for memory classes). 0 of 18612 rows are stale.
 
@@ -1326,7 +1326,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | VOPC | 0 | 0 | 162 | 0 |
 | VOP2 | 0 | 5 | 50 | 0 |
 | VOP3 | 0 | 28 | 515 | 0 |
-| VOP3P | 9 | 0 | 91 | 0 |
+| VOP3P | 0 | 0 | 91 | 9 |
 | VDS | 123 | 0 | 5 | 0 |
 | VBUFFER | 58 | 0 | 0 | 0 |
 | VIMAGE | 2 | 0 | 0 | 0 |
@@ -2546,14 +2546,14 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1210 | V_FMA_MIX_F32_BF16 | VOP3P | passing | 0 | 322 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1211 | V_FMA_MIXLO_BF16 | VOP3P | passing | 0 | 322 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1212 | V_FMA_MIXHI_BF16 | VOP3P | passing | 0 | 320 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1251 | V_PK_FMA_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1252 | V_PK_MUL_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1253 | V_PK_ADD_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1254 | V_PK_ADD_NC_U64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1255 | V_PK_SUB_NC_U64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1256 | V_PK_MAX_NUM_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1257 | V_PK_MIN_NUM_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
-| 1258 | V_PK_LSHL_ADD_U64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1251 | V_PK_FMA_F64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1252 | V_PK_MUL_F64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1253 | V_PK_ADD_F64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1254 | V_PK_ADD_NC_U64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1255 | V_PK_SUB_NC_U64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1256 | V_PK_MAX_NUM_F64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1257 | V_PK_MIN_NUM_F64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1258 | V_PK_LSHL_ADD_U64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
 
 ### cdna5 U-MFMA classes
 
@@ -2598,7 +2598,7 @@ O1 evidence identity: a row counts only when it names the current corpus (`o1_ma
 | 1248 | V_WMMA_F16_16X16X128_BF8_FP8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1249 | V_WMMA_F16_16X16X128_BF8_BF8 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 | 1250 | V_WMMA_F32_32X16X128_F4 | VOP3P | passing | 0 | 103 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
-| 1259 | V_WMMA_F64_16X16X4_F64 | VOP3P | not-started | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
+| 1259 | V_WMMA_F64_16X16X4_F64 | VOP3P | gap | 0 | 0 | 0 | 0 | 0 | 0 |  |  |
 | 1260 | V_WMMA_SCALE16_F32_16X16X128_F8F6F4|V_WMMA_SCALE16_F32_32X16X128_F4|V_WMMA_SCALE_F32_16X16X128_F8F6F4|V_WMMA_SCALE_F32_32X16X128_F4 | VOP3P | passing | 0 | 139 | 0 | 0 | 0 | 0 | 0 1 2 3 7 |  |
 
 ### cdna5 U-VOPD classes
