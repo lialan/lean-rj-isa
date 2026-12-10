@@ -16,15 +16,17 @@ answers `notCovered`, and the adapter (`ffi/rocjitsu/cdna5/lean_backend_cdna5.cp
 native callback.
 
 **Served classes** (`servedClasses5`): every class of `forms5` whose form has a body kernel
-(`Exec.Cdna5.Kernel.body`) and is not a memory form (`Form.mem`), so a class a cdna5 family unit
-adds is served without an FFI change.
+(`Exec.Cdna5.Kernel.body`), is not a memory form (`Form.mem`) and reads no CU input the request
+lacks (`cuInputClasses`), so a class a cdna5 family unit adds is served without an FFI change.
 The handler is the kernel itself, the definition `RjIsa.Step.Cdna5.executeLocked` runs inside
 `execute_instruction_locked` (without the TTMP SCC rule, which rocjitsu applies around the
 callback), on the instruction carrier of the Lean decode (`Step.Cdna5.instOfDecoded`). Its
 production path is cdna4's (`RjIsaFfi.Cdna4.execExec`: the read program on the request's batch,
 then its writes, causes, NaN allowances, events and memory request), so the batch semantics and
-the theorems of `RjIsaFfi.BatchSpec` hold unchanged. A full-state kernel
-(`Exec.Cdna5.Kernel.full`) is not served yet (`notCovered`).
+the theorems of `RjIsaFfi.BatchSpec` hold unchanged. The adapter answers the class callback, which
+runs after rocjitsu's static ISA diagnostics, so the reply leaves out the static diagnostics the
+cdna5 bodies report (`callbackBody`). A full-state kernel (`Exec.Cdna5.Kernel.full`) is not served
+(`notCovered`).
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna5
 decoder of the request's target (`RjIsa.Decode.Cdna5.decodeWindow` with the target's feature mask,

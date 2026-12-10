@@ -273,7 +273,7 @@ void test_vgpr_banks() {
 uint32_t keyed_value(uint32_t k, uint32_t l) { return 0x3f800000u + (k << 8) + l; }
 
 std::vector<uint8_t> keyed_request(uint32_t cls, uint8_t nwords, uint32_t m0,
-                                   std::initializer_list<uint32_t> keys) {
+                                   const std::vector<uint32_t> &keys) {
   auto h = header(cls, 0xffffffffull, 0);
   h.nwords = nwords;
   h.m0 = m0;
@@ -335,6 +335,36 @@ void test_campaign_fixtures() {
     ok = exec_call(cls, word, keyed_request(cls, 1, 5, {1, 2}), rep) && parse(rep, cls, r, why);
     check(ok && r.status == wire::kModelGap && r.batch_miss,
           "v_movrels_b32 without the relative source: batch miss (" + r.detail + why + ")");
+  }
+  // v_swmmac_bf16f32_16x16x64_bf16 v[64:71], v[0:7], v[8:23], v72 (simd SwmmacK64SimdExact): the
+  // body reads the eight tied accumulator registers v64-v71 and writes four, v64-v67; rocjitsu's
+  // destination operand names four, so the adapter adds the other four (gather_tied). Without
+  // them the call is a batch miss.
+  {
+    const uint32_t cls = 1223, words[2] = {0xcc690040u, 0x1d221100u};
+    std::vector<uint32_t> keys;
+    for (uint32_t k = 0; k < 24; ++k) {
+      keys.push_back(k);
+    }
+    keys.push_back(72);
+    for (uint32_t k = 64; k < 68; ++k) {
+      keys.push_back(k);
+    }
+    bool ok = exec_call(cls, words, 2, 0, keyed_request(cls, 2, 0, keys), rep) &&
+              parse(rep, cls, r, why);
+    check(ok && r.status == wire::kModelGap && r.batch_miss &&
+              r.detail.find("vgpr 68") != std::string::npos,
+          "v_swmmac_bf16f32 without v68-v71: batch miss on v68 (" + r.detail + why + ")");
+    for (uint32_t k = 68; k < 72; ++k) {
+      keys.push_back(k);
+    }
+    ok = exec_call(cls, words, 2, 0, keyed_request(cls, 2, 0, keys), rep) &&
+         parse(rep, cls, r, why);
+    bool four = ok && r.status == wire::kServed && r.writes.size() == 4;
+    for (uint32_t i = 0; four && i < 4; ++i) {
+      four = r.writes[i].kind == wire::kVgpr && r.writes[i].index == 64 + i;
+    }
+    check(four, "v_swmmac_bf16f32 with v64-v71: served, writing v64-v67 (" + r.detail + why + ")");
   }
 }
 

@@ -511,6 +511,38 @@ void gather_relative(Relative rel, const rj::Instruction &inst, const Wave &wf, 
   }
 }
 
+// The tied accumulator of V_SWMMAC_BF16F32_16X16X64_BF16: exec_sparse_matrix reads C = 8
+// registers from the destination and publishes D = 4 (generated/cdna5/vop3p_exec.cpp:1680,
+// shared/rj_arith_dense_matrix_exec.h:119), so the destination operand names only half of what
+// the body reads. The other SWMMAC classes have C = D. Like the destination operand, the read is
+// not published.
+void gather_tied(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) {
+  using Id = rj::cdna5::InstructionExecutionId;
+  constexpr uint32_t kTiedC = 8;
+  if (static_cast<Id>(id) != Id::VSwmmacBf16f3216x16x64Bf16Vop3p ||
+      inst.num_dst_operands() == 0) {
+    return;
+  }
+  const rj::Operand *dst = inst.dst_operand(0);
+  const std::optional<rj::RegisterRef> ref =
+      dst ? dst->to_register_ref() : std::optional<rj::RegisterRef>();
+  if (!ref || ref->cls != RegClass::VGPR) {
+    return;
+  }
+  const uint32_t offset = physical_vgpr(wf, dst, false, ref->index);
+  if (offset + kTiedC > wave_vgprs(wf)) {
+    return;
+  }
+  const auto &cu = LeanBackendAccess::cu(wf);
+  const uint32_t base = wf.vgpr_alloc().base + offset;
+  for (uint32_t k = 0; k < kTiedC; ++k) {
+    if (uint32_t *lanes =
+            q.batch.add_vector(static_cast<uint16_t>(offset + k), wire::kVgprKeyBound5)) {
+      std::memcpy(lanes, cu.raw_vgpr_data(base + k), 4 * size_t{q.batch.lanes});
+    }
+  }
+}
+
 void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) {
   q.words = inst.raw_encoding();
   q.nwords = static_cast<uint32_t>(inst.size()) / 4;
@@ -590,6 +622,7 @@ void gather(size_t id, const rj::Instruction &inst, const Wave &wf, Request &q) 
     gather_operand(wf, inst.dst_operand(i), false, q);
   }
   gather_relative(rel, inst, wf, q);
+  gather_tied(id, inst, wf, q);
   wire::encode_request_into(q.bytes, h, q.batch, kWire);
 }
 

@@ -8,8 +8,10 @@ shadow and lean execution backends of the cdna5 adapter (ffi/rocjitsu/cdna5, wir
                                         shadow run made a cdna5 callback); --shard I/N splits a
                                         mode's units, --only UNIT reruns some
   campaign5.py verdicts SUITE           per unit and mode: outcome, equality with native, counts
-  campaign5.py summary                  inventory/isa/cdna5/campaign5.json from every suite's
-                                        verdicts and reports
+  campaign5.py summary [--gate]         inventory/isa/cdna5/campaign5.json from every suite's
+                                        verdicts: counts, every unserved path classified by
+                                        tools/ffi/campaign5_approved.json (class kinds from
+                                        OUT/kinds.txt, tools/ffi/cdna5_kinds.lean), "done when"
   campaign5.py build-semantics          build the semantics suite's programs
   campaign5.py v6                       inventory/isa/cdna5/v6_shadow.json: the per-class shadow
                                         counters of the campaign's shadow reports (the schema of
@@ -24,7 +26,9 @@ rocjitsu-test-corpus through the rocjitsu CLI). Only the cdna5 decoders change b
 Environment: RJ (pinned rocjitsu source), RJISA_CAMPAIGN5_OUT (default
 ~/rjisa-builds/p8-ffi5-campaign), RJISA_CAMPAIGN5_BUILD (patched build, default
 ~/rjisa-builds/p8-ffi5-rocjitsu), RJISA_CAMPAIGN5_LIB (libRjIsaFfi.so, default the checkout's),
-RJISA_CAMPAIGN5_SEMANTICS (built semantic corpus, default ~/rjisa-builds/p8-ffi5-semantics).
+RJISA_CAMPAIGN5_SEMANTICS (built semantic corpus, default ~/rjisa-builds/p8-ffi5-semantics),
+RJISA_CAMPAIGN5_ROCM (the ROCm SDK the semantic corpus is built with and runs on, default the
+TheRock rocm-sdk-devel 7.13 of ~/venv-torch7: the system ROCm 7.2.3 ROCr has no gfx1250 agent).
 """
 
 import argparse
@@ -50,6 +54,8 @@ LIB = os.environ.get("RJISA_CAMPAIGN5_LIB",
 SEMANTICS = os.environ.get("RJISA_CAMPAIGN5_SEMANTICS",
                            os.path.join(HOME, "rjisa-builds/p8-ffi5-semantics"))
 CORPUS = os.path.join(HOME, "rj-arith-upstream/rocjitsu-test-corpus")
+ROCM = os.environ.get("RJISA_CAMPAIGN5_ROCM", os.path.join(
+    HOME, "venv-torch7/lib/python3.12/site-packages/_rocm_sdk_devel"))
 SUMMARY = os.path.join(ROOT, "inventory/isa/cdna5/campaign5.json")
 V6 = os.path.join(ROOT, "inventory/isa/cdna5/v6_shadow.json")
 APPROVED = os.path.join(ROOT, "tools/ffi/campaign5_approved.json")
@@ -358,11 +364,16 @@ class Semantics(Suite):
     name = "semantics"
     timeout = 1800
     selection = ("the programs of rocjitsu-test-corpus corpus/semantics/gfx1250 (its CMakeLists "
-                 "SEMANTIC_TESTS) built with /usr/bin/hipcc for gfx1250 as its CMakeLists does "
-                 "(campaign5.py build-semantics), each run through the rocjitsu CLI with "
-                 "$RJ/configs/gfx1250_mi455x.json; the program's own oracle decides (exit 0) and "
-                 "its CORPUS_RESULT records must equal native")
-    HIPCC = "/usr/bin/hipcc"
+                 "SEMANTIC_TESTS) built for gfx1250 as its CMakeLists does, with the hipcc of the "
+                 "TheRock ROCm SDK 7.13 (campaign5.py build-semantics), each run through the "
+                 "rocjitsu CLI with $RJ/configs/gfx1250_mi455x.json on that SDK's HIP runtime and "
+                 "ROCr (LD_LIBRARY_PATH; the system ROCm 7.2.3 ROCr enumerates no gfx1250 agent); "
+                 "the program's own oracle decides (exit 0) and its CORPUS_RESULT records must "
+                 "equal native")
+
+    @property
+    def hipcc(self):
+        return os.path.join(ROCM, "bin/hipcc")
 
     def build(self, jobs):
         src = os.path.join(CORPUS, "corpus/semantics/gfx1250")
@@ -375,7 +386,7 @@ class Semantics(Suite):
         os.makedirs(logdir)
 
         def one(t):
-            argv = [self.HIPCC, "-std=c++20", "-O2", "--offload-arch=gfx1250",
+            argv = [self.hipcc, "-std=c++20", "-O2", "--offload-arch=gfx1250",
                     "-I" + os.path.join(src, "include"), os.path.join(src, "test_cases", t + ".hip"),
                     "-o", os.path.join(bindir, t)]
             with open(os.path.join(logdir, t + ".log"), "wb") as log:
@@ -384,11 +395,11 @@ class Semantics(Suite):
 
         with ThreadPoolExecutor(max_workers=max(1, min(jobs, 6))) as pool:
             rows = list(pool.map(one, tests))
-        version = subprocess.run([self.HIPCC, "--version"], capture_output=True,
+        version = subprocess.run([self.hipcc, "--version"], capture_output=True,
                                  text=True).stdout.splitlines()
         out = {"corpus": subprocess.run(["git", "-C", CORPUS, "rev-parse", "HEAD"],
                                         capture_output=True, text=True).stdout.strip(),
-               "hipcc": self.HIPCC, "hipcc_version": version[:2],
+               "hipcc": self.hipcc.replace(HOME, "~"), "hipcc_version": version[:2],
                "flags": ["-std=c++20", "-O2", "--offload-arch=gfx1250"],
                "built": [r["test"] for r in rows if r["exit"] == 0],
                "failed": [r["test"] for r in rows if r["exit"] != 0]}
@@ -404,9 +415,12 @@ class Semantics(Suite):
         for exe in sorted(glob.glob(os.path.join(bindir, "*_test"))):
             name = os.path.basename(exe)
             units.append({"id": name, "argv": [cli, "--config", config, "--", exe],
-                          "timeout": self.timeout, "env": {"ROCJITSU_RUNTIME_DIR": "{out}"},
+                          "timeout": self.timeout,
+                          "env": {"ROCJITSU_RUNTIME_DIR": "{out}",
+                                  "LD_LIBRARY_PATH": os.path.join(ROCM, "lib")},
                           "meta": {"sha256": sha256_file(exe)}})
-        self.save(units, {"cli": cli, "config": config, "build": built,
+        self.save(units, {"cli": cli, "config": config, "rocm": ROCM.replace(HOME, "~"),
+                          "build": built,
                           "not_built": built.get("failed", [])})
 
     def verdict(self, unit, mode, run_dir, native_dir):
@@ -568,57 +582,131 @@ def git(*a):
     return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True).stdout.strip()
 
 
+def class_kinds():
+    """class name -> kind (tools/ffi/cdna5_kinds.lean, written to OUT/kinds.txt)."""
+    path = os.path.join(OUT, "kinds.txt")
+    if not os.path.exists(path):
+        sys.exit(f"campaign5: no {path}: run `lake env lean tools/ffi/cdna5_kinds.lean > {path}`")
+    kinds = {}
+    with open(path) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) == 3 and parts[0].isdigit():
+                kinds[parts[1]] = parts[2]
+    return kinds
+
+
+def unserved_paths(classes, details):
+    """The unserved paths of one suite and mode: (class, reason, detail) -> calls. Model gaps and
+    unsupported effects split by the adapter's detail histogram; the calls beyond it (more than 16
+    details of a class) form a path with detail ""."""
+    paths = {}
+    for cls, t in classes.items():
+        for reason in ("not_covered", "guard"):
+            if t.get(reason):
+                paths[(cls, reason, "")] = t[reason]
+        known = {"model_gap": 0, "effect_unsupported": 0}
+        for (c, kind, detail), n in details.items():
+            if c == cls:
+                paths[(cls, kind, detail)] = paths.get((cls, kind, detail), 0) + n
+                known["effect_unsupported" if kind == "effect_unsupported" else "model_gap"] += n
+        for reason, n in known.items():
+            if t.get(reason, 0) > n:
+                paths[(cls, reason, "")] = t[reason] - n
+    return paths
+
+
+def classify(entries, kinds, cls, reason, detail):
+    """The first entry of tools/ffi/campaign5_approved.json matching the path, else None."""
+    for e in entries:
+        named = "classes" in e or "kinds" in e
+        if named and cls not in e.get("classes", ()) and kinds.get(cls) not in e.get("kinds", ()):
+            continue
+        if e["reason"] not in ("*", reason) and not (e["reason"] == "model_gap" and
+                                                     reason == "batch_miss"):
+            continue
+        if "detail_regex" in e and not re.fullmatch(e["detail_regex"], detail):
+            continue
+        return e
+    return None
+
+
 def cmd_summary(args):
-    approved = read_json(APPROVED, {"reasons": []})
-    suites = {}
+    entries = read_json(APPROVED, {"entries": []})["entries"]
+    kinds = class_kinds()
+    suites, paths_out = {}, []
     for name, s in SUITES.items():
         v = read_json(os.path.join(s.dir, "verdicts.json"))
         if v is None:
             continue
         lean, shadow = v["totals"]["lean"], v["totals"]["shadow"]
-        unserved = {}
-        for cls, t in sorted(v["classes"]["lean"].items()):
-            miss = t["calls"] - t["served"]
-            if miss:
-                unserved[cls] = {"calls": t["calls"], "not_covered": t["not_covered"],
-                                 "model_gap": t["model_gap"], "batch_miss": t["batch_miss"],
-                                 "effect_unsupported": t["effect_unsupported"],
-                                 "guard": t["guard"]}
+        by_status = {}
+        for mode in ("lean", "shadow"):
+            details = {(d["class"], d["kind"], d["detail"]): d["calls"]
+                       for d in v["fallback_details"] if d["mode"] == mode}
+            for (cls, reason, detail), n in sorted(
+                    unserved_paths(v["classes"][mode], details).items()):
+                e = classify(entries, kinds, cls, reason, detail)
+                status = e["status"] if e else "unclassified"
+                by_status.setdefault(mode, {}).setdefault(status, 0)
+                by_status[mode][status] += n
+                paths_out.append({"suite": name, "mode": mode, "class": cls,
+                                  "kind": kinds.get(cls), "reason": reason, "detail": detail,
+                                  "calls": n, "status": status, "why": e["why"] if e else None})
         suites[name] = {
             "selection": v["selection"], "units": v["units"], "cdna5_units": v["cdna5_units"],
             "outcomes": v["outcomes"], "agree_with_native": v["agree_with_native"],
             "shadow": {"calls": shadow.get("calls", 0), "compared": shadow.get("shadow_compared", 0),
                        "mismatched": shadow.get("shadow_mismatched", 0),
                        "allowed": shadow.get("shadow_allowed", 0),
+                       "allowed_words": shadow.get("shadow_allowed_words", 0),
                        "clock_allowed": shadow.get("shadow_clock_allowed", 0),
                        "ub_differ": shadow.get("shadow_ub_differ", 0)},
             "lean": {"calls": lean.get("calls", 0), "served": lean.get("served", 0),
                      "share": round(lean["served"] / lean["calls"], 6) if lean.get("calls") else None,
+                     "served_allowance": lean.get("served_allowance", 0),
+                     "served_events": lean.get("served_events", 0),
+                     "served_dpp": lean.get("served_dpp", 0),
                      "fallbacks": {k: lean.get(k, 0) for k in ("not_covered", "model_gap",
                                                                "batch_miss", "effect_unsupported",
                                                                "guard")}},
-            "unserved_classes": unserved,
-            "fallback_details": [d for d in v["fallback_details"] if d["mode"] == "lean"],
+            "unserved_calls_by_status": by_status,
             "mismatch_logs": sorted(r["shadow_log"] for r in v["rows"] if "shadow_log" in r),
             "differs": sorted(r["unit"] for r in v["rows"]
                               if "shadow_differs" in r or "lean_differs" in r),
         }
     calls = sum(s["lean"]["calls"] for s in suites.values())
     served = sum(s["lean"]["served"] for s in suites.values())
+    mism = sum(s["shadow"]["mismatched"] for s in suites.values())
+    share = served / calls if calls else 0
+    unclassified = [p for p in paths_out if p["status"] == "unclassified"]
+    clean = all(s["outcomes"][m].get(o, 0) == 0 for s in suites.values()
+                for m in MODES for o in ("fail", "timeout"))
+    agree = all(s["agree_with_native"][m] == s["cdna5_units"] for s in suites.values()
+                for m in ("shadow", "lean"))
     lib = os.path.realpath(LIB)
-    out = {"schema": 1, "generated_by": "tools/ffi/campaign5.py summary",
+    out = {"schema": 2, "generated_by": "tools/ffi/campaign5.py summary",
            "identity": {"lean_rj_isa": git("rev-parse", "HEAD"), "build": BUILD.replace(HOME, "~"),
                         "library_sha256": sha256_file(lib) if os.path.exists(lib) else None,
                         "rocjitsu_test_corpus": subprocess.run(
                             ["git", "-C", CORPUS, "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True).stdout.strip()},
            "totals": {"lean_calls": calls, "lean_served": served,
-                      "lean_share": round(served / calls, 6) if calls else None,
+                      "lean_share": round(share, 6) if calls else None,
+                      "shadow_calls": sum(s["shadow"]["calls"] for s in suites.values()),
                       "shadow_compared": sum(s["shadow"]["compared"] for s in suites.values()),
-                      "shadow_mismatched": sum(s["shadow"]["mismatched"] for s in suites.values())},
-           "approved_fallbacks": approved["reasons"], "suites": suites}
+                      "shadow_mismatched": mism},
+           "done_when": {"shadow_zero_mismatch": mism == 0,
+                         "lean_serves_99_percent": calls > 0 and share >= 0.99,
+                         "every_unserved_path_classified": not unclassified,
+                         "runs_clean_and_agree_with_native": clean and agree},
+           "suites": suites,
+           "unserved_paths": paths_out}
     write_json(SUMMARY, out)
-    print(f"campaign5: wrote {os.path.relpath(SUMMARY, ROOT)}: {out['totals']}")
+    print(f"campaign5: wrote {os.path.relpath(SUMMARY, ROOT)}: {out['totals']}; done when "
+          f"{out['done_when']}; {len(unclassified)} unclassified paths")
+    if args.gate and not all(out["done_when"].values()):
+        sys.exit("campaign5: a \"done when\" item does not hold")
 
 
 def cmd_v6(args):
@@ -683,7 +771,8 @@ def main():
     p.add_argument("--only", nargs="*")
     p = sub.add_parser("verdicts")
     p.add_argument("suite", choices=sorted(SUITES))
-    sub.add_parser("summary")
+    p = sub.add_parser("summary")
+    p.add_argument("--gate", action="store_true", help="exit 1 unless every done-when item holds")
     sub.add_parser("v6")
     p = sub.add_parser("build-semantics")
     p.add_argument("--jobs", type=int, default=6)

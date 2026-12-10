@@ -1,0 +1,62 @@
+{
+ "comment": "Unserved paths of the cdna5 campaign (docs/campaign5.md, \"Unserved paths\"). An entry matches a path (class, reason, detail) by `classes` (class names) or `kinds` (tools/ffi/cdna5_kinds.lean: body, cuinput, full, mem, noform), `reason` (the adapter's fallback counter) and, for model gaps, `detail_regex` (a match of the whole detail). `status`: decided (out of scope, with native evidence) or open (work that is not done). A path no entry matches is unclassified.",
+ "entries": [
+  {
+   "status": "decided",
+   "classes": ["TensorLoadToLdsVimage", "TensorStoreFromLdsVimage"],
+   "reason": "*",
+   "why": "tensor DMA (brief: native fallback): the tensor data mover copies a tile described by the descriptor SGPR groups between memory and LDS asynchronously, outside the per-instruction memory request path the FFI serves (generated/cdna5/vimage_exec.cpp:22, :32 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["ClusterLoadB32Vglobal", "ClusterLoadB64Vglobal", "ClusterLoadB128Vglobal",
+               "ClusterLoadAsyncToLdsB8Vglobal", "ClusterLoadAsyncToLdsB32Vglobal",
+               "ClusterLoadAsyncToLdsB64Vglobal", "ClusterLoadAsyncToLdsB128Vglobal"],
+   "reason": "*",
+   "why": "cluster multicast (brief: native fallback): one load delivered to the waves of several workgroups of a cluster, state outside one wave's request (generated/cdna5/vglobal_exec.cpp:2111-2258 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "classes": ["SGetShaderCyclesU64Sop1"],
+   "kinds": ["cuinput"],
+   "reason": "not_covered",
+   "why": "the native body writes the engine's global time (generated/cdna5/sop1_exec.cpp:132-136 @ e74d2436), which the request does not carry; the Lean form reads CuInputs, which the SCTRL table fixes at its defaults (RjIsa/Exec/Families/Cdna5/Sctrl.lean:84, :93, :95), so serving it gave a shadow mismatch (Lean 0, native 0x12); RjIsaFfi.Cdna5.cuInputClasses"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_(exp|log)_f(16|32)_w32_gfx1250: RjArith\\.RjError\\.notTranslated \"G3: loose FP(16|32) (EXP|LOG) calls glibc (exp2f|log2f)\"$",
+   "why": "declared lean-rj-arith gap G3, P148 (inventory/isa/cdna5/evidence/config/vfp.json): loose v_exp/v_log call glibc exp2f/log2f (lib/arith/src/math/unary_impl.h:71-87 @ e74d2436); the fuzz harness picks loose semantics for some inputs"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_s_(exp|log)_f(16|32)_gfx1250: RjArith\\.RjError\\.notTranslated \"G3 (exp2f|log2f)\"$",
+   "why": "declared lean-rj-arith gap G3, P148 (vfp.json): loose v_s_exp/v_s_log call glibc exp2f/log2f (lib/arith/src/scalar/pseudo_scalar.cpp:99-113 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_tanh_(f32|f16|bf16)_w32_gfx1250: RjArith\\.RjError\\.notTranslated \"G1 tanhf\"$",
+   "why": "declared lean-rj-arith gap G1, P148 (vfp.json): v_tanh_{f32,f16,bf16} call glibc tanhf (lib/arith/src/math/tanh_gfx1250.cpp:25, bf16_gfx1250.cpp:44 @ e74d2436)"
+  },
+  {
+   "status": "decided",
+   "reason": "model_gap",
+   "detail_regex": "^rj_arith_v_pk_[a-z_0-9]+_w32: gfx1251 packed (FP64 \\(execute_packed_f64\\)|U64 \\(execute_packed_u64\\)) is not modeled$",
+   "why": "gfx1251 V_PK_*_F64/U64 are not modeled by the VFP unit (RjIsa/Glue/Cdna5/VfpConv.lean:285-303): gfx1250 cannot record them (no O1 corpus records); native shared/rj_arith_packed_f64_exec.h:37-94, rj_arith_packed_u64_exec.h:66-127 @ e74d2436; only the gfx1251 gtests reach them"
+  },
+  {
+   "status": "open",
+   "kinds": ["full"],
+   "reason": "not_covered",
+   "why": "full-state kernels (Exec.Cdna5.Kernel.full: s_getreg_b32, s_setreg_b32, s_setreg_imm32_b32, s_sleep, s_sleep_var, s_sendmsg_rtn_b32/b64, the named-barrier forms) read and write WaveState fields the version 5 request does not carry (the setreg VGPR-MSB hazard latch, sleep and barrier state, CU inputs); the FFI serves body kernels only (RjIsaFfi/Cdna5.lean answerOf). The barrier forms are also Lean model gaps for multi-wave workgroups"
+  },
+  {
+   "status": "open",
+   "kinds": ["noform", "mem"],
+   "reason": "not_covered",
+   "why": "memory classes: no cdna5 form until the memory families land (p8-mem1, p8-mem2), then served through the memory request path except tensor DMA and cluster multicast"
+  }
+ ]
+}
