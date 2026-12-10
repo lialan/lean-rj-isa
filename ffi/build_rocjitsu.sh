@@ -44,7 +44,10 @@ for d in include runtime rocjitsu; do
   rsync -a --delete "$FFI/$d/" "$SNAP/$d/"
 done
 echo "build_rocjitsu: backend sources $(git -C "$ROOT" rev-parse --short HEAD) copied to $SNAP"
+# CMake rewrites .ninja_log with its CMAKE_MAKE_PROGRAM after generating; a different ninja on PATH
+# then finds a log of another version and rebuilds everything, so both are the ninja on PATH.
 CC=gcc-13 CXX=g++-13 cmake -S "$SRC/emulation/rocjitsu" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="-I$HOME/drmshim" -DRJ_LEAN_BACKEND_DIR="$SNAP"
 start=$(date +%s)
 ninja -C "$B" -j "${RJISA_JOBS:-28}" "${targets[@]}"
