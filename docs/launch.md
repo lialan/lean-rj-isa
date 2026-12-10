@@ -355,9 +355,10 @@ reproduces every cdna4 record byte for byte (61 of 61, `scripts/ci_launch_cdna5.
 (rocjitsu `kernel_wavefront_size`: gfx1250 is wave32 only), reads lanes up to the wave size, and
 adds to the record: the inputs' `target` (and `cluster`), each dispatch's cluster shape and code
 target, each wave's GFX12 wait counters and targets (`wait_gfx12`, `wait_target_gfx12`: dscnt,
-kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt) and VGPR-MSB mode. `--cluster X,Y,Z` submits the
-AMD extended kernel dispatch packet (cluster counts = workgroups / cluster size per dimension,
-as the HIP runtime's clustered launch).
+kmcnt, tensorcnt, asynccnt, samplecnt, bvhcnt) and VGPR-MSB mode. For gfx1250 the device has the
+flat apertures SimulatedKfd gives GPU 0 (as kernelrec5's, docs/o3.md "gfx1250"; the gfx950 runs
+keep none). `--cluster X,Y,Z` submits the AMD extended kernel dispatch packet (cluster counts =
+workgroups / cluster size per dimension, as the HIP runtime's clustered launch).
 
 Fixtures (`oracle/launch/fixtures_cdna5.json`, written by `tools/o3/launch5.py`; objects in
 `oracle/launch/objects5`, records in `oracle/launch/records5`, manifest
@@ -385,7 +386,7 @@ holding cluster-grid ids under a cluster launch, TTMP8 = packet id, wave id and 
 grid-y/z-valid bit, cluster rank and size per wave, scratch slots
 `(xcc · SEs + se) · stride + scoreboard id` (`command_processor.cpp:903-947`) with
 `⌈priv · 32⌉₁₀₂₄`-byte wave slices, no s32/s33 stack SGPRs, 2048-byte LDS granules,
-16-register VGPR granules.
+16-register VGPR granules, the KFD flat apertures.
 
 Lean launch (`RjIsa/Launch`, the device `DeviceConfig.mi455x`, selected by the fixture file's
 `target` gfx1250 and `device` mi455x): the cdna4 definitions are unchanged and the gfx1250 path
@@ -404,8 +405,9 @@ sits beside them.
   backs out a cluster that does not fit.
 * Wave state (`initWaveGfx1250At`): TTMP6-9 (cluster-local ids and shape, cluster-grid or
   workgroup ids, packet id, wave id, grid-y/z-valid), workgroup info without the first-wave
-  bit, the cluster rank and size, FLAT_SCRATCH_INIT at the wave's scratch slice, no workgroup-id
-  or stack SGPRs, the gfx1250 MODE.
+  bit, the cluster rank and size, FLAT_SCRATCH_INIT at the wave's scratch slice, the device's
+  flat apertures (`DeviceConfig.sharedApertureBase` etc., 0 on the cdna4 device), no
+  workgroup-id or stack SGPRs, the gfx1250 MODE.
 
 `isatest_launch` compares the cdna4 fields plus each dispatch's cluster shape and code target
 and each wave's GFX12 wait counters and targets and VGPR-MSB mode. Result on
@@ -418,8 +420,8 @@ fixtures, 42 launched, 18 rejected, 1 partial, 518 waves, 0 mismatches).
 
 Checks (`scripts/ci_launch_cdna5.sh`): the fixture file regenerates identically and the
 manifest matches the tree; `isatest_launch` replays every gfx1250 fixture with no mismatch and
-reports a mismatch for 14 tampered records (`tools/launch/tamper.py` sgpr, vgpr, exec, memory,
+reports a mismatch for 15 tampered records (`tools/launch/tamper.py` sgpr, vgpr, exec, memory,
 kernarg, wave, outcome; `tools/o3/tamper5.py` TTMP8, TTMP6, cluster rank, FLAT_SCRATCH, lane 31,
-GFX12 wait target, dispatch cluster shape); the exporter is rebuilt against the pinned build and
+GFX12 wait target, dispatch cluster shape, shared aperture); the exporter is rebuilt against the pinned build and
 reproduces every cdna4 and every gfx1250 record byte for byte; both manifests accept the fresh
 records.

@@ -50,7 +50,7 @@ tampered=0
 for t in sgpr:enables_all_3d vgpr:multiwave exec:multiwave memory:enables_all_3d \
     kernarg:enables_all_3d wave:lds_full_40wg outcome:truncated ttmp8:enables_all_3d \
     ttmp6:cluster_2x2x2_3d rank:cluster_16 scratch:scratch_waves lane31:multiwave \
-    wait12:o3_ds_2addr_test cluster:cluster_2x1x1; do
+    wait12:o3_ds_2addr_test cluster:cluster_2x1x1 aperture:o3_cluster_load_test; do
   kind=${t%%:*} name=${t#*:}
   case $kind in
     sgpr|vgpr|exec|memory|kernarg|wave|outcome) tool=tools/launch/tamper.py ;;

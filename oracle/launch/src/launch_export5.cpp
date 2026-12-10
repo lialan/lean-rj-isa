@@ -28,7 +28,8 @@
 // default: every gfx950 record is byte-identical to launch_export's, scripts/ci_launch_cdna5.sh)
 // or gfx1250 (the mi455x config; wave32, so ⌈items / 32⌉ waves per workgroup). For gfx1250 the
 // inputs name the target, each dispatch adds its cluster shape and code target, each wave its
-// GFX12 wait counters and targets and its VGPR-MSB mode; --cluster X,Y,Z submits the AMD extended
+// GFX12 wait counters and targets and its VGPR-MSB mode; the device has the SimulatedKfd flat
+// apertures (as kernelrec5's); --cluster X,Y,Z submits the AMD extended
 // kernel dispatch packet (the HIP runtime's clustered launch: cluster counts = workgroups /
 // cluster size per dimension).
 //
@@ -77,6 +78,8 @@ using namespace rocjitsu;
 
 constexpr uint64_t SIGNAL_ADDR_DEFAULT = 0x500000;
 constexpr uint64_t RING_ADDR = 0xF0000000ULL;
+constexpr uint64_t SHARED_APERTURE = 0x1000000000000ULL;  // gfx1250: SimulatedKfd GPU 0 LDS
+constexpr uint64_t PRIVATE_APERTURE = 0x2000000000000ULL; // and scratch apertures
 constexpr uint32_t RING_SIZE = 4096;
 
 std::string hex_bytes(const void *data, size_t n) {
@@ -545,6 +548,12 @@ int run(const Args &args) {
   amdgpu::GpuMemory *mem = loaded.memory();
   loaded.engine_config.num_threads = 1;
   soc->set_dispatch_threads(1);
+  if (args.target == "gfx1250") {
+    // As kernelrec5 (oracle/kernel/cdna5): the SimulatedKfd flat apertures of GPU 0
+    // (simulated_kfd.cpp:3548, gpu_apertures(0) at 6886-6898).
+    soc->set_apertures(SHARED_APERTURE, SHARED_APERTURE + 0xFFFFFFFFULL, PRIVATE_APERTURE,
+                       PRIVATE_APERTURE + 0xFFFFFFFFULL);
+  }
   auto engine = std::make_unique<simdojo::SimulationEngine>(loaded.engine_config);
   engine->topology().set_root(loaded.take_root());
   if (loaded.wire_links(engine->topology(), diag.emitter()).failed() ||

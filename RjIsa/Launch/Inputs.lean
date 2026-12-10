@@ -61,20 +61,31 @@ structure DeviceConfig where
   dispatchId : Nat := 1
   /-- `scratch_resolver_`'s backing address for the process; 0 selects the default pool. -/
   scratchBacking : Nat := 0
+  /-- The CUs' flat apertures (`SoC::set_apertures`), copied into every wave at dispatch; 0 when
+  no driver set them. -/
+  sharedApertureBase : Nat := 0
+  sharedApertureLimit : Nat := 0
+  privateApertureBase : Nat := 0
+  privateApertureLimit : Nat := 0
   deriving Repr
 
 /-- The gfx1250 device: one XCD of the mi455x topology (2 shader engines of 16 CUs in shader
 arrays of 8, each CU with 64 wave slots, 128-word SGPR and 1,024-register VGPR blocks per slot and
-320 KiB of LDS), 32 scratch slots per CU (the KFD device default), the same arithmetic policy and
-harness queue identity as `DeviceConfig`'s defaults.
+320 KiB of LDS), 32 scratch slots per CU (the KFD device default), the flat apertures SimulatedKfd
+gives GPU 0 (LDS at 2^48, scratch at 2^49, 4 GiB each), the same arithmetic policy and harness
+queue identity as `DeviceConfig`'s defaults.
 
 Upstream: emulation/rocjitsu/configs/gfx1250_mi455x.json:33-39 @ e74d2436
 Upstream: emulation/rocjitsu/configs/gfx1250_mi455x.json:84-108 @ e74d2436
-Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/kfd_device_config.h:63 @ e74d2436 -/
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/kfd_device_config.h:63 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/kmd/linux/simulated_kfd.cpp:3548 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/kmd/linux/simulated_kfd.cpp:6886-6898 @ e74d2436 -/
 def DeviceConfig.mi455x : DeviceConfig :=
   { arch := .gfx1250, shaderEngines := 2, cusPerShaderEngine := 16, cusPerShaderArray := 8,
     wfSlots := 64, sgprsPerWf := 128, vgprsPerWf := 1024, ldsSizeKb := 320,
-    scratchSlotsPerCu := 32 }
+    scratchSlotsPerCu := 32,
+    sharedApertureBase := 0x1000000000000, sharedApertureLimit := 0x1000000000000 + 0xFFFFFFFF,
+    privateApertureBase := 0x2000000000000, privateApertureLimit := 0x2000000000000 + 0xFFFFFFFF }
 
 /-- Lanes per wave of the device's kernels (`kernel_wavefront_size`: gfx1250 is wave32 only, the
 CDNA1-4 kernels wave64). -/

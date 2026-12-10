@@ -836,8 +836,9 @@ end
 /-- The initial state of wave `w` of the workgroup with global id `gwg` (relative id `rwg`) in
 slot `slot` (generation `gen + 1`) of CU `pl.cu` of shader engine `pl.se` on gfx1250: the CDNA4
 initialisation (`initWave`) with the cluster rank and size in the identity, the scoreboard id
-`cu * scratchSlotsPerCu + slot`, 2048-byte LDS granules, the launch ids of
-`initLaunchIdsGfx1250` instead of the system SGPRs and the gfx1250 scratch slot.
+`cu * scratchSlotsPerCu + slot`, the device's flat apertures (compute_unit.cpp:729-730), 2048-byte
+LDS granules, the launch ids of `initLaunchIdsGfx1250` instead of the system SGPRs and the gfx1250
+scratch slot.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/command_processor.cpp:2887-2931 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:658-753 @ e74d2436 -/
@@ -851,7 +852,11 @@ def initWaveGfx1250At (dev : DeviceConfig) (e : DispatchEntry) (img : LaunchImag
     (BitVec.ofNat 32 e.clusterSize.prod)
   let scoreboard := pl.cu * dev.scratchSlotsPerCu + slot
   let scratch : ScratchState :=
-    { scoreboardId := BitVec.ofNat 32 scoreboard, shaderEngineId := BitVec.ofNat 32 pl.se }
+    { scoreboardId := BitVec.ofNat 32 scoreboard, shaderEngineId := BitVec.ofNat 32 pl.se,
+      sharedApertureBase := BitVec.ofNat 64 dev.sharedApertureBase,
+      sharedApertureLimit := BitVec.ofNat 64 dev.sharedApertureLimit,
+      privateApertureBase := BitVec.ofNat 64 dev.privateApertureBase,
+      privateApertureLimit := BitVec.ofNat 64 dev.privateApertureLimit }
   let s := WaveState.dispatchRaw c ident e.entryPc scratch
   let s := { s with
     status := workgroupStatus s.status e.wfsPerWg,

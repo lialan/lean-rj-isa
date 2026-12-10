@@ -8,7 +8,8 @@ negative controls for the gfx1250 fields isatest_launch compares).
 KIND: ttmp8 (flip bit 25 of TTMP8, the wave index, of the last wave), ttmp6 (flip bit 0 of TTMP6,
 the cluster-local x, of the last wave), rank (add 1 to the last wave's cluster rank), scratch
 (flip bit 11 of the last wave's FLAT_SCRATCH), lane31 (flip bit 0 of v0 lane 31 of the last
-wave), wait12 (lower the last wave's KMcnt target), cluster (add 1 to the dispatch's cluster x).
+wave), wait12 (lower the last wave's KMcnt target), cluster (add 1 to the dispatch's cluster x),
+aperture (flip bit 48 of the last wave's shared aperture base).
 Every kind must make isatest_launch report a mismatch.
 """
 
@@ -46,6 +47,9 @@ def main():
         wave["wait_target_gfx12"][1] -= 1
     elif kind == "cluster":
         launch["dispatches"][0]["cluster"][0] += 1
+    elif kind == "aperture":
+        sc = wave["scratch"]
+        sc["shared_aperture_base"] = flip(sc["shared_aperture_base"], 48)
     else:
         sys.exit(f"tamper5: unknown kind {kind}")
     with open(dst, "w") as f:
