@@ -1,0 +1,99 @@
+lean-rj-isa execution backend selection for gfx1250 and gfx1251 (rocm-systems e74d2436)
+
+Apply after 0001-lean-execution-backend.patch (ffi/build_rocjitsu.sh applies ffi/patches/*.patch
+in order).
+
+- isa/arch/amdgpu/cdna5/target_provider.cpp: create_target_decoder() selects the backend of a
+  target that implements execution as cdna4's does: rocjitsu's own when neither
+  RJ_EXECUTION_BACKEND nor the compute unit's execution_backend key is set (or either says
+  native); otherwise rjisa::cdna5::select_execution_backend() in builds configured with
+  RJ_LEAN_BACKEND_DIR, and a fatal error in builds without it. A target without execution keeps
+  no backend.
+- isa/arch/amdgpu/cdna5/CMakeLists.txt: with RJ_LEAN_BACKEND_DIR (patch 0001's cache path),
+  compiles <dir>/rocjitsu/cdna5/*.cpp into rocjitsu_isa_cdna5_exec with RJ_HAVE_LEAN_BACKEND and
+  links the dl library; the runtime loader comes from rocjitsu_isa_cdna4_exec.
+
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/CMakeLists.txt b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/CMakeLists.txt
+index c5925f14..080af2e2 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/CMakeLists.txt
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/CMakeLists.txt
+@@ -2,3 +2,25 @@
+ # SPDX-License-Identifier: MIT
+ 
+ rj_add_split_amdgpu_isa_library(cdna5)
++
++# lean-rj-isa execution backend for gfx1250/gfx1251 (RJ_EXECUTION_BACKEND=lean|shadow): the cdna5
++# adapter of RJ_LEAN_BACKEND_DIR (the cache path cdna4/CMakeLists.txt declares). Its loader and
++# LeanBackendAccess come from rocjitsu_isa_cdna4_exec, which compiles <dir>/runtime/*.cpp.
++if(RJ_LEAN_BACKEND_DIR)
++    file(
++        GLOB _rjisa_cdna5_sources
++        CONFIGURE_DEPENDS
++        "${RJ_LEAN_BACKEND_DIR}/rocjitsu/cdna5/*.cpp"
++    )
++    target_sources(rocjitsu_isa_cdna5_exec PRIVATE ${_rjisa_cdna5_sources})
++    target_include_directories(
++        rocjitsu_isa_cdna5_exec
++        PRIVATE
++            "${RJ_LEAN_BACKEND_DIR}/include"
++            "${RJ_LEAN_BACKEND_DIR}/runtime"
++            "${RJ_LEAN_BACKEND_DIR}/rocjitsu"
++            "${RJ_LEAN_BACKEND_DIR}/rocjitsu/cdna5"
++    )
++    target_compile_definitions(rocjitsu_isa_cdna5_exec PRIVATE RJ_HAVE_LEAN_BACKEND=1)
++    target_link_libraries(rocjitsu_isa_cdna5_exec PUBLIC ${CMAKE_DL_LIBS})
++endif()
+diff --git a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/target_provider.cpp b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/target_provider.cpp
+index dda5729d..e2d9c031 100644
+--- a/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/target_provider.cpp
++++ b/emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/target_provider.cpp
+@@ -6,8 +6,40 @@
+ #include "rocjitsu/isa/arch/amdgpu/generated/cdna5/execution_backend.h"
+ #include "rocjitsu/isa/target_provider.h"
+ 
++#ifdef RJ_HAVE_LEAN_BACKEND
++#include "lean_backend_cdna5.h"
++#else
++#include <cstdio>
++#include <cstdlib>
++#include <string_view>
++#endif
++
+ namespace rocjitsu::cdna5 {
+ 
++namespace {
++
++// rocjitsu's backend, or the lean-rj-isa one selected by RJ_EXECUTION_BACKEND or the compute
++// unit's execution_backend key (native, lean, shadow) in builds configured with
++// RJ_LEAN_BACKEND_DIR.
++const IsaExecutionBackend *selected_execution_backend() {
++#ifdef RJ_HAVE_LEAN_BACKEND
++  return ::rjisa::cdna5::select_execution_backend(requested_execution_backend());
++#else
++  const char *env = std::getenv("RJ_EXECUTION_BACKEND");
++  const std::string_view mode = env && *env ? std::string_view(env) : requested_execution_backend();
++  if (!mode.empty() && mode != "native") {
++    std::fprintf(stderr,
++                 "rocjitsu: execution backend '%.*s' needs a build configured with "
++                 "RJ_LEAN_BACKEND_DIR\n",
++                 static_cast<int>(mode.size()), mode.data());
++    std::abort();
++  }
++  return &execution_backend();
++#endif
++}
++
++} // namespace
++
+ std::unique_ptr<rocjitsu::Decoder> create_target_decoder() {
+   return create_target_decoder(kGfx1250Target);
+ }
+@@ -18,7 +50,7 @@ std::unique_ptr<rocjitsu::Decoder> create_target_decoder(const IsaTargetBinding
+     return nullptr;
+   }
+   const IsaExecutionBackend *backend =
+-      gpu_target.capabilities.execution_implemented ? &execution_backend() : nullptr;
++      gpu_target.capabilities.execution_implemented ? selected_execution_backend() : nullptr;
+   return make_isa_decoder<Isa>(backend, gpu_target.capabilities.instruction_features);
+ }
+ 

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Decode.Cdna5.Core
+import RjIsa.Decode.Arch
 import RjIsa.Exec.Table
 import RjIsa.Exec.Families.Cdna5Step
 import RjIsaFfi.Cdna4
@@ -16,7 +16,8 @@ answers `notCovered`, and the adapter (`ffi/rocjitsu/cdna5/lean_backend_cdna5.cp
 native callback.
 
 **Served classes** (`servedClasses5`): every class of `forms5` whose form has a body kernel
-(`Exec.Cdna5.Kernel.body`), so a class a cdna5 family unit adds is served without an FFI change.
+(`Exec.Cdna5.Kernel.body`) and is not a memory form (`Form.mem`), so a class a cdna5 family unit
+adds is served without an FFI change.
 The handler is the kernel itself, the definition `RjIsa.Step.Cdna5.executeLocked` runs inside
 `execute_instruction_locked` (without the TTMP SCC rule, which rocjitsu applies around the
 callback), on the instruction carrier of the Lean decode (`Step.Cdna5.instOfDecoded`). Its
@@ -26,7 +27,8 @@ the theorems of `RjIsaFfi.BatchSpec` hold unchanged. A full-state kernel
 (`Exec.Cdna5.Kernel.full`) is not served yet (`notCovered`).
 
 **Request check.** Before any handler runs, the encoding words are decoded with the Lean cdna5
-decoder for gfx1250 (`RjIsa.Decode.Cdna5.decodeWindow gfx1250Features`). The request is rejected
+decoder of the request's target (`RjIsa.Decode.Cdna5.decodeWindow` with the target's feature mask,
+`RjIsa.Decode.cdna5Features`). The request is rejected
 (a malformed request, which fails the adapter) unless the decoded class equals the class id
 rocjitsu passed and the decoder consumes exactly the words passed.
 -/
@@ -35,17 +37,19 @@ namespace RjIsaFfi.Cdna5
 
 open RjIsa RjIsa.Operand RjIsaFfi.Slice RjIsaFfi.Exec RjIsaFfi.Cdna5Wire
 
-/-- The wave configuration of a gfx1250 request, if `WaveConfig` can express it and it is valid:
-gfx1250, wave32, no AccVGPR split, the SGPR block `sgprs_per_wf`, the semantics and host CPU
-bits of the arithmetic flags (as cdna4's `RjIsaFfi.Exec.config`). -/
+/-- The wave configuration of a cdna5 request, if `WaveConfig` can express it and it is valid:
+the request's target (`Cdna5Wire.arch5`), wave32, no AccVGPR split, the SGPR block
+`sgprs_per_wf`, the semantics and host CPU bits of the arithmetic flags (as cdna4's
+`RjIsaFfi.Exec.config`). -/
 def config5 (r : Request) : Except String WaveConfig := do
   unless r.waveSize == 32 do throw s!"wave size {r.waveSize}"
   let f := r.arithmeticFlags
   unless f >>> 19 == 0 do throw s!"arithmetic flags {f} have bits above 18"
   let some semantics := semanticsOf ((f >>> 16) &&& 7).toNat
     | throw s!"arithmetic flags {f}: reserved semantics {(f >>> 16) &&& 7}"
+  let some arch := arch5 r.target | throw s!"target {r.target}"
   let c : WaveConfig := {
-    arch := .gfx1250, waveSize := .w32, numSgprs := r.numSgprs, numVgprs := r.numVgprs,
+    arch, waveSize := .w32, numSgprs := r.numSgprs, numVgprs := r.numVgprs,
     accumOffset := 0, semantics, hostFlags := BitVec.ofNat 16 (f &&& 0xffff).toNat,
     sgprsPerWf := some r.sgprsPerWf }
   match c.validate with
@@ -76,8 +80,11 @@ def bodyAnswer (b : WaveConfig → Exec.Cdna5.Inst → RjIsa.Exec.Body) : Answer
   encodeReply5 req.classId <| run req fun c =>
     Cdna4.execExec req c (b c (Step.Cdna5.instOfDecoded d))
 
-/-- The answer of a form, when the backend serves its kernel. -/
+/-- The answer of a form, when the backend serves its kernel. A memory form (`Form.mem`) is not
+served by its register-level kernel, whose result carries only the cdna4 projection of the request
+(`RjIsa.Mem.Cdna5.Res.toResult`). -/
 def answerOf (f : Exec.Cdna5.Form) : Option Answer :=
+  if f.mem.isSome then none else
   match f.kernel with
   | .body b => some (bodyAnswer b)
   | .full _ => none
@@ -102,10 +109,11 @@ def coverageOf (answers : Nat → Option Answer) : ByteArray := Id.run do
 /-- The coverage table the cdna5 adapter reads at start-up. -/
 def coverage : ByteArray := coverageOf answer
 
-/-- The Lean cdna5 decode of the request's words for gfx1250, or why it disagrees with the
+/-- The Lean cdna5 decode of the request's words for its target, or why it disagrees with the
 request: the decoded class and the consumed word count must match. -/
 def checkDecode (r : Request) : Except String Decode.Cdna5.DecodedInst :=
-  match Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features
+  let features := ((arch5 r.target).bind Decode.cdna5Features).getD Decode.Cdna5.gfx1250Features
+  match Decode.Cdna5.decodeWindow features
       (r.words.map fun w => BitVec.ofNat 32 w.toNat) with
   | .error e => .error s!"Lean cdna5 decode of the words failed: {e}"
   | .ok (d, n) =>

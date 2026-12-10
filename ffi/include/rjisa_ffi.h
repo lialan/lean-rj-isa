@@ -37,10 +37,10 @@ extern "C" {
  * register batch (the values of every register the instruction names) replaces the operand
  * records, `sgprs_per_wf` is a required field, the reply's flags byte marks a batch miss. */
 #define RJISA_EXEC_WIRE_VERSION 4u
-/* Level B request/reply format of the cdna5 (gfx1250) backend (RjIsaFfi.Cdna5Wire.execWireVersion5;
- * docs/ffi.md, "Wire version 5"): version 4's layout with target gfx1250, wave32, no AccVGPRs,
- * vector keys the physical VGPR (field + 256 x VGPR-MSB bank, below 1024) and a literal argument
- * of 0. The cdna4 functions keep version 4. */
+/* Level B request/reply format of the cdna5 (gfx1250, gfx1251) backend
+ * (RjIsaFfi.Cdna5Wire.execWireVersion5; docs/ffi.md, "Wire version 5"): version 4's layout with a
+ * cdna5 target, wave32, no AccVGPRs, vector keys the physical VGPR (field + 256 x VGPR-MSB bank,
+ * below 1024) and a literal argument of 0. The cdna4 functions keep version 4. */
 #define RJISA_EXEC_WIRE_VERSION_CDNA5 5u
 
 #define RJISA_ARITH_FRAME_MAGIC 0x46414A52u /* "RJAF" */
@@ -50,6 +50,7 @@ extern "C" {
 
 #define RJISA_TARGET_GFX950 2u /* rj_code_target_id_t */
 #define RJISA_TARGET_GFX1250 5u
+#define RJISA_TARGET_GFX1251 6u
 
 /* Level B literal argument: bit 32 marks a present literal in bits 31:0. */
 #define RJISA_LITERAL_PRESENT (1ull << 32)

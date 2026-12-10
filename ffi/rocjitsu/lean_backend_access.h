@@ -24,6 +24,9 @@ struct LeanBackendAccess {
   static const Cu &cu(const Wf &wf) { return wf.raw_cu(); }
   static bool trap_resume_exec_edited(const Wf &wf) { return wf.trap_resume_exec_edited_; }
   static uint64_t icache_epoch(const Wf &wf) { return wf.raw_cu().inst_cache_.epoch(); }
+  // The CU's concrete GPU target (ComputeUnitCore::Config::target), the target its decoder was
+  // created for; ROCJITSU_CODE_TARGET_INVALID when the CU was created from its ISA family.
+  static rj_code_target_id_t target(const Wf &wf) { return wf.raw_cu().config_.target; }
 
   // What a native callback made the CU do: messages with the live M0, trap completions, the
   // functional-yield request.

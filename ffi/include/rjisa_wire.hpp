@@ -157,6 +157,8 @@ constexpr uint8_t kReplyBatchMiss = 1;
 // a[n] is 256 + n).
 constexpr uint32_t kMaxBatchRegs = 512;
 constexpr uint32_t kVgprKeyBound = 512;
+// Wire version 5 (cdna5): a vector key is the physical VGPR, four VGPR-MSB banks of 256.
+constexpr uint32_t kVgprKeyBound5 = 1024;
 constexpr uint16_t kAccKeyBase = 256;
 constexpr uint32_t kMaxWrites = 64;
 constexpr uint32_t kMaxWidth = 32;
@@ -433,9 +435,10 @@ struct Batch {
     return std::find(skeys.begin(), skeys.end(), key) != skeys.end();
   }
   // The lanes of a new vector register to fill in, or nullptr when the batch holds the key, the
-  // key is out of range or the batch is full. Valid until the next add.
-  uint32_t *add_vector(uint16_t key) {
-    if (key >= kVgprKeyBound || vkeys.size() >= kMaxBatchRegs || has_vector(key)) {
+  // key is at or above `bound` (kVgprKeyBound5 for wire version 5) or the batch is full. Valid
+  // until the next add.
+  uint32_t *add_vector(uint16_t key, uint32_t bound = kVgprKeyBound) {
+    if (key >= bound || vkeys.size() >= kMaxBatchRegs || has_vector(key)) {
       return nullptr;
     }
     vkeys.push_back(key);
@@ -554,8 +557,9 @@ struct OperandRecord {
 constexpr uint32_t kOperandReads = 1u, kOperandWritable = 2u, kOperandResolved = 4u;
 
 // The batch of a list of operand records: the registers of every resolved SGPR, TTMP, VGPR and
-// AccVGPR record, each once (the first record's value).
-inline Batch batch_of(const RequestHeader &h, const std::vector<OperandRecord> &ops) {
+// AccVGPR record, each once (the first record's value); vector keys below `vbound`.
+inline Batch batch_of(const RequestHeader &h, const std::vector<OperandRecord> &ops,
+                      uint32_t vbound = kVgprKeyBound) {
   Batch b;
   b.clear(h.wave_size);
   for (const auto &o : ops) {
@@ -569,7 +573,8 @@ inline Batch batch_of(const RequestHeader &h, const std::vector<OperandRecord> &
       case kVgpr:
       case kAccVgpr:
         if (uint32_t *lanes = b.add_vector(
-                static_cast<uint16_t>((o.kind == kAccVgpr ? kAccKeyBase : 0u) + o.index + k))) {
+                static_cast<uint16_t>((o.kind == kAccVgpr ? kAccKeyBase : 0u) + o.index + k),
+                vbound)) {
           std::memcpy(lanes, o.values.data() + size_t{k} * h.wave_size, 4 * size_t{h.wave_size});
         }
         break;
@@ -583,7 +588,9 @@ inline Batch batch_of(const RequestHeader &h, const std::vector<OperandRecord> &
 inline std::vector<uint8_t> encode_request(const RequestHeader &h,
                                            const std::vector<OperandRecord> &ops,
                                            uint16_t version = RJISA_EXEC_WIRE_VERSION) {
-  return encode_request(h, batch_of(h, ops), version);
+  return encode_request(
+      h, batch_of(h, ops, version == RJISA_EXEC_WIRE_VERSION_CDNA5 ? kVgprKeyBound5 : kVgprKeyBound),
+      version);
 }
 
 // The literal argument of rjisa_ffi_exec_cdna4 for an encoding of a class with `base_words`
@@ -891,10 +898,13 @@ inline uint16_t reply_version(const uint8_t *p, size_t n) {
   return r.u32() == RJISA_REPLY_MAGIC && r.ok() ? r.u16() : 0;
 }
 
-// Parse and validate a complete Level B reply. Fails (with a reason) on any malformed byte: the
-// caller then rejects the reply as a whole and commits nothing. `out`'s vectors are reused.
+// Parse and validate a complete Level B reply of wire version `version` (the cdna5 backend's
+// replies are version RJISA_EXEC_WIRE_VERSION_CDNA5, with version 4's layout). Fails (with a
+// reason) on any malformed byte: the caller then rejects the reply as a whole and commits nothing.
+// `out`'s vectors are reused.
 inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t wave_size,
-                        Reply &out, std::string &why) {
+                        Reply &out, std::string &why,
+                        uint16_t version = RJISA_EXEC_WIRE_VERSION) {
   Reader r(p, n);
   auto fail = [&](const std::string &m) {
     why = m + " (reply byte " + std::to_string(r.pos()) + " of " + std::to_string(n) + ")";
@@ -904,9 +914,9 @@ inline bool parse_reply(const uint8_t *p, size_t n, uint32_t class_id, uint32_t 
     return fail("bad reply magic");
   }
   uint16_t ver = r.u16();
-  if (ver != RJISA_EXEC_WIRE_VERSION) {
+  if (ver != version) {
     return fail("reply wire version " + std::to_string(ver) + ", expected " +
-                std::to_string(RJISA_EXEC_WIRE_VERSION));
+                std::to_string(version));
   }
   if (r.u16() != kReplyHeaderBytes) {
     return fail("reply header size");

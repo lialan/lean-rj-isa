@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: MIT
+import RjIsa.Arch
 import RjIsaFfi.Slice
 
 /-!
@@ -10,8 +11,9 @@ backend (`rjisa_ffi_exec_cdna5`); the cdna4 backend keeps version 4 byte for byt
 unchanged. A version 5 request has version 4's header layout (offsets 0..255, the same fields and
 checks) and its register batch, with these differences:
 
-* the version field is 5 and the target is gfx1250 (`ROCJITSU_CODE_TARGET_GFX1250`, 5); the
-  architecture of the request is its target, and the cdna5 backend serves gfx1250 only;
+* the version field is 5 and the target is a cdna5 target, gfx1250 or gfx1251
+  (`ROCJITSU_CODE_TARGET_GFX1250` 5, `ROCJITSU_CODE_TARGET_GFX1251` 6): the architecture of the
+  request is its target (the wave configuration and the decoder's instruction features);
 * the wave is wave32 (`wave size` 32) and has no AccVGPRs (`accum_vgpr_base` 0);
 * a vector key is the **physical** VGPR the native body accesses: the operand's VGPR field plus
   `256 × bank`, where `bank` is the operand role's two-bit VGPR-MSB selector of MODE[19:12]
@@ -37,6 +39,12 @@ def execWireVersion5 : UInt16 := 5
 Upstream: emulation/rocjitsu/lib/rocjitsu/include/rocjitsu/code/rj_code.h:49 @ e74d2436 -/
 def targetGfx1250 : UInt32 := 5
 
+/-- The cdna5 target a request names (`RjIsa.Arch.codeTargetId`), none for any other target. -/
+def arch5 (target : UInt32) : Option RjIsa.Arch :=
+  [RjIsa.Arch.gfx1250, .gfx1251].find? (·.codeTargetId == target.toNat)
+
+#guard arch5 targetGfx1250 == some .gfx1250 && arch5 6 == some .gfx1251 && arch5 2 == none
+
 /-- Bound on cdna5 vector keys: the physical VGPR, four VGPR-MSB banks of 256. -/
 def vgprKeyBound5 : Nat := 1024
 
@@ -45,8 +53,8 @@ def vkeyOk5 (k : Nat) : Bool := k < vgprKeyBound5
 
 open Reader in
 /-- Decode a version 5 request; `words` is the separate argument of the export, `literal` must
-be 0. The header checks are version 4's (`RjIsaFfi.Slice.decodeRequest`) plus the gfx1250 ones:
-target gfx1250, wave32, no AccVGPR split, vector keys below 1,024. -/
+be 0. The header checks are version 4's (`RjIsaFfi.Slice.decodeRequest`) plus the cdna5 ones:
+a cdna5 target (`arch5`), wave32, no AccVGPR split, vector keys below 1,024. -/
 def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt64) :
     ReadM Request := do
   let magic ← u32
@@ -57,12 +65,12 @@ def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt6
   let hdr ← u16
   unless hdr.toNat == requestHeaderBytes do fail s!"request header of {hdr} bytes"
   let target ← u32
-  unless target == targetGfx1250 do fail s!"request target {target} is not gfx1250"
+  unless (arch5 target).isSome do fail s!"request target {target} is not a cdna5 target"
   let cls ← u32
   unless cls == classId do fail s!"request names class {cls}, call names {classId}"
   let flags ← u32
   let waveSize ← u8
-  unless waveSize == 32 do fail s!"wave size {waveSize} (gfx1250 is wave32)"
+  unless waveSize == 32 do fail s!"wave size {waveSize} (cdna5 is wave32)"
   let reserved0 ← u8
   let nwords ← u8
   unless nwords.toNat == encWords.size do
@@ -82,7 +90,7 @@ def decodeRequest5 (classId : UInt32) (encWords : Array UInt32) (literal : UInt6
   let numSgprs ← u16
   let numVgprs ← u16
   let accumOffset ← u16
-  unless accumOffset == 0 do fail s!"accum_vgpr_base {accumOffset} (gfx1250 has no AccVGPRs)"
+  unless accumOffset == 0 do fail s!"accum_vgpr_base {accumOffset} (cdna5 has no AccVGPRs)"
   let sgprsPerWf ← u16
   unless sgprsPerWf != 0 do fail "SGPR block (sgprs_per_wf) 0"
   let sharedApertureBase ← u64
