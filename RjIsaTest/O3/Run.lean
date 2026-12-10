@@ -160,8 +160,8 @@ def roundFuel : Nat := 100000
 XCD that read the packet, after the whole grid retired.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/completion_tracker.cpp:214-264 @ e74d2436 -/
-def resultOf (l : Launch) (sched : Array ScheduleEntry) (p : Prep) (ds : DState p.cfg)
-    (e : DEnd) : Result := Id.run do
+def resultOf {P : Type} (l : Launch) (sched : Array ScheduleEntry) (p : Prep)
+    (ds : DStateOf P p.cfg) (e : DEnd) : Result := Id.run do
   let completed := match e with | .completed => true | _ => false
   let mut waves : Array WaveRec := #[]
   let mut halted := 0
