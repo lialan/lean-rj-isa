@@ -343,7 +343,7 @@ native body, outside a request state), the cluster multicast loads (`CLUSTER_LOA
 delivered to the waves of several workgroups) and the async stores from LDS
 (`GLOBAL_STORE_ASYNC_FROM_LDS_*`: the native callback copies the LDS source bytes into the
 request's store data, and the request does not carry LDS contents; the Lean body leaves a zero
-payload that the issue boundary fills).
+payload that the issue boundary fills; P174).
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436 -/
 def nativeMemNames : List String :=

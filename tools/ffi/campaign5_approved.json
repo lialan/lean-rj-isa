@@ -32,7 +32,7 @@
    "classes": ["GlobalStoreAsyncFromLdsB8Vglobal", "GlobalStoreAsyncFromLdsB32Vglobal",
                "GlobalStoreAsyncFromLdsB64Vglobal", "GlobalStoreAsyncFromLdsB128Vglobal"],
    "reason": "*",
-   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests; RjIsaFfi.Cdna5.nativeMemClasses"
+   "why": "async stores from LDS: the native callback copies each lane's LDS source bytes into the request's store_data (generated/cdna5/vglobal_exec.cpp:2025-2035 @ e74d2436); the request does not carry LDS contents and the Lean body leaves a zero payload that its issue boundary fills (RjIsa/Mem/Cdna5/Flat.lean, Spec.form), so the callback's request differs; served, they gave 4 shadow mismatches on store_data and 4 failing lean-mode gtests (P174); RjIsaFfi.Cdna5.nativeMemClasses"
   },
   {
    "status": "decided",

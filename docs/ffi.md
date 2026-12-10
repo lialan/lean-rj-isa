@@ -1224,7 +1224,7 @@ natively:
   (`vglobal_exec.cpp:2025-2035`). The request carries no LDS contents, and the Lean body leaves a
   zero payload for the issue boundary to fill (`Mem.Cdna5.Flat.Spec.form`). In the campaign
   these classes gave 4 shadow mismatches on `store_data` and 4 failing lean-mode gtests before
-  they were made native.
+  they were made native (P174).
 
 **S_SETREG_IMM32_B32 to MODE** (`setregAnswer`). On gfx1250 the MODE write of
 `S_SETREG_IMM32_B32` also arms the `S_SET_VGPR_MSB` hazard latch, so the class has a full-state
