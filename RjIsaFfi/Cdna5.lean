@@ -163,7 +163,8 @@ def vectorExtFields (r : RjIsa.Mem.Cdna5.VectorReq) : Except String (Array MemFi
     toVectorReq := RjIsa.Mem.VectorReq.init .global }).toOption.map (·.map (·.field)) ==
   some #[1, 2, 29, 60, 62, 63, 80]
 
-/-- The record of a gfx1250 vector request: cdna4's fields and `vectorExtFields`, in schema order. -/
+/-- The record of a gfx1250 vector request: cdna4's fields and `vectorExtFields`, in schema
+order. -/
 def vectorRecord5 (kind : UInt16) (r : RjIsa.Mem.Cdna5.VectorReq) : Except String MemRecord := do
   let fs := (← RjIsaFfi.Mem.vectorFields r.toVectorReq) ++ (← vectorExtFields r)
   return { kind, fields := fs.qsort (·.field < ·.field) }
