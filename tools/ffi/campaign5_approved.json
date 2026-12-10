@@ -1,5 +1,17 @@
 {
- "comment": "Unserved paths of the cdna5 campaign (docs/campaign5.md, \"Unserved paths\"). An entry matches a path (class, reason, detail) by `classes` (class names) or `kinds` (tools/ffi/cdna5_kinds.lean: body, cuinput, full, mem, noform), `reason` (the adapter's fallback counter) and, for model gaps, `detail_regex` (a match of the whole detail). `status`: decided (out of scope, with native evidence) or open (work that is not done). A path no entry matches is unclassified.",
+ "comment": "Unserved paths of the cdna5 campaign (docs/campaign5.md, \"Unserved paths\"). An entry matches a path (class, reason, detail) by `classes` (class names) or `kinds` (tools/ffi/cdna5_kinds.lean: body, cuinput, full, mem, noform), `reason` (the adapter's fallback counter) and, for model gaps, `detail_regex` (a match of the whole detail). `status`: decided (out of scope, with native evidence) or open (work that is not done). A path no entry matches is unclassified. `native_failures`: units whose program fails natively at the pin; they count as clean when every mode fails alike and agrees with native.",
+ "native_failures": [
+  {"suite": "semantics", "unit": "flat_scratch_scalar_hi_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base HI semantics: mismatch at 0: got 28, expected 31\" (and reports \"64-bit scalar source crosses a register region\" for s_mov_b64/s_lshl_b64 of src_flat_scratch_base_hi)"},
+  {"suite": "semantics", "unit": "flat_scratch_scalar_lo_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"scalar flat-scratch-base LO semantics: mismatch at 0: got 28, expected 31\""},
+  {"suite": "semantics", "unit": "flat_scratch_vector_hi_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"vector flat-scratch-base HI semantics: mismatch at 0: got 2, expected 7\""},
+  {"suite": "semantics", "unit": "flat_scratch_vector_lo_test",
+   "why": "native rocjitsu e74d2436 fails the program's oracle: \"vector flat-scratch-base LO semantics: mismatch at 0: got 2, expected 7\""},
+  {"suite": "semantics", "unit": "permute_pk16_test",
+   "why": "native rocjitsu e74d2436 fails variant 1 (full EXEC) of the program's oracle: \"permute EXEC-mask behavior: mismatch at 0: got 2309737967, expected 19088743\" (v_perm_pk16_*: 0x89abcdef where the oracle expects 0x01234567)"}
+ ],
  "entries": [
   {
    "status": "decided",

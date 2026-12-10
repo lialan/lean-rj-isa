@@ -631,14 +631,38 @@ def classify(entries, kinds, cls, reason, detail):
     return None
 
 
+def unclean_runs(suite, rows, native_failures):
+    """The cdna5 units of a suite whose runs are not clean: a mode that does not pass, or a lean or
+    shadow result that differs from native. A listed native failure is clean when all three modes
+    fail and agree with native."""
+    bad = []
+    for r in rows:
+        if r.get("shadow_calls", 0) == 0:
+            continue
+        verdicts = [r.get(m) for m in MODES]
+        differs = "shadow_differs" in r or "lean_differs" in r
+        if all(x == "pass" for x in verdicts) and not differs:
+            continue
+        if (suite, r["unit"]) in native_failures and all(x == "fail" for x in verdicts) \
+                and not differs:
+            continue
+        bad.append({"suite": suite, "unit": r["unit"], "verdicts": dict(zip(MODES, verdicts)),
+                    "differs": r.get("shadow_differs") or r.get("lean_differs")})
+    return bad
+
+
 def cmd_summary(args):
-    entries = read_json(APPROVED, {"entries": []})["entries"]
+    approved = read_json(APPROVED, {"entries": []})
+    entries = approved["entries"]
+    native_failures = {(e["suite"], e["unit"]): e["why"]
+                       for e in approved.get("native_failures", [])}
     kinds = class_kinds()
-    suites, paths_out = {}, []
+    suites, paths_out, unclean = {}, [], []
     for name, s in SUITES.items():
         v = read_json(os.path.join(s.dir, "verdicts.json"))
         if v is None:
             continue
+        unclean += unclean_runs(name, v["rows"], native_failures)
         lean, shadow = v["totals"]["lean"], v["totals"]["shadow"]
         by_status = {}
         for mode in ("lean", "shadow"):
@@ -674,16 +698,17 @@ def cmd_summary(args):
             "mismatch_logs": sorted(r["shadow_log"] for r in v["rows"] if "shadow_log" in r),
             "differs": sorted(r["unit"] for r in v["rows"]
                               if "shadow_differs" in r or "lean_differs" in r),
+            "native_failures": [
+                {"unit": r["unit"], "why": native_failures[(name, r["unit"])]}
+                for r in sorted(v["rows"], key=lambda r: r["unit"])
+                if r.get("shadow_calls", 0) > 0 and r.get("native") == "fail"
+                and (name, r["unit"]) in native_failures],
         }
     calls = sum(s["lean"]["calls"] for s in suites.values())
     served = sum(s["lean"]["served"] for s in suites.values())
     mism = sum(s["shadow"]["mismatched"] for s in suites.values())
     share = served / calls if calls else 0
     unclassified = [p for p in paths_out if p["status"] == "unclassified"]
-    clean = all(s["outcomes"][m].get(o, 0) == 0 for s in suites.values()
-                for m in MODES for o in ("fail", "timeout"))
-    agree = all(s["agree_with_native"][m] == s["cdna5_units"] for s in suites.values()
-                for m in ("shadow", "lean"))
     lib = os.path.realpath(LIB)
     out = {"schema": 2, "generated_by": "tools/ffi/campaign5.py summary",
            "identity": {"lean_rj_isa": git("rev-parse", "HEAD"), "build": BUILD.replace(HOME, "~"),
@@ -699,7 +724,8 @@ def cmd_summary(args):
            "done_when": {"shadow_zero_mismatch": mism == 0,
                          "lean_serves_99_percent": calls > 0 and share >= 0.99,
                          "every_unserved_path_classified": not unclassified,
-                         "runs_clean_and_agree_with_native": clean and agree},
+                         "runs_clean_and_agree_with_native": not unclean},
+           "unclean_runs": unclean,
            "suites": suites,
            "unserved_paths": paths_out}
     write_json(SUMMARY, out)

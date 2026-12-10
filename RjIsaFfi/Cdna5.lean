@@ -91,14 +91,39 @@ def isStaticDiag : RjIsa.Exec.Event → Bool
   | .undefinedBehavior r => staticReasons.contains r
   | _ => false
 
+/-- A NaN allowance's data form narrowed to what the wire carries. The group of `nanSetOfV` is the
+whole lane of the output (16 words for the 32-row WMMA results), wider than a reply allows
+(`Slice.maxAllowWords`, `maxAllowElems`). Such a group becomes its block of whole words around the
+written word: `lcm width 32 / 32` words (one for 32-, 16-, 8- and 4-bit elements, two for f64,
+three for fp6), which hold whole elements. The set is the same: an element outside the block
+keeps its representative in both, and `RjArith.elemAllowed` admits a value equal to the
+representative. A group the wire carries is left as it is. -/
+def narrowNanSet (s : RjIsa.Exec.NanSet) : RjIsa.Exec.NanSet :=
+  if s.reps.size ≤ Slice.maxAllowWords && s.count ≤ Slice.maxAllowElems then s else
+  let block := Nat.lcm s.fmt.width 32 / 32
+  let a := s.pos / block * block
+  let off := a * 32 / s.fmt.width
+  { s with reps := s.reps.extract a (min (a + block) s.reps.size), pos := s.pos - a,
+           free := fun e => s.free (off + e) }
+
+/-- Sixteen f32 words, word 5 a free NaN: narrowed to word 5 alone, with the same allowed set. -/
+private def wideF32 : RjIsa.Exec.NanSet :=
+  { fmt := .f32, pos := 5, free := fun _ => true,
+    reps := (Array.range 16).map fun i => if i == 5 then 0x7fc00000#32 else 0x3f800000#32 }
+
+#guard (narrowNanSet wideF32).reps.size == 1 && (narrowNanSet wideF32).pos == 0 &&
+  [0x7fc00000#32, 0xffc00001#32, 0x7f800001#32, 0x7f800000#32, 0x3f800000#32, 0#32].all fun w =>
+    (narrowNanSet wideF32).ok w == wideF32.ok w
+
 /-- The class callback's part of a cdna5 body. The cdna5 bodies report the static ISA diagnostics
 of their class first (`Glue.Cdna5.Vopd.pair`, `Glue.Cdna5.Wmma.staticUbP`,
 `Glue.Cdna5.VfpConv.staticUbP`), because the cdna5 step does not; the adapter answers the class
 callback, which runs after `check_static_isa_diagnostics` has reported them, so the reply drops
-them. -/
+them. NaN allowance groups wider than the wire are narrowed (`narrowNanSet`). -/
 def callbackBody (b : RjIsa.Exec.Body) : RjIsa.Exec.Body := do
   let r ← b
-  return { r with events := r.events.filter fun e => !isStaticDiag e }
+  return { r with events := r.events.filter fun e => !isStaticDiag e,
+                  allow := r.allow.map fun a => { a with wire := a.wire.map narrowNanSet } }
 
 /-- The answer of a body kernel: its read program on the batch (`Cdna4.execExec`), on the carrier
 of the Lean decode, without the static ISA diagnostics (`callbackBody`). -/
