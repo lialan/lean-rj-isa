@@ -515,9 +515,9 @@ region only when:
   `unknown_effects`), with exactly the schema's fields;
 * on both sides every counter object and every operation has `dests` and `vgpr_dests` empty and
   `unknown_effects` false, every counter object has `ops_complete` true, and every operation's
-  mnemonic is in `INFLIGHT_OPS` (now `global_prefetch_b8`, the one whose abstraction is shown
-  below: an operation without destinations can still fault, so `noMemTrap` is justified per
-  operation);
+  mnemonic is in `INFLIGHT_OPS` (now `global_prefetch_b8` and `flat_prefetch_b8`, whose
+  abstraction is shown below: an operation without destinations can still fault, so
+  `noMemTrap` is justified per operation; another one joins only after the same check);
 * no region instruction waits on a counter (no `s_wait*` mnemonic on either side);
 * the rest of the contract is exportable as for `NONE` (in particular no memory reads or writes
   in the region).
@@ -579,20 +579,23 @@ counters (neither `Ready` nor `Idle` constrains them) and no retained request (`
 observation is the wave's cells. Only in-flight entries get `machineRel`; the other modules are
 unchanged.
 
-**The operation in the #251310 kernels: `global_prefetch_b8`.** It writes no register, occupies
-no counter and raises no trap, in both models:
+**The operations allowed in flight: `global_prefetch_b8` (the #251310 kernels' prologue) and
+`flat_prefetch_b8`.** Each writes no register, occupies no counter and raises no trap, in both
+models:
 
 * Lean: `globalPrefetchB8Vglobal : Body := done []`
-  (`RjIsa/Exec/Families/Cdna5/Gen/Sctrl.lean:107-110`, table entry form 1602 at `:132`): no
-  write, no wait event, no memory request; form 1602 is not a memory class (`isMemClass 1602 =
-  false`) and is a plain issue (`PlainAlu`), the `wNone` family.
+  (`RjIsa/Exec/Families/Cdna5/Gen/Sctrl.lean:107-110`, table entry form 1602 at `:132`) and
+  `flatPrefetchB8Vflat : Body := done []` (`:97-100`, form 1507 at `:130`): no write, no wait
+  event, no memory request; neither form is a memory class (`isMemClass` false, no
+  `classMeta`), and both are plain issues (`PlainAlu`), the `wNone` family.
 * rocjitsu (e74d2436, `emulation/rocjitsu/lib/rocjitsu/src/rocjitsu`): no destination operand
-  (`isa/arch/amdgpu/generated/cdna5/vglobal.cpp:2890`, `num_dst_ = 0`), an empty
-  `execute_impl` (`vglobal_exec.cpp:1849`), and the compute unit treats an instruction without
-  memory data as suppressed: no route callback, wait-counter update or memory transaction
-  (`vm/amdgpu/compute_unit.cpp:4084-4090`); its debug probe needs that data too (`:3879-3881`);
-  `track_memory_wait` (`:3610-3618`) only feeds the diagnostic scoreboard when wait checks are
-  enabled.
+  (`isa/arch/amdgpu/generated/cdna5/vglobal.cpp:2890` and `vflat.cpp:2689`, `num_dst_ = 0`),
+  an empty `execute_impl` (`vglobal_exec.cpp:1849`, `vflat_exec.cpp:1665`), and the compute
+  unit treats a memory instruction without memory data as suppressed: no route callback,
+  wait-counter update or memory transaction (`vm/amdgpu/compute_unit.cpp:4084-4090`); its debug
+  probe needs that data too (`:3879-3881`); `track_memory_wait` (`:3610-3618`) and the other
+  `is_memory_wait_producer` uses before the execute (`:3506-3518`) only feed the diagnostic
+  scoreboard when wait checks are enabled, and `:3458` acts only on a shader export.
 
 So at the region entry of those kernels nothing the model tracks is outstanding from the
 prefetch; rj_isa_diff's static analysis still counts it on every counter (`loadcnt<=1 ...

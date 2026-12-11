@@ -119,7 +119,7 @@ PENDING_OP_KEYS = {"pc", "asm", "kind", "dests", "vgpr_dests", "unknown_effects"
 # The operations a region may be entered with in flight: those shown to write no register, to
 # have no memory or counter effect the model tracks, and to raise no memory trap (docs/auto.md,
 # "Memory in flight at the entry", with the Lean and rocjitsu file:line).
-INFLIGHT_OPS = ("global_prefetch_b8",)
+INFLIGHT_OPS = ("global_prefetch_b8", "flat_prefetch_b8")
 
 # rj_isa_diff's MODE bits unknown at the region entry (present only when some bit is unknown).
 MODE_UNKNOWN_FIELDS = {"mode_unknown_old", "mode_unknown_new"}
