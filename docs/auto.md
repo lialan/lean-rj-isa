@@ -26,7 +26,9 @@ hand-written kernel.
    assembles the two functions, runs analyze and test, and copies the case to
    `oracle/isadiff/cdna5/auto/<name>/`.
 2. **Manifest.** Add an entry to `oracle/isadiff/cdna5/auto/manifest.json` with these fields:
-   * `case`, `region`, `module`, `title`, `provenance`;
+   * `case`, `module`, `title`, `provenance`;
+   * optional `region`. Without it the entry proves the region rj_isa_diff's rule picks
+     (below, "Which region is proved");
    * optional `goal`: the cdna5 export's goal module, when `export_lean.py --arch cdna5` already
      exports the region, as it does for #247220;
    * optional `pr`;
@@ -464,6 +466,38 @@ nor a written live-out scalar gets no kernel.
   before.
 * **Checks.** `--check-kernels` checks the generated kernels' counters too.
 
+## Which region is proved
+
+A manifest entry (auto5's, or the cdna5 export's) that names a `region` proves that region.
+One without `region` proves the region of rj_isa_diff's consumer rule (rocjitsu
+`tools/isa_diff/docs/reference.md`, "Widened regions"), with no choice left to the manifest
+(`export_lean.region_to_prove`):
+
+* of the case's `regions` (not the widened ones, not the whole-function region), each region
+  whose result is `NO_MISMATCH_FOUND` is proved as it is;
+* a `LOCAL_MISMATCH` region with `widened_by` is covered by its widened region: the region
+  `test` wrote right after it (id `r<k>.ctx-b<B>f<F>`, `widens` the base id), the first
+  expansion variant without a mismatch, fewest added instructions first;
+* the rule must give exactly one region; otherwise the entry is refused ("N regions to prove by
+  rj_isa_diff's rule ...: the manifest entry must name one").
+
+A widened region is exported like any other; the export also checks that the base's
+`widened_by`, the result's `widens` and `widening.test_status` (`NO_MISMATCH_FOUND`) agree, and
+the goal's doc says which base region it widens, the base's verdict and first mismatch, and
+rj_isa_diff's `choice`. `export_lean.py --arch cdna5 export` without `--region`, and `add`
+without `--region`, use the same rule.
+
+## MODE at the entry
+
+`mode_old`/`mode_new` are the MODE at the region entry (rj_isa_diff folds every MODE writer
+before it; reference.md "MODE at region entry"). When some bit is unknown (after a call, or a
+`s_setreg` of a non-constant), the contract has `mode_unknown_old`/`mode_unknown_new`, and the
+export refuses the region with them: `MODE at the region entry not fully known
+(mode_unknown_old 0x...; mode_unknown_new 0x...): the goal needs the entry MODE`. This refusal
+comes before the region-status one (such a region is also `INCONCLUSIVE_MODE`). A known MODE
+goes into `contract.mode`, and the generated proofs need its VGPR-MSB field MODE[19:12] to be 0
+(`msb_of_mode`).
+
 ## Memory in flight at the entry
 
 rj_isa_diff's contract says `pending_effects` `DISJOINT` when memory operations issued before
@@ -474,20 +508,31 @@ that operation is the gfx1250 entry prologue's `global_prefetch_b8 v0, s[64:65]`
 **When the export takes it.** `export_lean.py --arch cdna5` (and so `auto5.py`) exports such a
 region only when:
 
-* the contract carries the structured pending fields (`PENDING_FIELDS`:
-  `pending_destinations_old`/`_new`, the locations the in-flight operations will write,
-  SGPRs, special registers and VGPRs; `pending_counters_old`/`_new`, the bound of each wait
-  counter they occupy), and both destination lists are empty;
+* the contract carries rj_isa_diff's structured pending state, `pending_old` and `pending_new`
+  (one object per wait counter with a nonzero bound: `counter`, `count`, `kinds`, `dests`,
+  `vgpr_dests`, `unknown_effects`, `ops_complete`, and `ops`, every operation that may still be
+  outstanding on it with its own `pc`, `asm`, `kind`, `dests`, `vgpr_dests`,
+  `unknown_effects`), with exactly the schema's fields;
+* on both sides every counter object and every operation has `dests` and `vgpr_dests` empty and
+  `unknown_effects` false, every counter object has `ops_complete` true, and every operation's
+  mnemonic is in `INFLIGHT_OPS` (now `global_prefetch_b8`, the one whose abstraction is shown
+  below: an operation without destinations can still fault, so `noMemTrap` is justified per
+  operation);
 * no region instruction waits on a counter (no `s_wait*` mnemonic on either side);
 * the rest of the contract is exportable as for `NONE` (in particular no memory reads or writes
   in the region).
 
-Older cases have only the analysis' free text. That text lists the SGPR and special-register
-destinations but never the VGPR ones (`describe_pending`, `region_planner.cpp:166-175`, prints
-`all_dests()`, not `all_vdests()`), so it cannot show that an operation writes no register: the
-export refuses them (`pending effects DISJOINT: no structured pending fields; ...`). A nonempty
-destination list, a malformed field, an unexpected text and `CONFLICT`/`UNKNOWN` are refused
-too.
+Otherwise the refusal names the failing field (`pending effects DISJOINT:
+pending_old[0].vgpr_dests = 'v5': ...`). Older cases have only the analysis' free text. That
+text lists the SGPR and special-register destinations but never the VGPR ones
+(`describe_pending`, `region_planner.cpp:166-175`, prints `all_dests()`, not `all_vdests()`),
+so it cannot show that an operation writes no register: the export refuses them (`pending
+effects DISJOINT: no structured pending state; ...`). `CONFLICT` and `UNKNOWN` stay refused, and
+so does `NONE` with a structured pending state.
+
+The goal's doc and the `assume` field of `status.json` list, per side, the counters, kinds and
+operations in flight (for the #251310 kernels: every counter `<=1`, kind `prefetch`,
+`global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE` at the prologue's PC).
 
 **Issue level (the exported goal).** The goal states `PreInflight contract`
 (`RjIsa/Logic/Export/Cdna5/Inflight.lean`) in place of `Pre contract`:

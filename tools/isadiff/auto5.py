@@ -581,7 +581,8 @@ def wf_text(tag, prog):
     return f"theorem {tag}Prog_wf : ProgWF {tag}Prog :=\n{wf}\n"
 
 
-# The explicit arguments of each family's `waitFree_` lemma (RjIsa/Logic/Cdna5/Auto/MachineRel.lean).
+# The explicit arguments of each family's `waitFree_` lemma
+# (RjIsa/Logic/Cdna5/Auto/MachineRel.lean).
 WF_ARGS = {"wNone": 0, "wUnary": 3, "wBinary": 4, "wBinaryL": 4, "wTernary": 5, "wPerm": 5,
            "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5}
 
@@ -871,7 +872,7 @@ def load_entries(path):
 
 def plan_of(e):
     case, results = export_lean.load(ROOT / e["case"])
-    return export_lean.plan(case, results, e.get("region", "r0"), "cdna5")
+    return export_lean.plan(case, results, export_lean.entry_region(e, case, results), "cdna5")
 
 
 def goal_names(e):
