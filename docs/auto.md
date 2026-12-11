@@ -52,7 +52,8 @@ hand-written kernel.
      rewriting;
    * `FAILED compare <cell>: <residual goal>`: the same for a written live-out cell (`s<k>`,
      `VCC_LO`, `VCC_HI`, `SCC`) and `cell_equiv`;
-   * `FAILED <export refusal>`: `export_lean.py` refused the region.
+   * `FAILED <export refusal>`: `export_lean.py` refused the region. `gen` writes no goal or
+     proof for it.
 
    A failed module stays under `.lake/auto5-failed/` with its log.
 4. **V6.** Run `python3 -I tools/isadiff/auto5_v6.py` to write the kernels
@@ -221,6 +222,12 @@ SALU the SALU spec's run (below).
     `mul_hi` facts, `integerScc_*`), the compare predicates (`icmp_*_swap`, `icmp_*_comm`) and
     the carry lane with its carry-out (`cyLane_add_comm`, `cyLane_subrev`). The VFP lane
     (`vfpLane`) has no rewrite: two VFP writes agree when they are the same term.
+  * the bits the bitfield extracts read (`Bfe.lean`, #251310): `lane_bfe_i32_eq`, the closed
+    form of `V_BFE_I32`'s lane (with `lane_bfe_u32_eq`, a literal offset or width folds to its
+    low five bits); `bfeU_eq_field` and `bfeI_eq_field`, the `S_BFE_U32`/`S_BFE_I32` kernels as
+    `sbfeU`/`sbfeI` of `src1 &&& 0x7F001F`, the bits they read (a new head symbol, so the rewrite
+    does not loop); `or_and_field` and `field_and_or`, that mask through `|||`, so the literal of
+    an `S_OR_B32` that builds `src1` folds (`59 &&& 0x7F001F = 27`). No `bv_decide`.
 
   The case split on the lane's EXEC bit is contextual. On failure it prints the residual goal.
 * `cell_equiv` closes `readCell (runW s P₁) x = readCell (runW s P₂) x` for a written live-out
@@ -257,6 +264,12 @@ SALU the SALU spec's run (below).
   admits the cells `xs` that `equivAt` compares (`frameOkC`; a contract `.scc` item through
   STATUS). The `nw_*` lemmas give the footprint of each family's writes (`nw_wSalu`, `nw_wCnd`,
   `nw_wCmp`, `nw_wMask`, `nw_wCarry`, `nw_wVfpB`).
+* MODE. The proofs take one fact from the contract's MODE: it selects VGPR-MSB bank 0 (`hb`),
+  i.e. MODE[19:12] is 0. For MODE 0xf0 the generator passes `Proofs.Pr247220.msb_f0`; for any
+  other MODE with that field 0 it passes `msb_of_mode` (`Mode.lean`), the field decided on the
+  literal. A kernel's regions run after its prologue sets MODE bit 25 (REPLAY_MODE, no field of
+  the model's MODE), so their entry MODE is 0x020000f0. A MODE with a nonzero field fails with
+  `FAILED compare: MODE ...`.
 
 ## Coverage
 
@@ -328,10 +341,11 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 39 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 57 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
+* the 18 #251310 regions ("PR #251310" below);
 * 37 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
@@ -391,6 +405,90 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_carry_sub_subrev` | `v_sub_co_u32 v0, s2, v0, v1; s_delay_alu; v_cndmask_b32_e64 v0, v0, 0, s2` → `v_subrev_co_u32 v0, s2, v1, v0; ...` | sub as subrev with its borrow (`cyLane_subrev`); live-out `s2` | PROVED | 12.5 s |
 | `Corpus_carry_hi_commute` | `v_add_co_u32 v0, s2, v0, v2; s_delay_alu; v_add_co_ci_u32_e64 v0, s3, v1, v3, s2` → high add `v3, v1` | 64-bit add, the high half commuted, the low carry feeding it | PROVED | 15.6 s |
 | `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
+
+### PR #251310
+
+LLVM #251310 ("[AMDGPU] Use only the low 5 bits of a constant BFE offset", base 46df0d77, head
+eaacf882) replaces a constant BFE offset by its low five bits. The scripts and inputs are in
+`oracle/isadiff/cdna5/corpus/pr251310/`:
+
+* `sweep.py` compiles the PR's four test files (`llvm.amdgcn.{s,u}bfe.ll` and their
+  `GlobalISel/` copies, at head) with llc at base and head, for gfx1250 and gfx950, SelectionDAG
+  and GlobalISel. `functions.txt` lists the functions whose body changes; gfx950 has the same
+  list.
+* `regions.py` runs `rj_isa_diff analyze --context 0` and `test --seed 1` on each changed
+  gfx1250 function. The case is named after the function, with `_gisel` for GlobalISel. A
+  function with the same output in a second test file is listed in the provenance as an alias.
+  All 18 cases test NO_MISMATCH_FOUND.
+* `add_entries.py` copies the cases to `oracle/isadiff/cdna5/pr251310/` and writes the manifest
+  entries.
+
+The kernels raise three points.
+
+* **Entry MODE.** A kernel is tested as its body. Its prologue sets MODE.REPLAY_MODE (bit 25)
+  before every region, so the cases run at `--function-mode 0x020000f0`, and the theorems take
+  that MODE ("Exported goal").
+* **Prefetch in flight.** The gfx1250 entry prologue issues `global_prefetch_b8 v0, s[64:65]`,
+  which has no destination and is still in flight at the region entry. Its contract has pending
+  effects DISJOINT, which `export_lean.py` refuses, so the four faithful kernel entries are
+  expected FAILED.
+  * Each kernel case `<case>_noprefetch` deletes that one line on both sides. The region words
+    are byte-identical, and the contract differs only in pending effects (NONE) and its
+    `sources` text (`add_entries.py` checks both).
+  * Its theorem assumes that nothing is in flight at the region entry, as the tester's isolated
+    run does.
+* **GlobalISel `s_or_b32`.** In GlobalISel `bfe_*32_arg_imm_arg`, the change is
+  `s_or_b32 s3, 59, s3` → `27`, and the next instruction `s_bfe_* s2, s2, s3` reads `s3`. A
+  region that ends at the `s_or_b32` has `s3` live-out, and the two sides differ there
+  (LOCAL_MISMATCH).
+  * The window `s_delay_alu; s_or_b32; s_bfe_*` is the manual region `m0`
+    (`--manual-region`). Its contract is the tool's (`build_region`), but its status is
+    ASSUMED: the boundaries are hand-chosen, and composition does not check the entry relation.
+  * With `--context 1`, the tool's own expansion variant `r0.ctx-b0f1` has the same words. Its
+    contract differs only in its status (ESTABLISHED), composition (HOLDS), and the entry
+    constraint `s3` known_zero 0x0000ffff (`ctx1/` beside each case).
+  * After the `s_bfe_*`, nothing reads `s3` or SCC (the provenance cites the listing lines).
+
+| module | old → new | dwords | result | time |
+|---|---|---|---|---|
+| `Pr251310_bfe_i32_offset_72_width_8` | `v_bfe_i32 v0, v0, 0x48, 8` → `v_bfe_i32 v0, v0, 8, 8` | 3 → 2 | PROVED | 17.5 s |
+| `Pr251310_bfe_u32_offset_72_width_8` | `v_bfe_u32 v0, v0, 0x48, 8` → `v_bfe_u32 v0, v0, 8, 8` | 3 → 2 | PROVED | 15.1 s |
+| `Pr251310_v_bfe_i32_offset_72_width_8` | the same as `bfe_i32_offset_72_width_8` | 3 → 2 | PROVED | 13.9 s |
+| `Pr251310_v_bfe_u32_offset_72_width_8` | the same as `bfe_u32_offset_72_width_8` | 3 → 2 | PROVED | 15.4 s |
+| `Pr251310_s_bfe_i32_offset_72_width_8` | `s_bfe_i32 s2, s2, 0x80048` → `s_bfe_i32 s2, s2, 0x80008` (kernel) | 2 → 2 | FAILED pending effects DISJOINT (expected) | 0.0 s |
+| `Pr251310_s_bfe_u32_offset_72_width_8` | `s_bfe_u32 s2, s2, 0x80048` → `s_bfe_u32 s2, s2, 0x80008` (kernel) | 2 → 2 | FAILED pending effects DISJOINT (expected) | 0.0 s |
+| `Pr251310_s_bfe_i32_offset_72_width_8_noprefetch` | the same, without the prefetch | 2 → 2 | PROVED | 23.9 s |
+| `Pr251310_s_bfe_u32_offset_72_width_8_noprefetch` | the same, without the prefetch | 2 → 2 | PROVED | 22.2 s |
+| `Pr251310_bfe_i32_offset_72_width_8_gisel` | `v_bfe_i32 v0, v0, 0x48, 8` → `v_bfe_i32 v0, v0, 8, 8` | 3 → 2 | PROVED | 14.3 s |
+| `Pr251310_bfe_u32_offset_72_width_8_gisel` | `v_bfe_u32 v0, v0, 0x48, 8` → `v_bfe_u32 v0, v0, 8, 8` | 3 → 2 | PROVED | 14.2 s |
+| `Pr251310_v_bfe_i32_offset_72_width_8_gisel` | the same as `bfe_i32_offset_72_width_8_gisel` | 3 → 2 | PROVED | 15.0 s |
+| `Pr251310_v_bfe_u32_offset_72_width_8_gisel` | the same as `bfe_u32_offset_72_width_8_gisel` | 3 → 2 | PROVED | 14.1 s |
+| `Pr251310_v_bfe_i32_offset_32_width_8_gisel` | `v_bfe_i32 v0, v0, 32, 8` → `v_bfe_i32 v0, v0, 0, 8` | 2 → 2 | PROVED | 15.1 s |
+| `Pr251310_v_bfe_u32_offset_32_width_8_gisel` | `v_bfe_u32 v0, v0, 32, 8` → `v_bfe_u32 v0, v0, 0, 8` | 2 → 2 | PROVED | 14.1 s |
+| `Pr251310_bfe_i32_arg_imm_arg_gisel` | `s_delay_alu; s_or_b32 s3, 59, s3; s_bfe_i32 s2, s2, s3` → `27` (kernel, `m0`) | 3 → 3 | FAILED pending effects DISJOINT (expected) | 0.0 s |
+| `Pr251310_bfe_u32_arg_imm_arg_gisel` | `s_delay_alu; s_or_b32 s3, 59, s3; s_bfe_u32 s2, s2, s3` → `27` (kernel, `m0`) | 3 → 3 | FAILED pending effects DISJOINT (expected) | 0.0 s |
+| `Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch` | the same, without the prefetch; live-out `s2` | 3 → 3 | PROVED | 21.5 s |
+| `Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch` | the same, without the prefetch; live-out `s2` | 3 → 3 | PROVED | 20.4 s |
+
+The closer facts of `Bfe.lean` ("Lane comparison") close the `V_BFE_I32` and `S_BFE` windows.
+The unsigned `V_BFE_U32` windows need only `lane_bfe_u32_eq`. `Bfe.lean` also states the PR's
+fact for every operand value, in four forms:
+
+* **Lane functions.** `lane_bfe_u32_offset` and `lane_bfe_i32_offset`: offsets `b` and
+  `b &&& 31` give the same lane.
+* **Entries.** `mirrorT_bfe_u32_offset` and `mirrorT_bfe_i32_offset`: through the mirror lemmas
+  of `Lanes`, the lean-rj-arith entry computes the extract at offset `b &&& 31` on each EXEC lane.
+* **Writes.** `wTernary_bfe_u32_offset` and `wTernary_bfe_i32_offset`: the writes `instOk_ternary`
+  states are the same for a constant offset `k` and for `k &&& 31`.
+* **SALU, result and SCC together.**
+  * `bfeU_field` and `bfeI_field`: `src1` and `src1 &&& 0x7F001F` give the same result and SCC.
+  * The entries: `mirrorS_s_bfe_u32_field` and `mirrorS_s_bfe_i32_field`.
+  * The writes: `wSalu_bfeU_field` and `wSalu_bfeI_field`.
+
+These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (offset `field &&&
+31`, width `(field >>> 16) &&& 127`). rocjitsu reads the same bits
+(`emulation/rocjitsu/lib/arith/src/integer/bitfield.cpp:23` and
+`lib/arith/src/scalar/scalar_field.cpp:21-22` @ e74d2436).
 
 ## Negative checks
 
@@ -550,8 +648,8 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
 * **Memory, branches, loops.** These are out of scope. Neither the plain issue step nor
   straight-line runs cover them.
 * **Live-outs.** The VGPR lanes, SGPRs s0-s101, VCC_LO/VCC_HI and SCC that the contract lists as
-  live-out and a side writes are compared (`lane_equiv`, `cell_equiv`); MODE must be 0xf0
-  (VGPR-MSB bank 0). The V6 kernels read written scalar live-outs only from s0-s29, VCC and SCC.
+  live-out and a side writes are compared (`lane_equiv`, `cell_equiv`); the contract's MODE must
+  select VGPR-MSB bank 0 (MODE[19:12] = 0). The V6 kernels read written scalar live-outs only from s0-s29, VCC and SCC.
 * **Second strategy.** The per-encoding evaluation (`decide`/`rfl` on a whole step) is not used:
   `step` on a symbolic state does not reduce by `rfl`. Every proved instruction goes through a
   family lemma.
