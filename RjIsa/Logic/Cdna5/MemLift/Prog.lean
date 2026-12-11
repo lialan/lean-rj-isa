@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Cdna5.MemLift.Machine
 import RjIsa.Logic.Cdna5.Auto.Wait
+import RjIsa.Logic.Export.Cdna5.Adapt
 
 /-!
 # Machine-level programs with memory
@@ -25,14 +26,14 @@ variable {inp : Inputs}
 abbrev Bytes := Nat → BitVec 8
 
 /-- A data access: its kind, first address and size in bytes. -/
-structure Access where
+structure DataAccess where
   kind : AccessKind
   addr : BitVec 64
   size : Nat
 
 /-- The access completes on the layout `L`: it ends below `2^64` and every byte is on a data
 page (not a code page) of a run that allows its kind. -/
-def AccessOk (L : Layout) (a : Access) : Prop :=
+def AccessOk (L : Layout) (a : DataAccess) : Prop :=
   a.addr.toNat + a.size ≤ 2 ^ 64 ∧ ∀ i < a.size, DataOk L a.kind (a.addr.toNat + i)
 
 /-! ## Programs -/
@@ -59,7 +60,7 @@ def MI.mem : MI → WaveState cfg → Bytes → Bytes
   | .load .., _, M => M
 
 /-- The data accesses of the instruction. -/
-def MI.acc : MI → WaveState cfg → List Access
+def MI.acc : MI → WaveState cfg → List DataAccess
   | .alu .., _ => []
   | .load _ _ cnt A, s => [⟨.read, A (readLoc s), 4 * cnt⟩]
 
@@ -74,7 +75,7 @@ def mrun : MProg → WaveState cfg × Bytes → WaveState cfg × Bytes
   | i :: P, (s, M) => mrun P (i.wave s M, i.mem s M)
 
 /-- The data accesses of a program's run. -/
-def macc : MProg → WaveState cfg × Bytes → List Access
+def macc : MProg → WaveState cfg × Bytes → List DataAccess
   | [], _ => []
   | i :: P, (s, M) => i.acc s ++ macc P (i.wave s M, i.mem s M)
 
@@ -245,5 +246,50 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
     refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hL.lt) hs]
     simp [Nat.ne_of_lt hL.lt]
+
+/-! ## Frame -/
+
+/-- Every instruction of the program writes inside the footprint `W`. -/
+def MFpOk (W : Cell → Bool) : MProg → Prop
+  | [] => True
+  | .alu _ f _ :: P => (∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (f s)) ∧
+    MFpOk W P
+  | .load _ D cnt _ :: P => (∀ i < cnt, W (.sgpr (D + i)) = true) ∧ MFpOk W P
+
+theorem writeSet_loadW (f : Bytes) (D n : Nat) (A : BitVec 64) {x : Cell}
+    (h : Loc.cell x ∈ writeSet (loadW f D n A)) : ∃ i < n, x = .sgpr (D + i) := by
+  simp only [writeSet, loadW, List.flatMap_map, List.mem_flatMap, List.mem_range, Write.word,
+    Write.locs, List.mem_singleton, Loc.cell.injEq] at h
+  obtain ⟨i, hi, rfl⟩ := h
+  exact ⟨i, hi, rfl⟩
+
+theorem readCell_postW (s : WaveState cfg) (ws : List Write) (n : Nat) (g : Option WaitTarget)
+    {x : Cell} (hx : Loc.cell x ∉ writeSet ws) (h1 : x ≠ .pcLo) (h2 : x ≠ .pcHi) :
+    (postW s ws n g).readCell x = s.readCell x := by
+  cases g with
+  | none => exact readCell_issuePost_of s ws n hx h1 h2
+  | some t =>
+    show ({ issuePost s ws n with waitTarget := t } : WaveState cfg).readCell x = _
+    rw [Auto.readCell_waitTarget]
+    exact readCell_issuePost_of s ws n hx h1 h2
+
+/-- **The frame of a program**: a cell outside the footprint keeps its value. -/
+theorem mrun_frame {W : Cell → Bool} (hpc : W .pcLo = true ∧ W .pcHi = true) :
+    ∀ (P : MProg) (s : WaveState cfg) (M : Bytes), MFpOk W P → ∀ x, W x = false →
+      (mrun P (s, M)).1.readCell x = s.readCell x
+  | [], _, _, _, _, _ => rfl
+  | .alu n f g :: P, s, M, ⟨hf, hP⟩, x, hx => by
+    show (mrun P (postW s (f s) n g, M)).1.readCell x = _
+    rw [mrun_frame hpc P _ M hP x hx]
+    exact readCell_postW s (f s) n g (hf s x hx) (Export.Cdna5.ne_of_footprint hx hpc.1)
+      (Export.Cdna5.ne_of_footprint hx hpc.2)
+  | .load n D cnt A :: P, s, M, ⟨hf, hP⟩, x, hx => by
+    show (mrun P (issuePost s (loadW M D cnt (A (readLoc s))) n, M)).1.readCell x = _
+    rw [mrun_frame hpc P _ M hP x hx]
+    refine readCell_issuePost_of s _ n (fun hm => ?_) (Export.Cdna5.ne_of_footprint hx hpc.1)
+      (Export.Cdna5.ne_of_footprint hx hpc.2)
+    obtain ⟨i, hi, rfl⟩ := writeSet_loadW _ _ _ _ hm
+    rw [hf i hi] at hx
+    cases hx
 
 end RjIsa.Logic.Cdna5.MemLift
