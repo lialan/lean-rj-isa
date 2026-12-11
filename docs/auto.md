@@ -649,7 +649,8 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   straight-line runs cover them.
 * **Live-outs.** The VGPR lanes, SGPRs s0-s101, VCC_LO/VCC_HI and SCC that the contract lists as
   live-out and a side writes are compared (`lane_equiv`, `cell_equiv`); the contract's MODE must
-  select VGPR-MSB bank 0 (MODE[19:12] = 0). The V6 kernels read written scalar live-outs only from s0-s29, VCC and SCC.
+  select VGPR-MSB bank 0 (MODE[19:12] = 0). The V6 kernels read written scalar live-outs only
+  from s0-s29, VCC and SCC.
 * **Second strategy.** The per-encoding evaluation (`decide`/`rfl` on a whole step) is not used:
   `step` on a symbolic state does not reduce by `rfl`. Every proved instruction goes through a
   family lemma.
