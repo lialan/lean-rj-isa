@@ -6,6 +6,7 @@ import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
+import RjIsa.Logic.Cdna5.Auto.Vopd
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -158,6 +159,18 @@ theorem nw_wCarry {W : Footprint} {r : Nat} {x : Cell} {hi : Bool}
   rcases hm with hm | hm
   · exact nw_vWrites r _ _ _ hV y hy hm
   · exact nw_wMask hW hh _ y hy hm
+
+theorem nw_wVopd {W : Footprint} {rx ry : Nat} (hX : ∀ l, W (.vgpr rx l) = true)
+    (hY : ∀ l, W (.vgpr ry l) = true) (Fx : BitVec 32 → BitVec 32 → BitVec 32) (ax bx : SrcK)
+    (Fy : BitVec 32 → BitVec 32 → BitVec 32) (ay by' : SrcK) :
+    ∀ (s : WaveState cfg) y, W y = false →
+      Loc.cell y ∉ writeSet (wVopd rx Fx ax bx ry Fy ay by' s) := by
+  intro s y hy hm
+  unfold wVopd at hm
+  rw [writeSet_append, List.mem_append] at hm
+  rcases hm with hm | hm
+  · exact nw_vWrites rx _ _ _ hX y hy hm
+  · exact nw_vWrites ry _ _ _ hY y hy hm
 
 /-- The issue at word `k` writes plain cells inside `W`. -/
 def StepAtA (b : BitVec 64) (code : Array (BitVec 32)) (W : Footprint) (k n : Nat) : Prop :=

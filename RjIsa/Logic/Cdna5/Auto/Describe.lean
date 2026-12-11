@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Cdna5.Auto.SaluLanes
+import RjIsa.Glue.Cdna5.Vopd
 
 /-!
 # Automated region proofs on gfx1250: instruction descriptions for the generator
@@ -10,7 +11,7 @@ it is a plain ALU class (`PlainAlu`), its form, the VINT descriptor's entry and 
 unary, binary and ternary shapes also the modifier word and byte selections the shape runs with,
 and whether the encoding takes the DPP/SDWA modifier path), the `V_CNDMASK`, `V_CMP` and carry
 operands (`cndInfo`, `cmpInfo`, `carryInfo`), the SALU entry and shape (`saluInfo`), the VFP
-modifier facts (`vfpInfo`), and for each operand the checks the family lemmas take (`vgprOf?`,
+modifier facts (`vfpInfo`), the VOPD slots and operand check (`vopdInfo`), and for each operand the checks the family lemmas take (`vgprOf?`,
 `sgprOf?`, `ssrcOf?`, `sdstOf?`, a state-independent value). `tools/isadiff/auto5.py` runs it to choose each instruction's family;
 every choice is re-checked by the generated proof.
 -/
@@ -151,6 +152,25 @@ def vfpInfo (d : Decode.Cdna5.DecodedInst) : String :=
   "{\"modpath\":" ++ jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ ",\"fields\":" ++
     jlist (["abs", "neg", "omod", "clamp"].map fun n => toString (d.get n)) ++ "}"
 
+/-- One VOPD slot (`Glue.Cdna5.Vopd.slots`): its opcode, whether it is 64-bit, `src2_imm`
+(BITOP2's truth table), the VOPD3 negations, and its destination and sources. -/
+def vopdSlot (x : RjIsa.Exec.Cdna5.Vopd.Slot) : String :=
+  "{\"op\":" ++ toString x.op ++ ",\"wide\":" ++ jbool x.wide ++ ",\"imm\":" ++
+    toString x.imm ++ ",\"neg\":" ++ toString x.neg ++ ",\"dst\":" ++ opnd x.dst ++
+    ",\"src0\":" ++ opnd x.src0 ++ ",\"src1\":" ++ opnd x.src1 ++ "}"
+
+/-- The VOPD class (`Glue.Cdna5.Vopd.pair`): the decode-time operand check
+(`invalidOperands`) and the X and Y slots; null for the other classes. -/
+def vopdInfo (d : Decode.Cdna5.DecodedInst) : String :=
+  match Table.forms5 d.cls with
+  | some f =>
+    if f.name == "VOPD" then
+      let (x, y) := Glue.Cdna5.Vopd.slots d.words
+      "{\"invalid\":" ++ jbool (Glue.Cdna5.Vopd.invalidOperands d.words) ++ ",\"x\":" ++
+        vopdSlot x ++ ",\"y\":" ++ vopdSlot y ++ "}"
+    else "null"
+  | none => "null"
+
 /-- A state to run state-independent bodies on. -/
 def s0 : WaveState cfg := WaveState.dispatchRaw cfg default 0
 
@@ -173,7 +193,7 @@ def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
   "{\"k\":" ++ toString k ++ ",\"n\":" ++ toString n ++ ",\"cls\":" ++ toString d.cls ++
     ",\"words\":" ++ jlist (d.words.toList.map jhex) ++ ",\"plain\":" ++ jbool (PlainAlu d.cls) ++
     ",\"form\":" ++ form ++ ",\"vint\":" ++ vint ++ ",\"salu\":" ++ saluInfo d i ++
-    ",\"empty\":" ++ jbool empty ++ ",\"vfp\":" ++ vfpInfo d ++
+    ",\"empty\":" ++ jbool empty ++ ",\"vfp\":" ++ vfpInfo d ++ ",\"vopd\":" ++ vopdInfo d ++
     ",\"srcs\":" ++ jlist (i.srcs.map opnd) ++ ",\"dsts\":" ++ jlist (i.dsts.map opnd) ++ "}"
 
 /-- One JSON object per instruction of `code` (a decode error ends the list). -/
