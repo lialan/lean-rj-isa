@@ -4,7 +4,7 @@
     "tool": "rj_isa_diff",
     "tool_version": "0.1.0-p0",
     "schema_version": "rj_isa_diff.v1",
-    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_revision": "1e8824e185a6a3552dae4f42151df628a6aad76b",
     "rocjitsu_version": "0.3.0",
     "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
     "compiler": "13.4.0"
@@ -29,7 +29,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x020000f0"
+        "entry_mode": "0x000000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -53,7 +53,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x020000f0"
+        "entry_mode": "0x000000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -73,15 +73,15 @@
         {
           "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
           "exit_code": 0,
-          "elapsed_ns": 8561293
+          "elapsed_ns": 2868616
         },
         {
           "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
           "exit_code": 0,
-          "elapsed_ns": 17429909
+          "elapsed_ns": 7599276
         }
       ],
-      "compile_ns": 25991202,
+      "compile_ns": 10467892,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -102,15 +102,15 @@
         {
           "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
           "exit_code": 0,
-          "elapsed_ns": 6407262
+          "elapsed_ns": 2920124
         },
         {
           "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
           "exit_code": 0,
-          "elapsed_ns": 19697081
+          "elapsed_ns": 6799442
         }
       ],
-      "compile_ns": 26104343,
+      "compile_ns": 9719566,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -147,7 +147,7 @@
       "witness_scope": "NONE",
       "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
       "proof_status": "NOT_RUN",
-      "prepared_key": "acbb0ed27a720f5ce83dd55116d265a082ff5b8c081eaa070f22d6f2cbf8dcde",
+      "prepared_key": "cd298fcf0974c6785ef7a1fd3ac648131ac201e16020a7da5381416ad4f3b894",
       "pending_effects": "DISJOINT",
       "composition": "HOLDS",
       "policy": "baseline-v1",
@@ -217,12 +217,12 @@
         "new_insts_executed": 1265
       },
       "timing": {
-        "setup_ns": 573022,
-        "propose_ns": 575272,
-        "state_load_ns": 1399920,
-        "old_execute_ns": 195773,
-        "new_execute_ns": 126611,
-        "compare_ns": 4810665,
+        "setup_ns": 358570,
+        "propose_ns": 507362,
+        "state_load_ns": 1442122,
+        "old_execute_ns": 207717,
+        "new_execute_ns": 126928,
+        "compare_ns": 2112668,
         "triage_ns": 0
       },
       "counterexamples": []

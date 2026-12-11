@@ -2,6 +2,10 @@
 """Copy the PR #251310 rj_isa_diff cases into the tree and list them in the auto5 manifest.
 
 Usage (repository root): add_entries.py ISADIFF_DIR
+
+The kernel rows are skipped: inflight.py re-cuts the kernel cases from the listings this script
+copied (the prologue's prefetch kept) and writes their entries; the `_noprefetch` copies are
+gone.
 """
 import json
 import shutil
@@ -26,6 +30,8 @@ def main():
     m = json.loads(MANIFEST.read_text())
     have = {e["module"] for e in m["entries"]}
     for case, r in rows.items():
+        if r["kernel"]:
+            continue
         d = ROOT / DEST / case
         d.mkdir(parents=True, exist_ok=True)
         for f in ("case/case.json", "case/results.json", "before.s", "after.s"):

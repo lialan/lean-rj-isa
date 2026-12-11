@@ -427,34 +427,34 @@ eaacf882) replaces a constant BFE offset by its low five bits. The scripts and i
   gfx1250 function. The case is named after the function, with `_gisel` for GlobalISel. A
   function with the same output in a second test file is listed in the provenance as an alias.
   All 18 cases test NO_MISMATCH_FOUND.
-* `add_entries.py` copies the cases to `oracle/isadiff/cdna5/pr251310/` and writes the manifest
-  entries.
+* `add_entries.py` copies the function cases to `oracle/isadiff/cdna5/pr251310/` and writes
+  their manifest entries. It skips the kernels.
+* `inflight.py` handles the four kernel cases. `run` re-cuts them from the listings in the tree,
+  prologue prefetch kept, with an rj_isa_diff that reports the MODE at the region entry, the
+  structured pending state and widened regions (rocjitsu 1e8824e185a6). Every case runs with
+  the same flags (`--function-mode 0xf0 --context 0`). `apply` checks the facts below, copies
+  the cases and writes their entries.
 
-The kernels raise three points.
+The kernels raise three points. Each is settled by the tool and the export, with no hand step.
 
 * **Entry MODE.** A kernel is tested as its body. Its prologue sets MODE.REPLAY_MODE (bit 25)
-  before every region, so the cases run at `--function-mode 0x020000f0`, and the theorems take
-  that MODE ("Exported goal").
-* **Prefetch in flight.** The gfx1250 entry prologue issues `global_prefetch_b8 v0, s[64:65]`,
-  which has no destination and is still in flight at the region entry. Its contract has pending
-  effects DISJOINT, which `export_lean.py` refuses, so the four faithful kernel entries are
-  expected FAILED.
-  * Each kernel case `<case>_noprefetch` deletes that one line on both sides. The region words
-    are byte-identical, and the contract differs only in pending effects (NONE) and its
-    `sources` text (`add_entries.py` checks both).
-  * Its theorem assumes that nothing is in flight at the region entry, as the tester's isolated
-    run does.
+  before every region. The cases run from the dispatch MODE 0xf0, as the functions do. The
+  tool folds the prologue's `s_setreg_imm32_b32` into the contract's MODE at the region entry,
+  0x020000f0 ("MODE at the entry"), and the theorems take that MODE ("Exported goal").
+* **Prefetch in flight.** The gfx1250 entry prologue issues `global_prefetch_b8 v0, s[64:65]`.
+  It has no destination and is still in flight at the region entry (pending effects DISJOINT).
+  The export takes it ("Memory in flight at the entry"): the goals state `PreInflight`, and
+  the modules also prove `machineRel`. The earlier `<case>_noprefetch` copies, whose listings
+  dropped that line, are removed.
 * **GlobalISel `s_or_b32`.** In GlobalISel `bfe_*32_arg_imm_arg`, the change is
-  `s_or_b32 s3, 59, s3` → `27`, and the next instruction `s_bfe_* s2, s2, s3` reads `s3`. A
-  region that ends at the `s_or_b32` has `s3` live-out, and the two sides differ there
-  (LOCAL_MISMATCH).
-  * The window `s_delay_alu; s_or_b32; s_bfe_*` is the manual region `m0`
-    (`--manual-region`). Its contract is the tool's (`build_region`), but its status is
-    ASSUMED: the boundaries are hand-chosen, and composition does not check the entry relation.
-  * With `--context 1`, the tool's own expansion variant `r0.ctx-b0f1` has the same words. Its
-    contract differs only in its status (ESTABLISHED), composition (HOLDS), and the entry
-    constraint `s3` known_zero 0x0000ffff (`ctx1/` beside each case).
-  * After the `s_bfe_*`, nothing reads `s3` or SCC (the provenance cites the listing lines).
+  `s_or_b32 s3, 59, s3` → `27`, and the next instruction `s_bfe_* s2, s2, s3` reads `s3`.
+  * The tool's `r0` is the `s_or_b32`. It has `s3` live-out, and the two sides differ there
+    (LOCAL_MISMATCH).
+  * `test` widens it to `r0.ctx-b0f1` (`s_or_b32; s_bfe_*`): NO_MISMATCH_FOUND, contract
+    ESTABLISHED, entry constraint `s3` known_zero 0x0000ffff.
+  * The entries name no region, so the region rule picks `r0.ctx-b0f1` ("Which region is
+    proved").
+  * The earlier hand-cut manual region `m0` and the `ctx1/` runs are removed.
 
 | module | old → new | dwords | result | time |
 |---|---|---|---|---|
@@ -462,20 +462,16 @@ The kernels raise three points.
 | `Pr251310_bfe_u32_offset_72_width_8` | `v_bfe_u32 v0, v0, 0x48, 8` → `v_bfe_u32 v0, v0, 8, 8` | 3 → 2 | PROVED | 15.1 s |
 | `Pr251310_v_bfe_i32_offset_72_width_8` | the same as `bfe_i32_offset_72_width_8` | 3 → 2 | PROVED | 13.9 s |
 | `Pr251310_v_bfe_u32_offset_72_width_8` | the same as `bfe_u32_offset_72_width_8` | 3 → 2 | PROVED | 15.4 s |
-| `Pr251310_s_bfe_i32_offset_72_width_8` | `s_bfe_i32 s2, s2, 0x80048` → `s_bfe_i32 s2, s2, 0x80008` (kernel) | 2 → 2 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_s_bfe_u32_offset_72_width_8` | `s_bfe_u32 s2, s2, 0x80048` → `s_bfe_u32 s2, s2, 0x80008` (kernel) | 2 → 2 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_s_bfe_i32_offset_72_width_8_noprefetch` | the same, without the prefetch | 2 → 2 | PROVED | 23.9 s |
-| `Pr251310_s_bfe_u32_offset_72_width_8_noprefetch` | the same, without the prefetch | 2 → 2 | PROVED | 22.2 s |
+| `Pr251310_s_bfe_i32_offset_72_width_8` | `s_bfe_i32 s2, s2, 0x80048` → `s_bfe_i32 s2, s2, 0x80008` (kernel, prefetch in flight) | 2 → 2 | PROVED | 22.4 s |
+| `Pr251310_s_bfe_u32_offset_72_width_8` | `s_bfe_u32 s2, s2, 0x80048` → `s_bfe_u32 s2, s2, 0x80008` (kernel, prefetch in flight) | 2 → 2 | PROVED | 22.5 s |
 | `Pr251310_bfe_i32_offset_72_width_8_gisel` | `v_bfe_i32 v0, v0, 0x48, 8` → `v_bfe_i32 v0, v0, 8, 8` | 3 → 2 | PROVED | 14.3 s |
 | `Pr251310_bfe_u32_offset_72_width_8_gisel` | `v_bfe_u32 v0, v0, 0x48, 8` → `v_bfe_u32 v0, v0, 8, 8` | 3 → 2 | PROVED | 14.2 s |
 | `Pr251310_v_bfe_i32_offset_72_width_8_gisel` | the same as `bfe_i32_offset_72_width_8_gisel` | 3 → 2 | PROVED | 15.0 s |
 | `Pr251310_v_bfe_u32_offset_72_width_8_gisel` | the same as `bfe_u32_offset_72_width_8_gisel` | 3 → 2 | PROVED | 14.1 s |
 | `Pr251310_v_bfe_i32_offset_32_width_8_gisel` | `v_bfe_i32 v0, v0, 32, 8` → `v_bfe_i32 v0, v0, 0, 8` | 2 → 2 | PROVED | 15.1 s |
 | `Pr251310_v_bfe_u32_offset_32_width_8_gisel` | `v_bfe_u32 v0, v0, 32, 8` → `v_bfe_u32 v0, v0, 0, 8` | 2 → 2 | PROVED | 14.1 s |
-| `Pr251310_bfe_i32_arg_imm_arg_gisel` | `s_delay_alu; s_or_b32 s3, 59, s3; s_bfe_i32 s2, s2, s3` → `27` (kernel, `m0`) | 3 → 3 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_bfe_u32_arg_imm_arg_gisel` | `s_delay_alu; s_or_b32 s3, 59, s3; s_bfe_u32 s2, s2, s3` → `27` (kernel, `m0`) | 3 → 3 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch` | the same, without the prefetch; live-out `s2` | 3 → 3 | PROVED | 21.5 s |
-| `Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch` | the same, without the prefetch; live-out `s2` | 3 → 3 | PROVED | 20.4 s |
+| `Pr251310_bfe_i32_arg_imm_arg_gisel` | `s_or_b32 s3, 59, s3; s_bfe_i32 s2, s2, s3` → `27` (kernel, prefetch in flight, `r0.ctx-b0f1`); live-out `s2` | 2 → 2 | PROVED | 18.8 s |
+| `Pr251310_bfe_u32_arg_imm_arg_gisel` | `s_or_b32 s3, 59, s3; s_bfe_u32 s2, s2, s3` → `27` (kernel, prefetch in flight, `r0.ctx-b0f1`); live-out `s2` | 2 → 2 | PROVED | 17.7 s |
 
 The closer facts of `Bfe.lean` ("Lane comparison") close the `V_BFE_I32` and `S_BFE` windows.
 The unsigned `V_BFE_U32` windows need only `lane_bfe_u32_eq`. `Bfe.lean` also states the PR's
