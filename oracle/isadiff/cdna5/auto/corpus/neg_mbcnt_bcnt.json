@@ -1,0 +1,12 @@
+{
+ "name": "neg_mbcnt_bcnt",
+ "title": "negative check of a lane-indexed pair: V_BCNT_U32_B32 for V_MBCNT_LO_U32_B32 (drops the lane mask)",
+ "old": [
+  "v_mbcnt_lo_u32_b32 v0, v0, v1"
+ ],
+ "new": [
+  "v_bcnt_u32_b32 v0, v0, v1"
+ ],
+ "entry_vgprs": 2,
+ "negative": true
+}

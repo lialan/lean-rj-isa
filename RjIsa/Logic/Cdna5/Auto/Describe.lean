@@ -6,8 +6,9 @@ import RjIsa.Logic.Cdna5.Auto.Family
 
 `describe code` decodes a gfx1250 window the way the issue step does (`decodeWindow` at each
 instruction start) and prints one JSON object per instruction: its class, words and size, whether
-it is a plain ALU class (`PlainAlu`), its form, the VINT descriptor's entry and shape, and for
-each operand the checks the family lemmas take (`vgprOf?`, `sgprOf?`, `ssrcOf?`, a
+it is a plain ALU class (`PlainAlu`), its form, the VINT descriptor's entry and shape (for the
+unary, binary and ternary shapes also the modifier word and byte selections the shape runs with,
+and whether the encoding takes the DPP/SDWA modifier path), and for each operand the checks the family lemmas take (`vgprOf?`, `sgprOf?`, `ssrcOf?`, a
 state-independent value). `tools/isadiff/auto5.py` runs it to choose each instruction's family;
 every choice is re-checked by the generated proof.
 -/
@@ -23,6 +24,8 @@ def jnat? : Option Nat → String
   | none => "null"
 def jbool (b : Bool) : String := if b then "true" else "false"
 def jhex (v : BitVec 32) : String := jstr ("0x" ++ String.ofList (Nat.toDigits 16 v.toNat))
+def jhex64 (v : BitVec 64) : String := jstr ("0x" ++ String.ofList (Nat.toDigits 16 v.toNat))
+def jlist (xs : List String) : String := "[" ++ ",".intercalate xs ++ "]"
 
 /-- The shape's constructor and the flags the families test. -/
 def shapeTag : Shape → String
@@ -56,7 +59,18 @@ def opnd (o : Opnd) : String :=
       | some v => jhex v
       | none => "null") ++ "}"
 
-def jlist (xs : List String) : String := "[" ++ ",".intercalate xs ++ "]"
+/-- The modifier word (`evalMods`) and byte selections (`bytesEval`) a unary, binary or ternary
+shape runs with off the modifier path. -/
+def shapeMods (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
+  | .unary _ mods _ _ aB dB => mb mods [aB, dB]
+  | .binary _ mods _ _ _ dB aB _ => mb mods [dB, aB]
+  | .ternary _ mods _ _ _ _ aB bB => mb mods [aB, bB]
+  | _ => "null"
+where
+  mb (mods : List RjIsa.Exec.Cdna5.Vint.Term) (bs : List RjIsa.Exec.Cdna5.Vint.Bytes) : String :=
+    let mv := Hand.Cdna5.Vint.evalMods d (Src.ofList i.srcs) i.dsts mods
+    "{\"mods\":" ++ jhex64 mv ++ ",\"bytes\":" ++
+      jlist (bs.map fun b => toString (Hand.Cdna5.Vint.bytesEval d mv b).toNat) ++ "}"
 
 /-- A state to run state-independent bodies on. -/
 def s0 : WaveState cfg := WaveState.dispatchRaw cfg default 0
@@ -68,7 +82,9 @@ def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
         jbool (match f.kernel with | .body _ => true | .full _ => false) ++ "}"
     | none => "null"
   let vint := match (Families.Cdna5.Gen.VintIndex.bucket (d.cls / 32)).lookup d.cls with
-    | some sp => "{\"entry\":" ++ jstr sp.entry ++ ",\"shape\":" ++ shapeTag sp.shape ++ "}"
+    | some sp => "{\"entry\":" ++ jstr sp.entry ++ ",\"shape\":" ++ shapeTag sp.shape ++
+        ",\"mods\":" ++ shapeMods d i sp.shape ++ ",\"modpath\":" ++
+        jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ "}"
     | none => "null"
   let empty := match bodyRun d s0 with
     | .ok r => r.writes.isEmpty && r.causes == 0 && r.events.isEmpty

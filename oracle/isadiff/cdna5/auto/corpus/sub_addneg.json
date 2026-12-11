@@ -1,0 +1,11 @@
+{
+ "name": "sub_addneg",
+ "title": "VINT: subtracting 1 as adding the inline constant -1",
+ "old": [
+  "v_sub_nc_u32_e64 v0, v0, 1"
+ ],
+ "new": [
+  "v_add_nc_u32_e32 v0, -1, v0"
+ ],
+ "entry_vgprs": 1
+}

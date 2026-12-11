@@ -1,0 +1,13 @@
+{
+ "name": "lshl_add_fold",
+ "title": "VINT: V_LSHLREV_B32 then V_ADD_NC_U32 folded into V_LSHL_ADD_U32",
+ "old": [
+  "v_lshlrev_b32_e32 v0, 4, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_lshl_add_u32 v0, v0, 4, v1"
+ ],
+ "entry_vgprs": 2
+}

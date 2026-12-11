@@ -1,0 +1,11 @@
+{
+ "name": "bfe_and",
+ "title": "VINT: V_BFE_U32 of the low byte as V_AND_B32 with 0xff",
+ "old": [
+  "v_bfe_u32 v0, v0, 0, 8"
+ ],
+ "new": [
+  "v_and_b32_e32 v0, 0xff, v0"
+ ],
+ "entry_vgprs": 1
+}

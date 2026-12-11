@@ -1,0 +1,12 @@
+{
+ "name": "neg_not_bfrev",
+ "title": "negative check of a unary pair: V_BFREV_B32 for V_NOT_B32",
+ "old": [
+  "v_not_b32_e32 v0, v0"
+ ],
+ "new": [
+  "v_bfrev_b32_e32 v0, v0"
+ ],
+ "entry_vgprs": 1,
+ "negative": true
+}

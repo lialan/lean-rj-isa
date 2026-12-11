@@ -215,6 +215,10 @@ import RjIsa.Logic.Cdna5.Auto.Vint
 import RjIsa.Logic.Cdna5.Auto.Perm
 import RjIsa.Logic.Cdna5.Auto.Prog
 import RjIsa.Logic.Cdna5.Auto.Family
+import RjIsa.Logic.Cdna5.Auto.Ternary
+import RjIsa.Logic.Cdna5.Auto.MirrorTac
+import RjIsa.Logic.Cdna5.Auto.Lanes
+import RjIsa.Logic.Cdna5.Auto.Closer
 import RjIsa.Logic.Cdna5.Auto.Tactic
 import RjIsa.Logic.Cdna5.Auto.Describe
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
