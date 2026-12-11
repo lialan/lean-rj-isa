@@ -12,20 +12,34 @@ all run the same two steps on the entry's call frame (`frame32`):
   the CU flags: `flags5`), its kernel (the Wave32 templates of `RjArith.Int` and the pack
   conversions) and `Dpp.dispatch` without DPP controls are unfolded, and the validation of a zero
   modifier word is discharged (`validate0`). What remains is the entry's result on `mapExec` of
-  its lane function, which `rfl` compares with the lemma's lane function;
-* `mirror_lanes [hl]`: for the entries whose result is not `MirrorOut.vgpr "d" .int` (SAD's `outD`,
-  the pack conversions' `ConversionBasic.out`), lane `l` of the result through `outLane`.
+  its lane function, which `rfl` compares with the lemma's lane function (SAD's `outD` and
+  `mapExecRegs` only appear once the kernel is unfolded, so they are unfolded in that pass);
+* `mirror_lanes [hl]`: for the pack conversions, whose result is `ConversionBasic.out` rather than
+  `MirrorOut.vgpr "d" .int`, lane `l` of the result through `outLane`.
+
+The single SAD entries (`outD` of `mapExecRegs`) take a third route. Their kernel `sad` types A, C
+and D by `SadOp.inputs`/`outputs`, but the call frame hands it one-element vectors (`#v[..] :
+Vector _ 1`); `1` and `SadOp.u8.inputs` only agree after unfolding a plain definition, so `simp`
+can not rewrite through those vectors (the goal is not type-correct at instance transparency).
+The generated proofs read lane `l` through `outLane` with `simp` everywhere else, decide the two
+operand counts (`¬ 1 < op.inputs`, `0 < op.outputs`), turn the reference's `a l`, `c l`, `d l`
+into `(vgprOf32 _)[l]` (`ofFn_lane`) and close by `ite_congr` and `sadLane_c`: the kernel reads
+`c` only at the output it computes, and the rest is definitional.
 -/
 
 set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
-/-- A one-element vector at its only index. -/
-theorem vsingle_fin {α : Type} (x : α) (r : Fin 1) : #v[x][r] = x := by
-  rcases r with ⟨_ | _, h⟩
-  · rfl
-  · omega
+/-- `sadLane` reads `c` only at the output `r` it computes. -/
+theorem sadLane_c (op : RjArith.Int.SadOp) (cl : Bool) (s : BitVec 64) (b : BitVec 32)
+    (c : Fin op.outputs → BitVec 32) (r : Fin op.outputs) :
+    RjArith.Int.sadLane op cl s b c r = RjArith.Int.sadLane op cl s b (fun _ => c r) r := rfl
+
+/-- Lane `l` of a source as an element of its Wave32 VGPR (`vgprOf32` unfolded). -/
+theorem ofFn_lane (f : Nat → BitVec 32) {l : Nat} (hl : l < 32) :
+    f l = (Vector.ofFn fun i : Fin 32 => f i.val)[l] := by
+  simp
 
 /-- Unfold an entry on its call frame down to its lane function (module docstring). -/
 syntax "mirror_unfold" "[" term,* "]" : tactic
@@ -46,17 +60,17 @@ macro_rules
         RjArith.Int.bitCount, RjArith.Int.bitCountBody, RjArith.Int.bitfield,
         RjArith.Int.shift32, RjArith.Int.integerMul, RjArith.Int.integerMad,
         RjArith.Int.MinMax.binary, RjArith.Int.MinMax.minmax, RjArith.Int.Ternary.ternary,
-        RjArith.Int.bitop3, RjArith.Int.sad, RjArith.Dpp.dispatch]
+        RjArith.Int.bitop3, RjArith.Int.sad, RjArith.Dpp.dispatch,
+        RjArith.Api.IntegerWide.outD, RjArith.Int.Wide.mapExecRegs]
       simp [$fin,*]))
 
-/-- Lane `l` of a result record that is not `MirrorOut.vgpr "d" .int` (module docstring). -/
+/-- Lane `l` of a pack conversion's result record (module docstring). -/
 syntax "mirror_lanes" "[" term,* "]" : tactic
 
 macro_rules
   | `(tactic| mirror_lanes [$ts,*]) => do
     let extra ← ts.getElems.mapM fun t => `(Lean.Parser.Tactic.simpLemma| $t:term)
     `(tactic| ((simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,
-        RjArith.Int.SadOp.inputs, RjArith.Int.SadOp.outputs, vsingle_fin, RjArith.Vgpr.mapExec,
-        RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32, $extra,*]) <;> rfl))
+        RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32, $extra,*]) <;> rfl))
 
 end RjIsa.Logic.Cdna5.Auto

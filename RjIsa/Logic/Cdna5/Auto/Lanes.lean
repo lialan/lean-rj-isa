@@ -443,7 +443,12 @@ theorem mirrorT_sad_u8 : MirrorT RjArith.Api.rj_arith_v_sad_u8_w32 0 lane_sad_u8
   intro e d a b c he hne
   mirror_unfold [RjArith.Api.rj_arith_v_sad_u8_w32, readExec32 he, hne]
   refine ⟨_, rfl, fun l hl => ?_⟩
-  mirror_lanes [hl]
+  simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,
+    RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32,
+    RjArith.Api.IntegerWide.outD, hl, (by decide : ¬ 1 < RjArith.Int.SadOp.u8.inputs),
+    (by decide : 0 < RjArith.Int.SadOp.u8.outputs)]
+  rw [ofFn_lane a hl, ofFn_lane c hl, ofFn_lane d hl]
+  exact ite_congr rfl (fun _ => (sadLane_c _ _ _ _ _ _).trans rfl) fun _ => rfl
 
 /-- The lane function of `rj_arith_v_sad_hi_u8_w32`. -/
 def lane_sad_hi_u8 (x y z : BitVec 32) : BitVec 32 :=
@@ -453,7 +458,12 @@ theorem mirrorT_sad_hi_u8 : MirrorT RjArith.Api.rj_arith_v_sad_hi_u8_w32 0 lane_
   intro e d a b c he hne
   mirror_unfold [RjArith.Api.rj_arith_v_sad_hi_u8_w32, readExec32 he, hne]
   refine ⟨_, rfl, fun l hl => ?_⟩
-  mirror_lanes [hl]
+  simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,
+    RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32,
+    RjArith.Api.IntegerWide.outD, hl, (by decide : ¬ 1 < RjArith.Int.SadOp.highU8.inputs),
+    (by decide : 0 < RjArith.Int.SadOp.highU8.outputs)]
+  rw [ofFn_lane a hl, ofFn_lane c hl, ofFn_lane d hl]
+  exact ite_congr rfl (fun _ => (sadLane_c _ _ _ _ _ _).trans rfl) fun _ => rfl
 
 /-- The lane function of `rj_arith_v_sad_u16_w32`. -/
 def lane_sad_u16 (x y z : BitVec 32) : BitVec 32 :=
@@ -463,7 +473,12 @@ theorem mirrorT_sad_u16 : MirrorT RjArith.Api.rj_arith_v_sad_u16_w32 0 lane_sad_
   intro e d a b c he hne
   mirror_unfold [RjArith.Api.rj_arith_v_sad_u16_w32, readExec32 he, hne]
   refine ⟨_, rfl, fun l hl => ?_⟩
-  mirror_lanes [hl]
+  simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,
+    RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32,
+    RjArith.Api.IntegerWide.outD, hl, (by decide : ¬ 1 < RjArith.Int.SadOp.u16.inputs),
+    (by decide : 0 < RjArith.Int.SadOp.u16.outputs)]
+  rw [ofFn_lane a hl, ofFn_lane c hl, ofFn_lane d hl]
+  exact ite_congr rfl (fun _ => (sadLane_c _ _ _ _ _ _).trans rfl) fun _ => rfl
 
 /-- The lane function of `rj_arith_v_sad_u32_w32`. -/
 def lane_sad_u32 (x y z : BitVec 32) : BitVec 32 :=
@@ -473,7 +488,12 @@ theorem mirrorT_sad_u32 : MirrorT RjArith.Api.rj_arith_v_sad_u32_w32 0 lane_sad_
   intro e d a b c he hne
   mirror_unfold [RjArith.Api.rj_arith_v_sad_u32_w32, readExec32 he, hne]
   refine ⟨_, rfl, fun l hl => ?_⟩
-  mirror_lanes [hl]
+  simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,
+    RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32,
+    RjArith.Api.IntegerWide.outD, hl, (by decide : ¬ 1 < RjArith.Int.SadOp.u32.inputs),
+    (by decide : 0 < RjArith.Int.SadOp.u32.outputs)]
+  rw [ofFn_lane a hl, ofFn_lane c hl, ofFn_lane d hl]
+  exact ite_congr rfl (fun _ => (sadLane_c _ _ _ _ _ _).trans rfl) fun _ => rfl
 
 /-- The lane function of `rj_arith_v_msad_u8_w32`. -/
 def lane_msad_u8 (x y z : BitVec 32) : BitVec 32 :=
@@ -483,7 +503,12 @@ theorem mirrorT_msad_u8 : MirrorT RjArith.Api.rj_arith_v_msad_u8_w32 0 lane_msad
   intro e d a b c he hne
   mirror_unfold [RjArith.Api.rj_arith_v_msad_u8_w32, readExec32 he, hne]
   refine ⟨_, rfl, fun l hl => ?_⟩
-  mirror_lanes [hl]
+  simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,
+    RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32,
+    RjArith.Api.IntegerWide.outD, hl, (by decide : ¬ 1 < RjArith.Int.SadOp.maskedU8.inputs),
+    (by decide : 0 < RjArith.Int.SadOp.maskedU8.outputs)]
+  rw [ofFn_lane a hl, ofFn_lane c hl, ofFn_lane d hl]
+  exact ite_congr rfl (fun _ => (sadLane_c _ _ _ _ _ _).trans rfl) fun _ => rfl
 
 /-- The lane function of `rj_arith_v_mad_u32_w32`. -/
 def lane_mad_u32 (x y z : BitVec 32) : BitVec 32 :=

@@ -25,8 +25,9 @@ I = "RjArith.Int."
 NARROW = "RjArith.Amdgpu.Conversion.narrowInt"
 
 # (stem, shape, lane term, route): route "vgpr" when the entry returns `MirrorOut.vgpr "d" .int`
-# of `mapExec` (`mirror{B,BL,T}_of`), "out" for the other result records (the SAD and pack
-# conversion entries: the lane read through `outLane`).
+# of `mapExec` (`mirror{B,BL,T}_of`), "out" for the pack conversions (`ConversionBasic.out`: the
+# lane read through `outLane`), "sad" for the single SAD entries (`outD`; the SAD script of
+# RjIsa.Logic.Cdna5.Auto.MirrorTac).
 ROWS = [
     ("not_b32", "U", I + "BooleanOp.apply .not x 0", "vgpr"),
     ("bfrev_b32", "U", I + "bitfieldLane .reverse x 0 0", "vgpr"),
@@ -74,13 +75,16 @@ ROWS = [
     ("max3_u32", "T", I + "MinMax.lane .max3 false false x y z", "vgpr"),
     ("med3_i32", "T", I + "MinMax.lane .median true false x y z", "vgpr"),
     ("med3_u32", "T", I + "MinMax.lane .median false false x y z", "vgpr"),
-    ("sad_u8", "T", I + "sadLane .u8 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩", "out"),
+    ("sad_u8", "T", I + "sadLane .u8 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩",
+     "sad"),
     ("sad_hi_u8", "T", I + "sadLane .highU8 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩",
-     "out"),
-    ("sad_u16", "T", I + "sadLane .u16 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩", "out"),
-    ("sad_u32", "T", I + "sadLane .u32 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩", "out"),
+     "sad"),
+    ("sad_u16", "T", I + "sadLane .u16 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩",
+     "sad"),
+    ("sad_u32", "T", I + "sadLane .u32 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩",
+     "sad"),
     ("msad_u8", "T", I + "sadLane .maskedU8 false (0#32 ++ x) y (fun _ => z) ⟨0, by decide⟩",
-     "out"),
+     "sad"),
     ("mad_u32", "T", I + "Ternary.evaluate .mad x y z", "vgpr"),
     ("xor3_b32", "T", I + "Ternary.evaluate .xor3 x y z", "vgpr"),
     ("xad_u32", "T", I + "Ternary.evaluate .xorAdd x y z", "vgpr"),
@@ -130,9 +134,19 @@ def mirror_text(stem, shape, term, route):
     elif route == "vgpr":
         start = f"  intro {INTRO[shape]}\n"
         end = "  rfl\n"
-    else:
+    elif route == "out":
         start = f"  intro {INTRO[shape]}\n"
         end = "  refine ⟨_, rfl, fun l hl => ?_⟩\n  mirror_lanes [hl]\n"
+    else:
+        op = "RjArith.Int.SadOp." + term.split("sadLane .")[1].split()[0]
+        start = f"  intro {INTRO[shape]}\n"
+        end = ("  refine ⟨_, rfl, fun l hl => ?_⟩\n"
+               "  simp [RjIsa.Exec.outLane, RjIsa.Exec.outVgpr?, RjArith.OutOperand.exact,\n"
+               "    RjArith.Vgpr.mapExec, RjArith.Vgpr.lane, RjIsa.Exec.Cdna5.vgprOf32,\n"
+               f"    RjArith.Api.IntegerWide.outD, hl, (by decide : ¬ 1 < {op}.inputs),\n"
+               f"    (by decide : 0 < {op}.outputs)]\n"
+               "  rw [ofFn_lane a hl, ofFn_lane c hl, ofFn_lane d hl]\n"
+               "  exact ite_congr rfl (fun _ => (sadLane_c _ _ _ _ _ _).trans rfl) fun _ => rfl\n")
     return (f"/-- The lane function of `{entry(stem)}`. -/\n"
             f"def {lane} {ARGS[shape]} : BitVec 32 :=\n  {term}\n\n"
             f"theorem {lemma(shape, stem)} : {KIND[shape]} {e}{mv} {lane} := by\n"
