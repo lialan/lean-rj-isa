@@ -226,6 +226,7 @@ import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cnd
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
+import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 -- auto5:begin (tools/isadiff/auto5.py writes this block)
 import RjIsa.Logic.Export.Cdna5.Auto
