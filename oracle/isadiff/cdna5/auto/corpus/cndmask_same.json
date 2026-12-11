@@ -1,0 +1,11 @@
+{
+ "name": "cndmask_same",
+ "title": "VINT select: V_CNDMASK_B32 of one value under an SGPR mask as V_MOV_B32",
+ "old": [
+  "v_cndmask_b32_e64 v0, v1, v1, s0"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, v1"
+ ],
+ "entry_vgprs": 2
+}

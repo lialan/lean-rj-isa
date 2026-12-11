@@ -1,0 +1,16 @@
+{
+ "name": "neg_salu_min_scc",
+ "title": "negative check of salu_min_commute: S_MIN_U32's SCC (a < b) does not commute",
+ "old": [
+  "s_min_u32 s0, s0, s1",
+  "s_cselect_b32 s0, 1, 0",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "s_min_u32 s0, s1, s0",
+  "s_cselect_b32 s0, 1, 0",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1,
+ "negative": true
+}

@@ -1,0 +1,15 @@
+{
+ "name": "salu_and_scc",
+ "title": "SALU: S_AND_B32 with commuted operands, its SCC read by S_CSELECT_B32",
+ "old": [
+  "s_and_b32 s0, s0, s1",
+  "s_cselect_b32 s0, s0, 7",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "s_and_b32 s0, s1, s0",
+  "s_cselect_b32 s0, s0, 7",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}

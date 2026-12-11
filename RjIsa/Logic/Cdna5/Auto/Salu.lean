@@ -80,7 +80,9 @@ theorem sSrc_const {o : Opnd} {v : BitVec 32}
 /-- The first destination is not a TTMP selector, so `lockedBody` does not restore SCC. -/
 def noTtmp : List Opnd → Bool
   | [] => true
-  | d :: _ => decide (d.ev < RjIsa.Operand.Sel.ttmpFirst)
+  | d :: _ => decide (d.ev < RjIsa.Operand.Sel.ttmpFirst) ||
+      decide (RjIsa.Operand.Sel.ttmpLast < d.ev) || d.fieldless || d.type.isVgprOnly ||
+      d.type.isImmediate
 
 theorem preserveSccP_noTtmp {dsts : List Opnd} (h : noTtmp dsts = true) (b : Bool)
     (g : RjIsa.Operand.Loc → BitVec 64) :
@@ -88,12 +90,13 @@ theorem preserveSccP_noTtmp {dsts : List Opnd} (h : noTtmp dsts = true) (b : Boo
   cases dsts with
   | nil => rfl
   | cons d ds =>
-    simp only [noTtmp, decide_eq_true_eq] at h
-    have h' : (RjIsa.Operand.Sel.ttmpFirst ≤ d.ev) = False := by
-      apply propext; constructor
-      · intro h2; omega
-      · intro h2; exact h2.elim
-    cases b <;> simp [RjIsa.Operand.Cdna5.preserveSccP, Rd.run_bind, h']
+    simp only [noTtmp, Bool.or_eq_true, decide_eq_true_eq] at h
+    rcases h with (((h | h) | h) | h) | h
+    · have h' : ¬ RjIsa.Operand.Sel.ttmpFirst ≤ d.ev := by omega
+      cases b <;> simp [RjIsa.Operand.Cdna5.preserveSccP, Rd.run_bind, h']
+    · have h' : ¬ d.ev ≤ RjIsa.Operand.Sel.ttmpLast := by omega
+      cases b <;> simp [RjIsa.Operand.Cdna5.preserveSccP, Rd.run_bind, h']
+    all_goals cases b <;> simp [RjIsa.Operand.Cdna5.preserveSccP, Rd.run_bind, h]
 
 theorem lockedBody_run_noTtmp {f : Cdna5.Form} {i : Cdna5.Inst} (hn : noTtmp i.dsts = true)
     (body : Body) {g : RjIsa.Operand.Loc → BitVec 64} {r : Result}
@@ -252,6 +255,19 @@ theorem inBounds_sgpr {k : Nat} (h : k ≤ 101) : (Cell.sgpr k).InBounds cfg := 
 theorem okWrite_sgpr {k : Nat} (hk : k ≤ 101) (v : BitVec 32) :
     okWrite (.word (.sgpr k) v) = true := by
   simp [okWrite, Write.word, inBounds_sgpr hk]
+
+/-- The SCC write is plain (STATUS bit 0). -/
+theorem okWrite_scc (v : BitVec 32) : okWrite (.bits .status (WaveState.bitMask 0) v) = true := by
+  rfl
+
+/-- `PlainW` of a list, one write at a time (the closer discharges `execOf_post'` this way). -/
+theorem plainW_cons_iff (w : Write) (ws : List Write) :
+    PlainW (w :: ws) ↔ okWrite w = true ∧ PlainW ws := by
+  constructor
+  · intro h
+    exact ⟨h w (List.mem_cons_self ..), fun w' hw' => h w' (List.mem_cons_of_mem _ hw')⟩
+  · intro ⟨h, h'⟩
+    exact plainW_cons h h'
 
 theorem plainW_writeSccW (b : Bool) : PlainW (writeSccW b) := by
   intro w hw
@@ -432,5 +448,153 @@ theorem instOk_salu {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
       rw [hx]
       exact exec_salu hsh (hmir ▸ hm) ha hb hdst hdd))
     (plain_wSalu (dstOf_le hdst) _ K ka kb)
+
+/-! ## Closer facts of the SALU kernels
+
+The rewrite facts `lane_equiv`/`cell_equiv` use on the SALU kernels that keep their name (the
+others unfold): the 32-bit sum of `S_ADD_CO_*`, and the symmetries of the kernels whose result and
+SCC both commute in `a`, `b` (`S_ADD_CO_I32`'s signed overflow `~(a ^ b) & (a ^ d)` agrees with
+`~(b ^ a) & (b ^ d)` bitwise: where `a` and `b` differ both are 0), of the results of
+`S_MIN/MAX_{I,U}32` and `S_MUL_HI_{U,I}32` (their SCC, `a < b` or `a > b`, does not commute),
+and of the `S_CMP_*` SCC. -/
+
+theorem addCoI32_fst (a b : BitVec 32) : (RjArith.Scalar.addCoI32 a b).1 = a + b := rfl
+
+theorem addCoI32_comm (a b : BitVec 32) :
+    RjArith.Scalar.addCoI32 a b = RjArith.Scalar.addCoI32 b a := by
+  have hb : ∀ x y z : Bool, (!(x ^^ y) && (x ^^ z)) = (!(y ^^ x) && (y ^^ z)) := by decide
+  have h : ~~~(a ^^^ b) &&& (a ^^^ (a + b)) = ~~~(b ^^^ a) &&& (b ^^^ (b + a)) := by
+    rw [BitVec.add_comm b a]
+    ext i hi
+    simp only [BitVec.getElem_and, BitVec.getElem_not, BitVec.getElem_xor]
+    exact hb _ _ _
+  simp only [RjArith.Scalar.addCoI32, h, BitVec.add_comm b a]
+
+theorem addCoU32_fst (a b : BitVec 32) : (RjArith.Scalar.addCoU32 a b).1 = a + b := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [RjArith.Scalar.addCoU32, BitVec.toNat_setWidth, BitVec.toNat_add]
+  omega
+
+theorem addCoU32_comm (a b : BitVec 32) :
+    RjArith.Scalar.addCoU32 a b = RjArith.Scalar.addCoU32 b a := by
+  simp only [RjArith.Scalar.addCoU32, BitVec.add_comm (a.setWidth 64)]
+
+theorem addCoCiU32_comm (a b c : BitVec 32) :
+    RjArith.Scalar.addCoCiU32 a b c = RjArith.Scalar.addCoCiU32 b a c := by
+  simp only [RjArith.Scalar.addCoCiU32, BitVec.add_comm (a.setWidth 64)]
+
+/-- A select on an unsigned compare against the swapped select on the swapped compare: equal when
+equal keys give equal results. -/
+theorem ite_ult_swap {a b x y : BitVec 32} (h : x = y → a = b) :
+    (if x.ult y then a else b) = (if y.ult x then b else a) := by
+  simp only [BitVec.ult, decide_eq_true_eq]
+  by_cases h₁ : x.toNat < y.toNat
+  · have h₂ : ¬ y.toNat < x.toNat := by omega
+    simp only [h₁, h₂, ↓reduceIte]
+  · by_cases h₂ : y.toNat < x.toNat
+    · simp only [h₁, h₂, ↓reduceIte]
+    · simp only [h₁, h₂, ↓reduceIte]
+      exact (h (BitVec.eq_of_toNat_eq (by omega))).symm
+
+theorem xor_sign_inj {a b : BitVec 32} (h : a ^^^ 0x80000000#32 = b ^^^ 0x80000000#32) :
+    a = b := by
+  have := congrArg (· ^^^ 0x80000000#32) h
+  simpa only [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero] using this
+
+theorem minU32_fst_comm (a b : BitVec 32) :
+    (RjArith.Scalar.minU32 a b).1 = (RjArith.Scalar.minU32 b a).1 :=
+  ite_ult_swap (x := a) (y := b) id
+
+theorem maxU32_fst_comm (a b : BitVec 32) :
+    (RjArith.Scalar.maxU32 a b).1 = (RjArith.Scalar.maxU32 b a).1 :=
+  ite_ult_swap (x := b) (y := a) Eq.symm
+
+theorem minI32_fst_comm (a b : BitVec 32) :
+    (RjArith.Scalar.minI32 a b).1 = (RjArith.Scalar.minI32 b a).1 :=
+  ite_ult_swap (x := a ^^^ 0x80000000#32) (y := b ^^^ 0x80000000#32) xor_sign_inj
+
+theorem maxI32_fst_comm (a b : BitVec 32) :
+    (RjArith.Scalar.maxI32 a b).1 = (RjArith.Scalar.maxI32 b a).1 :=
+  ite_ult_swap (x := b ^^^ 0x80000000#32) (y := a ^^^ 0x80000000#32) fun h => (xor_sign_inj h).symm
+
+theorem mulHiU32_comm (a b : BitVec 32) :
+    RjArith.Scalar.mulHiU32 a b = RjArith.Scalar.mulHiU32 b a := by
+  simp only [RjArith.Scalar.mulHiU32, BitVec.mul_comm (a.setWidth 64)]
+
+theorem mulHiI32_comm (a b : BitVec 32) :
+    RjArith.Scalar.mulHiI32 a b = RjArith.Scalar.mulHiI32 b a := by
+  simp only [RjArith.Scalar.mulHiI32, BitVec.mul_comm (RjArith.Int.Wide.extendInteger 32 true a)]
+
+/-- A select on a cleared condition bit is the swapped select on the set bit (the negated
+condition of `S_NOT_B32`). -/
+theorem ite_eq_false_swap {α : Sort _} (c : Bool) (x y : α) :
+    (if c = false then x else y) = if c = true then y else x := by
+  cases c <;> rfl
+
+/-! The SCC of `S_CMP_*`: `GT`/`GE` are `LT`/`LE` with swapped operands, `EQ`/`LG` commute
+(trichotomy of the flipped words). -/
+
+
+theorem ofBool_lt_swap {w : Nat} (x y : BitVec w) :
+    BitVec.ofBool (x < y) = ~~~(BitVec.ofBool (y < x) ||| BitVec.ofBool (y == x)) := by
+  have h : ∀ p q r : Bool, (p = true → q = false ∧ r = false) → (q = true → p = false ∧ r = false) →
+      (r = true → p = false ∧ q = false) → (p || q || r) = true →
+      BitVec.ofBool p = ~~~(BitVec.ofBool q ||| BitVec.ofBool r) := by decide
+  apply h
+  · intro h₁; simp only [decide_eq_true_eq, BitVec.lt_def] at h₁ ⊢
+    refine ⟨?_, ?_⟩ <;> simp only [decide_eq_false_iff_not, beq_eq_false_iff_ne, ne_eq,
+      ← BitVec.toNat_inj] <;> omega
+  · intro h₁; simp only [decide_eq_true_eq, BitVec.lt_def] at h₁ ⊢
+    refine ⟨?_, ?_⟩ <;> simp only [decide_eq_false_iff_not, beq_eq_false_iff_ne, ne_eq,
+      ← BitVec.toNat_inj] <;> omega
+  · intro h₁; simp only [beq_iff_eq] at h₁
+    subst h₁
+    simp
+  · simp only [Bool.or_eq_true, decide_eq_true_eq, BitVec.lt_def, beq_iff_eq, ← BitVec.toNat_inj]
+    omega
+
+theorem ofBool_le_swap {w : Nat} (x y : BitVec w) :
+    BitVec.ofBool (x < y) ||| BitVec.ofBool (x == y) = ~~~(BitVec.ofBool (y < x)) := by
+  have h : ∀ p q r : Bool, (p = true → q = false ∧ r = false) → (q = true → p = false ∧ r = false) →
+      (r = true → p = false ∧ q = false) → (p || q || r) = true →
+      (BitVec.ofBool p ||| BitVec.ofBool r) = ~~~(BitVec.ofBool q) := by decide
+  apply h (r := x == y)
+  · intro h₁; simp only [decide_eq_true_eq, BitVec.lt_def] at h₁ ⊢
+    refine ⟨?_, ?_⟩ <;> simp only [decide_eq_false_iff_not, beq_eq_false_iff_ne, ne_eq,
+      ← BitVec.toNat_inj] <;> omega
+  · intro h₁; simp only [decide_eq_true_eq, BitVec.lt_def] at h₁ ⊢
+    refine ⟨?_, ?_⟩ <;> simp only [decide_eq_false_iff_not, beq_eq_false_iff_ne, ne_eq,
+      ← BitVec.toNat_inj] <;> omega
+  · intro h₁; simp only [beq_iff_eq] at h₁
+    subst h₁
+    simp
+  · simp only [Bool.or_eq_true, decide_eq_true_eq, BitVec.lt_def, beq_iff_eq, ← BitVec.toNat_inj]
+    omega
+
+theorem integerScc_greater {w : Nat} (s : Bool) (a b : BitVec w) :
+    RjArith.Scalar.FpCompare.integerScc s .greater b a =
+      RjArith.Scalar.FpCompare.integerScc s .less a b := by
+  simp only [RjArith.Scalar.FpCompare.integerScc, RjArith.integerCompareResult]
+  conv => rhs; rw [ofBool_lt_swap]
+
+theorem integerScc_greaterEqual {w : Nat} (s : Bool) (a b : BitVec w) :
+    RjArith.Scalar.FpCompare.integerScc s .greaterEqual b a =
+      RjArith.Scalar.FpCompare.integerScc s .lessEqual a b := by
+  simp only [RjArith.Scalar.FpCompare.integerScc, RjArith.integerCompareResult]
+  conv => rhs; rw [ofBool_le_swap]
+
+theorem integerScc_equal_comm {w : Nat} (s : Bool) (a b : BitVec w) :
+    RjArith.Scalar.FpCompare.integerScc s .equal a b =
+      RjArith.Scalar.FpCompare.integerScc s .equal b a := by
+  simp only [RjArith.Scalar.FpCompare.integerScc, RjArith.integerCompareResult]
+  congr 2
+  exact Bool.eq_iff_iff.2 (by simp only [beq_iff_eq]; exact eq_comm)
+
+theorem integerScc_notEqual_comm {w : Nat} (s : Bool) (a b : BitVec w) :
+    RjArith.Scalar.FpCompare.integerScc s .notEqual a b =
+      RjArith.Scalar.FpCompare.integerScc s .notEqual b a := by
+  simp only [RjArith.Scalar.FpCompare.integerScc, RjArith.integerCompareResult]
+  congr 3
+  exact Bool.eq_iff_iff.2 (by simp only [beq_iff_eq]; exact eq_comm)
 
 end RjIsa.Logic.Cdna5.Auto

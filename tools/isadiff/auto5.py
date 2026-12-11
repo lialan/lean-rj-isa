@@ -54,6 +54,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export_lean  # noqa: E402
 from auto5_lanes import MIRROR_B, MIRROR_BL, MIRROR_T, MIRROR_U, MODS_ENTRIES  # noqa: E402
+from auto5_salu import MIRROR_S  # noqa: E402
 
 MANIFEST = ROOT / "oracle/isadiff/cdna5/auto/manifest.json"
 NEGATIVE = ROOT / "oracle/isadiff/cdna5/auto/negative.json"
@@ -152,7 +153,8 @@ def src_term(o):
 
 
 def family(i, asm, tag):
-    """(writes term, InstOk proof text, written VGPRs) of one described instruction."""
+    """(writes term, InstOk proof text, written cells) of one described instruction: a written
+    cell is ("v", r) for VGPR r, ("s", k) for SGPR k, ("status",) for SCC."""
     k, n = i["k"], i.get("n")
     mn = asm.split()[0] if asm else f"class {i.get('cls')}"
     where = f"instruction {k} ({tag}) {mn}"
@@ -167,6 +169,8 @@ def family(i, asm, tag):
     form = i["form"] or {}
     if i["empty"] and not i["dsts"]:
         return "wNone", f"instOk_empty {common} (fun _ => rfl)", []
+    if i.get("salu") is not None:
+        return salu(where, i["salu"], common)
     v = i.get("vint")
     if v is None:
         raise Fail(f"{where}: no family lemma for form {form.get('name')} "
@@ -175,6 +179,8 @@ def family(i, asm, tag):
     dsts, srcs = i["dsts"], i["srcs"]
     if shape in ("unary", "binary", "ternary"):
         return lanewise(where, shape, entry, v, common, dsts, srcs)
+    if shape == "cndmask":
+        return cndmask(where, entry, v, common)
     if shape in ("permlane16", "permlane16_x"):
         cross = "true" if shape.endswith("_x") else "false"
         r = dsts[0]["vgpr"] if dsts else None
@@ -184,7 +190,8 @@ def family(i, asm, tag):
                        "destination, SGPR selectors)")
         a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
         return (f"(wPerm {cross} {r} {a} {k1} {k2})",
-                f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl rfl", [r])
+                f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl rfl",
+                [("v", r)])
     if shape.startswith("permlane16") and shape.endswith("_var"):
         raise Fail(f"{where}: lane op with per-lane VGPR selectors; the permlane16 family takes "
                    "SGPR selectors")
@@ -234,7 +241,95 @@ def lanewise(where, shape, entry, v, common, dsts, srcs):
                    "source not a VGPR, SGPR s0-s101 or constant)")
     return (f"({wname} {r} {fn} {' '.join(t for t, _ in ss)})",
             f"{lemma_name} {common} rfl rfl rfl {lem} (by body_rfl) rfl "
-            f"{' '.join(p for _, p in ss)}", [r])
+            f"{' '.join(p for _, p in ss)}", [("v", r)])
+
+
+def cndmask(where, entry, v, common):
+    """A `V_CNDMASK_B32` instance (`instOk_cnd`): VGPR destination, two lane sources, the
+    condition VCC (VOP2), or VCC_LO or an SGPR `s0`-`s101` (VOP3 `src2`)."""
+    c = v.get("cnd") or {}
+    if v.get("modpath"):
+        raise Fail(f"{where}: DPP/SDWA encoding (modifier path); the cndmask family takes the "
+                   "plain encodings")
+    if int(c.get("mods", "0x0"), 16):
+        raise Fail(f"{where}: modifier word {c['mods']} (ABS/NEG set); the cndmask family takes a "
+                   "zero modifier word")
+    if c.get("half"):
+        raise Fail(f"{where}: 16-bit half select; the cndmask family takes the B32 select")
+    if entry != "rj_arith_v_cndmask_b32_w32":
+        raise Fail(f"{where}: no cndmask mirror lemma for {entry}")
+    r = c["d"]["vgpr"]
+    a, b = src_term(c["a"]), src_term(c["b"])
+    if r is None or a is None or b is None:
+        raise Fail(f"{where}: operands outside the cndmask family (destination not a VGPR or a "
+                   "source not a VGPR, SGPR s0-s101 or constant)")
+    cond = c["cond"]
+    if cond == "vcc":
+        x, cp = ".vccLo", "(condIs_vcc _ _)"
+    elif cond["ssrc"] is not None:
+        x, cp = (f"(.sgpr {cond['ssrc']})",
+                 "(condIs_scalar _ _ _ (scalarIs_sgpr (by decide)))")
+    elif cond["vcclo"]:
+        x, cp = ".vccLo", "(condIs_scalar _ _ _ (scalarIs_vccLo (by decide)))"
+    else:
+        raise Fail(f"{where}: condition not VCC, VCC_LO or an SGPR s0-s101")
+    return (f"(wCnd {r} {a[0]} {b[0]} {x})",
+            f"instOk_cnd {common} rfl rfl rfl mirrorC_cndmask (by body_rfl) rfl {a[1]} {b[1]} "
+            f"{cp}", [("v", r)])
+
+
+# The SALU shapes (RjIsa.Logic.Cdna5.Auto.Salu `SShape`): the operand of the destination SGPR,
+# the two-source shapes and the shapes that write SCC.
+SALU_DST = {"s1": 1, "s1c": 1, "s2": 2, "s2c": 2, "sci": 2, "csel": 2}
+SALU_TWO = {"s2", "s2c", "scmp", "sci", "csel"}
+SALU_SCC = {"s1c", "s2c", "scmp", "sci"}
+
+
+def ssrc_term(o):
+    """(SrcK term, SSrc proof) of a scalar source, or None."""
+    if o["ssrc"] is not None:
+        return f"(.sgpr {o['ssrc']})", "(sSrc_sgpr (by decide))"
+    if o["sconst"] is not None:
+        return f"(.const {bv(o['sconst'])})", "(sSrc_const fun _ => rfl)"
+    return None
+
+
+def salu(where, s, common):
+    """A SALU instance of a 32-bit shape (`instOk_salu`)."""
+    entry, sh, ops = s["entry"], s["shape"], s["ops"]
+    if sh is None:
+        raise Fail(f"{where}: SALU spec outside the 32-bit shapes of the SALU family (64-bit "
+                   "operands, SCC guard, MODE flags, EXEC argument or 16-bit immediate)")
+    if entry not in MIRROR_S:
+        raise Fail(f"{where}: no SALU mirror lemma for {entry}")
+    if s["cross"]:
+        raise Fail(f"{where}: an operand crosses a 64-bit selector region (diagnostics path)")
+    if not s["nottmp"]:
+        raise Fail(f"{where}: TTMP destination (lockedBody restores SCC)")
+    _, lem, kern = MIRROR_S[entry]
+    a = ssrc_term(ops[0]) if ops else None
+    b = ssrc_term(ops[1]) if sh in SALU_TWO and len(ops) > 1 else None
+    if a is None or (sh in SALU_TWO and b is None):
+        raise Fail(f"{where}: a source not an SGPR s0-s101 or a constant")
+    if sh not in SALU_TWO:
+        b, bp = ("(.const 0#32)", None), "(fun h => absurd h (by decide))"
+    else:
+        bp = f"(fun _ => {b[1]})"
+    cells = []
+    if sh in SALU_DST:
+        o = ops[SALU_DST[sh]] if len(ops) > SALU_DST[sh] else {}
+        if o.get("sdst") is None:
+            raise Fail(f"{where}: destination not an SGPR s0-s101")
+        d = f"(some {o['sdst']})"
+        cells.append(("s", o["sdst"]))
+    else:
+        d = "none"
+    if sh in SALU_SCC:
+        cells.append(("status",))
+    c = "true" if sh in SALU_SCC else "false"
+    return (f"(wSalu {d} {c} ({kern}) {a[0]} {b[0]})",
+            f"instOk_salu {common} rfl rfl rfl (by decide) (by decide) rfl rfl {lem} {a[1]} {bp} "
+            "(by decide) rfl", cells)
 
 
 def side(desc, lines, tag, code):
@@ -243,13 +338,13 @@ def side(desc, lines, tag, code):
     thms, prog, vg = [], [], set()
     for idx, i in enumerate(desc):
         asm = asms[idx] if idx < len(asms) else ""
-        w, proof, rs = family(i, asm, tag)
-        vg.update(rs)
+        w, proof, cells = family(i, asm, tag)
+        vg.update(cells)
         thms.append(f"/-- `{asm}` (class {i['cls']}) -/\n"
                     f"theorem {tag}{i['k']} (b : BitVec 64) :\n"
                     f"    InstOk b {code} {i['k']} {i['n']} {w} :=\n{fill(proof)}\n")
         prog.append((i["n"], w, f"{tag}{i['k']}"))
-    return thms, prog, sorted(vg)
+    return thms, prog, vg
 
 
 def prog_text(tag, code, prog):
@@ -282,16 +377,51 @@ def nw_args(w):
         return " (fun _ => rfl) _ _ _ _"
     if parts[0] == "wPerm":
         return " _ (fun _ => rfl) _ _ _"
+    if parts[0] == "wCnd":
+        return " (fun _ => rfl) _ _ _"
+    if parts[0] == "wSalu":
+        return " rfl rfl _ _ _"
     raise Fail(f"no footprint lemma for {w}")
 
 
-def footprint(tag, vgprs):
+def footprint(tag, cells):
+    vgprs = sorted(c[1] for c in cells if c[0] == "v")
+    sgprs = sorted(c[1] for c in cells if c[0] == "s")
+    status = ("status",) in cells
     cond = " || ".join(f"r == {r}" for r in vgprs) or "false"
-    return (f"/-- The {tag} side's footprint: the PC and the VGPRs it writes. -/\n"
+    what = "the VGPRs it writes"
+    if sgprs or status:
+        what = "the VGPRs, SGPRs" + (" and STATUS" if status else "") + " it writes"
+    text = (f"/-- The {tag} side's footprint: the PC and {what}. -/\n"
             f"def {tag}Fp : RjIsa.Logic.Export.Footprint\n"
             f"  | .pcLo | .pcHi => true\n"
-            f"  | .vgpr {'r' if vgprs else '_'} _ => {cond}\n"
-            f"  | _ => false\n")
+            f"  | .vgpr {'r' if vgprs else '_'} _ => {cond}\n")
+    if sgprs:
+        text += f"  | .sgpr k => {' || '.join(f'k == {k}' for k in sgprs)}\n"
+    if status:
+        text += "  | .status => true\n"
+    return text + "  | _ => false\n"
+
+
+def cell_text(c):
+    return f"(.sgpr {c[1]})" if c[0] == "s" else ".status"
+
+
+def cell_name(c):
+    return f"s{c[1]}" if c[0] == "s" else "SCC"
+
+
+def out_cells(g):
+    """The live-out cells of the contract (`.cell`/`.key` items; `.scc` as STATUS)."""
+    out = []
+    for it in g["items"]:
+        m = re.fullmatch(r"\.cell \(\.sgpr (\d+)\)", it) or \
+            re.fullmatch(r"\.key \(\.cell \(\.sgpr (\d+)\)\) \S+", it)
+        if m:
+            out.append(("s", int(m.group(1))))
+        elif it.startswith(".key .scc "):
+            out.append(("status",))
+    return out
 
 
 def lane_regs(g):
@@ -328,29 +458,62 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     t_old, p_old, v_old = side(d_old, old_lines, "old", "oldCode")
     t_new, p_new, v_new = side(d_new, new_lines, "new", "newCode")
     rs = lane_regs(g)
-    if not rs:
-        raise Fail("compare: the contract observes no VGPR lanes")
+    written = v_old | v_new
+    xs = [c for c in out_cells(g) if c in written]
+    if not rs and not xs:
+        raise Fail("compare: the contract observes no VGPR lanes and no cell the regions write")
     if g["mode"] != 0xF0:
         raise Fail(f"compare: MODE {g['mode']:#x} (the generated theorems need VGPR-MSB bank 0, "
                    "MODE 0xf0)")
     rsl = "[" + ", ".join(str(r) for r in rs) + "]"
+    xsl = "[" + ", ".join(cell_text(c) for c in xs) + "]"
+    cs = f"(lanesOf {rsl})" if not xs else f"(lanesOf {rsl} ++ {xsl})"
     keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
     pick = " | ".join("rfl" for _ in rs)
     doc = "\n".join([
         f"# Automated proof: {entry['title']}", "",
         *export_lean.wrap(f"Generated by `tools/isadiff/auto5.py` from `{entry['case']}` (region "
                           f"`{g['region']}`); do not edit. The goal is `{goal_ns}.goal`."), "",
-        *export_lean.wrap(f"old: {len(d_old)} instruction(s), new: {len(d_new)}; live-out lanes "
-                          f"of {', '.join('v' + str(r) for r in rs)}.")])
+        *export_lean.wrap(f"old: {len(d_old)} instruction(s), new: {len(d_new)}; " + "; ".join(
+            ([f"live-out lanes of {', '.join('v' + str(r) for r in rs)}"] if rs else []) +
+            ([f"written live-out cells {', '.join(cell_name(c) for c in xs)}"] if xs else [])) +
+            ".")])
     opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase goal keep)", 0, 2)
-    goal_pf = fill("goal_of_auto (equivAt oldBase newBase) rfl rfl (Proofs.Pr247220.msb_f0 rfl) "
-                   "(lanesOf_cover _) (progA_of (oldProg_ok oldBase) oldProg_fp (by decide) "
-                   "⟨rfl, rfl⟩) (progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩) "
-                   "(by decide)")
-    keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
-                   "(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) (progA_of (oldProg_ok oldBase) "
-                   "oldProg_fp (by decide) ⟨rfl, rfl⟩) (progA_of (newProg_ok newBase) newProg_fp "
-                   "(by decide) ⟨rfl, rfl⟩) (by decide)")
+    progs = ("(progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩) "
+             "(progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩)")
+    if not xs:
+        goal_pf = fill("goal_of_auto (equivAt oldBase newBase) rfl rfl (Proofs.Pr247220.msb_f0 rfl) "
+                       f"(lanesOf_cover _) {progs} (by decide)")
+        keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
+                       f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
+    else:
+        goal_pf = fill(f"goal_of_auto' (xs := {xsl}) (equivAt oldBase newBase) rfl rfl "
+                       "(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover' _ _) "
+                       f"(fun _ hx => List.mem_append_right _ hx) {progs} (by decide)")
+        keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
+                       f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover' _ _) {progs} (by decide)")
+    if not xs:
+        compare = f"""    obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
+    rcases hr' with {pick}
+    all_goals (simp only [oldProg, newProg]; lane_equiv)"""
+    else:
+        if rs:
+            lanes = f"""    · obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
+      rcases hr' with {pick}
+      all_goals (simp only [oldProg, newProg]; lane_equiv)"""
+        else:
+            lanes = """    · obtain ⟨r, hr', -⟩ := mem_lanesOf hx
+      simp at hr'"""
+        cells = "\n".join(f"""      · -- {cell_name(c)}
+        simp only [oldProg, newProg]
+        cell_equiv""" for c in xs)
+        compare = f"""    rcases List.mem_append.1 hx with hx | hx
+{lanes}
+    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+      rcases hx with {" | ".join("rfl" for _ in xs)}
+{cells}"""
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
@@ -380,23 +543,20 @@ open RjIsa.Logic.Export.Cdna5.Auto
 /-- **V5**: from every `Ready` wave the two sides at `b₁`, `b₂` run to their ends on the plain
 issue machine and agree on the live-out lanes. -/
 theorem equivAt (b₁ b₂ : BitVec 64) :
-    Equiv (aluMachine cfg) Ready (obs (lanesOf {rsl})) (region b₁ oldCode) (region b₂ newCode) :=
+{fill(f"Equiv (aluMachine cfg) Ready (obs {cs}) (region b₁ oldCode) (region b₂ newCode) :=", 4, 6)}
   equiv_of_progs (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) fun s hr x hx => by
-    obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
-    rcases hr' with {pick}
-    all_goals (simp only [oldProg, newProg]; lane_equiv)
+{compare}
 
 /-- V5 on the cdna5 issue machine, both sides at `b`. -/
 theorem equiv (b : BitVec 64) :
-    Equiv (Logic.Cdna5.machine cfg) Ready (obs (lanesOf {rsl})) (region b oldCode)
-      (region b newCode) :=
+{fill(f"Equiv (Logic.Cdna5.machine cfg) Ready (obs {cs}) (region b oldCode) "
+       "(region b newCode) :=", 4, 6)}
   Logic.Cdna5.Equiv.of_alu (equivAt b b)
 
 /-- V5 on the gfx1250 wave machine (`RjIsa.Logic.Examples.Cdna5.Machine.lift`). -/
 theorem machine {{inp : RjIsa.Machine.Inputs}} (hrel : ∀ k, inp.releases k = [])
     (b₁ b₂ : BitVec 64) (hp : Examples.Cdna5.Machine.Placed b₁ oldCode.size b₂ newCode.size) :
-    Examples.Cdna5.Machine.MEquiv inp (lanesOf {rsl}) b₁ oldCode b₂ newCode :=
+{fill(f"Examples.Cdna5.Machine.MEquiv inp {cs} b₁ oldCode b₂ newCode :=", 4, 6)}
   Examples.Cdna5.Machine.lift hrel hp (equivAt b₁ b₂)
 
 /-- **The exported goal holds.** -/
@@ -435,6 +595,13 @@ def classify(out, text, g):
         goal = msg.split("residual goal:", 1)[-1]
         lane = re.search(r"Cell\.vgpr (\d+) l", goal)
         where = f"v{lane.group(1)} lane l" if lane else "live-out lane"
+        for j in range(ln - 1, -1, -1):
+            c = re.fullmatch(r"\s*· -- (\S+)", lines[j])
+            if c:
+                where = c.group(1)
+                break
+            if lines[j].startswith("theorem "):
+                break
         return f"FAILED compare {where}: " + " ".join(goal.split())[:600]
     return f"FAILED {thm or 'module'}: " + " ".join(msg.split())[:400]
 

@@ -56,7 +56,7 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cndmask_vop3.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
-   "expect": "FAILED"
+   "expect": "PROVED"
   },
   {
    "case": "oracle/isadiff/cdna5/auto/mov_or_fold",
@@ -96,7 +96,7 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/salu_add_commute.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
-   "expect": "FAILED"
+   "expect": "PROVED"
   },
   {
    "case": "oracle/isadiff/cdna5/auto/xor_twice",
@@ -215,6 +215,66 @@
    "title": "corpus or3_fold (gfx1250): VINT: two V_OR_B32 folded into V_OR3_B32",
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/or3_fold.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/salu_and_scc",
+   "region": "r0",
+   "module": "Corpus_salu_and_scc",
+   "title": "corpus salu_and_scc (gfx1250): SALU: S_AND_B32 with commuted operands, its SCC read by S_CSELECT_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/salu_and_scc.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/salu_min_commute",
+   "region": "r0",
+   "module": "Corpus_salu_min_commute",
+   "title": "corpus salu_min_commute (gfx1250): SALU: S_MIN_U32 with commuted operands (the result commutes, SCC is dead)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/salu_min_commute.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/salu_cmp_swap",
+   "region": "r0",
+   "module": "Corpus_salu_cmp_swap",
+   "title": "corpus salu_cmp_swap (gfx1250): SALU: S_CMP_LT_U32 as S_CMP_GT_U32 with swapped operands, read by S_CSELECT_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/salu_cmp_swap.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/salu_addc_commute",
+   "region": "r0",
+   "module": "Corpus_salu_addc_commute",
+   "title": "corpus salu_addc_commute (gfx1250): SALU: S_ADD_CO_U32 with commuted operands, its carry read by S_ADD_CO_CI_U32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/salu_addc_commute.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/cndmask_same",
+   "region": "r0",
+   "module": "Corpus_cndmask_same",
+   "title": "corpus cndmask_same (gfx1250): VINT select: V_CNDMASK_B32 of one value under an SGPR mask as V_MOV_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cndmask_same.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/cndmask_not_cond",
+   "region": "r0",
+   "module": "Corpus_cndmask_not_cond",
+   "title": "corpus cndmask_not_cond (gfx1250): VINT select: V_CNDMASK_B32 with swapped sources under the S_NOT_B32 of its mask",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cndmask_not_cond.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
    "expect": "PROVED"
   }

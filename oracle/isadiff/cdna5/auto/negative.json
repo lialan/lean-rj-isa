@@ -69,6 +69,26 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mbcnt_bcnt.json (a pair whose new side computes a different lane function), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_salu_min_scc",
+   "region": "r0",
+   "module": "Neg_salu_min_scc",
+   "mutates": "salu_min_commute",
+   "title": "negative neg_salu_min_scc (gfx1250): S_MIN_U32's SCC (a < b) does not commute",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_salu_min_scc.json (corpus pair salu_min_commute with S_MIN_U32's SCC read by S_CSELECT_B32), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_cndmask_swap",
+   "region": "r0",
+   "module": "Neg_cndmask_swap",
+   "mutates": "cndmask_not_cond",
+   "title": "negative neg_cndmask_swap (gfx1250): the sources swapped without the S_NOT_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_cndmask_swap.json (corpus pair cndmask_not_cond with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
   }
  ]
 }

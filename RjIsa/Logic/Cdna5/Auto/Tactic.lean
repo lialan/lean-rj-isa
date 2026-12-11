@@ -16,7 +16,9 @@ The live-out cells of a generated V5 theorem are the lanes of the returned VGPRs
 decides the remaining case splits on EXEC bits by contextual rewriting. The lane functions go
 through their closed forms and symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), BitVec sums and
 products through commutativity and associativity, differences through `x - y = x + -y`. When it
-cannot close the lane, it fails with the residual goal.
+cannot close the lane, it fails with the residual goal. The SALU and `V_CNDMASK_B32` writes
+(`wSalu`, `wCnd`) go through the same set; `cell_equiv` compares a written live-out SGPR or SCC
+(the STATUS cell) the same way.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto
@@ -88,11 +90,17 @@ macro_rules
       lane_add_lshl_u32_eq, lane_xad_u32_eq, lane_mad_u32_eq, lane_min_i32_comm,
       lane_min_u32_comm, lane_max_i32_comm, lane_max_u32_comm, lane_mul_hi_u32_comm,
       lane_mul_hi_i32_comm, lane_mul_i32_i24_comm, lane_mul_hi_i32_i24_comm,
-      lane_mul_u32_u24_comm, lane_mul_hi_u32_u24_comm, wCnd, wSalu, sWrites, sccOf, writeSccW,
-      cellAfter_append, inBounds_status, inBounds_sgpr, RjArith.Scalar.mov, RjArith.Scalar.andB,
-      RjArith.Scalar.orB, RjArith.Scalar.xorB, RjArith.Scalar.nandB, RjArith.Scalar.norB,
-      RjArith.Scalar.xnorB, RjArith.Scalar.notB, RjArith.Scalar.withScc, RjArith.Scalar.addCoI32,
-      RjArith.Scalar.subCoI32, RjArith.Scalar.mulI32, RjArith.Scalar.cselect, *])
+      lane_mul_u32_u24_comm, lane_mul_hi_u32_u24_comm, wCnd, wSalu, sWrites, sccOf,
+      RjIsa.Operand.writeSccW, cellAfter_append, inBounds_status, inBounds_sgpr,
+      RjArith.Scalar.mov, RjArith.Scalar.andB, RjArith.Scalar.orB, RjArith.Scalar.xorB,
+      RjArith.Scalar.nandB, RjArith.Scalar.norB, RjArith.Scalar.xnorB, RjArith.Scalar.notB,
+      RjArith.Scalar.withScc, RjArith.Scalar.subCoI32, RjArith.Scalar.subCoU32,
+      RjArith.Scalar.mulI32, RjArith.Scalar.cselect, addCoI32_fst, addCoI32_comm, addCoU32_fst,
+      addCoU32_comm, addCoCiU32_comm, minU32_fst_comm, maxU32_fst_comm, minI32_fst_comm,
+      maxI32_fst_comm, mulHiU32_comm, mulHiI32_comm, integerScc_greater,
+      integerScc_greaterEqual, integerScc_equal_comm, integerScc_notEqual_comm,
+      RjArith.Scalar.scc, plainW_cons_iff, plainW_nil, okWrite_sgpr, okWrite_scc,
+      BitVec.getElem_not, ite_eq_false_swap, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
 residual goal. -/
@@ -100,6 +108,13 @@ macro "lane_equiv" : tactic => `(tactic| first
   | (lane_simp; done)
   | (try lane_simp
      fail "lane_equiv: the exit states may differ on this live-out lane; residual goal:"))
+
+/-- Close the comparison of a written live-out cell (an SGPR, or STATUS for SCC) at two exit
+states (`lane_simp`), or fail with the residual goal. -/
+macro "cell_equiv" : tactic => `(tactic| first
+  | (lane_simp; done)
+  | (try lane_simp
+     fail "cell_equiv: the exit states may differ on this live-out cell; residual goal:"))
 
 /-- A VINT body is its shape's helper on the decoded operands (no DPP/SDWA modifier path). -/
 macro "body_rfl" : tactic => `(tactic| first

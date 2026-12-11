@@ -1,0 +1,15 @@
+{
+ "name": "salu_addc_commute",
+ "title": "SALU: S_ADD_CO_U32 with commuted operands, its carry read by S_ADD_CO_CI_U32",
+ "old": [
+  "s_add_co_u32 s0, s0, s1",
+  "s_add_co_ci_u32 s2, s2, 0",
+  "v_mov_b32_e32 v0, s2"
+ ],
+ "new": [
+  "s_add_co_u32 s0, s1, s0",
+  "s_add_co_ci_u32 s2, s2, 0",
+  "v_mov_b32_e32 v0, s2"
+ ],
+ "entry_vgprs": 1
+}

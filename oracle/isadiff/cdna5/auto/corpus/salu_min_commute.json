@@ -1,0 +1,13 @@
+{
+ "name": "salu_min_commute",
+ "title": "SALU: S_MIN_U32 with commuted operands (the result commutes, SCC is dead)",
+ "old": [
+  "s_min_u32 s0, s0, s1",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "s_min_u32 s0, s1, s0",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}
