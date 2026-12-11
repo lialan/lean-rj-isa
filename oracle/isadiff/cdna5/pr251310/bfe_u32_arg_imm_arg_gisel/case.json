@@ -1,0 +1,273 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "command": {
+    "argv": "/home/nod/isadiff-bot/var/tool/d5fbd6abb014/rj_isa_diff analyze --old before.s --new after.s --kernel bfe_u32_arg_imm_arg --out case --llvm-bin /home/nod/rjisa-builds/p9-pr251310-llc/bin --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --manual-region old:8-11,new:8-11"
+  },
+  "artifacts": {
+    "old": {
+      "label": "case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "f30a90651026e78883c4042956ee99346bca178825632b4bbe6d57cc95dbb356",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "bfe_u32_arg_imm_arg",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x54",
+      "kernel_bytes": 84,
+      "reachable_insts": 15,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    },
+    "new": {
+      "label": "case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "7746a8a63f5abf2f2a075dc3159e8137e5bff4b0f5978fb247f4ec9b8ecd8769",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "bfe_u32_arg_imm_arg",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x54",
+      "kernel_bytes": 84,
+      "reachable_insts": 15,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "before.s",
+      "input_sha256": "3f683a2701a777d09ccb622c02b227be4631e32af6970396943696a007ddf2ae",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
+          "exit_code": 0,
+          "elapsed_ns": 2637551
+        },
+        {
+          "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 6496499
+        }
+      ],
+      "compile_ns": 9134050,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/opt/rocm/llvm/bin",
+        "version": "AMD LLVM version 22.0.0git",
+        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)"
+      }
+    },
+    "new": {
+      "input": "after.s",
+      "input_sha256": "b02e8051a81a55f387e25257ff06e5eb7f16f6f794f1e5ded26c25e022827829",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
+          "exit_code": 0,
+          "elapsed_ns": 2479222
+        },
+        {
+          "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 6325242
+        }
+      ],
+      "compile_ns": 8804464,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/opt/rocm/llvm/bin",
+        "version": "AMD LLVM version 22.0.0git",
+        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "changes": [
+    {
+      "hunk": 0,
+      "kind": "instruction",
+      "old_insts": 1,
+      "new_insts": 1,
+      "old": ["0x1334  s_or_b32 s3, 59, s3"],
+      "new": ["0x1334  s_or_b32 s3, 27, s3"]
+    }
+  ],
+  "unresolved": [],
+  "notes": [],
+  "regions": [
+    {
+      "id": "m0",
+      "status": "READY",
+      "reason": "",
+      "synthetic": false,
+      "hunks": [0],
+      "old": {
+        "begin_index": 8,
+        "end_index": 11,
+        "insts": [
+          {
+            "pc": "0x1330",
+            "words": ["0xbf870499"],
+            "asm": "s_delay_alu 1177"
+          },
+          {
+            "pc": "0x1334",
+            "words": ["0x8c0303bb"],
+            "asm": "s_or_b32 s3, 59, s3"
+          },
+          {
+            "pc": "0x1338",
+            "words": ["0x93020302"],
+            "asm": "s_bfe_u32 s2, s2, s3"
+          }
+        ]
+      },
+      "new": {
+        "begin_index": 8,
+        "end_index": 11,
+        "insts": [
+          {
+            "pc": "0x1330",
+            "words": ["0xbf870499"],
+            "asm": "s_delay_alu 1177"
+          },
+          {
+            "pc": "0x1334",
+            "words": ["0x8c03039b"],
+            "asm": "s_or_b32 s3, 27, s3"
+          },
+          {
+            "pc": "0x1338",
+            "words": ["0x93020302"],
+            "asm": "s_bfe_u32 s2, s2, s3"
+          }
+        ]
+      },
+      "contract": {
+        "target": "gfx1250",
+        "wave": "wave32",
+        "arithmetic": "default",
+        "mapping": "identity_at_common_cutpoint",
+        "entry_equal": "s0,s1,s2,s3,exec_lo",
+        "canary": "s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41,s42,s43,s44,s45,s46,s47,s48,s49,s50,s51,s52,s53,s54,s55,s56,s57,s58,s59,s60,s61,s62,s63,s64,s65,s66,s67,s68,s69,s70,s71,s72,s73,s74,s75,s76,s77,s78,s79,s80,s81,s82,s83,s84,s85,s86,s87,s88,s89,s90,s91,s92,s93,s94,s95,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,vcc_lo,vcc_hi,exec_hi,m0,scc",
+        "observable": "s0,s1,s2,exec_lo",
+        "declared_writes_old": "s2,s3,scc",
+        "declared_writes_new": "s2,s3,scc",
+        "wide_reads": "",
+        "exec_nonzero": true,
+        "mode_old": "0x000000f0",
+        "mode_new": "0x000000f0",
+        "constraints": [],
+        "exit_mapping": "single fall-through exit after the last region instruction",
+        "pending_effects": "DISJOINT",
+        "composition": "NOT_CHECKED",
+        "frame_preserved": ["status_except_scc", "mode", "trapsts", "ttmp[0:15]", "scratch_base", "s102", "s103", "wait_counters", "in_trap_handler", "wave_state", "sleep_cycles"],
+        "status": "ASSUMED",
+        "depends_on": [],
+        "sources": [
+          {
+            "what": "exec_nonzero: EXEC is the entry EXEC on every path to the region (a wave runs with at least one active lane)",
+            "source": "KernelModel forward may-written LocSet analysis"
+          },
+          {
+            "what": "mode_old/mode_new = MODE at dispatch from each kernel descriptor's compute_pgm_rsrc1 (assembler defaults without a descriptor)",
+            "source": "kernel descriptor"
+          },
+          {
+            "what": "entry_equal = live-in(old) | live-in(new) at the region entry",
+            "source": "KernelModel backward LocSet liveness over BasicBlock::build_reachable CFG"
+          },
+          {
+            "what": "observable = live-out(old) | live-out(new) at the region exit",
+            "source": "KernelModel backward LocSet liveness"
+          },
+          {
+            "what": "mapping = same physical location on both sides",
+            "source": "identity at a common cutpoint; matched anchors from LCS alignment"
+          },
+          {
+            "what": "canary = locations dead at entry on both sides",
+            "source": "complement of entry_equal; independent per-side values"
+          },
+          {
+            "what": "memory operations are outstanding at the region entry, but none writes a location the region reads or writes, so starting the isolated run with nothing pending matches the region's view (old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1, destinations {}, e.g. issued at 0x131c; new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1, destinations {}, e.g. issued at 0x131c)",
+            "source": "pending_effects_analysis"
+          },
+          {
+            "what": "region boundaries chosen by hand: old [8,11), new [8,11); entry relation not checked by composition",
+            "source": "user_assumption"
+          }
+        ]
+      },
+      "prepared_key": "5d60a2e6bb853e3bce1e35ad261fe4a8b3b15a822c155ee9a6bef773ec2d049c"
+    }
+  ],
+  "expansion_variants": [],
+  "analysis": {
+    "plan_options": {
+      "max_region_insts": 256,
+      "max_expansions": 64,
+      "context_insts": 0,
+      "merge_same_block": true,
+      "derive_constraints": true,
+      "max_analysis_us": 0,
+      "diagnostic_entry_prefix": false,
+      "manual_region": "old:8-11,new:8-11"
+    },
+    "alignment_complete": true,
+    "layout_shift": false,
+    "timing": {
+      "parse_ns": 87001,
+      "decode_cfg_ns": 236355,
+      "dataflow_ns": 90617,
+      "model_total_ns": 334595,
+      "align_classify_ns": 16304,
+      "plan_ns": 99930,
+      "compile_ns": 17938514
+    }
+  }
+}
