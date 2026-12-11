@@ -9,6 +9,8 @@ import RjIsa.Logic.Cdna5.Auto.Cnd
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
+import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.PermFb
 
 /-!
 # Automated gfx1250 region proofs: the machine lift with memory in flight at the entry
@@ -95,6 +97,11 @@ theorem waitFree_wPerm (cross : Bool) (r a k1 k2 : Nat) : WaitFree (wPerm cross 
   fun s x => by
   simp only [wPerm, execOf_wait, readCell_wait]
 
+theorem waitFree_wPermFb (cross fi : Bool) (r a k1 k2 : Nat) :
+    WaitFree (wPermFb cross fi r a k1 k2) := fun s x => by
+  simp only [wPermFb, execOf_wait]
+  congr 1
+
 theorem waitFree_wSalu (d : Option Nat) (c : Bool)
     (K : BitVec 32 → BitVec 32 → Bool → BitVec 32 × BitVec 32) (a b : SrcK) :
     WaitFree (wSalu d c K a b) := fun s x => by
@@ -114,6 +121,11 @@ theorem waitFree_wCarry (r : Nat) (y : Cell) (hi : Bool) (op : RjArith.Int.Carry
 theorem waitFree_wVfpB (r : Nat) (m : RjArith.Mirror) (mods : BitVec 64) (a b : SrcK) :
     WaitFree (wVfpB r m mods a b) := fun s x => by
   simp only [wVfpB, execOf_wait, srcV_wait, vfpFlags_wait]
+
+theorem waitFree_wVopd (rx : Nat) (Fx : BitVec 32 → BitVec 32 → BitVec 32) (ax bx : SrcK)
+    (ry : Nat) (Fy : BitVec 32 → BitVec 32 → BitVec 32) (ay by' : SrcK) :
+    WaitFree (wVopd rx Fx ax bx ry Fy ay by') := fun s x => by
+  simp only [wVopd, wBinary, execOf_wait, srcV_wait]
 
 /-- Every instruction of the program has wait-free writes. -/
 def ProgWF : Prog → Prop

@@ -9,6 +9,8 @@
  "salu_covered": 60,
  "vfp_classes_total": 394,
  "vfp_covered": 12,
+ "vopd_slots_total": 26,
+ "vopd_slots_covered": 9,
  "covered_by_family": {
   "wBinary": 45,
   "wBinaryL": 2,
@@ -293,6 +295,80 @@
     },
     {
      "reason": "no mirror lemma: the entry (ldexpF32Entry) returns FpMisc.out1, the VFP lemmas (mirrorF_of) take fpBinaryOut entries",
+     "classes": 1
+    }
+   ]
+  },
+  "vopd": {
+   "classes": 26,
+   "covered": 9,
+   "misses": [
+    {
+     "reason": "X slot v_dual_add_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_add_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_cndmask_b32 (reads VCC or an SGPR lane mask); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_fma_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_fma_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_fmaak_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_fmac_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_fmamk_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_max_num_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_max_num_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_min_num_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_min_num_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_mul_dx9_zero_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_mul_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_mul_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_sub_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
+     "classes": 1
+    },
+    {
+     "reason": "X slot v_dual_subrev_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots",
      "classes": 1
     }
    ]
@@ -12260,6 +12336,386 @@
    "call": "arith:execute_packed_u64",
    "status": "excluded",
    "reason": "VFP call arith:execute_packed_u64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  }
+ ],
+ "vopd_slots": [
+  {
+   "cls": 0,
+   "op": 0,
+   "mnemonic": "V_DUAL_FMAC_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_fmac_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc8100702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_fmac_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 1,
+   "mnemonic": "V_DUAL_FMAAK_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_fmaak_f32 v1, v2, v3, 0x1234 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc8500702",
+    "0x01040105",
+    "0x00001234"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_fmaak_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 2,
+   "mnemonic": "V_DUAL_FMAMK_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_fmamk_f32 v1, v2, 0x1234, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc8900702",
+    "0x01040105",
+    "0x00001234"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_fmamk_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 3,
+   "mnemonic": "V_DUAL_MUL_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mul_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc8d00702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_mul_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 4,
+   "mnemonic": "V_DUAL_ADD_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_add_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc9100702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_add_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 5,
+   "mnemonic": "V_DUAL_SUB_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_sub_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc9500702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_sub_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 6,
+   "mnemonic": "V_DUAL_SUBREV_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_subrev_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc9900702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_subrev_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 7,
+   "mnemonic": "V_DUAL_MUL_DX9_ZERO_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mul_dx9_zero_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xc9d00702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_mul_dx9_zero_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 8,
+   "mnemonic": "V_DUAL_MOV_B32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mov_b32 v1, v2 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xca100102",
+    "0x01040105"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 9,
+   "mnemonic": "V_DUAL_CNDMASK_B32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_cndmask_b32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xca500702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_cndmask_b32 (reads VCC or an SGPR lane mask); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 10,
+   "mnemonic": "V_DUAL_MAX_NUM_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_max_num_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xca900702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_max_num_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 11,
+   "mnemonic": "V_DUAL_MIN_NUM_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_min_num_f32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xcad00702",
+    "0x01040105"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_min_num_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 16,
+   "mnemonic": "V_DUAL_ADD_NC_U32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_add_nc_u32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xcf408102",
+    "0x00030105",
+    "0x04000001"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 17,
+   "mnemonic": "V_DUAL_LSHLREV_B32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_lshlrev_b32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xcf448102",
+    "0x00030105",
+    "0x04000001"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 18,
+   "mnemonic": "V_DUAL_BITOP2_B32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mov_b32 v4, v5 :: v_dual_bitop2_b32 v1, v2, v3 bitop3:0x6c",
+   "words": [
+    "0xcf212105",
+    "0x00000102",
+    "0x016c0304"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 19,
+   "mnemonic": "V_DUAL_FMA_F32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_fma_f32 v1, v2, v3, v4 :: v_dual_mov_b32 v6, v5",
+   "words": [
+    "0xcf4c8102",
+    "0x04030105",
+    "0x06000001"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_fma_f32 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 20,
+   "mnemonic": "V_DUAL_SUB_NC_U32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_sub_nc_u32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xcf508102",
+    "0x00030105",
+    "0x04000001"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 21,
+   "mnemonic": "V_DUAL_LSHRREV_B32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_lshrrev_b32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xcf548102",
+    "0x00030105",
+    "0x04000001"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 22,
+   "mnemonic": "V_DUAL_ASHRREV_I32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_ashrrev_i32 v1, v2, v3 :: v_dual_mov_b32 v4, v5",
+   "words": [
+    "0xcf588102",
+    "0x00030105",
+    "0x04000001"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 23,
+   "mnemonic": "V_DUAL_MAX_I32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mov_b32 v4, v5 :: v_dual_max_i32 v1, v2, v3",
+   "words": [
+    "0xca2e0105",
+    "0x04000702"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 24,
+   "mnemonic": "V_DUAL_MIN_I32",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mov_b32 v4, v5 :: v_dual_min_i32 v1, v2, v3",
+   "words": [
+    "0xca300105",
+    "0x04000702"
+   ],
+   "status": "covered",
+   "family": "wVopd"
+  },
+  {
+   "cls": 0,
+   "op": 32,
+   "mnemonic": "V_DUAL_FMA_F64",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_fma_f64 v[2:3], v[4:5], v[6:7], v[8:9] :: v_dual_mov_b32 v1, v10",
+   "words": [
+    "0xcf808104",
+    "0x0806010a",
+    "0x01000002"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_fma_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 33,
+   "mnemonic": "V_DUAL_ADD_F64",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_add_f64 v[2:3], v[4:5], v[6:7] :: v_dual_mov_b32 v1, v10",
+   "words": [
+    "0xcf848104",
+    "0x0006010a",
+    "0x01000002"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_add_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 34,
+   "mnemonic": "V_DUAL_MUL_F64",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_mul_f64 v[2:3], v[4:5], v[6:7] :: v_dual_mov_b32 v1, v10",
+   "words": [
+    "0xcf888104",
+    "0x0006010a",
+    "0x01000002"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_mul_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 35,
+   "mnemonic": "V_DUAL_MAX_NUM_F64",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_max_num_f64 v[2:3], v[4:5], v[6:7] :: v_dual_mov_b32 v1, v10",
+   "words": [
+    "0xcf8c8104",
+    "0x0006010a",
+    "0x01000002"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_max_num_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
+  },
+  {
+   "cls": 0,
+   "op": 36,
+   "mnemonic": "V_DUAL_MIN_NUM_F64",
+   "encoding": "VOPD",
+   "shape": "vopd",
+   "asm": "v_dual_min_num_f64 v[2:3], v[4:5], v[6:7] :: v_dual_mov_b32 v1, v10",
+   "words": [
+    "0xcf908104",
+    "0x0006010a",
+    "0x01000002"
+   ],
+   "status": "excluded",
+   "reason": "X slot v_dual_min_num_f64 (an FP slot: MODE flags and FP status); the VOPD family takes the integer and move slots"
   }
  ]
 }

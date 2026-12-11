@@ -281,6 +281,70 @@ def vfp(where, i, common):
             f"{ss[1][1]}", [("v", r)])
 
 
+# The VOPD slot operations the VOPD family takes (RjIsa.Logic.Cdna5.Auto.Vopd): slot opcode ->
+# (mnemonic, SlotOk lemma, lane function; None for BITOP2, whose lane function takes the truth
+# table, and for the move, whose `src1` is not read).
+VOPD_SLOTS = {
+    8: ("v_dual_mov_b32", "slotOk_mov", None),
+    16: ("v_dual_add_nc_u32", "slotOk_add", "addNc"),
+    17: ("v_dual_lshlrev_b32", "slotOk_lshlrev", "lane_lshlrev_b32"),
+    18: ("v_dual_bitop2_b32", "slotOk_bitop2", None),
+    20: ("v_dual_sub_nc_u32", "slotOk_sub", "lane_sub_nc_u32"),
+    21: ("v_dual_lshrrev_b32", "slotOk_lshrrev", "lane_lshrrev_b32"),
+    22: ("v_dual_ashrrev_i32", "slotOk_ashrrev", "lane_ashrrev_i32"),
+    23: ("v_dual_max_i32", "slotOk_max", "lane_max_i32"),
+    24: ("v_dual_min_i32", "slotOk_min", "lane_min_i32"),
+}
+# The other slot operations (Glue.Cdna5.Vopd.op*) and why the family does not take them
+# (docs/auto.md, "Limits").
+VOPD_FP_SLOTS = {0: "fmac_f32", 1: "fmaak_f32", 2: "fmamk_f32", 3: "mul_f32", 4: "add_f32",
+                 5: "sub_f32", 6: "subrev_f32", 7: "mul_dx9_zero_f32", 10: "max_num_f32",
+                 11: "min_num_f32", 19: "fma_f32", 32: "fma_f64", 33: "add_f64", 34: "mul_f64",
+                 35: "max_num_f64", 36: "min_num_f64"}
+
+
+def vopd_slot(where, name, x):
+    """(lane function, source terms, SlotOk proof, destination VGPR) of one VOPD slot."""
+    op = x["op"]
+    if op in VOPD_FP_SLOTS:
+        raise Fail(f"{where}: {name} slot v_dual_{VOPD_FP_SLOTS[op]} (an FP slot: MODE flags and "
+                   "FP status); the VOPD family takes the integer and move slots")
+    if op == 9:
+        raise Fail(f"{where}: {name} slot v_dual_cndmask_b32 (reads VCC or an SGPR lane mask); "
+                   "the VOPD family takes the integer and move slots")
+    if op not in VOPD_SLOTS:
+        raise Fail(f"{where}: {name} slot opcode {op} outside the VOPD slot switch")
+    mn, lem, lane = VOPD_SLOTS[op]
+    r = x["dst"]["vgpr"]
+    a = src_term(x["src0"])
+    b = src_term(x["src1"]) if op != 8 else ("(.const 0)", None)
+    if x["wide"] or r is None or a is None or b is None:
+        raise Fail(f"{where}: {name} slot {mn} operands outside the VOPD family (destination not "
+                   "a 32-bit VGPR or a source not a VGPR, SGPR s0-s101 or constant)")
+    if op == 8:
+        return "movL", [a[0], b[0]], f"({lem} (by decide) (by decide) (by decide) {a[1]})", r
+    checks = "(by decide) " * (7 if op == 18 else 3)
+    if op == 18:
+        t = x["imm"]
+        if t >> 8:
+            raise Fail(f"{where}: {name} slot {mn} truth table 0x{t:x} outside 8 bits")
+        lane = f"(bitop2L 0x{t:x}#64)"
+    return lane, [a[0], b[0]], f"({lem} {checks}{a[1]} {b[1]})", r
+
+
+def vopd(where, v, common):
+    """A VOPD/VOPD3 instance (`instOk_vopd`): both slots integer or move slots with 32-bit VGPR
+    destinations and lane sources, and the decode-time operand check passing."""
+    if v["invalid"]:
+        raise Fail(f"{where}: invalid VOPD operand combination (bank conflict or scalar inputs: "
+                   "undefined behaviour); the VOPD family takes valid pairs")
+    fx, sx, px, rx = vopd_slot(where, "X", v["x"])
+    fy, sy, py, ry = vopd_slot(where, "Y", v["y"])
+    return (f"(wVopd {rx} {fx} {' '.join(sx)} {ry} {fy} {' '.join(sy)})",
+            f"instOk_vopd {common} rfl rfl rfl rfl (by decide) {px} {py}",
+            [("v", rx), ("v", ry)])
+
+
 def family(i, asm, tag):
     """(writes term, InstOk proof text, written cells) of one described instruction: a written
     cell is ("v", r) for VGPR r, ("s", k) for SGPR k, ("status",) for SCC, ("vcclo",) and
@@ -301,6 +365,8 @@ def family(i, asm, tag):
         return "wNone", f"instOk_empty {common} (fun _ => rfl)", []
     if i.get("salu") is not None:
         return salu(where, i["salu"], common)
+    if i.get("vopd") is not None:
+        return vopd(where, i["vopd"], common)
     v = i.get("vint")
     if v is None and class_family(i["cls"]) == "VFP":
         return vfp(where, i, common)
@@ -325,9 +391,18 @@ def family(i, asm, tag):
             raise Fail(f"{where}: operands outside the permlane16 family (VGPR source and "
                        "destination, SGPR selectors)")
         a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
-        return (f"(wPerm {cross} {r} {a} {k1} {k2})",
-                f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl rfl",
-                [("v", r)])
+        mv = int(((v.get("mods") or {}).get("mods")) or "0x0", 16)
+        if mv & ~3:
+            raise Fail(f"{where}: modifier word {mv:#x} beyond FI and BOUND_CTRL; the "
+                       "permlane16 family takes FI and BOUND_CTRL only")
+        if mv == 0:
+            return (f"(wPerm {cross} {r} {a} {k1} {k2})",
+                    f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl "
+                    "rfl", [("v", r)])
+        fi, bc = ("true" if mv & 1 else "false"), ("true" if mv & 2 else "false")
+        return (f"(wPermFb {cross} {fi} {r} {a} {k1} {k2})",
+                f"instOk_permFb {cross} {fi} {bc} rfl {common} rfl rfl rfl (by body_rfl) rfl "
+                "rfl rfl rfl", [("v", r)])
     if shape.startswith("permlane16") and shape.endswith("_var"):
         raise Fail(f"{where}: lane op with per-lane VGPR selectors; the permlane16 family takes "
                    "SGPR selectors")
@@ -671,7 +746,8 @@ def wf_text(tag, prog):
 # The explicit arguments of each family's `waitFree_` lemma
 # (RjIsa/Logic/Cdna5/Auto/MachineRel.lean).
 WF_ARGS = {"wNone": 0, "wUnary": 3, "wBinary": 4, "wBinaryL": 4, "wTernary": 5, "wPerm": 5,
-           "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5}
+           "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5, "wVopd": 8,
+           "wPermFb": 6}
 
 
 def nw_args(w):
@@ -686,6 +762,8 @@ def nw_args(w):
         return " (fun _ => rfl) _ _ _ _"
     if parts[0] == "wPerm":
         return " _ (fun _ => rfl) _ _ _"
+    if parts[0] == "wPermFb":
+        return " _ _ (fun _ => rfl) _ _ _"
     if parts[0] == "wCnd":
         return " (fun _ => rfl) _ _ _"
     if parts[0] == "wSalu":
@@ -696,6 +774,8 @@ def nw_args(w):
         return " (fun _ => rfl) rfl rfl _ _ _ _ _"
     if parts[0] == "wVfpB":
         return " (fun _ => rfl) _ _ _ _"
+    if parts[0] == "wVopd":
+        return " (fun _ => rfl) (fun _ => rfl) _ _ _ _ _ _"
     raise Fail(f"no footprint lemma for {w}")
 
 

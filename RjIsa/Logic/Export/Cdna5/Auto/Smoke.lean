@@ -4,11 +4,11 @@ import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
 
 /-!
-# Automated region proofs on gfx1250: one instance per covered VINT, SALU and VFP class
+# Automated region proofs on gfx1250: one instance per covered class and VOPD slot operation
 
-For every VINT, SALU and VFP class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the
-`InstOk` of its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for
-it in a corpus pair.
+For every VINT, SALU and VFP class and every VOPD slot operation
+oracle/isadiff/cdna5/auto/coverage.json lists as covered, the `InstOk` of its sample instruction,
+proved by the family lemma tools/isadiff/auto5.py picks for it in a corpus pair.
 -/
 
 set_option maxRecDepth 100000
@@ -1629,5 +1629,86 @@ theorem c974 (b : BitVec 64) :
   instOk_vfpB0 (d := { cls := 974, words := #[0xd7660001#32, 0x2020702#32] }) (by decide)
     (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_maximum (by vfp_body_rfl) rfl
     (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_dual_mov_b32 v1, v2 :: v_dual_mov_b32 v4, v5` (class 0 VOPD, slot operation 8 V_DUAL_MOV_B32) -/
+theorem vopd8 (b : BitVec 64) :
+    InstOk b #[0xca100102#32, 0x1040105#32] 0 2
+      (wVopd 1 movL (.vgpr 2) (.const 0) 4 movL (.vgpr 5) (.const 0)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xca100102#32, 0x1040105#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+
+/-- `v_dual_add_nc_u32 v1, v2, v3 :: v_dual_mov_b32 v4, v5` (class 0 VOPD, slot operation 16 V_DUAL_ADD_NC_U32) -/
+theorem vopd16 (b : BitVec 64) :
+    InstOk b #[0xcf408102#32, 0x30105#32, 0x4000001#32] 0 3
+      (wVopd 1 addNc (.vgpr 2) (.vgpr 3) 4 movL (.vgpr 5) (.const 0)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xcf408102#32, 0x30105#32, 0x4000001#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_add (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+
+/-- `v_dual_lshlrev_b32 v1, v2, v3 :: v_dual_mov_b32 v4, v5` (class 0 VOPD, slot operation 17 V_DUAL_LSHLREV_B32) -/
+theorem vopd17 (b : BitVec 64) :
+    InstOk b #[0xcf448102#32, 0x30105#32, 0x4000001#32] 0 3
+      (wVopd 1 lane_lshlrev_b32 (.vgpr 2) (.vgpr 3) 4 movL (.vgpr 5) (.const 0)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xcf448102#32, 0x30105#32, 0x4000001#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_lshlrev (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+
+/-- `v_dual_mov_b32 v4, v5 :: v_dual_bitop2_b32 v1, v2, v3 bitop3:0x6c` (class 0 VOPD, slot operation 18 V_DUAL_BITOP2_B32) -/
+theorem vopd18 (b : BitVec 64) :
+    InstOk b #[0xcf212105#32, 0x102#32, 0x16c0304#32] 0 3
+      (wVopd 4 movL (.vgpr 5) (.const 0) 1 (bitop2L 0x6c#64) (.vgpr 2) (.vgpr 3)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xcf212105#32, 0x102#32, 0x16c0304#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+    (slotOk_bitop2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+
+/-- `v_dual_sub_nc_u32 v1, v2, v3 :: v_dual_mov_b32 v4, v5` (class 0 VOPD, slot operation 20 V_DUAL_SUB_NC_U32) -/
+theorem vopd20 (b : BitVec 64) :
+    InstOk b #[0xcf508102#32, 0x30105#32, 0x4000001#32] 0 3
+      (wVopd 1 lane_sub_nc_u32 (.vgpr 2) (.vgpr 3) 4 movL (.vgpr 5) (.const 0)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xcf508102#32, 0x30105#32, 0x4000001#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_sub (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+
+/-- `v_dual_lshrrev_b32 v1, v2, v3 :: v_dual_mov_b32 v4, v5` (class 0 VOPD, slot operation 21 V_DUAL_LSHRREV_B32) -/
+theorem vopd21 (b : BitVec 64) :
+    InstOk b #[0xcf548102#32, 0x30105#32, 0x4000001#32] 0 3
+      (wVopd 1 lane_lshrrev_b32 (.vgpr 2) (.vgpr 3) 4 movL (.vgpr 5) (.const 0)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xcf548102#32, 0x30105#32, 0x4000001#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_lshrrev (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+
+/-- `v_dual_ashrrev_i32 v1, v2, v3 :: v_dual_mov_b32 v4, v5` (class 0 VOPD, slot operation 22 V_DUAL_ASHRREV_I32) -/
+theorem vopd22 (b : BitVec 64) :
+    InstOk b #[0xcf588102#32, 0x30105#32, 0x4000001#32] 0 3
+      (wVopd 1 lane_ashrrev_i32 (.vgpr 2) (.vgpr 3) 4 movL (.vgpr 5) (.const 0)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xcf588102#32, 0x30105#32, 0x4000001#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_ashrrev (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+
+/-- `v_dual_mov_b32 v4, v5 :: v_dual_max_i32 v1, v2, v3` (class 0 VOPD, slot operation 23 V_DUAL_MAX_I32) -/
+theorem vopd23 (b : BitVec 64) :
+    InstOk b #[0xca2e0105#32, 0x4000702#32] 0 2
+      (wVopd 4 movL (.vgpr 5) (.const 0) 1 lane_max_i32 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xca2e0105#32, 0x4000702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+    (slotOk_max (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
+
+/-- `v_dual_mov_b32 v4, v5 :: v_dual_min_i32 v1, v2, v3` (class 0 VOPD, slot operation 24 V_DUAL_MIN_I32) -/
+theorem vopd24 (b : BitVec 64) :
+    InstOk b #[0xca300105#32, 0x4000702#32] 0 2
+      (wVopd 4 movL (.vgpr 5) (.const 0) 1 lane_min_i32 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vopd (d := { cls := 0, words := #[0xca300105#32, 0x4000702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl rfl (by decide)
+    (slotOk_mov (by decide) (by decide) (by decide) (srcIs_reg (by decide)))
+    (slotOk_min (by decide) (by decide) (by decide) (srcIs_reg (by decide)) (srcIs_reg (by decide)))
 
 end RjIsa.Logic.Export.Cdna5.Auto.Smoke

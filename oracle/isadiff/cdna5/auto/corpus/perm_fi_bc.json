@@ -1,0 +1,11 @@
+{
+ "name": "perm_fi_bc",
+ "title": "PERMLANEX16 with FI, BOUND_CTRL clear vs set (FI reads every source lane)",
+ "old": [
+  "v_permlanex16_b32 v0, v1, s0, s1 op_sel:[1,0]"
+ ],
+ "new": [
+  "v_permlanex16_b32 v0, v1, s0, s1 op_sel:[1,1]"
+ ],
+ "entry_vgprs": 2
+}
