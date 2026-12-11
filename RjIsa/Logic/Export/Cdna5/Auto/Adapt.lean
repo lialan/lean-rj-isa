@@ -3,6 +3,7 @@ import RjIsa.Logic.Export.Cdna5.Adapt
 import RjIsa.Logic.Cdna5.Auto.Family
 import RjIsa.Logic.Cdna5.Auto.Ternary
 import RjIsa.Logic.Cdna5.Auto.SaluLanes
+import RjIsa.Logic.Cdna5.Auto.Cmp
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -96,6 +97,27 @@ theorem nw_wSalu {W : Footprint} {d : Option Nat} {c : Bool}
       simp only [Bool.not_true, Bool.false_or] at hc
       rw [hc] at hx
       cases hx
+
+theorem nw_wCmp {W : Footprint} {x : Cell} {hi : Bool} (hW : W x = true)
+    (hh : (!hi || W .vccHi) = true) (P : BitVec 32 → BitVec 32 → Bool) (a b : SrcK) :
+    ∀ (s : WaveState cfg) y, W y = false → Loc.cell y ∉ writeSet (wCmp x hi P a b s) := by
+  intro s y hy hm
+  unfold wCmp wMask at hm
+  simp only [writeSet, List.flatMap_cons, Write.word, Write.locs, List.mem_append,
+    List.mem_singleton, Loc.cell.injEq] at hm
+  rcases hm with hm | hm
+  · subst hm
+    rw [hW] at hy
+    cases hy
+  · cases hi with
+    | false => simp at hm
+    | true =>
+      simp only [↓reduceIte, List.flatMap_cons, List.flatMap_nil, List.append_nil, Write.locs,
+        List.mem_singleton, Loc.cell.injEq] at hm
+      subst hm
+      simp only [Bool.not_true, Bool.false_or] at hh
+      rw [hh] at hy
+      cases hy
 
 /-- The issue at word `k` writes plain cells inside `W`. -/
 def StepAtA (b : BitVec 64) (code : Array (BitVec 32)) (W : Footprint) (k n : Nat) : Prop :=

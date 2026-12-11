@@ -1,0 +1,16 @@
+{
+ "name": "neg_cmp_lt_swap",
+ "title": "negative check of cmp_gt_lt_swap: the operands swapped without the predicate",
+ "old": [
+  "v_cmp_lt_u32_e32 vcc_lo, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, 1, vcc_lo"
+ ],
+ "new": [
+  "v_cmp_lt_u32_e32 vcc_lo, v1, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, 1, vcc_lo"
+ ],
+ "entry_vgprs": 2,
+ "negative": true
+}

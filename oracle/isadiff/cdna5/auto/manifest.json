@@ -277,6 +277,36 @@
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cndmask_not_cond.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
    "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/cmp_gt_lt_swap",
+   "region": "r0",
+   "module": "Corpus_cmp_gt_lt_swap",
+   "title": "corpus cmp_gt_lt_swap (gfx1250): VINT compare: V_CMP_GT_U32 (VOPC) as V_CMP_LT_U32 with swapped operands, VCC read by V_CNDMASK_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cmp_gt_lt_swap.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/cmp_eq_sgpr_commute",
+   "region": "r0",
+   "module": "Corpus_cmp_eq_sgpr_commute",
+   "title": "corpus cmp_eq_sgpr_commute (gfx1250): VINT compare: V_CMP_EQ_U32 (VOP3, SGPR mask) with commuted operands, read by V_CNDMASK_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cmp_eq_sgpr_commute.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/cmp_ge_le_i32_max",
+   "region": "r0",
+   "module": "Corpus_cmp_ge_le_i32_max",
+   "title": "corpus cmp_ge_le_i32_max (gfx1250): VINT compare: signed V_CMP_GE_I32 as V_CMP_LE_I32 with swapped operands, selecting the maximum",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/cmp_ge_le_i32_max.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
   }
  ]
 }

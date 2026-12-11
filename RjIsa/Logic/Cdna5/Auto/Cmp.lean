@@ -284,6 +284,10 @@ def wCmp (x : Cell) (hi : Bool) (P : BitVec 32 → BitVec 32 → Bool) (a b : Sr
     (s : WaveState cfg) : List Write :=
   wMask x hi (cmpMask ((execOf s).setWidth 32) fun l => P (srcV s a l) (srcV s b l))
 
+theorem okWrite_vccLo (v : BitVec 32) : okWrite (.word .vccLo v) = true := rfl
+
+theorem okWrite_vccHi0 : okWrite (.bits .vccHi 0 0) = true := rfl
+
 theorem okWrite_word (x : Cell) (v w : BitVec 32) : okWrite (.word x v) = okWrite (.word x w) :=
   rfl
 

@@ -154,7 +154,8 @@ def src_term(o):
 
 def family(i, asm, tag):
     """(writes term, InstOk proof text, written cells) of one described instruction: a written
-    cell is ("v", r) for VGPR r, ("s", k) for SGPR k, ("status",) for SCC."""
+    cell is ("v", r) for VGPR r, ("s", k) for SGPR k, ("status",) for SCC, ("vcclo",) and
+    ("vcchi",) for VCC."""
     k, n = i["k"], i.get("n")
     mn = asm.split()[0] if asm else f"class {i.get('cls')}"
     where = f"instruction {k} ({tag}) {mn}"
@@ -181,6 +182,8 @@ def family(i, asm, tag):
         return lanewise(where, shape, entry, v, common, dsts, srcs)
     if shape == "cndmask":
         return cndmask(where, entry, v, common)
+    if shape == "cmp":
+        return compare(where, entry, v, common)
     if shape in ("permlane16", "permlane16_x"):
         cross = "true" if shape.endswith("_x") else "false"
         r = dsts[0]["vgpr"] if dsts else None
@@ -276,6 +279,53 @@ def cndmask(where, entry, v, common):
     return (f"(wCnd {r} {a[0]} {b[0]} {x})",
             f"instOk_cnd {common} rfl rfl rfl mirrorC_cndmask (by body_rfl) rfl {a[1]} {b[1]} "
             f"{cp}", [("v", r)])
+
+
+# The 32-bit integer compare entries (RjIsa.Logic.Cdna5.Auto.Cmp): entry -> (mirror lemma, lane
+# predicate).
+MIRROR_K = {
+    f"rj_arith_v_cmp_{p}_{t}32_w32": (f"mirrorK_{p}_{t}32",
+                                      f"icmp {'true' if t == 'i' else 'false'} .{q}")
+    for p, q in (("eq", "equal"), ("ne", "notEqual"), ("lt", "less"), ("le", "lessEqual"),
+                 ("gt", "greater"), ("ge", "greaterEqual"))
+    for t in ("u", "i")
+}
+
+
+def compare(where, entry, v, common):
+    """A 32-bit integer compare (`instOk_cmp`): VOPC commits to VCC, VOP3 to an SGPR."""
+    c = v.get("cmp") or {}
+    if v.get("modpath"):
+        raise Fail(f"{where}: DPP/SDWA encoding (modifier path); the compare family takes the "
+                   "plain encodings")
+    if int(c.get("mods", "0x0"), 16):
+        raise Fail(f"{where}: modifier word {c['mods']}; the compare family takes a zero modifier "
+                   "word")
+    if c.get("bits") != ["32", "32"] and c.get("bits") != [32, 32]:
+        raise Fail(f"{where}: {c.get('bits')}-bit sources; the compare family takes 32-bit "
+                   "integer compares")
+    if c.get("constant"):
+        raise Fail(f"{where}: constant predicate (V_CMP_F/T reads no source)")
+    if entry not in MIRROR_K:
+        raise Fail(f"{where}: no compare mirror lemma for {entry} (the family takes the 32-bit "
+                   "integer EQ/NE/LT/LE/GT/GE entries)")
+    lem, pred = MIRROR_K[entry]
+    a, b = src_term(c["a"]), src_term(c["b"])
+    if a is None or b is None:
+        raise Fail(f"{where}: a source not a VGPR, SGPR s0-s101 or constant")
+    if c["commit"] == "vcc":
+        x, hi, pc, cells = ".vccLo", "true", "(commitIs_vcc _ rfl _)", [("vcclo",), ("vcchi",)]
+    elif c["commit"] == "sdst":
+        k = c["sd"]["sdst"]
+        if k is None:
+            raise Fail(f"{where}: scalar destination not an SGPR s0-s101 (VCC_LO through VOP3 is "
+                       "outside the family)")
+        x, hi, pc, cells = f"(.sgpr {k})", "false", "(commitIs_sdst _ rfl (by decide))", [("s", k)]
+    else:
+        raise Fail(f"{where}: CMPX commits EXEC (not a plain issue)")
+    return (f"(wCmp {x} {hi} ({pred}) {a[0]} {b[0]})",
+            f"instOk_cmp {common} rfl rfl rfl {lem} (by body_rfl) (by decide) {a[1]} {b[1]} {pc} "
+            "(by decide)", cells)
 
 
 # The SALU shapes (RjIsa.Logic.Cdna5.Auto.Salu `SShape`): the operand of the destination SGPR,
@@ -381,6 +431,8 @@ def nw_args(w):
         return " (fun _ => rfl) _ _ _"
     if parts[0] == "wSalu":
         return " rfl rfl _ _ _"
+    if parts[0] == "wCmp":
+        return " rfl rfl _ _ _"
     raise Fail(f"no footprint lemma for {w}")
 
 
@@ -388,10 +440,12 @@ def footprint(tag, cells):
     vgprs = sorted(c[1] for c in cells if c[0] == "v")
     sgprs = sorted(c[1] for c in cells if c[0] == "s")
     status = ("status",) in cells
+    vcc = [c[0] for c in cells if c[0] in ("vcclo", "vcchi")]
     cond = " || ".join(f"r == {r}" for r in vgprs) or "false"
     what = "the VGPRs it writes"
-    if sgprs or status:
-        what = "the VGPRs, SGPRs" + (" and STATUS" if status else "") + " it writes"
+    if sgprs or status or vcc:
+        what = "the VGPRs, SGPRs" + (", VCC" if vcc else "") + \
+            (" and STATUS" if status else "") + " it writes"
     text = (f"/-- The {tag} side's footprint: the PC and {what}. -/\n"
             f"def {tag}Fp : RjIsa.Logic.Export.Footprint\n"
             f"  | .pcLo | .pcHi => true\n"
@@ -400,15 +454,23 @@ def footprint(tag, cells):
         text += f"  | .sgpr k => {' || '.join(f'k == {k}' for k in sgprs)}\n"
     if status:
         text += "  | .status => true\n"
+    if "vcclo" in vcc:
+        text += "  | .vccLo => true\n"
+    if "vcchi" in vcc:
+        text += "  | .vccHi => true\n"
     return text + "  | _ => false\n"
 
 
+CELL_TEXT = {"status": ".status", "vcclo": ".vccLo", "vcchi": ".vccHi"}
+CELL_NAME = {"status": "SCC", "vcclo": "VCC_LO", "vcchi": "VCC_HI"}
+
+
 def cell_text(c):
-    return f"(.sgpr {c[1]})" if c[0] == "s" else ".status"
+    return f"(.sgpr {c[1]})" if c[0] == "s" else CELL_TEXT[c[0]]
 
 
 def cell_name(c):
-    return f"s{c[1]}" if c[0] == "s" else "SCC"
+    return f"s{c[1]}" if c[0] == "s" else CELL_NAME[c[0]]
 
 
 def out_cells(g):
@@ -421,6 +483,11 @@ def out_cells(g):
             out.append(("s", int(m.group(1))))
         elif it.startswith(".key .scc "):
             out.append(("status",))
+        else:
+            v = re.fullmatch(r"\.cell \.(vccLo|vccHi)", it) or \
+                re.fullmatch(r"\.key \(\.cell \.(vccLo|vccHi)\) \S+", it)
+            if v:
+                out.append((v.group(1).lower(),))
     return out
 
 

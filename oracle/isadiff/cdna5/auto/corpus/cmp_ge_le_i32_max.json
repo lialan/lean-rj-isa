@@ -1,0 +1,15 @@
+{
+ "name": "cmp_ge_le_i32_max",
+ "title": "VINT compare: signed V_CMP_GE_I32 as V_CMP_LE_I32 with swapped operands, selecting the maximum",
+ "old": [
+  "v_cmp_ge_i32_e32 vcc_lo, v1, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e32 v0, v0, v1, vcc_lo"
+ ],
+ "new": [
+  "v_cmp_le_i32_e32 vcc_lo, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e32 v0, v0, v1, vcc_lo"
+ ],
+ "entry_vgprs": 2
+}

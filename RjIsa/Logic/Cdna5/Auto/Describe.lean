@@ -97,6 +97,18 @@ def cndInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
         | .sgpr sl => opnd (op sl)) ++ "}"
   | _ => "null"
 
+/-- The `v_cmp` operands: the modifier word, the source widths, the constant flag, the commit
+(`"vcc"`, `"exec"`, `"sdst"`), the sources and the scalar destination. -/
+def cmpInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
+  | .cmp _ bA bB k mods a b commit sd =>
+    let ss := Src.ofList i.srcs
+    let op := fun s => (Hand.Cdna5.Vint.slotSrc ss i.dsts s).o
+    "{\"mods\":" ++ jhex64 (Hand.Cdna5.Vint.evalMods d ss i.dsts mods) ++ ",\"bits\":" ++
+      jlist [toString bA, toString bB] ++ ",\"constant\":" ++ jbool k ++ ",\"commit\":" ++
+      jstr (match commit with | .vcc => "vcc" | .exec => "exec" | .sdst => "sdst") ++
+      ",\"a\":" ++ opnd (op a) ++ ",\"b\":" ++ opnd (op b) ++ ",\"sd\":" ++ opnd (op sd) ++ "}"
+  | _ => "null"
+
 def sshapeTag : SShape → String
   | .s1 => "s1" | .s1c => "s1c" | .s2 => "s2" | .s2c => "s2c" | .scmp => "scmp" | .sci => "sci"
   | .csel => "csel"
@@ -126,7 +138,8 @@ def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
   let vint := match (Families.Cdna5.Gen.VintIndex.bucket (d.cls / 32)).lookup d.cls with
     | some sp => "{\"entry\":" ++ jstr sp.entry ++ ",\"shape\":" ++ shapeTag sp.shape ++
         ",\"mods\":" ++ shapeMods d i sp.shape ++ ",\"modpath\":" ++
-        jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ ",\"cnd\":" ++ cndInfo d i sp.shape ++ "}"
+        jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ ",\"cnd\":" ++ cndInfo d i sp.shape ++
+        ",\"cmp\":" ++ cmpInfo d i sp.shape ++ "}"
     | none => "null"
   let empty := match bodyRun d s0 with
     | .ok r => r.writes.isEmpty && r.causes == 0 && r.events.isEmpty
