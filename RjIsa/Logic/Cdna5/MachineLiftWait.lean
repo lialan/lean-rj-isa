@@ -16,7 +16,7 @@ What a completion does to the counters: `releaseCounter` on a running wave appli
 rocjitsu build wraps a counter at zero to 255 (`RjIsa/State/Types.lean`,
 `WaitCounters.decrement`). So completions do not only lower the counters: the completion of a
 counter the wave does not hold raises it to 255, after which every wait on it stalls, and a
-theorem for any inputs fails for a region that waits. The lift takes as part of its precondition
+statement for any inputs fails for a region that waits. The lift takes as part of its precondition
 that the completions from the entry step on keep the counters in `Q` (`RelIn`). For the sets of
 counters that satisfy given targets that follows from `RelDec`, no completion raising a counter
 above its entry value (no completion of a counter at zero), because `WaitTarget.satisfied` is

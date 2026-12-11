@@ -155,8 +155,8 @@ theorem readyW_of_preWait {k : Contract} {ws T : List WaitTarget} (hT : ∀ t �
     (h : PreWait k ws s) : ReadyW T s :=
   ⟨ready_of_preInflight hb h.inflight, List.all_eq_true.2 fun t ht => h.waits t (hT t ht)⟩
 
-/-- **Exported gfx1250 goal from generated programs that wait**: `goal_of_auto'` for the V5
-theorem over `ReadyW T`, for any satisfiable precondition `R` implying `ReadyW T`. -/
+/-- **Exported gfx1250 goal from generated programs that wait**: `goal_of_auto'` for the V5 theorem
+over `ReadyW T`, for any satisfiable precondition `R` implying `ReadyW T`. -/
 theorem goal_of_autoW {R : WaveState cfg → Prop} {k : Contract} {T : List WaitTarget}
     {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)} {cs : List Cell} {rs : List Nat}
     {xs : List Cell} {W₁ W₂ : Footprint} {Q₁ Q₂ : List (Nat × Nat)}
@@ -170,8 +170,8 @@ theorem goal_of_autoW {R : WaveState cfg → Prop} {k : Contract} {T : List Wait
     hsat hpre hcs hxs hp₁.modifies hp₂.modifies (fun _ hs => hp₁.init (hpre _ hs))
     (fun _ hs => hp₂.init (hpre _ hs)) hp₁.pc hp₂.pc hok)
 
-/-- **The keep-inactive clause from generated programs that wait**: `keep_of_auto` for the V5
-theorem over `ReadyW T`, for any precondition `R` implying `ReadyW T`. -/
+/-- **The keep-inactive clause from generated programs that wait**: `keep_of_auto` for the
+V5 theorem over `ReadyW T`, for any precondition `R` implying `ReadyW T`. -/
 theorem keep_of_autoW {R : WaveState cfg → Prop} {T : List WaitTarget}
     {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)} {cs : List Cell} {rs ks : List Nat}
     {W₁ W₂ : Footprint} {Q₁ Q₂ : List (Nat × Nat)}
