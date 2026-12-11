@@ -879,5 +879,323 @@
   "line": "PROVED",
   "seconds": 15.8,
   "status": "PROVED"
+ },
+ "Pr251310_bfe_i32_arg_imm_arg_gisel": {
+  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch": {
+  "forms": {
+   "new": [
+    [
+     143,
+     1
+    ],
+    [
+     212,
+     1
+    ],
+    [
+     227,
+     1
+    ]
+   ],
+   "old": [
+    [
+     143,
+     1
+    ],
+    [
+     212,
+     1
+    ],
+    [
+     227,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 21.5,
+  "status": "PROVED"
+ },
+ "Pr251310_bfe_i32_offset_72_width_8": {
+  "forms": {
+   "new": [
+    [
+     777,
+     2
+    ]
+   ],
+   "old": [
+    [
+     777,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 17.5,
+  "status": "PROVED"
+ },
+ "Pr251310_bfe_i32_offset_72_width_8_gisel": {
+  "forms": {
+   "new": [
+    [
+     777,
+     2
+    ]
+   ],
+   "old": [
+    [
+     777,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 14.3,
+  "status": "PROVED"
+ },
+ "Pr251310_bfe_u32_arg_imm_arg_gisel": {
+  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch": {
+  "forms": {
+   "new": [
+    [
+     143,
+     1
+    ],
+    [
+     212,
+     1
+    ],
+    [
+     226,
+     1
+    ]
+   ],
+   "old": [
+    [
+     143,
+     1
+    ],
+    [
+     212,
+     1
+    ],
+    [
+     226,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 20.4,
+  "status": "PROVED"
+ },
+ "Pr251310_bfe_u32_offset_72_width_8": {
+  "forms": {
+   "new": [
+    [
+     776,
+     2
+    ]
+   ],
+   "old": [
+    [
+     776,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 15.1,
+  "status": "PROVED"
+ },
+ "Pr251310_bfe_u32_offset_72_width_8_gisel": {
+  "forms": {
+   "new": [
+    [
+     776,
+     2
+    ]
+   ],
+   "old": [
+    [
+     776,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 14.2,
+  "status": "PROVED"
+ },
+ "Pr251310_s_bfe_i32_offset_72_width_8": {
+  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Pr251310_s_bfe_i32_offset_72_width_8_noprefetch": {
+  "forms": {
+   "new": [
+    [
+     227,
+     2
+    ]
+   ],
+   "old": [
+    [
+     227,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 23.9,
+  "status": "PROVED"
+ },
+ "Pr251310_s_bfe_u32_offset_72_width_8": {
+  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
+  "seconds": 0.0,
+  "status": "FAILED"
+ },
+ "Pr251310_s_bfe_u32_offset_72_width_8_noprefetch": {
+  "forms": {
+   "new": [
+    [
+     226,
+     2
+    ]
+   ],
+   "old": [
+    [
+     226,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 22.2,
+  "status": "PROVED"
+ },
+ "Pr251310_v_bfe_i32_offset_32_width_8_gisel": {
+  "forms": {
+   "new": [
+    [
+     777,
+     2
+    ]
+   ],
+   "old": [
+    [
+     777,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 15.1,
+  "status": "PROVED"
+ },
+ "Pr251310_v_bfe_i32_offset_72_width_8": {
+  "forms": {
+   "new": [
+    [
+     777,
+     2
+    ]
+   ],
+   "old": [
+    [
+     777,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 13.9,
+  "status": "PROVED"
+ },
+ "Pr251310_v_bfe_i32_offset_72_width_8_gisel": {
+  "forms": {
+   "new": [
+    [
+     777,
+     2
+    ]
+   ],
+   "old": [
+    [
+     777,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 15.0,
+  "status": "PROVED"
+ },
+ "Pr251310_v_bfe_u32_offset_32_width_8_gisel": {
+  "forms": {
+   "new": [
+    [
+     776,
+     2
+    ]
+   ],
+   "old": [
+    [
+     776,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 14.1,
+  "status": "PROVED"
+ },
+ "Pr251310_v_bfe_u32_offset_72_width_8": {
+  "forms": {
+   "new": [
+    [
+     776,
+     2
+    ]
+   ],
+   "old": [
+    [
+     776,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 15.4,
+  "status": "PROVED"
+ },
+ "Pr251310_v_bfe_u32_offset_72_width_8_gisel": {
+  "forms": {
+   "new": [
+    [
+     776,
+     2
+    ]
+   ],
+   "old": [
+    [
+     776,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 14.1,
+  "status": "PROVED"
  }
 }

@@ -1,0 +1,218 @@
+{
+ "gfx1250/sdag": {
+  "sbfe.ll": {
+   "functions": 53,
+   "differ": [
+    "bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "ubfe.ll": {
+   "functions": 56,
+   "differ": [
+    "bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "gisel_sbfe.ll": {
+   "functions": 52,
+   "differ": [
+    "s_bfe_i32_offset_72_width_8",
+    "v_bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {
+    "s_bfe_i32_arg_arg_arg": [
+     "unsupported non-compute shaders with HSA"
+    ],
+    "v_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_32": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_33": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_64": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "s_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.sbfe only supports i32",
+     "unsupported non-compute shaders with HSA"
+    ]
+   }
+  },
+  "gisel_ubfe.ll": {
+   "functions": 57,
+   "differ": [
+    "s_bfe_u32_offset_72_width_8",
+    "v_bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {
+    "s_bfe_i32_arg_arg_arg": [
+     "unsupported non-compute shaders with HSA"
+    ],
+    "v_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_32": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_33": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_64": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "s_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.ubfe only supports i32",
+     "unsupported non-compute shaders with HSA"
+    ]
+   }
+  }
+ },
+ "gfx1250/gisel": {
+  "sbfe.ll": {
+   "functions": 53,
+   "differ": [
+    "bfe_i32_arg_imm_arg",
+    "bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "ubfe.ll": {
+   "functions": 56,
+   "differ": [
+    "bfe_u32_arg_imm_arg",
+    "bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "gisel_sbfe.ll": {
+   "functions": 58,
+   "differ": [
+    "bfe_i32_arg_imm_arg",
+    "v_bfe_i32_offset_32_width_8",
+    "v_bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "gisel_ubfe.ll": {
+   "functions": 63,
+   "differ": [
+    "bfe_u32_arg_imm_arg",
+    "v_bfe_u32_offset_32_width_8",
+    "v_bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {}
+  }
+ },
+ "gfx950/sdag": {
+  "sbfe.ll": {
+   "functions": 53,
+   "differ": [
+    "bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "ubfe.ll": {
+   "functions": 56,
+   "differ": [
+    "bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "gisel_sbfe.ll": {
+   "functions": 52,
+   "differ": [
+    "s_bfe_i32_offset_72_width_8",
+    "v_bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {
+    "s_bfe_i32_arg_arg_arg": [
+     "unsupported non-compute shaders with HSA"
+    ],
+    "v_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_32": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_33": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_64": [
+     "llvm.amdgcn.sbfe only supports i32"
+    ],
+    "s_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.sbfe only supports i32",
+     "unsupported non-compute shaders with HSA"
+    ]
+   }
+  },
+  "gisel_ubfe.ll": {
+   "functions": 57,
+   "differ": [
+    "s_bfe_u32_offset_72_width_8",
+    "v_bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {
+    "s_bfe_i32_arg_arg_arg": [
+     "unsupported non-compute shaders with HSA"
+    ],
+    "v_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_32": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_33": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "v_bfe_i64_arg_arg_imm_width_64": [
+     "llvm.amdgcn.ubfe only supports i32"
+    ],
+    "s_bfe_i64_arg_arg_arg": [
+     "llvm.amdgcn.ubfe only supports i32",
+     "unsupported non-compute shaders with HSA"
+    ]
+   }
+  }
+ },
+ "gfx950/gisel": {
+  "sbfe.ll": {
+   "functions": 53,
+   "differ": [
+    "bfe_i32_arg_imm_arg",
+    "bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "ubfe.ll": {
+   "functions": 56,
+   "differ": [
+    "bfe_u32_arg_imm_arg",
+    "bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "gisel_sbfe.ll": {
+   "functions": 58,
+   "differ": [
+    "bfe_i32_arg_imm_arg",
+    "v_bfe_i32_offset_32_width_8",
+    "v_bfe_i32_offset_72_width_8"
+   ],
+   "rejected": {}
+  },
+  "gisel_ubfe.ll": {
+   "functions": 63,
+   "differ": [
+    "bfe_u32_arg_imm_arg",
+    "v_bfe_u32_offset_32_width_8",
+    "v_bfe_u32_offset_72_width_8"
+   ],
+   "rejected": {}
+  }
+ }
+}

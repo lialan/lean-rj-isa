@@ -1,0 +1,522 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "command": {
+    "argv": "/home/nod/isadiff-bot/var/tool/d5fbd6abb014/rj_isa_diff analyze --old before.s --new after.s --kernel v_bfe_u32_offset_72_width_8 --out case --llvm-bin /home/nod/rjisa-builds/p9-pr251310-llc/bin --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-vgprs 1 --entry-sgprs 0 --function-mode 0xf0 --context 0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "2bfa26736da33b75777d7e5f0fc330426af2fe765bbddc845e2d28c950ef4cc0",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "v_bfe_u32_offset_72_width_8",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x18",
+      "kernel_bytes": 24,
+      "reachable_insts": 4,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 1,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 0
+    },
+    "new": {
+      "label": "case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "94290a8ed02f22f4180a30a2b68f885b0df264e4e7a4ab0f1571991986ac168c",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "v_bfe_u32_offset_72_width_8",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x14",
+      "kernel_bytes": 20,
+      "reachable_insts": 4,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 1,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 0
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "before.s",
+      "input_sha256": "fb39583f025f122065829f066431ba45f5eafc5ad3b4668bbf91cf4f3a687aca",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
+          "exit_code": 0,
+          "elapsed_ns": 5465184
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 18115511
+        }
+      ],
+      "compile_ns": 23580695,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "new": {
+      "input": "after.s",
+      "input_sha256": "a102cdbf82023e3d19461565c7c7ff6e8e56a27ea9acbf8d3d4a2da0e53fd8b5",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
+          "exit_code": 0,
+          "elapsed_ns": 6689456
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 22100467
+        }
+      ],
+      "compile_ns": 28789923,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "changes": [
+    {
+      "hunk": 0,
+      "kind": "instruction",
+      "old_insts": 1,
+      "new_insts": 1,
+      "old": ["0x1308  v_bfe_u32 v0, v0, 0x48, 8"],
+      "new": ["0x1308  v_bfe_u32 v0, v0, 8, 8"]
+    }
+  ],
+  "unresolved": [],
+  "notes": [
+    {
+      "kind": "layout",
+      "what": "instruction layout shifted (no PC reads in either kernel)",
+      "semantic": false
+    }
+  ],
+  "regions": [
+    {
+      "id": "r0",
+      "status": "READY",
+      "reason": "",
+      "synthetic": false,
+      "hunks": [0],
+      "old": {
+        "begin_index": 2,
+        "end_index": 3,
+        "insts": [
+          {
+            "pc": "0x1308",
+            "words": ["0xd6100000", "0x0221ff00", "0x00000048"],
+            "asm": "v_bfe_u32 v0, v0, 0x48, 8"
+          }
+        ]
+      },
+      "new": {
+        "begin_index": 2,
+        "end_index": 3,
+        "insts": [
+          {
+            "pc": "0x1308",
+            "words": ["0xd6100000", "0x02211100"],
+            "asm": "v_bfe_u32 v0, v0, 8, 8"
+          }
+        ]
+      },
+      "contract": {
+        "target": "gfx1250",
+        "wave": "wave32",
+        "arithmetic": "default",
+        "mapping": "identity_at_common_cutpoint",
+        "entry_equal": "s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s48,s49,s50,s51,s52,s53,s54,s55,s64,s65,s66,s67,s68,s69,s70,s71,s80,s81,s82,s83,s84,s85,s86,s87,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,exec_lo,exec_hi",
+        "canary": "s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s40,s41,s42,s43,s44,s45,s46,s47,s56,s57,s58,s59,s60,s61,s62,s63,s72,s73,s74,s75,s76,s77,s78,s79,s88,s89,s90,s91,s92,s93,s94,s95,vcc_lo,vcc_hi,m0,scc",
+        "observable": "s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s48,s49,s50,s51,s52,s53,s54,s55,s64,s65,s66,s67,s68,s69,s70,s71,s80,s81,s82,s83,s84,s85,s86,s87,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,exec_lo,exec_hi",
+        "declared_writes_old": "",
+        "declared_writes_new": "",
+        "wide_reads": "",
+        "vgpr_count": 8,
+        "vgpr_entry_equal": "v0",
+        "vgpr_observable": "v0",
+        "vgpr_writes_old": "v0",
+        "vgpr_writes_new": "v0",
+        "vgpr_wide_reads": "",
+        "vgpr_active_lanes_only": "v0",
+        "vgpr_keep_inactive": "v0,v1,v2,v3,v4,v5,v6,v7",
+        "exec_nonzero": true,
+        "mode_old": "0x000000f0",
+        "mode_new": "0x000000f0",
+        "constraints": [],
+        "exit_mapping": "single fall-through exit after the last region instruction",
+        "pending_effects": "NONE",
+        "composition": "HOLDS",
+        "frame_preserved": ["status_except_scc", "mode", "trapsts", "ttmp[0:15]", "scratch_base", "s102", "s103", "wait_counters", "in_trap_handler", "wave_state", "sleep_cycles"],
+        "status": "ESTABLISHED",
+        "depends_on": [],
+        "sources": [
+          {
+            "what": "exec_nonzero: EXEC is the entry EXEC on every path to the region (a wave runs with at least one active lane)",
+            "source": "KernelModel forward may-written LocSet analysis"
+          },
+          {
+            "what": "lanes outside the entry EXEC (EXEC at the region's entry) reach the caller unchanged after the exit: a callable function keeps every VGPR's lanes inactive at the call site, so new keeps them where old does and writes old's values where old writes",
+            "source": "AMDGPU calling convention; KernelModel EXEC classes"
+          },
+          {
+            "what": "vector registers v0..v7 are tracked on all 64 lanes; vgpr_entry_equal/vgpr_observable come from VGPR liveness, in which a write never kills (lanes outside EXEC keep their value)",
+            "source": "KernelModel backward VSet liveness"
+          },
+          {
+            "what": "mode_old/mode_new = MODE at dispatch from each kernel descriptor's compute_pgm_rsrc1 (assembler defaults without a descriptor)",
+            "source": "kernel descriptor"
+          },
+          {
+            "what": "entry_equal = live-in(old) | live-in(new) at the region entry",
+            "source": "KernelModel backward LocSet liveness over BasicBlock::build_reachable CFG"
+          },
+          {
+            "what": "observable = live-out(old) | live-out(new) at the region exit",
+            "source": "KernelModel backward LocSet liveness"
+          },
+          {
+            "what": "mapping = same physical location on both sides",
+            "source": "identity at a common cutpoint; matched anchors from LCS alignment"
+          },
+          {
+            "what": "canary = locations dead at entry on both sides",
+            "source": "complement of entry_equal; independent per-side values"
+          },
+          {
+            "what": "no memory operation outstanding at the region entry (s_waitcnt dataflow over the CFG)",
+            "source": "pending_effects_analysis"
+          },
+          {
+            "what": "composition: every entry_equal location is established equal at the entry by must-equality from the kernel entry through common code (no upstream change)",
+            "source": "composition_check"
+          },
+          {
+            "what": "every path to the region entry runs byte-identical code from identical kernel metadata, so all state is equal at the cutpoint",
+            "source": "common_prefix_analysis"
+          }
+        ]
+      },
+      "prepared_key": "f7c90f9bdb46512c55bbb45bcc86b15389768120e9774911e078faecc156a1de"
+    }
+  ],
+  "expansion_variants": [
+    {
+      "id": "r0.ctx-b1f0",
+      "status": "READY",
+      "reason": "",
+      "synthetic": false,
+      "parent": "r0",
+      "context_before": 1,
+      "context_after": 0,
+      "hunks": [0],
+      "old": {
+        "begin_index": 1,
+        "end_index": 3,
+        "insts": [
+          {
+            "pc": "0x1304",
+            "words": ["0xbfc70000"],
+            "asm": "s_wait_kmcnt 0"
+          },
+          {
+            "pc": "0x1308",
+            "words": ["0xd6100000", "0x0221ff00", "0x00000048"],
+            "asm": "v_bfe_u32 v0, v0, 0x48, 8"
+          }
+        ]
+      },
+      "new": {
+        "begin_index": 1,
+        "end_index": 3,
+        "insts": [
+          {
+            "pc": "0x1304",
+            "words": ["0xbfc70000"],
+            "asm": "s_wait_kmcnt 0"
+          },
+          {
+            "pc": "0x1308",
+            "words": ["0xd6100000", "0x02211100"],
+            "asm": "v_bfe_u32 v0, v0, 8, 8"
+          }
+        ]
+      },
+      "contract": {
+        "target": "gfx1250",
+        "wave": "wave32",
+        "arithmetic": "default",
+        "mapping": "identity_at_common_cutpoint",
+        "entry_equal": "s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s48,s49,s50,s51,s52,s53,s54,s55,s64,s65,s66,s67,s68,s69,s70,s71,s80,s81,s82,s83,s84,s85,s86,s87,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,exec_lo,exec_hi",
+        "canary": "s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s40,s41,s42,s43,s44,s45,s46,s47,s56,s57,s58,s59,s60,s61,s62,s63,s72,s73,s74,s75,s76,s77,s78,s79,s88,s89,s90,s91,s92,s93,s94,s95,vcc_lo,vcc_hi,m0,scc",
+        "observable": "s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s48,s49,s50,s51,s52,s53,s54,s55,s64,s65,s66,s67,s68,s69,s70,s71,s80,s81,s82,s83,s84,s85,s86,s87,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,exec_lo,exec_hi",
+        "declared_writes_old": "",
+        "declared_writes_new": "",
+        "wide_reads": "",
+        "vgpr_count": 8,
+        "vgpr_entry_equal": "v0",
+        "vgpr_observable": "v0",
+        "vgpr_writes_old": "v0",
+        "vgpr_writes_new": "v0",
+        "vgpr_wide_reads": "",
+        "vgpr_active_lanes_only": "v0",
+        "vgpr_keep_inactive": "v0,v1,v2,v3,v4,v5,v6,v7",
+        "exec_nonzero": true,
+        "mode_old": "0x000000f0",
+        "mode_new": "0x000000f0",
+        "constraints": [],
+        "exit_mapping": "single fall-through exit after the last region instruction",
+        "pending_effects": "NONE",
+        "composition": "HOLDS",
+        "frame_preserved": ["status_except_scc", "mode", "trapsts", "ttmp[0:15]", "scratch_base", "s102", "s103", "wait_counters", "in_trap_handler", "wave_state", "sleep_cycles"],
+        "status": "ESTABLISHED",
+        "depends_on": [],
+        "sources": [
+          {
+            "what": "exec_nonzero: EXEC is the entry EXEC on every path to the region (a wave runs with at least one active lane)",
+            "source": "KernelModel forward may-written LocSet analysis"
+          },
+          {
+            "what": "lanes outside the entry EXEC (EXEC at the region's entry) reach the caller unchanged after the exit: a callable function keeps every VGPR's lanes inactive at the call site, so new keeps them where old does and writes old's values where old writes",
+            "source": "AMDGPU calling convention; KernelModel EXEC classes"
+          },
+          {
+            "what": "vector registers v0..v7 are tracked on all 64 lanes; vgpr_entry_equal/vgpr_observable come from VGPR liveness, in which a write never kills (lanes outside EXEC keep their value)",
+            "source": "KernelModel backward VSet liveness"
+          },
+          {
+            "what": "mode_old/mode_new = MODE at dispatch from each kernel descriptor's compute_pgm_rsrc1 (assembler defaults without a descriptor)",
+            "source": "kernel descriptor"
+          },
+          {
+            "what": "entry_equal = live-in(old) | live-in(new) at the region entry",
+            "source": "KernelModel backward LocSet liveness over BasicBlock::build_reachable CFG"
+          },
+          {
+            "what": "observable = live-out(old) | live-out(new) at the region exit",
+            "source": "KernelModel backward LocSet liveness"
+          },
+          {
+            "what": "mapping = same physical location on both sides",
+            "source": "identity at a common cutpoint; matched anchors from LCS alignment"
+          },
+          {
+            "what": "canary = locations dead at entry on both sides",
+            "source": "complement of entry_equal; independent per-side values"
+          },
+          {
+            "what": "region includes 1 common instruction(s) before the change as context",
+            "source": "common_prefix_analysis"
+          },
+          {
+            "what": "no memory operation outstanding at the region entry (s_waitcnt dataflow over the CFG)",
+            "source": "pending_effects_analysis"
+          },
+          {
+            "what": "composition: every entry_equal location is established equal at the entry by must-equality from the kernel entry through common code (no upstream change)",
+            "source": "composition_check"
+          },
+          {
+            "what": "every path to the region entry runs byte-identical code from identical kernel metadata, so all state is equal at the cutpoint",
+            "source": "common_prefix_analysis"
+          }
+        ]
+      },
+      "prepared_key": "2fd41eb94777178043aa3fe7d2030983e2e35fe0bd57bbbd59f736080f8bdd00"
+    }
+  ],
+  "whole_function": {
+    "id": "f0",
+    "status": "UNSUPPORTED",
+    "reason": "old 0x1300 's_wait_loadcnt_dscnt 0': operand outside the P0 state: operand '0' without a register",
+    "synthetic": false,
+    "hunks": [0],
+    "old": {
+      "begin_index": 0,
+      "end_index": 3,
+      "insts": [
+        {
+          "pc": "0x1300",
+          "words": ["0xbfc80000"],
+          "asm": "s_wait_loadcnt_dscnt 0"
+        },
+        {
+          "pc": "0x1304",
+          "words": ["0xbfc70000"],
+          "asm": "s_wait_kmcnt 0"
+        },
+        {
+          "pc": "0x1308",
+          "words": ["0xd6100000", "0x0221ff00", "0x00000048"],
+          "asm": "v_bfe_u32 v0, v0, 0x48, 8"
+        }
+      ]
+    },
+    "new": {
+      "begin_index": 0,
+      "end_index": 3,
+      "insts": [
+        {
+          "pc": "0x1300",
+          "words": ["0xbfc80000"],
+          "asm": "s_wait_loadcnt_dscnt 0"
+        },
+        {
+          "pc": "0x1304",
+          "words": ["0xbfc70000"],
+          "asm": "s_wait_kmcnt 0"
+        },
+        {
+          "pc": "0x1308",
+          "words": ["0xd6100000", "0x02211100"],
+          "asm": "v_bfe_u32 v0, v0, 8, 8"
+        }
+      ]
+    },
+    "contract": {
+      "target": "gfx1250",
+      "wave": "wave32",
+      "arithmetic": "default",
+      "mapping": "identity_at_common_cutpoint",
+      "entry_equal": "s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s48,s49,s50,s51,s52,s53,s54,s55,s64,s65,s66,s67,s68,s69,s70,s71,s80,s81,s82,s83,s84,s85,s86,s87,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,exec_lo,exec_hi",
+      "canary": "s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s40,s41,s42,s43,s44,s45,s46,s47,s56,s57,s58,s59,s60,s61,s62,s63,s72,s73,s74,s75,s76,s77,s78,s79,s88,s89,s90,s91,s92,s93,s94,s95,vcc_lo,vcc_hi,m0,scc",
+      "observable": "s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s48,s49,s50,s51,s52,s53,s54,s55,s64,s65,s66,s67,s68,s69,s70,s71,s80,s81,s82,s83,s84,s85,s86,s87,s96,s97,s98,s99,s100,s101,s102,s103,s104,s105,exec_lo,exec_hi",
+      "declared_writes_old": "",
+      "declared_writes_new": "",
+      "wide_reads": "",
+      "vgpr_count": 8,
+      "vgpr_entry_equal": "v0",
+      "vgpr_observable": "v0",
+      "vgpr_writes_old": "v0",
+      "vgpr_writes_new": "v0",
+      "vgpr_wide_reads": "",
+      "vgpr_active_lanes_only": "v0",
+      "vgpr_keep_inactive": "v0,v1,v2,v3,v4,v5,v6,v7",
+      "exec_nonzero": true,
+      "mode_old": "0x000000f0",
+      "mode_new": "0x000000f0",
+      "constraints": [],
+      "exit_mapping": "single fall-through exit after the last region instruction",
+      "pending_effects": "NONE",
+      "composition": "NOT_CHECKED",
+      "frame_preserved": ["status_except_scc", "mode", "trapsts", "ttmp[0:15]", "scratch_base", "s102", "s103", "wait_counters", "in_trap_handler", "wave_state", "sleep_cycles"],
+      "status": "ESTABLISHED",
+      "depends_on": [],
+      "sources": [
+        {
+          "what": "exec_nonzero: EXEC is the entry EXEC on every path to the region (a wave runs with at least one active lane)",
+          "source": "KernelModel forward may-written LocSet analysis"
+        },
+        {
+          "what": "lanes outside the entry EXEC (EXEC at the region's entry) reach the caller unchanged after the exit: a callable function keeps every VGPR's lanes inactive at the call site, so new keeps them where old does and writes old's values where old writes",
+          "source": "AMDGPU calling convention; KernelModel EXEC classes"
+        },
+        {
+          "what": "vector registers v0..v7 are tracked on all 64 lanes; vgpr_entry_equal/vgpr_observable come from VGPR liveness, in which a write never kills (lanes outside EXEC keep their value)",
+          "source": "KernelModel backward VSet liveness"
+        },
+        {
+          "what": "mode_old/mode_new = MODE at dispatch from each kernel descriptor's compute_pgm_rsrc1 (assembler defaults without a descriptor)",
+          "source": "kernel descriptor"
+        },
+        {
+          "what": "entry_equal = live-in(old) | live-in(new) at the region entry",
+          "source": "KernelModel backward LocSet liveness over BasicBlock::build_reachable CFG"
+        },
+        {
+          "what": "observable = live-out(old) | live-out(new) at the region exit",
+          "source": "KernelModel backward LocSet liveness"
+        },
+        {
+          "what": "mapping = same physical location on both sides",
+          "source": "identity at a common cutpoint; matched anchors from LCS alignment"
+        },
+        {
+          "what": "canary = locations dead at entry on both sides",
+          "source": "complement of entry_equal; independent per-side values"
+        },
+        {
+          "what": "no memory operation outstanding at the region entry (s_waitcnt dataflow over the CFG)",
+          "source": "pending_effects_analysis"
+        },
+        {
+          "what": "whole function: execution starts at the entry, where both sides receive the same state from the call or dispatch; entry values are arbitrary (the ABI's specific values are not modelled), which only widens the inputs",
+          "source": "whole_function"
+        }
+      ]
+    },
+    "prepared_key": "e288a6dd4e13dec1cb99493cf00b3dd1e7f5aa5e73d147d9b68fc9d29bbecc6b"
+  },
+  "analysis": {
+    "plan_options": {
+      "max_region_insts": 256,
+      "max_expansions": 64,
+      "context_insts": 0,
+      "merge_same_block": true,
+      "derive_constraints": true,
+      "max_analysis_us": 0,
+      "diagnostic_entry_prefix": false
+    },
+    "alignment_complete": true,
+    "layout_shift": true,
+    "timing": {
+      "parse_ns": 93260,
+      "decode_cfg_ns": 206311,
+      "dataflow_ns": 47822,
+      "model_total_ns": 262244,
+      "align_classify_ns": 11669,
+      "plan_ns": 220230,
+      "compile_ns": 52370618
+    }
+  }
+}
