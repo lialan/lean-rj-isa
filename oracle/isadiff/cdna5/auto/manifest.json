@@ -561,6 +561,36 @@
    ],
    "expect": "PROVED",
    "pr": 251310
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/vopd_mov_pair",
+   "region": "r0",
+   "module": "Corpus_vopd_mov_pair",
+   "title": "corpus vopd_mov_pair (gfx1250): VOPD, VOPDXY dual move vs two V_MOV_B32, both destinations read back",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_mov_pair.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/vopd_bitop2",
+   "region": "r0",
+   "module": "Corpus_vopd_bitop2",
+   "title": "corpus vopd_bitop2 (gfx1250): VOPD3, BITOP2 Y slot (truth table 0xc0) beside a move vs V_BITOP3_B32 with a zero C and V_MOV_B32, both read back",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 5 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_bitop2.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/vopd_pre_issue_read",
+   "region": "r0",
+   "module": "Corpus_vopd_pre_issue_read",
+   "title": "corpus vopd_pre_issue_read (gfx1250): VOPD3, the Y move reads X's destination before X's add writes it",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_pre_issue_read.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
   }
  ]
 }

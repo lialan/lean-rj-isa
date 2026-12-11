@@ -799,6 +799,75 @@
   "seconds": 11.7,
   "status": "PROVED"
  },
+ "Corpus_vopd_bitop2": {
+  "forms": {
+   "new": [
+    [
+     0,
+     3
+    ]
+   ],
+   "old": [
+    [
+     809,
+     2
+    ],
+    [
+     292,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 13.0,
+  "status": "PROVED"
+ },
+ "Corpus_vopd_mov_pair": {
+  "forms": {
+   "new": [
+    [
+     0,
+     2
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 15.0,
+  "status": "PROVED"
+ },
+ "Corpus_vopd_pre_issue_read": {
+  "forms": {
+   "new": [
+    [
+     0,
+     3
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     597,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 14.6,
+  "status": "PROVED"
+ },
  "Corpus_xor_twice": {
   "forms": {
    "new": [
