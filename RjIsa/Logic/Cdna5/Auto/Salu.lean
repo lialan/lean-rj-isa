@@ -9,15 +9,15 @@ The generated cdna5 SALU bodies are one interpreter (`RjIsa.Glue.Cdna5.Scalar.ru
 (`Out`). The families here take the 32-bit integer specs without SCC guard, `flags` statements or
 EXEC argument whose locals and writes are one of the shapes `SShape` (`shapeOf`):
 
-| shape  | locals                                          | writes              | examples |
-|--------|-------------------------------------------------|---------------------|----------|
-| `s1`   | `a`, `d`                                        | `d`                 | `S_MOV_B32`, `S_BREV_B32` |
-| `s1c`  | `a`, `d`, `scc`                                 | `d`, SCC            | `S_NOT_B32`, `S_ABS_I32` |
-| `s2`   | `a`, `b`, `d`                                   | `d`                 | `S_MUL_I32`, `S_BFM_B32` |
-| `s2c`  | `a`, `b`, `d`, `scc`                            | `d`, SCC            | `S_ADD_CO_I32`, `S_AND_B32` |
-| `scmp` | `a`, `b`, `scc`                                 | SCC                 | `S_CMP_EQ_U32` |
-| `sci`  | SCC, `a`, `b`, `d`, `scc`                       | `d`, SCC            | `S_ADD_CO_CI_U32` |
-| `csel` | SCC, `SCC ? a : 0`, `!SCC ? b : 0`, `d`         | `d`                 | `S_CSELECT_B32` |
+| shape  | locals                              | writes   | examples                     |
+|--------|-------------------------------------|----------|------------------------------|
+| `s1`   | `a`, `d`                            | `d`      | `S_MOV_B32`, `S_BREV_B32`    |
+| `s1c`  | `a`, `d`, `scc`                     | `d`, SCC | `S_NOT_B32`, `S_ABS_I32`     |
+| `s2`   | `a`, `b`, `d`                       | `d`      | `S_MUL_I32`, `S_BFM_B32`     |
+| `s2c`  | `a`, `b`, `d`, `scc`                | `d`, SCC | `S_ADD_CO_I32`, `S_AND_B32`  |
+| `scmp` | `a`, `b`, `scc`                     | SCC      | `S_CMP_EQ_U32`               |
+| `sci`  | SCC, `a`, `b`, `d`, `scc`           | `d`, SCC | `S_ADD_CO_CI_U32`            |
+| `csel` | SCC, `SCC ? a : 0`, `!SCC ? b : 0`, `d` | `d`  | `S_CSELECT_B32`              |
 
 On such a spec, sources read without reports (`SSrc`: an SGPR `s0`-`s101` or a constant) and a
 destination SGPR `s0`-`s101` (`sdstOf?`), the body writes `wSalu`: the destination word, then SCC.
@@ -192,7 +192,8 @@ def SShape.frame (sh : SShape) (a b : BitVec 32) (c : Bool) : RjArith.Frame :=
     | .sci => [("d", .ofWord (0 : BitVec 32)), ("a", .ofWord a), ("b", .ofWord b),
         ("input_scc", .ofWord (if c then 1 else 0 : BitVec 32)), ("scc", .ofWord (0 : BitVec 32))]
     | .csel => [("d", .ofWord (0 : BitVec 32)), ("a", .ofWord (if c then a else 0)),
-        ("b", .ofWord (if c then 0 else b)), ("input_scc", .ofWord (if c then 1 else 0 : BitVec 32))]
+        ("b", .ofWord (if c then 0 else b)),
+        ("input_scc", .ofWord (if c then 1 else 0 : BitVec 32))]
 
 /-- The entry's result record on a shape: the `d` word and, when the shape writes SCC, the `scc`
 word. -/
@@ -204,6 +205,20 @@ def SShape.out (sh : SShape) (r : BitVec 32 × BitVec 32) : RjArith.MirrorOut :=
 def MirrorS (sh : SShape) (m : RjArith.Mirror)
     (K : BitVec 32 → BitVec 32 → Bool → BitVec 32 × BitVec 32) : Prop :=
   ∀ a b c, m (sh.frame a b c) = .ok (sh.out (K a b c))
+
+/-- Prove `MirrorS sh entry K` (`RjIsa.Logic.Cdna5.Auto.SaluLanes`): on each input SCC, unfold
+the shape's frame and result record, the frame accessors and the entry (`frame_simp`), then
+compare by `rfl` (the prologue on the CU flags evaluates; the compares go through
+`FpCompare.integerEntry`). -/
+macro "salu_mirror" "[" e:term "]" : tactic => `(tactic| (
+  intro a b c
+  cases c <;>
+  (simp only [SShape.frame, SShape.out, SShape.hasD, SShape.hasScc, Bool.false_eq_true,
+      ↓reduceIte, List.nil_append, List.append_nil, List.cons_append]
+   frame_simp [$e]
+   first
+     | rfl
+     | (simp only [RjArith.Scalar.FpCompare.integerEntry]; rfl))))
 
 /-! ## Writes -/
 
