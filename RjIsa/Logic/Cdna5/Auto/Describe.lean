@@ -75,11 +75,12 @@ def opnd (o : Opnd) : String :=
     jbool (vccLoSrc o) ++ "}"
 
 /-- The modifier word (`evalMods`) and byte selections (`bytesEval`) a unary, binary or ternary
-shape runs with off the modifier path. -/
+shape runs with off the modifier path (PERMLANE16/X16: the modifier word, no bytes). -/
 def shapeMods (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
   | .unary _ mods _ _ aB dB => mb mods [aB, dB]
   | .binary _ mods _ _ _ dB aB _ => mb mods [dB, aB]
   | .ternary _ mods _ _ _ _ aB bB => mb mods [aB, bB]
+  | .permlane16 _ _ _ mods _ _ _ _ => mb mods []
   | _ => "null"
 where
   mb (mods : List RjIsa.Exec.Cdna5.Vint.Term) (bs : List RjIsa.Exec.Cdna5.Vint.Bytes) : String :=

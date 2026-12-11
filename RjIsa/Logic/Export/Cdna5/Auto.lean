@@ -109,4 +109,8 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_bitop2
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_bitop2
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_pre_issue_read
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_pre_issue_read
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_bc_copy
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_bc_copy
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_fi_bc
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_fi_bc
 import RjIsa.Logic.Export.Cdna5.Auto.Smoke

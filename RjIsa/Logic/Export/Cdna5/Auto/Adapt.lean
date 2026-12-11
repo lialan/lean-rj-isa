@@ -7,6 +7,7 @@ import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.PermFb
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -69,6 +70,11 @@ theorem nw_wVfpB {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
 theorem nw_wPerm {W : Footprint} (cross : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
     (a k1 k2 : Nat) :
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wPerm cross r a k1 k2 s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+theorem nw_wPermFb {W : Footprint} (cross fi : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (a k1 k2 : Nat) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wPermFb cross fi r a k1 k2 s) :=
   fun _ => nw_vWrites r _ _ _ hW
 
 theorem nw_wNone {W : Footprint} :

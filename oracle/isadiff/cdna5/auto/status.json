@@ -601,6 +601,52 @@
   "seconds": 11.7,
   "status": "PROVED"
  },
+ "Corpus_perm_bc_copy": {
+  "forms": {
+   "new": [
+    [
+     842,
+     2
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 18.4,
+  "status": "PROVED"
+ },
+ "Corpus_perm_fi_bc": {
+  "forms": {
+   "new": [
+    [
+     843,
+     2
+    ]
+   ],
+   "old": [
+    [
+     843,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 12.7,
+  "status": "PROVED"
+ },
  "Corpus_permlane_uniform_sel": {
   "forms": {
    "new": [

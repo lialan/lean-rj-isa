@@ -374,9 +374,18 @@ def family(i, asm, tag):
             raise Fail(f"{where}: operands outside the permlane16 family (VGPR source and "
                        "destination, SGPR selectors)")
         a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
-        return (f"(wPerm {cross} {r} {a} {k1} {k2})",
-                f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl rfl",
-                [("v", r)])
+        mv = int(((v.get("mods") or {}).get("mods")) or "0x0", 16)
+        if mv & ~3:
+            raise Fail(f"{where}: modifier word {mv:#x} beyond FI and BOUND_CTRL; the "
+                       "permlane16 family takes FI and BOUND_CTRL only")
+        if mv == 0:
+            return (f"(wPerm {cross} {r} {a} {k1} {k2})",
+                    f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl "
+                    "rfl", [("v", r)])
+        fi, bc = ("true" if mv & 1 else "false"), ("true" if mv & 2 else "false")
+        return (f"(wPermFb {cross} {fi} {r} {a} {k1} {k2})",
+                f"instOk_permFb {cross} {fi} {bc} rfl {common} rfl rfl rfl (by body_rfl) rfl "
+                "rfl rfl rfl", [("v", r)])
     if shape.startswith("permlane16") and shape.endswith("_var"):
         raise Fail(f"{where}: lane op with per-lane VGPR selectors; the permlane16 family takes "
                    "SGPR selectors")
@@ -672,7 +681,8 @@ def wf_text(tag, prog):
 # The explicit arguments of each family's `waitFree_` lemma
 # (RjIsa/Logic/Cdna5/Auto/MachineRel.lean).
 WF_ARGS = {"wNone": 0, "wUnary": 3, "wBinary": 4, "wBinaryL": 4, "wTernary": 5, "wPerm": 5,
-           "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5, "wVopd": 8}
+           "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5, "wVopd": 8,
+           "wPermFb": 6}
 
 
 def nw_args(w):
@@ -687,6 +697,8 @@ def nw_args(w):
         return " (fun _ => rfl) _ _ _ _"
     if parts[0] == "wPerm":
         return " _ (fun _ => rfl) _ _ _"
+    if parts[0] == "wPermFb":
+        return " _ _ (fun _ => rfl) _ _ _"
     if parts[0] == "wCnd":
         return " (fun _ => rfl) _ _ _"
     if parts[0] == "wSalu":

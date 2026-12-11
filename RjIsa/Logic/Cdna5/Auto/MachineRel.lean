@@ -10,6 +10,7 @@ import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.PermFb
 
 /-!
 # Automated gfx1250 region proofs: the machine lift with memory in flight at the entry
@@ -95,6 +96,11 @@ theorem waitFree_wTernary (r : Nat) (F : BitVec 32 → BitVec 32 → BitVec 32 �
 theorem waitFree_wPerm (cross : Bool) (r a k1 k2 : Nat) : WaitFree (wPerm cross r a k1 k2) :=
   fun s x => by
   simp only [wPerm, execOf_wait, readCell_wait]
+
+theorem waitFree_wPermFb (cross fi : Bool) (r a k1 k2 : Nat) :
+    WaitFree (wPermFb cross fi r a k1 k2) := fun s x => by
+  simp only [wPermFb, execOf_wait]
+  congr 1
 
 theorem waitFree_wSalu (d : Option Nat) (c : Bool)
     (K : BitVec 32 → BitVec 32 → Bool → BitVec 32 × BitVec 32) (a b : SrcK) :
