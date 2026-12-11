@@ -1,0 +1,11 @@
+{
+ "name": "bfi_zero_mask",
+ "title": "VINT: V_BFI_B32 with an all-zero mask as a move of its third source",
+ "old": [
+  "v_bfi_b32 v0, 0, v1, v2"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, v2"
+ ],
+ "entry_vgprs": 3
+}

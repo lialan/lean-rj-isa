@@ -1,0 +1,12 @@
+{
+ "name": "neg_sub_swap",
+ "title": "negative check of sub_subrev: wrong order: the new V_SUB_NC_U32 computes v0 - v1",
+ "old": [
+  "v_sub_nc_u32_e32 v0, v1, v0"
+ ],
+ "new": [
+  "v_sub_nc_u32_e32 v0, v0, v1"
+ ],
+ "entry_vgprs": 2,
+ "negative": true
+}

@@ -1,0 +1,241 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "/tmp/tmp3k768dzp/case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "4892583ee0d29aa41f7b566df1f9f1dd7826603588cd9eee0dc66c8feab734b9",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "f",
+      "text_vaddr": "0x1280",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x10",
+      "kernel_bytes": 16,
+      "reachable_insts": 4,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 1,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 2,
+      "entry_sgprs": 3
+    },
+    "new": {
+      "label": "/tmp/tmp3k768dzp/case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "1c1b2a668602abfd6f28a522870c99eb04fe085e37fafa22cad359d38025363f",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "f",
+      "text_vaddr": "0x1280",
+      "kernel_begin": "0x0",
+      "kernel_end": "0xc",
+      "kernel_bytes": 12,
+      "reachable_insts": 2,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 1,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 2,
+      "entry_sgprs": 3
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "/tmp/tmp3k768dzp/old.s",
+      "input_sha256": "7ed4a36a24b2ca10076be48a2bcf80043d091d3f95a2cdbd012ca98e7e80a40f",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "/tmp/tmp3k768dzp/case/artifacts/old.o", "/tmp/tmp3k768dzp/old.s"],
+          "exit_code": 0,
+          "elapsed_ns": 2991292
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/ld.lld", "-shared", "--emit-relocs", "-o", "/tmp/tmp3k768dzp/case/artifacts/old.hsaco", "/tmp/tmp3k768dzp/case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 12252132
+        }
+      ],
+      "compile_ns": 15243424,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-auto6-corpus/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "new": {
+      "input": "/tmp/tmp3k768dzp/new.s",
+      "input_sha256": "8f085e3128388b21c6256bfd7eb504944f638bae70658f3381b2d1d94d3b2778",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "/tmp/tmp3k768dzp/case/artifacts/new.o", "/tmp/tmp3k768dzp/new.s"],
+          "exit_code": 0,
+          "elapsed_ns": 3003751
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/ld.lld", "-shared", "--emit-relocs", "-o", "/tmp/tmp3k768dzp/case/artifacts/new.hsaco", "/tmp/tmp3k768dzp/case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 9690873
+        }
+      ],
+      "compile_ns": 12694624,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-auto6-corpus/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "overall": {
+    "test_status": "LOCAL_MISMATCH",
+    "dont_care_masked_cases": 0,
+    "contract_status": "ESTABLISHED",
+    "witness_scope": "LOCAL_ONLY",
+    "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "proof_status": "NOT_RUN",
+    "note": "NO_MISMATCH_FOUND means no counterexample under the given seed, budget and contract; it is not proven equivalence"
+  },
+  "options": {
+    "seed": 1,
+    "cases": 1000,
+    "boundary_sweep": "mandatory",
+    "max_boundary_cases": 250000,
+    "policy": "baseline-v1"
+  },
+  "unresolved": [],
+  "regions": [
+    {
+      "region": "r0",
+      "synthetic": false,
+      "test_status": "LOCAL_MISMATCH",
+      "contract_status": "ESTABLISHED",
+      "witness_scope": "LOCAL_ONLY",
+      "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+      "proof_status": "NOT_RUN",
+      "prepared_key": "f852817f5feb7c32fc7291990ef7429039924b213db4a42fa1a4ba7e7651544a",
+      "pending_effects": "NONE",
+      "composition": "HOLDS",
+      "expansion": {
+        "resolution": "NO_EXPANSION_AVAILABLE",
+        "tried": []
+      },
+      "policy": "baseline-v1",
+      "seed": 1,
+      "comparison": {
+        "nan": "llvm",
+        "poison_filter": ""
+      },
+      "counts": {
+        "attempted": 1357,
+        "accepted": 1352,
+        "executed_pairs": 1352,
+        "valid_pairs": 1352,
+        "mismatches": 1350,
+        "harness_errors": 0,
+        "step_limit_divergences": 0,
+        "step_limit_reruns": 0,
+        "nan_tolerated": 0,
+        "undef_masked": 0,
+        "undef_lane_masked": 0,
+        "dont_care_masked": 0,
+        "rejections": {
+          "boundary constraint: EXEC is zero (exec_nonzero)": 1,
+          "constraint: EXEC is zero (exec_nonzero)": 4
+        },
+        "mismatch_kinds": {
+          "observable": 1350
+        }
+      },
+      "boundary_sweep": {
+        "cases": 353,
+        "accepted": 352,
+        "valid": 352,
+        "mismatches": 350,
+        "mandatory": true,
+        "generated": 353,
+        "duplicates_dropped": 0,
+        "truncated": false,
+        "valid_by_family": {
+          "uniform": 88,
+          "vector.constrel": 1,
+          "vector.cross": 248,
+          "vector.exec": 3,
+          "vector.lanes": 12
+        }
+      },
+      "random_phase": {
+        "cases": 1004,
+        "accepted": 1000,
+        "valid": 1000,
+        "mismatches": 1000
+      },
+      "novelty": {
+        "distinct_buckets": 2,
+        "first_seen_in_boundary": 2,
+        "first_seen_in_random": 0
+      },
+      "case_log": "/tmp/tmp3k768dzp/case/logs/r0.jsonl",
+      "execution": {
+        "old_region_insts": 3,
+        "new_region_insts": 1,
+        "old_insts_executed": 4056,
+        "new_insts_executed": 1352
+      },
+      "timing": {
+        "setup_ns": 688867,
+        "propose_ns": 12248302,
+        "state_load_ns": 5680536,
+        "old_execute_ns": 879000,
+        "new_execute_ns": 397159,
+        "compare_ns": 4578027,
+        "triage_ns": 3765580
+      },
+      "mismatch_locations": "",
+      "vgpr_mismatch_locations": "v0",
+      "first_mismatch": {
+        "case_index": 1,
+        "phase": "boundary",
+        "kind": "observable",
+        "locations": "",
+        "vgpr_locations": "v0",
+        "detail": "first observable difference v0 lane 0: old 0x00000001 new 0x00000010 (1 of 64 lanes differ)"
+      },
+      "counterexamples": ["/tmp/tmp3k768dzp/case/counterexamples/r0-case1.json", "/tmp/tmp3k768dzp/case/counterexamples/r0-case2.json", "/tmp/tmp3k768dzp/case/counterexamples/r0-case3.json"]
+    }
+  ]
+}

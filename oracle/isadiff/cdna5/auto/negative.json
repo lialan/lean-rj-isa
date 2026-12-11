@@ -29,6 +29,46 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_permlane_lanes.json (corpus pair permlane_uniform_sel with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_not_bfrev",
+   "region": "r0",
+   "module": "Neg_not_bfrev",
+   "mutates": "v_not_b32_e32 v0, v0 (unary family)",
+   "title": "negative neg_not_bfrev (gfx1250): V_BFREV_B32 for V_NOT_B32",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_not_bfrev.json (a pair whose new side computes a different lane function), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_sub_swap",
+   "region": "r0",
+   "module": "Neg_sub_swap",
+   "mutates": "sub_subrev",
+   "title": "negative neg_sub_swap (gfx1250): wrong order: the new V_SUB_NC_U32 computes v0 - v1",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_sub_swap.json (corpus pair sub_subrev with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_lshl_add_order",
+   "region": "r0",
+   "module": "Neg_lshl_add_order",
+   "mutates": "lshl_add_fold",
+   "title": "negative neg_lshl_add_order (gfx1250): wrong fold: V_ADD_LSHL_U32 shifts the sum",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_lshl_add_order.json (corpus pair lshl_add_fold with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_mbcnt_bcnt",
+   "region": "r0",
+   "module": "Neg_mbcnt_bcnt",
+   "mutates": "v_mbcnt_lo_u32_b32 v0, v0, v1 (lane-indexed binary family)",
+   "title": "negative neg_mbcnt_bcnt (gfx1250): V_BCNT_U32_B32 for V_MBCNT_LO_U32_B32 (drops the lane mask)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mbcnt_bcnt.json (a pair whose new side computes a different lane function), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
   }
  ]
 }

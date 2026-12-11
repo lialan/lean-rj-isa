@@ -1,0 +1,11 @@
+{
+ "name": "sub_subrev",
+ "title": "VINT: V_SUB_NC_U32 v1 - v0 as V_SUBREV_NC_U32 with the operands swapped",
+ "old": [
+  "v_sub_nc_u32_e32 v0, v1, v0"
+ ],
+ "new": [
+  "v_subrev_nc_u32_e32 v0, v0, v1"
+ ],
+ "entry_vgprs": 2
+}

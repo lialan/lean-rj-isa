@@ -1,0 +1,13 @@
+{
+ "name": "or3_fold",
+ "title": "VINT: two V_OR_B32 folded into V_OR3_B32",
+ "old": [
+  "v_or_b32_e32 v0, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_or_b32_e32 v0, v0, v2"
+ ],
+ "new": [
+  "v_or3_b32 v0, v0, v1, v2"
+ ],
+ "entry_vgprs": 3
+}

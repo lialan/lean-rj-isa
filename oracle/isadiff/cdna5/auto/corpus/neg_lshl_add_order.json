@@ -1,0 +1,14 @@
+{
+ "name": "neg_lshl_add_order",
+ "title": "negative check of lshl_add_fold: wrong fold: V_ADD_LSHL_U32 shifts the sum",
+ "old": [
+  "v_lshlrev_b32_e32 v0, 4, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_add_lshl_u32 v0, v0, v1, 4"
+ ],
+ "entry_vgprs": 2,
+ "negative": true
+}

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Cdna5.Auto.Family
+import RjIsa.Logic.Cdna5.Auto.Closer
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -8,10 +9,13 @@ import RjIsa.Verify.Cdna5Vint
 The live-out cells of a generated V5 theorem are the lanes of the returned VGPRs (`lanesOf`).
 `lane_equiv` closes the comparison of one lane at the two programs' exit states
 (`RjIsa.Logic.Cdna5.Auto.runW`): it rewrites each read of the exit state through the issues
-(`readCell_issuePost_eq`, `cellAfter`), the families' closed forms (`wUnary`, `wPerm`, `wNone`,
-`permWr_getLsbD`) and the region entry (`readCell_init`, `execOf_init`), with EXEC kept across
-plain issues (`execOf_post'`), and then decides the remaining case splits on EXEC bits by
-contextual rewriting. When it cannot, it fails with the residual goal.
+(`readCell_issuePost_eq`, `cellAfter`), the families' closed forms (`wUnary`, `wBinary`,
+`wBinaryL`, `wTernary`, `wPerm`, `wNone`, `permWr_getLsbD`) and the region entry
+(`readCell_init`, `execOf_init`), with EXEC kept across plain issues (`execOf_post'`), and then
+decides the remaining case splits on EXEC bits by contextual rewriting. The lane functions go
+through their closed forms and symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), BitVec sums and
+products through commutativity and associativity, differences through `x - y = x + -y`. When it
+cannot close the lane, it fails with the residual goal.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto
@@ -50,25 +54,41 @@ theorem and_left_comm' {n : Nat} (x y z : BitVec n) : x &&& (y &&& z) = y &&& (x
 theorem or_left_comm' {n : Nat} (x y z : BitVec n) : x ||| (y ||| z) = y ||| (x ||| z) := by
   rw [← BitVec.or_assoc, BitVec.or_comm x y, BitVec.or_assoc]
 
-/-- Close the comparison of a live-out lane at two exit states, or fail with the residual goal.
-The rewrite set: the programs (`runW`), the families' writes and closed forms, reads through
-plain issues and at the region entry, and commutativity/associativity of the lane functions
-(`addNc_eq` and the BitVec `+`, `&&&`, `|||`, `^^^` laws, `x ^^^ x = 0`). -/
+theorem mul_left_comm' {n : Nat} (x y z : BitVec n) : x * (y * z) = y * (x * z) := by
+  rw [← BitVec.mul_assoc, BitVec.mul_comm x y, BitVec.mul_assoc]
+
+/-- The rewrite set of `lane_equiv`: the programs (`runW`), the families' writes and closed
+forms, reads through plain issues and at the region entry, the lane functions' closed forms and
+symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), and the BitVec laws (`addNc_eq`, commutativity and
+associativity of `+`, `*`, `&&&`, `|||`, `^^^`, `x ^^^ x = 0`, `x - y = x + -y`,
+`x + -x = 0`, the all-ones literal with `&&&` and `|||`). -/
+syntax "lane_simp" : tactic
+
+macro_rules
+  | `(tactic| lane_simp) => `(tactic| simp +contextual [runW_cons, runW_nil, wUnary, wBinary,
+      wBinaryL, wTernary, wPerm, wNone, srcV_vgpr, srcV_sgpr, srcV_const, id,
+      readCell_issuePost_eq, execOf_post', plainW_vWrites_range, plainW_nil, readCell_init,
+      execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other, permSource_lt,
+      cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm, BitVec.add_assoc,
+      add_left_comm', BitVec.and_comm, BitVec.and_assoc, and_left_comm', BitVec.or_comm,
+      BitVec.or_assoc, or_left_comm', BitVec.xor_comm, BitVec.xor_assoc, xor_left_comm',
+      BitVec.xor_self, BitVec.xor_zero, BitVec.mul_comm, BitVec.mul_assoc, mul_left_comm',
+      BitVec.sub_self, BitVec.sub_eq_add_neg, add_neg_self', neg_add_self', ones32_and,
+      and_ones32, ones32_or, or_ones32, lane_not_b32_eq,
+      lane_xnor_b32_eq, lane_sub_nc_u32_eq, lane_subrev_nc_u32_eq, lane_sub_nc_i32_eq,
+      lane_add_nc_i32_eq, lane_add3_u32_eq, lane_mul_lo_u32_eq, lane_lshlrev_b32_eq,
+      lane_lshrrev_b32_eq, lane_bfm_b32_eq, lane_bfe_u32_eq, lane_bfi_b32_eq, lane_or3_b32_eq,
+      lane_xor3_b32_eq, lane_and_or_b32_eq, lane_lshl_or_b32_eq, lane_lshl_add_u32_eq,
+      lane_add_lshl_u32_eq, lane_xad_u32_eq, lane_mad_u32_eq, lane_min_i32_comm,
+      lane_min_u32_comm, lane_max_i32_comm, lane_max_u32_comm, lane_mul_hi_u32_comm,
+      lane_mul_hi_i32_comm, lane_mul_i32_i24_comm, lane_mul_hi_i32_i24_comm,
+      lane_mul_u32_u24_comm, lane_mul_hi_u32_u24_comm, *])
+
+/-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
+residual goal. -/
 macro "lane_equiv" : tactic => `(tactic| first
-  | (simp +contextual [runW_cons, runW_nil, wUnary, wBinary, wPerm, wNone, srcV_vgpr, srcV_sgpr,
-      srcV_const, id, readCell_issuePost_eq, execOf_post', plainW_vWrites_range, plainW_nil,
-      readCell_init, execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other,
-      permSource_lt, cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm,
-      BitVec.add_assoc, add_left_comm', BitVec.and_comm, BitVec.and_assoc, and_left_comm',
-      BitVec.or_comm, BitVec.or_assoc, or_left_comm', BitVec.xor_comm, BitVec.xor_assoc,
-      xor_left_comm', BitVec.xor_self, BitVec.xor_zero, *]; done)
-  | (try simp +contextual [runW_cons, runW_nil, wUnary, wBinary, wPerm, wNone, srcV_vgpr,
-      srcV_sgpr, srcV_const, id, readCell_issuePost_eq, execOf_post', plainW_vWrites_range,
-      plainW_nil, readCell_init, execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other,
-      permSource_lt, cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm,
-      BitVec.add_assoc, add_left_comm', BitVec.and_comm, BitVec.and_assoc, and_left_comm',
-      BitVec.or_comm, BitVec.or_assoc, or_left_comm', BitVec.xor_comm, BitVec.xor_assoc,
-      xor_left_comm', BitVec.xor_self, BitVec.xor_zero, *]
+  | (lane_simp; done)
+  | (try lane_simp
      fail "lane_equiv: the exit states may differ on this live-out lane; residual goal:"))
 
 /-- A VINT body is its shape's helper on the decoded operands (no DPP/SDWA modifier path). -/

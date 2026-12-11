@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.Adapt
 import RjIsa.Logic.Cdna5.Auto.Family
+import RjIsa.Logic.Cdna5.Auto.Ternary
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -42,6 +43,16 @@ theorem nw_wUnary {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
 theorem nw_wBinary {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
     (F : BitVec 32 → BitVec 32 → BitVec 32) (a b : SrcK) :
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wBinary r F a b s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+theorem nw_wTernary {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (F : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) (a b c : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wTernary r F a b c s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+theorem nw_wBinaryL {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (F : Nat → BitVec 32 → BitVec 32 → BitVec 32) (a b : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wBinaryL r F a b s) :=
   fun _ => nw_vWrites r _ _ _ hW
 
 theorem nw_wPerm {W : Footprint} (cross : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)

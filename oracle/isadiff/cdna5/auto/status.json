@@ -1,4 +1,31 @@
 {
+ "Corpus_add3_fold": {
+  "forms": {
+   "new": [
+    [
+     836,
+     2
+    ]
+   ],
+   "old": [
+    [
+     597,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     597,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 18.1,
+  "status": "PROVED"
+ },
  "Corpus_add_reassoc": {
   "forms": {
    "new": [
@@ -31,7 +58,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 24.3,
+  "seconds": 26.2,
   "status": "PROVED"
  },
  "Corpus_add_vop3": {
@@ -50,7 +77,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.0,
+  "seconds": 11.8,
   "status": "PROVED"
  },
  "Corpus_and_commute": {
@@ -69,7 +96,45 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.8,
+  "seconds": 11.7,
+  "status": "PROVED"
+ },
+ "Corpus_bfe_and": {
+  "forms": {
+   "new": [
+    [
+     587,
+     2
+    ]
+   ],
+   "old": [
+    [
+     776,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 12.3,
+  "status": "PROVED"
+ },
+ "Corpus_bfi_zero_mask": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     778,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 12.1,
   "status": "PROVED"
  },
  "Corpus_cndmask_vop3": {
@@ -98,6 +163,52 @@
   "line": "FAILED instruction 1 (old) v_cndmask_b32: no family lemma for VINT shape cndmask (rj_arith_v_cndmask_b32_w32)",
   "seconds": 0.0,
   "status": "FAILED"
+ },
+ "Corpus_lshl_add_fold": {
+  "forms": {
+   "new": [
+    [
+     824,
+     2
+    ]
+   ],
+   "old": [
+    [
+     584,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     597,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 18.2,
+  "status": "PROVED"
+ },
+ "Corpus_min_commute": {
+  "forms": {
+   "new": [
+    [
+     579,
+     1
+    ]
+   ],
+   "old": [
+    [
+     579,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 11.5,
+  "status": "PROVED"
  },
  "Corpus_mov_or_fold": {
   "forms": {
@@ -131,7 +242,53 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 24.3,
+  "seconds": 25.1,
+  "status": "PROVED"
+ },
+ "Corpus_mul_commute": {
+  "forms": {
+   "new": [
+    [
+     957,
+     2
+    ]
+   ],
+   "old": [
+    [
+     957,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 12.4,
+  "status": "PROVED"
+ },
+ "Corpus_or3_fold": {
+  "forms": {
+   "new": [
+    [
+     839,
+     2
+    ]
+   ],
+   "old": [
+    [
+     588,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     588,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 19.4,
   "status": "PROVED"
  },
  "Corpus_or_sgpr_vop3": {
@@ -177,7 +334,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 16.2,
+  "seconds": 16.6,
   "status": "PROVED"
  },
  "Corpus_salu_add_commute": {
@@ -198,6 +355,63 @@
   "line": "FAILED instruction 0 (old) s_add_co_i32: no family lemma for form s_add_co_i32 (SALU)",
   "seconds": 0.0,
   "status": "FAILED"
+ },
+ "Corpus_shift_mask": {
+  "forms": {
+   "new": [
+    [
+     745,
+     2
+    ]
+   ],
+   "old": [
+    [
+     584,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 11.8,
+  "status": "PROVED"
+ },
+ "Corpus_sub_addneg": {
+  "forms": {
+   "new": [
+    [
+     597,
+     1
+    ]
+   ],
+   "old": [
+    [
+     754,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 11.8,
+  "status": "PROVED"
+ },
+ "Corpus_sub_subrev": {
+  "forms": {
+   "new": [
+    [
+     599,
+     1
+    ]
+   ],
+   "old": [
+    [
+     598,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 11.7,
+  "status": "PROVED"
  },
  "Corpus_vfp_add_vop3": {
   "forms": {
@@ -242,7 +456,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 18.6,
+  "seconds": 19.8,
   "status": "PROVED"
  },
  "Pr247220_permlane16_uniform": {
@@ -269,7 +483,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 16.3,
+  "seconds": 16.7,
   "status": "PROVED"
  },
  "Pr247220_permlanex16_uniform": {

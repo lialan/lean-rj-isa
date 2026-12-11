@@ -53,6 +53,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export_lean  # noqa: E402
+from auto5_lanes import MIRROR_B, MIRROR_BL, MIRROR_T, MIRROR_U, MODS_ENTRIES  # noqa: E402
 
 MANIFEST = ROOT / "oracle/isadiff/cdna5/auto/manifest.json"
 NEGATIVE = ROOT / "oracle/isadiff/cdna5/auto/negative.json"
@@ -66,17 +67,8 @@ BLOCK_BEGIN = "-- auto5:begin (tools/isadiff/auto5.py writes this block)"
 BLOCK_END = "-- auto5:end"
 NS = "RjIsa.Logic.Export.Cdna5.Auto"
 
-# Lane-wise unary entries: entry -> (MirrorU lemma, lane function).
-MIRROR_U = {
-    "rj_arith_v_mov_b32_w32": ("mirrorU_mov", "id"),
-}
-# Lane-wise binary entries: entry -> (MirrorB lemma, lane function).
-MIRROR_B = {
-    "rj_arith_v_and_b32_w32": ("mirrorB_and", "(· &&& ·)"),
-    "rj_arith_v_or_b32_w32": ("mirrorB_or", "(· ||| ·)"),
-    "rj_arith_v_xor_b32_w32": ("mirrorB_xor", "(· ^^^ ·)"),
-    "rj_arith_v_add_nc_u32_w32": ("mirrorB_add", "addNc"),
-}
+# The mirror lemmas and lane functions of the same-shape VINT entries (entry -> (lemma, lane
+# function), per shape) are tools/isadiff/auto5_lanes.py's tables.
 
 
 class Fail(Exception):
@@ -181,29 +173,8 @@ def family(i, asm, tag):
                    f"({'SALU' if form.get('salu') else 'not VINT'})")
     shape, entry = v["shape"], v["entry"]
     dsts, srcs = i["dsts"], i["srcs"]
-    if shape == "unary":
-        if entry not in MIRROR_U:
-            raise Fail(f"{where}: no lane-wise lemma (MirrorU) for {entry}")
-        lem, fn = MIRROR_U[entry]
-        r = dsts[0]["vgpr"] if dsts else None
-        a = src_term(srcs[0]) if srcs else None
-        if r is None or a is None:
-            raise Fail(f"{where}: operands outside the unary family (destination not a VGPR or "
-                       "source not a VGPR, SGPR s0-s101 or constant)")
-        return (f"(wUnary {r} {fn} {a[0]})",
-                f"instOk_unary {common} rfl rfl rfl {lem} (by body_rfl) rfl {a[1]}", [r])
-    if shape == "binary":
-        if entry not in MIRROR_B:
-            raise Fail(f"{where}: no lane-wise lemma (MirrorB) for {entry}")
-        lem, fn = MIRROR_B[entry]
-        r = dsts[0]["vgpr"] if dsts else None
-        a = src_term(srcs[0]) if len(srcs) > 0 else None
-        c = src_term(srcs[1]) if len(srcs) > 1 else None
-        if r is None or a is None or c is None:
-            raise Fail(f"{where}: operands outside the binary family (destination not a VGPR or "
-                       "a source not a VGPR, SGPR s0-s101 or constant)")
-        return (f"(wBinary {r} {fn} {a[0]} {c[0]})",
-                f"instOk_binary {common} rfl rfl rfl {lem} (by body_rfl) rfl {a[1]} {c[1]}", [r])
+    if shape in ("unary", "binary", "ternary"):
+        return lanewise(where, shape, entry, v, common, dsts, srcs)
     if shape in ("permlane16", "permlane16_x"):
         cross = "true" if shape.endswith("_x") else "false"
         r = dsts[0]["vgpr"] if dsts else None
@@ -214,7 +185,56 @@ def family(i, asm, tag):
         a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
         return (f"(wPerm {cross} {r} {a} {k1} {k2})",
                 f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl rfl", [r])
+    if shape.startswith("permlane16") and shape.endswith("_var"):
+        raise Fail(f"{where}: lane op with per-lane VGPR selectors; the permlane16 family takes "
+                   "SGPR selectors")
     raise Fail(f"{where}: no family lemma for VINT shape {shape} ({entry})")
+
+
+# The lane-wise shapes: (number of sources, mirror table, writes, InstOk lemma).
+LANEWISE = {
+    "unary": (1, MIRROR_U, "wUnary", "instOk_unary"),
+    "binary": (2, MIRROR_B, "wBinary", "instOk_binary"),
+    "binaryL": (2, MIRROR_BL, "wBinaryL", "instOk_binaryL"),
+    "ternary": (3, MIRROR_T, "wTernary", "instOk_ternary"),
+}
+
+
+def lane_mods(where, entry, v):
+    """The modifier word of a lane-wise instance, or Fail when the family does not take it."""
+    m = v.get("mods") or {}
+    if v.get("modpath"):
+        raise Fail(f"{where}: DPP/SDWA encoding (modifier path); the lane-wise families take the "
+                   "plain encodings")
+    if any(b != 15 for b in m.get("bytes", [])):
+        raise Fail(f"{where}: byte selections {m['bytes']} (16-bit halves); the lane-wise "
+                   "families read and write whole 32-bit VGPRs")
+    mv = int(m.get("mods", "0x0"), 16)
+    if mv and entry not in MODS_ENTRIES:
+        raise Fail(f"{where}: modifier word {m['mods']} (CLAMP, ABS/NEG or OP_SEL set); the "
+                   "mirror lemma takes a zero modifier word")
+    return mv
+
+
+def lanewise(where, shape, entry, v, common, dsts, srcs):
+    """A unary, binary (plain or lane-indexed) or ternary VINT instance."""
+    if shape == "binary" and entry in MIRROR_BL:
+        shape = "binaryL"
+    nsrc, table, wname, lemma_name = LANEWISE[shape]
+    mv = lane_mods(where, entry, v)
+    if entry not in table:
+        raise Fail(f"{where}: no lane-wise lemma ({wname[1:]} family) for {entry}")
+    lem, fn = table[entry]
+    if entry in MODS_ENTRIES:
+        lem, fn = f"({lem} 0x{mv:x}#64 (by decide) (by decide))", f"({fn} 0x{mv:x}#64)"
+    r = dsts[0]["vgpr"] if dsts else None
+    ss = [src_term(o) for o in srcs[:nsrc]]
+    if r is None or len(ss) < nsrc or None in ss:
+        raise Fail(f"{where}: operands outside the {shape} family (destination not a VGPR or a "
+                   "source not a VGPR, SGPR s0-s101 or constant)")
+    return (f"({wname} {r} {fn} {' '.join(t for t, _ in ss)})",
+            f"{lemma_name} {common} rfl rfl rfl {lem} (by body_rfl) rfl "
+            f"{' '.join(p for _, p in ss)}", [r])
 
 
 def side(desc, lines, tag, code):
@@ -256,8 +276,10 @@ def nw_args(w):
     parts = w.strip("()").split()
     if parts[0] == "wUnary":
         return " (fun _ => rfl) _ _"
-    if parts[0] == "wBinary":
+    if parts[0] in ("wBinary", "wBinaryL"):
         return " (fun _ => rfl) _ _ _"
+    if parts[0] == "wTernary":
+        return " (fun _ => rfl) _ _ _ _"
     if parts[0] == "wPerm":
         return " _ (fun _ => rfl) _ _ _"
     raise Fail(f"no footprint lemma for {w}")
@@ -441,13 +463,16 @@ def render(e):
 
 
 def index_mods(entries, status):
-    """The generated modules: every goal and every PROVED entry's proof."""
+    """The generated modules: every goal, every PROVED entry's proof and the coverage instances
+    (tools/isadiff/auto5_cover.py)."""
     mods = []
     for e in entries:
         if not e.get("goal"):
             mods.append(f"{NS}.Gen.{e['module']}")
         if status.get(e["module"], {}).get("status") == "PROVED":
             mods.append(f"{NS}.{e['module']}")
+    if (OUT_DIR / "Smoke.lean").exists():
+        mods.append(f"{NS}.Smoke")
     return mods
 
 

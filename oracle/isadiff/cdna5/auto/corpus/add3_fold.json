@@ -1,0 +1,13 @@
+{
+ "name": "add3_fold",
+ "title": "VINT: two V_ADD_NC_U32 folded into V_ADD3_U32",
+ "old": [
+  "v_add_nc_u32_e32 v0, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v2"
+ ],
+ "new": [
+  "v_add3_u32 v0, v0, v1, v2"
+ ],
+ "entry_vgprs": 3
+}

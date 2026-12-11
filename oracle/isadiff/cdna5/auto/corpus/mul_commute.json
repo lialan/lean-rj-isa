@@ -1,0 +1,11 @@
+{
+ "name": "mul_commute",
+ "title": "VINT: V_MUL_LO_U32 with its operands swapped (needs commutativity)",
+ "old": [
+  "v_mul_lo_u32 v0, v0, v1"
+ ],
+ "new": [
+  "v_mul_lo_u32 v0, v1, v0"
+ ],
+ "entry_vgprs": 2
+}

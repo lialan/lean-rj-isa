@@ -1,0 +1,11 @@
+{
+ "name": "min_commute",
+ "title": "VINT: V_MIN_U32 with its operands swapped (needs commutativity)",
+ "old": [
+  "v_min_u32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_min_u32_e32 v0, v1, v0"
+ ],
+ "entry_vgprs": 2
+}
