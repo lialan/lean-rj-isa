@@ -705,10 +705,15 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     xs = [c for c in out_cells(g) if c in written]
     if not rs and not xs:
         raise Fail("compare: the contract observes no VGPR lanes and no cell the regions write")
-    if g["mode"] != 0xF0:
-        raise Fail(f"compare: MODE {g['mode']:#x} (the generated theorems need VGPR-MSB bank 0, "
-                   "MODE 0xf0)")
-    rsl = "[" + ", ".join(str(r) for r in rs) + "]"
+    # The proofs take only VGPR-MSB bank 0 from MODE: its field MODE[19:12] must be 0
+    # (`msb_f0` for MODE 0xf0, `msb_of_mode` of `Auto/Mode.lean` for any other such MODE).
+    if (g["mode"] >> 12) & 0xFF:
+        raise Fail(f"compare: MODE {g['mode']:#x} selects VGPR-MSB banks (the generated theorems "
+                   "need MODE[19:12] = 0)")
+    msb = ("Proofs.Pr247220.msb_f0 rfl" if g["mode"] == 0xF0 else
+           f"msb_of_mode (m := 0x{g['mode']:08X}#32) rfl (by decide)")
+    mode_import = "" if g["mode"] == 0xF0 else "import RjIsa.Logic.Export.Cdna5.Auto.Mode\n"
+    rsl ="[" + ", ".join(str(r) for r in rs) + "]"
     xsl = "[" + ", ".join(cell_text(c) for c in xs) + "]"
     cs = f"(lanesOf {rsl})" if not xs else f"(lanesOf {rsl} ++ {xsl})"
     keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
@@ -734,15 +739,15 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     sat = "(preInflight_sat_of _ (by decide) rfl)" if fl else "rfl rfl"
     if not xs:
         goal_pf = fill(f"{ga} (equivAt oldBase newBase) {sat} "
-                       f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
+                       f"({msb}) (lanesOf_cover _) {progs} (by decide)")
         keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "
-                       f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
+                       f"({msb}) (lanesOf_cover _) {progs} (by decide)")
     else:
         goal_pf = fill(f"{gc} (xs := {xsl}) (equivAt oldBase newBase) {sat} "
-                       "(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover' _ _) "
+                       f"({msb}) (lanesOf_cover' _ _) "
                        f"(fun _ hx => List.mem_append_right _ hx) {progs} (by decide)")
         keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "
-                       f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover' _ _) {progs} (by decide)")
+                       f"({msb}) (lanesOf_cover' _ _) {progs} (by decide)")
     fl_import = ("import RjIsa.Logic.Export.Cdna5.Auto.Inflight\n"
                  "import RjIsa.Logic.Cdna5.Auto.MachineRel\n") if fl else ""
     wf = f"\n{wf_text('old', p_old)}\n{wf_text('new', p_new)}" if fl else ""
@@ -782,7 +787,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 {fl_import}import RjIsa.Logic.Cdna5.Auto.Tactic
 import RjIsa.Logic.Examples.Cdna5.Machine
 import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
-import {goal_import}
+{mode_import}import {goal_import}
 
 /-!
 {doc}
@@ -892,12 +897,21 @@ def render(e):
     return g, gm, proof_module(g, e["module"], e, goal_ns, goal_import)
 
 
+def refused(e):
+    """Whether export_lean.py refuses the entry's region (then no goal module is written)."""
+    try:
+        plan_of(e)
+    except export_lean.Refused:
+        return True
+    return False
+
+
 def index_mods(entries, status):
     """The generated modules: every goal, every PROVED entry's proof and the coverage instances
     (tools/isadiff/auto5_cover.py)."""
     mods = []
     for e in entries:
-        if not e.get("goal"):
+        if not e.get("goal") and not refused(e):
             mods.append(f"{NS}.Gen.{e['module']}")
         if status.get(e["module"], {}).get("status") == "PROVED":
             mods.append(f"{NS}.{e['module']}")
@@ -999,7 +1013,10 @@ def cmd_gen(a):
     for e in entries:
         mod = e["module"]
         proved = status.get(mod, {}).get("status") == "PROVED"
-        g = plan_of(e)
+        try:
+            g = plan_of(e)
+        except export_lean.Refused:
+            continue
         goal_ns, goal_import = goal_names(e)
         if not e.get("goal"):
             want[GEN_DIR / f"{mod}.lean"] = goal_module(g, mod, e)

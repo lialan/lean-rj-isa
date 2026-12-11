@@ -1,0 +1,231 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "89af37b9a971a3bac23b6ca2de36d0b939511aa6690ea10d78454aad1ef68b9d",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "s_bfe_u32_offset_72_width_8",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x40",
+      "kernel_bytes": 64,
+      "reachable_insts": 10,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x020000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    },
+    "new": {
+      "label": "case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "e771a8832845cbd18697d2e5b8a4d8eeaa10e4a9fe3e7d501ebeaefcf049238c",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "s_bfe_u32_offset_72_width_8",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x40",
+      "kernel_bytes": 64,
+      "reachable_insts": 10,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x020000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "before.s",
+      "input_sha256": "3301f7a374f8ca851bc40a743b08f7751322606dffda132a7d315c4accb29ea5",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
+          "exit_code": 0,
+          "elapsed_ns": 9302749
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 48386713
+        }
+      ],
+      "compile_ns": 57689462,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "new": {
+      "input": "after.s",
+      "input_sha256": "7a96cd4cbbabee21cb8e3bd03efeab6c699e838a656a74139d56942a5fa5275a",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
+          "exit_code": 0,
+          "elapsed_ns": 6563858
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 24479177
+        }
+      ],
+      "compile_ns": 31043035,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "overall": {
+    "test_status": "NO_MISMATCH_FOUND",
+    "dont_care_masked_cases": 0,
+    "contract_status": "ESTABLISHED",
+    "witness_scope": "NONE",
+    "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "proof_status": "NOT_RUN",
+    "note": "NO_MISMATCH_FOUND means no counterexample under the given seed, budget and contract; it is not proven equivalence"
+  },
+  "options": {
+    "seed": 1,
+    "cases": 1000,
+    "boundary_sweep": "mandatory",
+    "max_boundary_cases": 250000,
+    "policy": "baseline-v1"
+  },
+  "unresolved": [],
+  "regions": [
+    {
+      "region": "r0",
+      "synthetic": false,
+      "test_status": "NO_MISMATCH_FOUND",
+      "contract_status": "ESTABLISHED",
+      "witness_scope": "NONE",
+      "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+      "proof_status": "NOT_RUN",
+      "prepared_key": "5831b4c22928483f17bbd43baba1447cfbdd4ce24e6ef47e159169ea602295b5",
+      "pending_effects": "NONE",
+      "composition": "HOLDS",
+      "policy": "baseline-v1",
+      "seed": 1,
+      "comparison": {
+        "nan": "llvm",
+        "poison_filter": ""
+      },
+      "counts": {
+        "attempted": 1355,
+        "accepted": 1265,
+        "executed_pairs": 1265,
+        "valid_pairs": 1265,
+        "mismatches": 0,
+        "harness_errors": 0,
+        "step_limit_divergences": 0,
+        "step_limit_reruns": 0,
+        "nan_tolerated": 0,
+        "undef_masked": 0,
+        "undef_lane_masked": 0,
+        "dont_care_masked": 0,
+        "rejections": {
+          "boundary constraint: EXEC is zero (exec_nonzero)": 89,
+          "constraint: EXEC is zero (exec_nonzero)": 1
+        },
+        "mismatch_kinds": {}
+      },
+      "boundary_sweep": {
+        "cases": 354,
+        "accepted": 265,
+        "valid": 265,
+        "mismatches": 0,
+        "mandatory": true,
+        "generated": 356,
+        "duplicates_dropped": 2,
+        "truncated": false,
+        "valid_by_family": {
+          "bf16": 10,
+          "bf16x2": 6,
+          "bit": 22,
+          "bits": 16,
+          "edge": 26,
+          "f16": 20,
+          "f16x2": 14,
+          "f32": 34,
+          "int": 19,
+          "small": 10,
+          "uniform": 88
+        }
+      },
+      "random_phase": {
+        "cases": 1001,
+        "accepted": 1000,
+        "valid": 1000,
+        "mismatches": 0
+      },
+      "novelty": {
+        "distinct_buckets": 3,
+        "first_seen_in_boundary": 3,
+        "first_seen_in_random": 0
+      },
+      "case_log": "case/logs/r0.jsonl",
+      "execution": {
+        "old_region_insts": 1,
+        "new_region_insts": 1,
+        "old_insts_executed": 1265,
+        "new_insts_executed": 1265
+      },
+      "timing": {
+        "setup_ns": 772592,
+        "propose_ns": 932832,
+        "state_load_ns": 29330939,
+        "old_execute_ns": 360342,
+        "new_execute_ns": 208733,
+        "compare_ns": 2759098,
+        "triage_ns": 0
+      },
+      "counterexamples": []
+    }
+  ]
+}

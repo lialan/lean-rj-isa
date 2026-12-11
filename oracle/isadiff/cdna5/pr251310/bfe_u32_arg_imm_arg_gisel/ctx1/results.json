@@ -1,0 +1,255 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "e9a841a2f2afbfc5f1c4a216673c5b50f9da5648dfd4f08c44ca8dbfbd7eb922",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "bfe_u32_arg_imm_arg",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x54",
+      "kernel_bytes": 84,
+      "reachable_insts": 15,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x020000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    },
+    "new": {
+      "label": "case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "49740be1fc3da334d472f3d3b69d49dcd9407bf7a198266261d5934336201380",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "bfe_u32_arg_imm_arg",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x54",
+      "kernel_bytes": 84,
+      "reachable_insts": 15,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x020000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "before.s",
+      "input_sha256": "3f683a2701a777d09ccb622c02b227be4631e32af6970396943696a007ddf2ae",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
+          "exit_code": 0,
+          "elapsed_ns": 9439295
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 16017353
+        }
+      ],
+      "compile_ns": 25456648,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "new": {
+      "input": "after.s",
+      "input_sha256": "b02e8051a81a55f387e25257ff06e5eb7f16f6f794f1e5ded26c25e022827829",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
+          "exit_code": 0,
+          "elapsed_ns": 8659571
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 25314264
+        }
+      ],
+      "compile_ns": 33973835,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "overall": {
+    "test_status": "NO_MISMATCH_FOUND",
+    "dont_care_masked_cases": 0,
+    "contract_status": "ESTABLISHED",
+    "witness_scope": "NONE",
+    "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "proof_status": "NOT_RUN",
+    "note": "NO_MISMATCH_FOUND means no counterexample under the given seed, budget and contract; it is not proven equivalence"
+  },
+  "options": {
+    "seed": 1,
+    "cases": 1000,
+    "boundary_sweep": "mandatory",
+    "max_boundary_cases": 250000,
+    "policy": "baseline-v1"
+  },
+  "unresolved": [],
+  "regions": [
+    {
+      "region": "r0",
+      "synthetic": false,
+      "test_status": "LOCAL_MISMATCH",
+      "contract_status": "ESTABLISHED",
+      "witness_scope": "LOCAL_ONLY",
+      "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+      "proof_status": "NOT_RUN",
+      "prepared_key": "fb211a200a05d583fedcc013dc0f940e3922090fbe8c9cfb0224191492b528d1",
+      "pending_effects": "DISJOINT",
+      "composition": "HOLDS",
+      "expansion": {
+        "resolution": "RESOLVED_BY_CONTEXT",
+        "resolved_by": "r0.ctx-b0f1",
+        "resolved_contract_status": "ESTABLISHED",
+        "resolved_coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+        "tried": [
+          {
+            "variant": "r0.ctx-b0f1",
+            "context_before": 0,
+            "context_after": 1,
+            "test_status": "NO_MISMATCH_FOUND",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 1255,
+            "mismatches": 0
+          }
+        ]
+      },
+      "policy": "baseline-v1",
+      "seed": 1,
+      "comparison": {
+        "nan": "llvm",
+        "poison_filter": ""
+      },
+      "counts": {
+        "attempted": 1427,
+        "accepted": 1054,
+        "executed_pairs": 1054,
+        "valid_pairs": 1054,
+        "mismatches": 1054,
+        "harness_errors": 0,
+        "step_limit_divergences": 0,
+        "step_limit_reruns": 0,
+        "nan_tolerated": 0,
+        "undef_masked": 0,
+        "undef_lane_masked": 0,
+        "dont_care_masked": 0,
+        "rejections": {
+          "boundary constraint: EXEC is zero (exec_nonzero)": 112,
+          "boundary constraint: known_zero violated on s3": 256,
+          "constraint: EXEC is zero (exec_nonzero)": 5
+        },
+        "mismatch_kinds": {
+          "observable": 1054
+        }
+      },
+      "boundary_sweep": {
+        "cases": 422,
+        "accepted": 54,
+        "valid": 54,
+        "mismatches": 54,
+        "mandatory": true,
+        "generated": 428,
+        "duplicates_dropped": 6,
+        "truncated": false,
+        "valid_by_family": {
+          "bit": 6,
+          "constraint_edge": 1,
+          "edge": 4,
+          "f32": 22,
+          "int": 4,
+          "uniform": 17
+        }
+      },
+      "random_phase": {
+        "cases": 1005,
+        "accepted": 1000,
+        "valid": 1000,
+        "mismatches": 1000
+      },
+      "novelty": {
+        "distinct_buckets": 2,
+        "first_seen_in_boundary": 2,
+        "first_seen_in_random": 0
+      },
+      "case_log": "case/logs/r0.jsonl",
+      "execution": {
+        "old_region_insts": 2,
+        "new_region_insts": 2,
+        "old_insts_executed": 2108,
+        "new_insts_executed": 2108
+      },
+      "timing": {
+        "setup_ns": 578120,
+        "propose_ns": 680016,
+        "state_load_ns": 4212887,
+        "old_execute_ns": 204550,
+        "new_execute_ns": 127879,
+        "compare_ns": 1571741,
+        "triage_ns": 1060335
+      },
+      "mismatch_locations": "s3",
+      "vgpr_mismatch_locations": "",
+      "first_mismatch": {
+        "case_index": 7,
+        "phase": "boundary",
+        "kind": "observable",
+        "locations": "s3",
+        "detail": "first observable difference s3: old 0x0000003b new 0x0000001b"
+      },
+      "counterexamples": ["case/counterexamples/r0-case7.json", "case/counterexamples/r0-case17.json", "case/counterexamples/r0-case20.json"]
+    }
+  ]
+}
