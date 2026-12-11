@@ -307,3 +307,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_permlane16_uniform
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_permlanex16_uniform
 import RjIsa.Logic.Export.Cdna5.Auto.Smoke
 -- auto5:end
+import RjIsa.Logic.Cdna5.MachineLiftRel
+import RjIsa.Logic.Cdna5.Auto.MachineRel
+import RjIsa.Logic.Export.Cdna5.Inflight
+import RjIsa.Logic.Export.Cdna5.Auto.Inflight

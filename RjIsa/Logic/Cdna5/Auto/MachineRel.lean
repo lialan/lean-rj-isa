@@ -120,6 +120,12 @@ def ProgWF : Prog → Prop
   | [] => True
   | (_, W) :: P => WaitFree W ∧ ProgWF P
 
+theorem progWF_nil : ProgWF [] := trivial
+
+theorem progWF_cons {n : Nat} {W : WaveState cfg → List Write} {P : Prog} (h : WaitFree W)
+    (hP : ProgWF P) : ProgWF ((n, W) :: P) :=
+  ⟨h, hP⟩
+
 /-! ## Programs whose steps do not read the wait counters -/
 
 /-- The word indices of a program's instruction starts from word `k`, then its end. -/

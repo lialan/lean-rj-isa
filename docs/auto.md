@@ -86,6 +86,11 @@ Then the theorems:
   through `goal_of_auto` (`goal_of_auto'` when a side writes a live-out cell) / `keep_of_auto`
   (`Export/Cdna5/Auto/Adapt.lean`).
 
+A region entered with memory in flight (below, "Memory in flight at the entry") has, in addition,
+`oldProg_wf` / `newProg_wf` (`ProgWF`: no write reads the wait counters) and `machineRel` (V5 on
+the wave machine for any inputs); its `goal_holds` / `keep_holds` go through `goal_of_autoI`
+(`goal_of_autoI'`) / `keep_of_autoI`.
+
 ## The layers
 
 ### Generic step (`RjIsa/Logic/Cdna5/Auto/Step.lean`)
@@ -459,6 +464,95 @@ nor a written live-out scalar gets no kernel.
   before.
 * **Checks.** `--check-kernels` checks the generated kernels' counters too.
 
+## Memory in flight at the entry
+
+rj_isa_diff's contract says `pending_effects` `DISJOINT` when memory operations issued before
+the region may still be outstanding at its entry and none writes a location the region reads or
+writes (rocjitsu `tools/isa_diff/region_planner.cpp` `check_pending`). In the #251310 kernels
+that operation is the gfx1250 entry prologue's `global_prefetch_b8 v0, s[64:65]`.
+
+**When the export takes it.** `export_lean.py --arch cdna5` (and so `auto5.py`) exports such a
+region only when:
+
+* the contract carries the structured pending fields (`PENDING_FIELDS`:
+  `pending_destinations_old`/`_new`, the locations the in-flight operations will write,
+  SGPRs, special registers and VGPRs; `pending_counters_old`/`_new`, the bound of each wait
+  counter they occupy), and both destination lists are empty;
+* no region instruction waits on a counter (no `s_wait*` mnemonic on either side);
+* the rest of the contract is exportable as for `NONE` (in particular no memory reads or writes
+  in the region).
+
+Older cases have only the analysis' free text. That text lists the SGPR and special-register
+destinations but never the VGPR ones (`describe_pending`, `region_planner.cpp:166-175`, prints
+`all_dests()`, not `all_vdests()`), so it cannot show that an operation writes no register: the
+export refuses them (`pending effects DISJOINT: no structured pending fields; ...`). A nonempty
+destination list, a malformed field, an unexpected text and `CONFLICT`/`UNKNOWN` are refused
+too.
+
+**Issue level (the exported goal).** The goal states `PreInflight contract`
+(`RjIsa/Logic/Export/Cdna5/Inflight.lean`) in place of `Pre contract`:
+
+```lean
+structure PreInflight (k : Contract) (s : WaveState cfg) : Prop where
+  mode : s.mode = k.mode
+  issuable : RjIsa.Step.issuable s = true
+  noMemTrap : s.trap.pendingMemoryTrap = .none
+  writeMask : s.vgprWriteMaskView = cfg.laneMask
+  exec : k.execNonzero = true → s.execMask ≠ 0
+  cons : ∀ c ∈ k.constraints, holds s c
+  masks : ∀ p ∈ k.inputMasks, ∀ l < waveLanes, s.readCell (.vgpr p.1 l) &&& ~~~p.2 = 0
+
+theorem pre_iff_inflight (k : Contract) (s : WaveState cfg) :
+    Pre k s ↔ PreInflight k s ∧ s.wait = {}
+```
+
+What the issue-level state holds of an in-flight operation is the wait counters (`s.wait`) its
+tokens occupy; `Pre` pins them to 0 (`idle`), `PreInflight` leaves them arbitrary
+(`preInflight_wait`). `Ready`, which the V5 theorem starts from, does not read them, so
+`ready_of_preInflight` is `ready_of_pre` and `goal_of_autoI`, `goal_of_autoI'`, `keep_of_autoI`
+(`RjIsa/Logic/Export/Cdna5/Auto/Inflight.lean`) are the `Pre` adapters over `PreInflight`. The
+issue machine (`Logic.Cdna5.machine`) does not model an operation's completion; the goal assumes
+of it what the export checked: it writes no register (no destination), no memory the region
+reads (none in the region), and so only releases counters, on which no region instruction waits.
+`noMemTrap` stays: an in-flight operation raises no memory trap (the prefetch below). The goal
+module says so in its doc, and `status.json` records it (`assume`). `inputs` is
+`InputsOnlyInflight`; `frame` and `keep` are over `PreInflight` too.
+
+**Machine level (`machineRel`).** On the gfx1250 wave machine an in-flight request of the wave
+itself exists only while the wave is retained (`run := .vmRetry`,
+`RjIsa/Machine/Cdna5/Mem.lean:55-56`), so a running wave entering the region has none; the
+counters its earlier operations still hold are released by `Inputs.releases`
+(`RjIsa/Machine/Isa.lean:259`). The existing `machine` theorem takes no releases (`hrel : ∀ k,
+inp.releases k = []`). `machineRel` takes any inputs: a release at any step, before, inside or at
+the exit of the region. `Logic.Cdna5.Equiv.liftRel` (`RjIsa/Logic/Cdna5/MachineLiftRel.lean`,
+the cdna4 `Equiv.liftRel` ported to cdna5) lifts an `aluMachine` equivalence when each side is
+`WaitBlind`: its steps do not read the wait counters. `waitBlind_prog`
+(`RjIsa/Logic/Cdna5/Auto/MachineRel.lean`) gives that from `ProgOk` and `ProgWF` (every
+instruction's family writes are `WaitFree`, `waitFree_<family>`), and `mequiv_of_progs` is the
+generated proof's one call. The entry states are those of `MEquiv` (`MPre Ready`): any wait
+counters (neither `Ready` nor `Idle` constrains them) and no retained request (`Idle`); the
+observation is the wave's cells. Only in-flight entries get `machineRel`; the other modules are
+unchanged.
+
+**The operation in the #251310 kernels: `global_prefetch_b8`.** It writes no register, occupies
+no counter and raises no trap, in both models:
+
+* Lean: `globalPrefetchB8Vglobal : Body := done []`
+  (`RjIsa/Exec/Families/Cdna5/Gen/Sctrl.lean:107-110`, table entry form 1602 at `:132`): no
+  write, no wait event, no memory request; form 1602 is not a memory class (`isMemClass 1602 =
+  false`) and is a plain issue (`PlainAlu`), the `wNone` family.
+* rocjitsu (e74d2436, `emulation/rocjitsu/lib/rocjitsu/src/rocjitsu`): no destination operand
+  (`isa/arch/amdgpu/generated/cdna5/vglobal.cpp:2890`, `num_dst_ = 0`), an empty
+  `execute_impl` (`vglobal_exec.cpp:1849`), and the compute unit treats an instruction without
+  memory data as suppressed: no route callback, wait-counter update or memory transaction
+  (`vm/amdgpu/compute_unit.cpp:4084-4090`); its debug probe needs that data too (`:3879-3881`);
+  `track_memory_wait` (`:3610-3618`) only feeds the diagnostic scoreboard when wait checks are
+  enabled.
+
+So at the region entry of those kernels nothing the model tracks is outstanding from the
+prefetch; rj_isa_diff's static analysis still counts it on every counter (`loadcnt<=1 ...
+depctr<=1`), which `PreInflight` allows.
+
 ## CI: `scripts/ci_auto5.sh`
 
 1. cdna4 is unchanged: `export_lean.py --arch cdna4 gen --check` passes, and `v6_report.py --arch
@@ -473,9 +567,11 @@ nor a written live-out scalar gets no kernel.
    report line and forms for every entry (with the expected FAILED entry), and leaves the
    generated modules unchanged.
 6. `auto5.py negative`.
-7. The axioms of the generated theorems, the coverage instances (`Smoke.c<cls>`, VINT, SALU and
-   VFP), the mirror lemmas, the closer facts and the theorems of `Salu`, `SaluLanes`, `Cnd`,
-   `Cmp`, `Carry` and `Vfp` are only `propext`, `Classical.choice` and `Quot.sound`.
+7. The axioms of the generated theorems (`machineRel` of the in-flight entries included), the
+   coverage instances (`Smoke.c<cls>`, VINT, SALU and VFP), the mirror lemmas, the closer facts,
+   the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry` and `Vfp`, and those of the
+   in-flight layer (`MachineLiftRel`, `Auto/MachineRel`, `Export/Cdna5/Inflight`,
+   `Export/Cdna5/Auto/Inflight`) are only `propext`, `Classical.choice` and `Quot.sound`.
 
 The kernels run in `scripts/ci_v5_cdna5.sh` (`v6_kernels5.sh`, `--check-kernels`), and the V6
 verdicts are checked by its `v6_report.py --arch cdna5 --check`.

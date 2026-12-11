@@ -37,7 +37,8 @@ cmp "$tmp/v6.md" reports/v6.md
 
 step "build the automation layer"
 lake build RjIsa.Logic.Cdna5.Auto.Tactic RjIsa.Logic.Cdna5.Auto.Describe \
-  RjIsa.Logic.Export.Cdna5.Auto.Adapt
+  RjIsa.Logic.Export.Cdna5.Auto.Adapt RjIsa.Logic.Export.Cdna5.Auto.Inflight \
+  RjIsa.Logic.Cdna5.Auto.MachineRel
 python3 -I tools/isadiff/auto5_lanes.py --check
 python3 -I tools/isadiff/auto5_salu.py --check
 
@@ -58,7 +59,8 @@ python3 -I - "$tmp/status.json" oracle/isadiff/cdna5/auto/status.json <<'EOF'
 import json
 import sys
 new, old = (json.load(open(p)) for p in sys.argv[1:3])
-key = lambda s: {m: (v["status"], v["line"], v.get("forms")) for m, v in s.items()}
+key = lambda s: {m: (v["status"], v["line"], v.get("forms"), v.get("assume"))
+                 for m, v in s.items()}
 bad = sorted(m for m in set(key(new)) | set(key(old)) if key(new).get(m) != key(old).get(m))
 for m in bad:
     print(f"{m}: committed {key(old).get(m)}, rerun {key(new).get(m)}")
@@ -83,8 +85,11 @@ cov = json.load(open("oracle/isadiff/cdna5/auto/coverage.json"))
 c = cov["classes"] + cov.get("salu_classes", []) + cov.get("vfp_classes", [])
 mods = [e["module"] for e in m if s.get(e["module"], {}).get("status") == "PROVED"]
 print("import RjIsa.Logic.Export.Cdna5.Auto")
+print("import RjIsa.Logic.Export.Cdna5.Auto.Inflight")
+print("import RjIsa.Logic.Cdna5.Auto.MachineRel")
 for mod in mods:
-    for t in ("equivAt", "equiv", "machine", "goal_holds", "keep_holds"):
+    rel = ("machineRel",) if "assume" in s[mod] else ()
+    for t in ("equivAt", "equiv", "machine", "goal_holds", "keep_holds") + rel:
         print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.{mod}.{t}")
 for e in c:
     if e["status"] == "covered":
@@ -96,6 +101,14 @@ for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
+# The in-flight layer: the release-tolerant machine lift and the PreInflight adapters.
+for path, ns in (("RjIsa/Logic/Cdna5/MachineLiftRel.lean", "RjIsa.Logic.Cdna5"),
+                 ("RjIsa/Logic/Cdna5/Auto/MachineRel.lean", "RjIsa.Logic.Cdna5.Auto"),
+                 ("RjIsa/Logic/Export/Cdna5/Inflight.lean", "RjIsa.Logic.Export.Cdna5"),
+                 ("RjIsa/Logic/Export/Cdna5/Auto/Inflight.lean",
+                  "RjIsa.Logic.Export.Cdna5.Auto")):
+    for t in re.findall(r"^theorem ([\w'.]+)", open(path).read(), re.M):
+        print(f"#print axioms {ns}.{t}")
 EOF
 lake env lean "$tmp/Axioms.lean" > "$tmp/axioms.out" 2>&1
 python3 -I - "$tmp/axioms.out" <<'EOF'
