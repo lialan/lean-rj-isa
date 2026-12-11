@@ -28,7 +28,21 @@ config=$RJ/configs/gfx1250_mi455x.json
 lib=$PWD/.lake/build/lib/liblean_x2drj_x2disa_RjIsaFfi.so
 shared=$(lean --print-libdir)/libleanshared.so
 
-lake build RjIsaFfi:shared > /dev/null
+# Lake sometimes builds a module twice in one run and the two builds race (P79); a rerun goes on
+# from what the failed run built.
+blog=$(mktemp)
+for try in 1 2 3; do
+  if lake build RjIsaFfi:shared > "$blog" 2>&1; then
+    break
+  fi
+  if [ "$try" = 3 ]; then
+    tail -40 "$blog" >&2
+    rm -f "$blog"
+    exit 1
+  fi
+  echo "lake build RjIsaFfi:shared failed (try $try of 3), rerunning" >&2
+done
+rm -f "$blog"
 fail=0
 for src in oracle/v6/cdna5/*.hip oracle/v6/cdna5/auto/*.hip; do
   [ -e "$src" ] || continue
