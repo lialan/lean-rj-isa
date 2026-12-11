@@ -37,22 +37,8 @@ namespace RjIsa.Logic.Export.Cdna5
 
 open RjIsa RjIsa.Logic RjIsa.Mem
 open RjIsa.Logic.Export (Key Contract)
-open RjIsa.Logic.Cdna5.MemLift (DataAccess AccessOk Bytes)
+open RjIsa.Logic.Cdna5.MemLift (DataAccess AccessOk Bytes smemAddr gAddr)
 open RjIsa.Verify.MachineMem (Scripted DataOk)
-
-/-! ## Address terms -/
-
-/-- The SGPR pair `r`, `r + 1` as a 64-bit value. -/
-def sreg64 (s : WaveState cfg) (r : Nat) : BitVec 64 :=
-  pack (s.readCell (.sgpr (r + 1))) (s.readCell (.sgpr r))
-
-/-- A scalar memory address: the dword-aligned base plus the dword-aligned offset. -/
-def smemAddr (lo hi : BitVec 32) (off : Int) : BitVec 64 :=
-  (pack hi lo &&& ~~~(BitVec.ofNat 64 3)) + (BitVec.ofInt 64 off &&& ~~~(BitVec.ofNat 64 3))
-
-/-- A global address: SADDR plus the sign-extended VGPR offset plus the offset field. -/
-def gAddr (lo hi : BitVec 32) (voff : BitVec 32) (ioff : BitVec 64) : BitVec 64 :=
-  pack hi lo + voff.signExtend 64 * BitVec.ofNat 64 1 + ioff
 
 /-! ## Precondition, observation, goal -/
 

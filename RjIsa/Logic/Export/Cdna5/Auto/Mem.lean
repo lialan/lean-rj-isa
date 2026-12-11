@@ -16,13 +16,9 @@ namespace RjIsa.Logic.Export.Cdna5.Auto
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Logic.Cdna5.Auto (lanesOf lanesOf_cover readCell_init)
 open RjIsa.Logic.Cdna5.MemLift (DataAccess AccessOk Bytes MProg MOk TargetsOk MFpOk MInv mrun macc
-  mrun_reach mrun_frame)
+  mrun_reach mrun_frame MCond readCell_withClocks)
 open RjIsa.Logic.Export (Contract Footprint)
 open RjIsa.Logic.Export.Cdna5 (MemPre MemObs MemGoal Pre ready_of_pre agree obs_iff)
-
-theorem readCell_withClocks (inp : Machine.Inputs) (c : RjIsa.EnvCursor) (w : WaveState cfg)
-    (x : Cell) : (Machine.withClocks inp c w).readCell x = w.readCell x := by
-  cases x <;> rfl
 
 /-- **Exported gfx1250 memory goal from two generated machine-level programs.** The programs
 cover the codes (`MOk`), install wait targets that zero counters satisfy, write inside their
@@ -39,6 +35,8 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
     (hclk : ∀ (inp : Machine.Inputs) c w M, acc (Machine.withClocks inp c w) M = acc w M)
     (hacc₁ : ∀ s M, Ready s → ∀ a ∈ macc P₁ ({ s with pc := b₁ }, M), a ∈ acc s M)
     (hacc₂ : ∀ s M, Ready s → ∀ a ∈ macc P₂ ({ s with pc := b₂ }, M), a ∈ acc s M)
+    (hc₁ : ∀ s M, Ready s → MCond P₁ ({ s with pc := b₁ }, M))
+    (hc₂ : ∀ s M, Ready s → MCond P₂ ({ s with pc := b₂ }, M))
     (hf₁ : MFpOk W₁ P₁) (hf₂ : MFpOk W₂ P₂)
     (hpc₁ : W₁ .pcLo = true ∧ W₁ .pcHi = true) (hpc₂ : W₂ .pcLo = true ∧ W₂ .pcHi = true)
     (hcs : ∀ s M, Ready s → ∀ x ∈ lanesOf rs ++ xs,
@@ -55,8 +53,9 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
     ⟨hpre.mode, hpre.issuable, hpre.idle, hpre.noMemTrap, hpre.writeMask, hpre.exec, hpre.cons,
       hpre.masks⟩
   have hr : Ready (Machine.withClocks inp st.cu.cursor st.slot.wave) := ready_of_pre hb hpre'
-  have hroom : ({} : WaitCounters).kmcnt.toNat < 30 ∧ ({} : WaitCounters).lgkmcnt.toNat < 62 :=
-    ⟨by decide, by decide⟩
+  have hroom : ({} : WaitCounters).kmcnt.toNat < 30 ∧ ({} : WaitCounters).lgkmcnt.toNat < 62 ∧
+      ({} : WaitCounters).vscnt.toNat < 63 :=
+    ⟨by decide, by decide, by decide⟩
   have hJ : ∀ (b : BitVec 64) (code : Array (BitVec 32)), Loaded b code st →
       MInv inp b code {} st.cu.mem.vm.layout
         ((mregion b code.size (MemPre k acc b₁ c₁ b₂ c₂)).init
@@ -76,9 +75,9 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
     rw [hclk] at this
     exact hacc a this
   obtain ⟨u₁, r₁, e₁, m₁⟩ := mrun_reach hrel hs₁ hroom (MemPre k acc b₁ c₁ b₂ c₂) P₁ 0 _ _ _ hp₁
-    ht₁ (hJ b₁ c₁ hl₁) (by simp) (hok' P₁ b₁ (hacc₁ _ _ hr))
+    ht₁ (hJ b₁ c₁ hl₁) (by simp) (hc₁ _ _ hr) (hok' P₁ b₁ (hacc₁ _ _ hr))
   obtain ⟨u₂, r₂, e₂, m₂⟩ := mrun_reach hrel hs₂ hroom (MemPre k acc b₁ c₁ b₂ c₂) P₂ 0 _ _ _ hp₂
-    ht₂ (hJ b₂ c₂ hl₂) (by simp) (hok' P₂ b₂ (hacc₂ _ _ hr))
+    ht₂ (hJ b₂ c₂ hl₂) (by simp) (hc₂ _ _ hr) (hok' P₂ b₂ (hacc₂ _ _ hr))
   refine ⟨u₁, u₂, r₁, r₂, fun ω => ?_⟩
   -- the cells
   have hc₁ : ∀ x, u₁.slot.wave.readCell x =

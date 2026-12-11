@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Logic.Cdna5.MemLift.Machine
+import RjIsa.Logic.Cdna5.MemLift.StoreMachine
 import RjIsa.Logic.Cdna5.Auto.Wait
 import RjIsa.Logic.Export.Cdna5.Adapt
 
@@ -14,7 +14,7 @@ set_option maxRecDepth 100000
 namespace RjIsa.Logic.Cdna5.MemLift
 
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Logic
-open RjIsa.Logic.Examples.Cdna5 (Ready region exitTest_at)
+open RjIsa.Logic.Examples.Cdna5 (Ready region exitTest_at execOf)
 open RjIsa.Logic.Cdna5.Auto (InstOkW postW PlainW ready_postW wait_postW pc_postW)
 open RjIsa.Verify.MachineMem (Scripted DataOk)
 
@@ -36,6 +36,37 @@ page (not a code page) of a run that allows its kind. -/
 def AccessOk (L : Layout) (a : DataAccess) : Prop :=
   a.addr.toNat + a.size ≤ 2 ^ 64 ∧ ∀ i < a.size, DataOk L a.kind (a.addr.toNat + i)
 
+/-! ## Address terms -/
+
+/-- A scalar memory address: the dword-aligned base `hi:lo` plus the dword-aligned offset. -/
+def smemAddr (lo hi : BitVec 32) (off : Int) : BitVec 64 :=
+  (pack hi lo &&& ~~~(BitVec.ofNat 64 3)) + (BitVec.ofInt 64 off &&& ~~~(BitVec.ofNat 64 3))
+
+/-- A global address: SADDR `hi:lo` plus the sign-extended VGPR offset plus the offset field. -/
+def gAddr (lo hi voff : BitVec 32) (ioff : BitVec 64) : BitVec 64 :=
+  pack hi lo + voff.signExtend 64 * BitVec.ofNat 64 1 + ioff
+
+/-- The 32-bit cell `x` of the reads `g`. -/
+def cellOf (g : Loc → BitVec 64) (x : Cell) : BitVec 32 := (g (.cell x)).setWidth 32
+
+@[simp] theorem cellOf_readLoc (s : WaveState cfg) (x : Cell) :
+    cellOf (readLoc s) x = s.readCell x := by
+  simp [cellOf, readLoc]
+
+theorem readCell_withClocks (inp : Inputs) (c : RjIsa.EnvCursor) (w : WaveState cfg) (x : Cell) :
+    (withClocks inp c w).readCell x = w.readCell x := by
+  cases x <;> rfl
+
+/-- The address of `s_load` with SBASE `s[B:B+1]` and the immediate offset `off` (no SOFFSET), as
+a function of the reads. -/
+def sA (B : Nat) (off : Int) (g : Loc → BitVec 64) : BitVec 64 :=
+  smemAddr (cellOf g (.sgpr B)) (cellOf g (.sgpr (B + 1))) off
+
+/-- The address of a global store with SADDR `s[S:S+1]`, the VGPR offset `C` and the offset field
+`ioff`. -/
+def stAddr (s : WaveState cfg) (S : Nat) (C : BitVec 32) (ioff : BitVec 64) : BitVec 64 :=
+  gAddr (s.readCell (.sgpr S)) (s.readCell (.sgpr (S + 1))) C ioff
+
 /-! ## Programs -/
 
 /-- An instruction of a machine-level program. -/
@@ -45,6 +76,9 @@ inductive MI where
   | alu (n : Nat) (W : WaveState cfg → List Write) (g : Option WaitTarget)
   /-- A scalar load of `cnt` dwords into `s[D ..]` from the address `A` of the reads. -/
   | load (n D cnt : Nat) (A : (Loc → BitVec 64) → BitVec 64)
+  /-- A global store of `cnt` dwords from `v[R ..]` at SADDR `s[S:S+1]` plus the VGPR offset
+  `v[V]` plus `ioff`, `v[V]` being `C` on every EXEC lane (`MI.cond`). -/
+  | store (n cnt S V R : Nat) (ioff : BitVec 64) (C : BitVec 32)
 
 /-- A machine-level program. -/
 abbrev MProg := List MI
@@ -53,21 +87,31 @@ abbrev MProg := List MI
 def MI.wave : MI → WaveState cfg → Bytes → WaveState cfg
   | .alu n W g, s, _ => postW s (W s) n g
   | .load n D cnt A, s, M => issuePost s (loadW M D cnt (A (readLoc s))) n
+  | .store n .., s, _ => issuePost s [] n
 
 /-- The bytes after the instruction. -/
 def MI.mem : MI → WaveState cfg → Bytes → Bytes
   | .alu .., _, M => M
   | .load .., _, M => M
+  | .store _ cnt S _ R ioff C, s, M =>
+    storeMem M (execOf s) (stAddr s S C ioff).toNat (4 * cnt) (laneByte s R)
 
 /-- The data accesses of the instruction. -/
 def MI.acc : MI → WaveState cfg → List DataAccess
   | .alu .., _ => []
   | .load _ _ cnt A, s => [⟨.read, A (readLoc s), 4 * cnt⟩]
+  | .store _ cnt S _ _ ioff C, s => [⟨.write, stAddr s S C ioff, 4 * cnt⟩]
 
 /-- The wait targets the instruction installs. -/
 def MI.target : MI → Option WaitTarget
   | .alu _ _ g => g
   | .load .. => none
+  | .store .. => none
+
+/-- The run-time condition of the instruction: a store's VGPR offset is `C` on every EXEC lane. -/
+def MI.cond : MI → WaveState cfg → Prop
+  | .store _ _ _ V _ _ C, s => ∀ l < 32, (execOf s).getLsbD l = true → s.readCell (.vgpr V l) = C
+  | _, _ => True
 
 /-- The exit state of a program. -/
 def mrun : MProg → WaveState cfg × Bytes → WaveState cfg × Bytes
@@ -78,6 +122,11 @@ def mrun : MProg → WaveState cfg × Bytes → WaveState cfg × Bytes
 def macc : MProg → WaveState cfg × Bytes → List DataAccess
   | [], _ => []
   | i :: P, (s, M) => i.acc s ++ macc P (i.wave s M, i.mem s M)
+
+/-- The run-time conditions of a program's run. -/
+def MCond : MProg → WaveState cfg × Bytes → Prop
+  | [], _ => True
+  | i :: P, (s, M) => i.cond s ∧ MCond P (i.wave s M, i.mem s M)
 
 /-- Every wait target the program installs is satisfied by the counters `w`. -/
 def TargetsOk (w : WaitCounters) : MProg → Prop
@@ -100,14 +149,21 @@ structure LoadOk (b : BitVec 64) (code : Array (BitVec 32)) (k n D cnt : Nat)
   owns : ownsSgpr cfg D cnt = true
   small : cnt ≤ 16
   inb : ∀ i < cnt, (Cell.sgpr (D + i)).InBounds cfg
-  clk : ∀ (inp : Inputs) (c : EnvCursor) (w : WaveState cfg),
-    A (readLoc (withClocks inp c w)) = A (readLoc w)
+  cells : ∀ g g' : Loc → BitVec 64, (∀ x, g (.cell x) = g' (.cell x)) → A g = A g'
+
+/-- The global store at word `k`: `StoreOk` with the SADDR `S`, the VGPR offset `V`, the data
+`R` and the offset field `ioff`. -/
+def StoreAt (b : BitVec 64) (code : Array (BitVec 32)) (k n cnt S V R : Nat) (ioff : BitVec 64) :
+    Prop :=
+  ∃ F, StoreOk b code k n cnt F ∧ F.saddr = S ∧ F.vaddr = V ∧ F.vsrc = R ∧
+    Mem.Cdna5.Flat.signedIoffset F = ioff
 
 /-- The program covers the code from word `k`. -/
 def MOk (b : BitVec 64) (code : Array (BitVec 32)) : Nat → MProg → Prop
   | k, [] => k = code.size
   | k, .alu n W g :: P => InstOkW b code k n W g ∧ MOk b code (k + n) P
   | k, .load n D cnt A :: P => LoadOk b code k n D cnt A ∧ MOk b code (k + n) P
+  | k, .store n cnt S V R ioff _ :: P => StoreAt b code k n cnt S V R ioff ∧ MOk b code (k + n) P
 
 /-! ## One issue-level step on the machine, with the script -/
 
@@ -183,21 +239,23 @@ program's accesses complete, the machine region runs to its exit, where the wave
 inputs' clocks and the backing's bytes are the program's exit state. -/
 theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : Array (BitVec 32)}
     {w0 : WaitCounters} {L : Layout} (hs : code.size < 2 ^ 32)
-    (hroom : w0.kmcnt.toNat < 30 ∧ w0.lgkmcnt.toNat < 62) (Pr : Isa.cdna5.State cfg → Prop) :
+    (hroom : w0.kmcnt.toNat < 30 ∧ w0.lgkmcnt.toNat < 62 ∧ w0.vscnt.toNat < 63)
+    (Pr : Isa.cdna5.State cfg → Prop) :
     ∀ (P : MProg) (k : Nat) (st : Isa.cdna5.State cfg) (s : WaveState cfg) (M : Bytes),
       MOk b code k P → TargetsOk w0 P → MInv inp b code w0 L st s M →
-      s.pc = b + BitVec.ofNat 64 (4 * k) → (∀ a ∈ macc P (s, M), AccessOk L a) →
+      s.pc = b + BitVec.ofNat 64 (4 * k) → MCond P (s, M) →
+      (∀ a ∈ macc P (s, M), AccessOk L a) →
       ∃ u, Reach ((mregion b code.size Pr).sys (mmachine cfg Table.forms5 inp))
           ((mregion b code.size Pr).exitTest (mmachine cfg Table.forms5 inp)) st (.exit u) ∧
         withClocks inp u.cu.cursor u.slot.wave = (mrun P (s, M)).1 ∧
         u.cu.mem.vm.mem.get = (mrun P (s, M)).2
-  | [], k, st, s, M, hP, _, hJ, hpc, _ => by
+  | [], k, st, s, M, hP, _, hJ, hpc, _, _ => by
     have hk : k = code.size := hP
     subst hk
     refine ⟨st, Reach.of_ex ?_, hJ.wave, hJ.mem⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code code.size hpc (Nat.le_refl _) hs]
     simp
-  | .alu n W g :: P, k, st, s, M, ⟨⟨hk, hI⟩, hP⟩, ⟨htg, hT⟩, hJ, hpc, hacc => by
+  | .alu n W g :: P, k, st, s, M, ⟨⟨hk, hI⟩, hP⟩, ⟨htg, hT⟩, hJ, hpc, ⟨_, hcP⟩, hacc => by
     have hsat : (g.all fun t => t.satisfied s.wait) = true := by rw [hJ.wait]; exact htg
     obtain ⟨hpl, hst⟩ := hI s hJ.ready hsat hpc
     obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
@@ -206,14 +264,18 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
       ⟨h2, by rw [h6]; exact hJ.mem, ready_postW n g hJ.ready hpl, by rw [wait_postW]; exact hJ.wait,
         h3, h4, fun j => by rw [h7]; exact hJ.script j, by rw [h5]; exact hJ.layout⟩
     obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
-      (pc_postW b (W s) n g hpc) (fun a ha => hacc a (by simp only [macc, MI.acc, MI.wave, MI.mem]; exact List.mem_append_right _ ha))
+      (pc_postW b (W s) n g hpc) hcP (fun a ha => hacc a (by simp only [macc, MI.acc, MI.wave, MI.mem]; exact List.mem_append_right _ ha))
     refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hk) hs]
     simp [Nat.ne_of_lt hk]
-  | .load n D cnt A :: P, k, st, s, M, ⟨hL, hP⟩, ⟨_, hT⟩, hJ, hpc, hacc => by
+  | .load n D cnt A :: P, k, st, s, M, ⟨hL, hP⟩, ⟨_, hT⟩, hJ, hpc, ⟨_, hcP⟩, hacc => by
     obtain ⟨d, name, mt, vt, hd, hsz, hm, hform, hmeta, htok, hbody⟩ := hL.spec
     have hraw : A (readLoc st.slot.wave) = A (readLoc s) := by
-      rw [← hJ.wave, hL.clk]
+      rw [← hJ.wave]
+      exact hL.cells _ _ fun x => by
+        show (st.slot.wave.readCell x).setWidth 64 =
+          ((withClocks inp st.cu.cursor st.slot.wave).readCell x).setWidth 64
+        rw [readCell_withClocks]
     have ha : AccessOk L ⟨.read, A (readLoc s), 4 * cnt⟩ :=
       hacc _ (List.mem_append_left _ (List.mem_singleton_self _))
     have hfit : b.toNat + 4 * code.size + 16 ≤ 2 ^ 64 := hJ.loaded.fit
@@ -232,7 +294,7 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
         have := ha.2 (x - (A (readLoc s)).toNat) (show _ < 4 * cnt by omega)
         simp only at this
         rwa [show (A (readLoc s)).toNat + (x - (A (readLoc s)).toNat) = x by omega] at this)
-      hJ.script (by rw [hw]; exact hroom.1) (by rw [hw]; exact hroom.2)
+      hJ.script (by rw [hw]; exact hroom.1) (by rw [hw]; exact hroom.2.1)
     have hpw := plainW_loadW M (A (readLoc s)) hL.inb
     have hpost : withClocks inp u.cu.cursor u.slot.wave =
         issuePost s (loadW M D cnt (A (readLoc s))) n := by
@@ -241,11 +303,61 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
       ⟨hpost, by rw [h6]; exact hJ.mem, Auto.ready_post' n hJ.ready hpw,
         by rw [Auto.wait_issuePost]; exact hJ.wait, h4, h5, h8, by rw [h7]; exact hJ.layout⟩
     obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
-      (Examples.Cdna5.post_pc b _ n hpc)
+      (Examples.Cdna5.post_pc b _ n hpc) hcP
       (fun a ha => hacc a (List.mem_append_right _ ha))
     refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hL.lt) hs]
     simp [Nat.ne_of_lt hL.lt]
+  | .store n cnt S V R ioff C :: P, k, st, s, M, ⟨⟨F, hS, hFS, hFV, hFR, hFI⟩, hP⟩, ⟨_, hT⟩, hJ,
+      hpc, ⟨hc, hcP⟩, hacc => by
+    have ha : AccessOk L ⟨.write, stAddr s S C ioff, 4 * cnt⟩ :=
+      hacc _ (List.mem_append_left _ (List.mem_singleton_self _))
+    have hfit : b.toNat + 4 * code.size + 16 ≤ 2 ^ 64 := hJ.loaded.fit
+    have hpc' : st.slot.wave.pc.toNat = b.toNat + 4 * k := by
+      rw [← MachineLift.withClocks_pc (inp := inp) st.cu.cursor, hJ.wave, hpc,
+        pc_toNat hfit (Nat.le_of_lt hS.lt)]
+    have hw : st.slot.wave.wait = w0 := by rw [← hJ.wait, ← hJ.wave]; rfl
+    have hrc : ∀ x, st.slot.wave.readCell x = s.readCell x := fun x => by
+      rw [← hJ.wave, readCell_withClocks]
+    have hex : st.slot.wave.execMask = execOf s := by
+      rw [show execOf s = s.execMask from Vint.execMaskP_readLoc s, ← hJ.wave]; rfl
+    have haddr : gAddr5 st.slot.wave F C = stAddr s S C ioff := by
+      simp only [gAddr5, stAddr, gAddr, hrc, hFS, hFI]
+    have hlb : laneByte st.slot.wave F.vsrc = laneByte s R := by
+      funext l j
+      simp only [laneByte, hrc, hFR]
+    have hm : st.slot.wave.vgprMsbMode = 0 := by
+      have := hJ.ready.bank
+      rw [← hJ.wave] at this
+      exact this
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, h8⟩ := machine_step_gstore (inp := inp) b
+      (by rw [← MachineLift.issuable_withClocks (inp := inp) st.cu.cursor, hJ.wave];
+          exact hJ.ready.iss)
+      (hrel _) hJ.idle hJ.loaded hS hpc' hm
+      (fun l hl he => by
+        rw [hrc, hFV]
+        exact hc l hl (by rw [← hex]; exact he))
+      (by rw [haddr]; exact ha.1)
+      (fun x h1 h2 => by
+        rw [hJ.layout]
+        rw [haddr] at h1 h2
+        have := ha.2 (x - (stAddr s S C ioff).toNat) (show _ < 4 * cnt by omega)
+        simp only at this
+        rwa [show (stAddr s S C ioff).toNat + (x - (stAddr s S C ioff).toNat) = x by omega] at this)
+      hJ.script (by rw [hw]; exact hroom.2.2)
+    have hpost : withClocks inp u.cu.cursor u.slot.wave = issuePost s [] n := by
+      rw [h2, h3, issuePost_withClocks, hJ.wave]
+    have hJ' : MInv inp b code w0 L u (issuePost s [] n)
+        (storeMem M (execOf s) (stAddr s S C ioff).toNat (4 * cnt) (laneByte s R)) :=
+      ⟨hpost, by rw [h6, hJ.mem, hex, haddr, hlb],
+        Auto.ready_post' n hJ.ready (fun _ h => by cases h),
+        by rw [Auto.wait_issuePost]; exact hJ.wait, h4, h5, h8, by rw [h7]; exact hJ.layout⟩
+    obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ _ hP hT hJ'
+      (Examples.Cdna5.post_pc b _ n hpc) hcP
+      (fun a ha => hacc a (List.mem_append_right _ ha))
+    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
+    rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hS.lt) hs]
+    simp [Nat.ne_of_lt hS.lt]
 
 /-! ## Frame -/
 
@@ -255,6 +367,7 @@ def MFpOk (W : Cell → Bool) : MProg → Prop
   | .alu _ f _ :: P => (∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (f s)) ∧
     MFpOk W P
   | .load _ D cnt _ :: P => (∀ i < cnt, W (.sgpr (D + i)) = true) ∧ MFpOk W P
+  | .store .. :: P => MFpOk W P
 
 theorem writeSet_loadW (f : Bytes) (D n : Nat) (A : BitVec 64) {x : Cell}
     (h : Loc.cell x ∈ writeSet (loadW f D n A)) : ∃ i < n, x = .sgpr (D + i) := by
@@ -291,5 +404,10 @@ theorem mrun_frame {W : Cell → Bool} (hpc : W .pcLo = true ∧ W .pcHi = true)
     obtain ⟨i, hi, rfl⟩ := writeSet_loadW _ _ _ _ hm
     rw [hf i hi] at hx
     cases hx
+  | .store n cnt S V R ioff C :: P, s, M, hP, x, hx => by
+    show (mrun P (issuePost s [] n, _)).1.readCell x = _
+    rw [mrun_frame hpc P _ _ hP x hx]
+    exact readCell_issuePost_of s [] n (by simp [writeSet]) (Export.Cdna5.ne_of_footprint hx hpc.1)
+      (Export.Cdna5.ne_of_footprint hx hpc.2)
 
 end RjIsa.Logic.Cdna5.MemLift
