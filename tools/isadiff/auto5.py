@@ -861,12 +861,21 @@ def render(e):
     return g, gm, proof_module(g, e["module"], e, goal_ns, goal_import)
 
 
+def refused(e):
+    """Whether export_lean.py refuses the entry's region (then no goal module is written)."""
+    try:
+        plan_of(e)
+    except export_lean.Refused:
+        return True
+    return False
+
+
 def index_mods(entries, status):
     """The generated modules: every goal, every PROVED entry's proof and the coverage instances
     (tools/isadiff/auto5_cover.py)."""
     mods = []
     for e in entries:
-        if not e.get("goal"):
+        if not e.get("goal") and not refused(e):
             mods.append(f"{NS}.Gen.{e['module']}")
         if status.get(e["module"], {}).get("status") == "PROVED":
             mods.append(f"{NS}.{e['module']}")
