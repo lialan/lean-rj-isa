@@ -556,6 +556,10 @@ tokens occupy; `Pre` pins them to 0 (`idle`), `PreInflight` leaves them arbitrar
 (`preInflight_wait`). `Ready`, which the V5 theorem starts from, does not read them, so
 `ready_of_preInflight` is `ready_of_pre` and `goal_of_autoI`, `goal_of_autoI'`, `keep_of_autoI`
 (`RjIsa/Logic/Export/Cdna5/Auto/Inflight.lean`) are the `Pre` adapters over `PreInflight`. The
+goals take the precondition's satisfiability as `preInflight_sat_of`: the contract's constraints
+are checked by evaluation (`holdsB`, `by decide`) on `satState`, a dispatched wave with the
+contract's MODE, so a contract with constraints (the widened #251310 region has `s3` known-zero
+`0x0000ffff` from `common_prefix_analysis`) is taken; input masks are not. The
 issue machine (`Logic.Cdna5.machine`) does not model an operation's completion; the goal assumes
 of it what the export checked: it writes no register (no destination), no memory the region
 reads (none in the region), and so only releases counters, on which no region instruction waits.

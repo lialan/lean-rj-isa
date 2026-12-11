@@ -729,13 +729,16 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     fl = bool(g.get("inflight"))
     ga, gc, ka = ("goal_of_autoI", "goal_of_autoI'", "keep_of_autoI") if fl else \
         ("goal_of_auto", "goal_of_auto'", "keep_of_auto")
+    # The goal's precondition is satisfiable: no constraints and no input masks (`rfl rfl`), or
+    # for `PreInflight` the constraints checked on `satState` (`preInflight_sat_of`).
+    sat = "(preInflight_sat_of _ (by decide) rfl)" if fl else "rfl rfl"
     if not xs:
-        goal_pf = fill(f"{ga} (equivAt oldBase newBase) rfl rfl "
+        goal_pf = fill(f"{ga} (equivAt oldBase newBase) {sat} "
                        f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
         keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "
                        f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
     else:
-        goal_pf = fill(f"{gc} (xs := {xsl}) (equivAt oldBase newBase) rfl rfl "
+        goal_pf = fill(f"{gc} (xs := {xsl}) (equivAt oldBase newBase) {sat} "
                        "(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover' _ _) "
                        f"(fun _ hx => List.mem_append_right _ hx) {progs} (by decide)")
         keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "

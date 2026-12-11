@@ -6,11 +6,13 @@ import RjIsa.Logic.Export.Cdna5.Inflight
 # Exported gfx1250 goals with memory in flight from generated straight-line programs
 
 `goal_of_auto`, `goal_of_auto'` and `keep_of_auto` for the goals over `PreInflight`
-(`RjIsa.Logic.Export.Cdna5.Inflight`): `goal_of_autoI`, `goal_of_autoI'`, `keep_of_autoI`, with
-the same arguments. They hold because the generated V5 theorem (`equivAt`) is stated from every
-`Ready` state, and `Ready` does not read the wait counters: `PreInflight` implies `Ready` exactly
-as `Pre` does (`ready_of_preInflight`; `idle` is not used). `equiv_of_cellsP` is
-`equiv_of_cells` for any precondition implying the V5 theorem's.
+(`RjIsa.Logic.Export.Cdna5.Inflight`): `goal_of_autoI`, `goal_of_autoI'`, `keep_of_autoI`. They
+take the same arguments, except that the goals take the satisfiability of `PreInflight`
+(`preInflight_sat_of`: the contract's constraints checked on `satState` by evaluation) in place
+of "no constraints, no input masks". They hold because the generated V5 theorem (`equivAt`) is
+stated from every `Ready` state, and `Ready` does not read the wait counters: `PreInflight`
+implies `Ready` exactly as `Pre` does (`ready_of_preInflight`; `idle` is not used).
+`equiv_of_cellsP` is `equiv_of_cells` for any precondition implying the V5 theorem's.
 -/
 
 namespace RjIsa.Logic.Export.Cdna5.Auto
@@ -18,7 +20,7 @@ namespace RjIsa.Logic.Export.Cdna5.Auto
 open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Logic.Cdna5.Auto
 open RjIsa.Logic.Export (Contract Footprint free free_left free_right)
-open RjIsa.Logic.Export.Cdna5 (frameOk keepOk region_frame PreInflight preInflight_sat)
+open RjIsa.Logic.Export.Cdna5 (frameOk keepOk region_frame PreInflight)
 
 /-- `PreInflight` implies `Ready` when the contract's MODE selects VGPR-MSB bank 0
 (`ready_of_pre`, which does not use `idle`). -/
@@ -74,7 +76,7 @@ theorem frameOkC_nil {W₁ W₂ : Footprint} {rs : List Nat} {i : Item}
 theorem goal_of_autoI {k : Contract} {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)}
     {cs : List Cell} {rs : List Nat} {W₁ W₂ : Footprint} {Q₁ Q₂ : List (Nat × Nat)}
     (h : Equiv (aluMachine cfg) Ready (obs cs) (region b₁ c₁) (region b₂ c₂))
-    (hc : k.constraints = []) (hm : k.inputMasks = [])
+    (hsat : ∃ s, PreInflight k s)
     (hb : ∀ s : WaveState cfg, s.mode = k.mode → s.vgprMsbMode = 0)
     (hcs : ∀ r ∈ rs, ∀ l < waveLanes, Cell.vgpr r l ∈ cs)
     (hp₁ : ProgA b₁ c₁ W₁ Q₁) (hp₂ : ProgA b₂ c₂ W₂ Q₂)
@@ -82,7 +84,7 @@ theorem goal_of_autoI {k : Contract} {b₁ b₂ : BitVec 64} {c₁ c₂ : Array 
     Equiv machine (PreInflight k) (Obs k)
       (Wave.Region.ofRange b₁ c₁ (PreInflight k)) (Wave.Region.ofRange b₂ c₂ (PreInflight k)) :=
   Logic.Cdna5.Equiv.of_alu (equiv_of_cellsP (issue := aluStep cfg Exec.Table.forms5) (xs := []) h
-    (preInflight_sat k hc hm) (fun _ hs => ready_of_preInflight hb hs) hcs (fun _ h => by cases h)
+    hsat (fun _ hs => ready_of_preInflight hb hs) hcs (fun _ h => by cases h)
     hp₁.modifies hp₂.modifies (fun _ hs => hp₁.init (ready_of_preInflight hb hs))
     (fun _ hs => hp₂.init (ready_of_preInflight hb hs)) hp₁.pc hp₂.pc
     (by
@@ -95,7 +97,7 @@ theorem goal_of_autoI' {k : Contract} {b₁ b₂ : BitVec 64} {c₁ c₂ : Array
     {cs : List Cell} {rs : List Nat} {xs : List Cell} {W₁ W₂ : Footprint}
     {Q₁ Q₂ : List (Nat × Nat)}
     (h : Equiv (aluMachine cfg) Ready (obs cs) (region b₁ c₁) (region b₂ c₂))
-    (hc : k.constraints = []) (hm : k.inputMasks = [])
+    (hsat : ∃ s, PreInflight k s)
     (hb : ∀ s : WaveState cfg, s.mode = k.mode → s.vgprMsbMode = 0)
     (hcs : ∀ r ∈ rs, ∀ l < waveLanes, Cell.vgpr r l ∈ cs) (hxs : ∀ x ∈ xs, x ∈ cs)
     (hp₁ : ProgA b₁ c₁ W₁ Q₁) (hp₂ : ProgA b₂ c₂ W₂ Q₂)
@@ -103,7 +105,7 @@ theorem goal_of_autoI' {k : Contract} {b₁ b₂ : BitVec 64} {c₁ c₂ : Array
     Equiv machine (PreInflight k) (Obs k)
       (Wave.Region.ofRange b₁ c₁ (PreInflight k)) (Wave.Region.ofRange b₂ c₂ (PreInflight k)) :=
   Logic.Cdna5.Equiv.of_alu (equiv_of_cellsP (issue := aluStep cfg Exec.Table.forms5) h
-    (preInflight_sat k hc hm) (fun _ hs => ready_of_preInflight hb hs) hcs hxs hp₁.modifies
+    hsat (fun _ hs => ready_of_preInflight hb hs) hcs hxs hp₁.modifies
     hp₂.modifies (fun _ hs => hp₁.init (ready_of_preInflight hb hs))
     (fun _ hs => hp₂.init (ready_of_preInflight hb hs)) hp₁.pc hp₂.pc hok)
 

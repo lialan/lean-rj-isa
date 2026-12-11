@@ -7,16 +7,16 @@ import RjIsa.Logic.Export.Cdna5.Basic
 rj_isa_diff's contract says `pending_effects` `DISJOINT` when memory operations issued before the
 region may still be outstanding at its entry, none of them writing a location the region reads
 or writes. `tools/isadiff/export_lean.py --arch cdna5` exports such a region only when every
-in-flight operation, on both sides, has no register destination, and no region instruction
-waits on a counter. Its goal then states the precondition `PreInflight` in place of `Pre`
-(`docs/auto.md`, "Memory in flight at the entry").
+in-flight operation, on both sides, is known, has no register destination and is one of the
+operations shown to be no-ops (`INFLIGHT_OPS`: `global_prefetch_b8`, `flat_prefetch_b8`), and
+no region instruction waits on a counter. Its goal then states the precondition `PreInflight`
+in place of `Pre` (`docs/auto.md`, "Memory in flight at the entry").
 
 What the issue-level state holds of an in-flight operation is the wait counters its tokens
 occupy, so `PreInflight k` is `Pre k` without `idle` (every wait counter 0): the counters are
 arbitrary (`pre_iff_inflight`; `preInflight_wait`: a change of the counters keeps it). The rest
-of `Pre` stays, `noMemTrap` included: an in-flight operation without destinations does not
-raise a memory trap (on gfx1250 the only such operation the PRs show, `global_prefetch_b8`, is
-a no-op in rocjitsu and in the model, `docs/auto.md`).
+of `Pre` stays, `noMemTrap` included: those operations raise no memory trap (they are no-ops in
+rocjitsu and in the model, `docs/auto.md`).
 
 The issue step (`Logic.Cdna5.machine`) does not model the operations' completion. What the goal
 assumes of it: a completion changes no cell (no register destination) and no memory the region
@@ -24,13 +24,15 @@ reads (the contract has no memory in the region), so its only effect on the wave
 counters. The machine-level theorem of a proved region covers the completions at any step
 (`RjIsa.Logic.Cdna5.Equiv.liftRel`, `RjIsa.Logic.Cdna5.Auto.mequiv_of_progs`).
 
-`InputsOnlyInflight` is `InputsOnly` under `PreInflight`.
+`InputsOnlyInflight` is `InputsOnly` under `PreInflight`. `preInflight_sat_of` shows
+`PreInflight` satisfiable when the contract's constraints hold of `satState` (a dispatched wave
+with the contract's MODE), checked by evaluation (`holdsB`).
 -/
 
 namespace RjIsa.Logic.Export.Cdna5
 
 open RjIsa RjIsa.Logic
-open RjIsa.Logic.Export (Key Contract)
+open RjIsa.Logic.Export (Key Constraint Contract)
 
 /-- The precondition of a gfx1250 exported goal whose region is entered with memory operations
 in flight: `Pre` without `idle`, so the wait counters are arbitrary. -/
@@ -66,6 +68,34 @@ theorem preInflight_sat (k : Contract) (hc : k.constraints = []) (hm : k.inputMa
     ∃ s, PreInflight k s :=
   let ⟨s, h⟩ := pre_sat k hc hm
   ⟨s, preInflight_of_pre h⟩
+
+/-- The witness of `preInflight_sat_of`: a dispatched wave with the contract's MODE. -/
+def satState (k : Contract) : WaveState cfg :=
+  { WaveState.dispatchRaw cfg default 0 with mode := k.mode }
+
+/-- `holds` as a Boolean, so that a constraint on a concrete state is checked by `decide`. -/
+def holdsB (s : WaveState cfg) : Constraint → Bool
+  | .bits x zero one => read s x &&& zero == 0 && read s x &&& one == one
+  | .range x lo hi => decide (lo ≤ read s x) && decide (read s x ≤ hi)
+  | .eq x y => read s x == read s y
+
+theorem holds_of_holdsB {s : WaveState cfg} {c : Constraint} (h : holdsB s c = true) :
+    holds s c := by
+  cases c <;> simpa [holdsB, holds] using h
+
+/-- **`PreInflight` is satisfiable** when the contract's constraints hold of `satState` (checked
+by evaluation) and it has no input masks. -/
+theorem preInflight_sat_of (k : Contract) (hc : k.constraints.all (holdsB (satState k)) = true)
+    (hm : k.inputMasks = []) : ∃ s, PreInflight k s := by
+  have hi : Step.issuable (WaveState.dispatchRaw cfg default 0) = true := rfl
+  have he : (WaveState.dispatchRaw cfg default 0).execMask ≠ 0 := by decide
+  have hw : (WaveState.dispatchRaw cfg default 0).vgprWriteMaskView = cfg.laneMask := by
+    simp [WaveState.vgprWriteMaskView, WaveState.dispatchRaw]
+  rw [List.all_eq_true] at hc
+  refine ⟨satState k, ⟨rfl, ?_, rfl, hw, fun _ => he, fun c h => holds_of_holdsB (hc c h),
+    by simp [hm]⟩⟩
+  exact (WavePilot.issuable_congr (s := WaveState.dispatchRaw cfg default 0) rfl rfl rfl rfl rfl
+    rfl rfl rfl).trans hi
 
 /-- The contract's entry relation on one side under `PreInflight` (`InputsOnly`). -/
 def InputsOnlyInflight {κ : Type} (M : Machine κ (WaveState cfg) (BitVec 64)) (k : Contract)
