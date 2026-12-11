@@ -410,7 +410,12 @@ is the gfx950 export above, and its output is unchanged byte for byte.
     (memory in flight at the entry) and the regions' waits (`s_wait_*`, listed as `waits`):
     `docs/auto.md`, "Waits in the region" and "Memory in flight at the entry". The goal is over
     `PreInflight` (`Export/Cdna5/Inflight.lean`) or `PreWait` (`Export/Cdna5/Wait.lean`) in
-    place of `Pre`. A region with memory of its own is refused before its pending state is read.
+    place of `Pre`.
+  * Memory in the region (`s_load_b32`..`b128`, SADDR `global_store_b32/b64`): a goal on the
+    gfx1250 wave machine with memory instead (`MemGoal`, `Export/Cdna5/Mem.lean`;
+    `docs/auto.md`, "Memory in the region"). Its precondition `MemPre` adds an idle wave, both
+    codes loaded and every listed access completing (neither side faults); its observation
+    `MemObs` adds every data byte.
 * Proofs: `RjIsa/Logic/Export/Cdna5/Adapt.lean`.
   * `ready_of_pre`: the MODE banks are 0, so `Pre` implies `Ready`.
   * `StepAt` and `Prog` are as on gfx950, with `VgprW` writes.

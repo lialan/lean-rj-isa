@@ -92,6 +92,16 @@ WAIT_ASSUME = (
     "(RelDec)")
 
 
+# The status file's `assume` of a memory goal (docs/auto.md, "Memory in the region").
+MEM_ASSUME = (
+    "memory in the region ({fields}; loads: {loads}; stores: {stores}): goal on the gfx1250 wave "
+    "machine with memory (MemGoal) for inputs without releases, over MemPre: the contract's Pre "
+    "(every wait counter 0), an idle wave, both codes loaded (new code at {placed}), every access "
+    "of either side completing in bounds on a data page (neither side faults: stronger than the "
+    "contract, whose input domain excludes only old's faults); observed: the live-out cells and "
+    "every data byte; no inputs/frame/keep clause")
+
+
 class Fail(Exception):
     pass
 
@@ -782,7 +792,225 @@ def forms_of(desc):
     return {s: [[i.get("cls"), i.get("n")] for i in d] for s, d in zip(("old", "new"), desc)}
 
 
+def mem_side(desc, lines, tag, code, insts):
+    """The instance theorems, machine-level program items, footprint cells and footprint proofs
+    of one side of a memory goal: `insts` are the export's memory instructions (`mem_plan`)."""
+    asms = [a for _, _, a in lines]
+    at = {i["k"]: i for i in insts}
+    thms, items, oks, fps, cells = [], [], [], [], set()
+    for idx, i in enumerate(desc):
+        asm = asms[idx] if idx < len(asms) else ""
+        words = ", ".join(f"{bv(w)}" for w in i.get("words", []))
+        d = f"(d := {{ cls := {i.get('cls')}, words := #[{words}] }})"
+        name, k, n = f"{tag}{i['k']}", i["k"], i.get("n")
+        m = at.get(k)
+        if "error" in i:
+            raise Fail(f"instruction {k} ({tag}) {asm.split()[0] if asm else ''}: does not decode")
+        if m and m["kind"] == "load":
+            a = f"(sA {m['B']} {export_lean.lean_int(m['off'])})"
+            stmt = f"LoadOk b {code} {k} {n} {m['D']} {m['cnt']} {a}"
+            proof = (f"loadOk_of {d} (by decide) (by rfl) rfl rfl rfl rfl (fun _ => rfl) "
+                     "(by decide) (by decide) (by decide)")
+            items.append(f".load {n} {m['D']} {m['cnt']} {a}")
+            oks.append(f"{name} b")
+            fps.append("(by decide)")
+            cells.update(("s", m["D"] + j) for j in range(m["cnt"]))
+        elif m and m["kind"] == "store":
+            stmt = (f"StoreAt b {code} {k} {n} {m['cnt']} {m['S']} {m['V']} {m['R']} "
+                    f"{m['ioff']}")
+            proof = (f"storeAt_of {d} (by decide) (by rfl) rfl rfl rfl rfl "
+                     f"({'.inl' if m['cnt'] == 1 else '.inr'} rfl) "
+                     "⟨by decide, by decide, rfl, by decide, rfl⟩ (by decide) (by decide) rfl rfl "
+                     "rfl rfl")
+            items.append(f".store {n} {m['cnt']} {m['S']} {m['V']} {m['R']} {m['ioff']} {m['C']}")
+            oks.append(f"{name} b")
+        else:
+            wt = wait_inst(i)
+            if wt:
+                stmt = f"InstOkW b {code} {k} {n} wNone (some {wt[1]})"
+                proof = wt[0]
+                items.append(f".alu {n} wNone (some {wt[1]})")
+                oks.append(f"{name} b")
+                fps.append("nw_wNone")
+            else:
+                w, proof, cs = family(i, asm, tag)
+                cells.update(cs)
+                stmt = f"InstOk b {code} {k} {n} {w}"
+                items.append(f".alu {n} {w} none")
+                oks.append(f"({name} b).w")
+                fps.append(f"nw_{'wNone' if w == 'wNone' else w.split()[0][1:]}{nw_args(w)}")
+        thms.append(f"/-- `{asm}` (class {i.get('cls')}) -/\n"
+                    f"theorem {name} (b : BitVec 64) :\n{fill(stmt + ' :=', 4, 6)}\n"
+                    f"{fill(proof)}\n")
+    return thms, items, oks, fps, cells
+
+
+def mem_footprint(tag, cells):
+    """`footprint` for a memory goal's side (VGPRs and SGPRs; the loads write SGPRs)."""
+    text = footprint(tag, cells)
+    return text.replace("the PC and the VGPRs it writes", "the PC and the registers it writes")
+
+
+def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
+    """The proof of a memory goal (`MemGoal`, `memGoal_of`): the instance theorems of both sides
+    (the loads `loadOk_of`, the stores `storeAt_of`, the waits `instOkW_wait`, the ALU instructions
+    their families), the machine-level programs (`MProg`) with their coverage (`MOk`) and
+    footprints (`MFpOk`), and `goal_holds`: the witness of `MemPre`, the accesses of each run
+    among `accesses`, the stores' run-time conditions (`MCond`), the live-out cells and the
+    stores' bytes compared with `lane_simp` (the rewrites of `RjIsa.Logic.Cdna5.MemLift.Compare`
+    in the context)."""
+    mp = g["mem"]
+    (_, _, old_lines), (_, _, new_lines) = g["old"], g["new"]
+    d_old, d_new = desc or describe_sides(g)
+    t_old, i_old, ok_old, fp_old, v_old = mem_side(d_old, old_lines, "old", "oldCode", mp["old"])
+    t_new, i_new, ok_new, fp_new, v_new = mem_side(d_new, new_lines, "new", "newCode", mp["new"])
+    rs = lane_regs(g)
+    xs = [c for c in out_cells(g) if c in v_old | v_new]
+    if (g["mode"] >> 12) & 0xFF:
+        raise Fail(f"compare: MODE {g['mode']:#x} selects VGPR-MSB banks (the generated theorems "
+                   "need MODE[19:12] = 0)")
+    msb = ("Proofs.Pr247220.msb_f0 rfl" if g["mode"] == 0xF0 else
+           f"msb_of_mode (m := 0x{g['mode']:08X}#32) rfl (by decide)")
+    mode_import = "" if g["mode"] == 0xF0 else "import RjIsa.Logic.Export.Cdna5.Auto.Mode\n"
+    rsl = "[" + ", ".join(str(r) for r in rs) + "]"
+    xsl = "[" + ", ".join(cell_text(c) for c in xs) + "]"
+    loads = {i["cnt"] for s in ("old", "new") for i in mp[s] if i["kind"] == "load"}
+    lw = {1: "loadW_one", 2: "loadW_two", 3: "loadW_three", 4: "loadW_four"}
+    facts = ["readCell_postW_eq", "execOf_postW", "cellAfter_word", "MemLift.okWrite_sgpr"] + \
+        [lw[c] for c in sorted(loads)]
+    facts_text = "\n".join(f"  have e{j} := @{f}" for j, f in enumerate(facts))
+    sat = "[" + ", ".join(f"({r}, 0x{v:x}#32)" for r, v in mp["sat"]) + "]"
+    unf = "oldProg, newProg, mrun, MI.wave, MI.mem, sA"
+
+    def prog(tag, items, oks, fps, code):
+        lst = export_lean.lean_list(items, 4)
+        return (f"/-- The {tag} program. -/\n"
+                f"def {tag}Prog : MProg := {lst}\n\n"
+                f"theorem {tag}Prog_ok (b : BitVec 64) : MOk b {code} 0 {tag}Prog :=\n"
+                f"{fill('⟨' + ''.join(o + ', ' for o in oks) + 'rfl⟩' if oks else 'rfl')}\n\n"
+                f"theorem {tag}Prog_fp : MFpOk {tag}Fp {tag}Prog :=\n"
+                f"{fill('⟨' + ''.join(p + ', ' for p in fps) + 'trivial⟩' if fps else 'trivial')}\n")
+
+    def acc(tag, insts, other):
+        head = (f"  case acc{other} =>\n    intro s M _ a ha\n"
+                f"    simp only [{tag}Prog, macc, mrun, MI.acc, MI.wave, MI.mem, List.mem_append,\n"
+                "      List.mem_singleton, List.mem_cons, List.mem_nil_iff, or_false, false_or,\n"
+                "      List.nil_append, List.append_nil] at ha\n")
+        if not insts:
+            return head
+        pick = " | ".join("rfl" for _ in insts)
+        return head + (f"    rcases ha with {pick}\n"
+                       "    all_goals (simp only [accesses, stAddr, sA]; lane_simp)\n")
+
+    def cond(tag, other):
+        return (f"  case c{other} =>\n    intro s M _\n"
+                f"    (simp only [{tag}Prog, MCond, MI.cond, mrun, MI.wave, MI.mem, sA, true_and,\n"
+                "      and_true]) <;> lane_simp\n")
+
+    if rs:
+        lanes = ("    · obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx\n"
+                 "      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'\n"
+                 f"      rcases hr' with {' | '.join('rfl' for _ in rs)}\n"
+                 f"      all_goals (simp only [{unf}]; lane_equiv)\n")
+    else:
+        lanes = "    · obtain ⟨r, hr', -⟩ := mem_lanesOf hx\n      simp at hr'\n"
+    if xs:
+        cells = ("    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx\n"
+                 f"      rcases hx with {' | '.join('rfl' for _ in xs)}\n" +
+                 "".join(f"      · -- {cell_name(c)}\n        simp only [{unf}]\n"
+                         "        cell_equiv\n" for c in xs))
+    else:
+        cells = "    · simp at hx\n"
+    cs = ("  case cs =>\n    intro s M _ x hx\n"
+          "    rcases List.mem_append.1 hx with hx | hx\n" + lanes + cells)
+
+    so = [i for i in mp["old"] if i["kind"] == "store"]
+    sn = [i for i in mp["new"] if i["kind"] == "store"]
+    if len(so) != len(sn) or any(a["cnt"] != b["cnt"] for a, b in zip(so, sn)):
+        raise Fail(f"compare memory: old stores {[a['asm'] for a in so]}, new "
+                   f"{[b['asm'] for b in sn]}: the generated comparison pairs the stores in "
+                   "order, of equal sizes")
+
+    def stores(j, ind):
+        """The comparison of the first `j` stores (`storeMem_eq'`: the bytes before, the EXEC
+        masks, the addresses, the data on the EXEC lanes), the last one outermost; the first
+        line unindented, the others at `ind`."""
+        p = " " * ind
+        if j == 0:
+            return "rfl\n"
+        data = ("refine fun l hl he => laneByte_eq1 ?_" if so[j - 1]["cnt"] == 1 else
+                "refine fun l hl he => laneByte_eq2 ?_ ?_")
+        return ("apply storeMem_eq'\n"
+                f"{p}· " + stores(j - 1, ind + 2) +
+                f"{p}· -- memory/store{j}/exec\n{p}  mem_equiv\n"
+                f"{p}· -- memory/store{j}/address\n{p}  simp only [stAddr]\n{p}  mem_equiv\n"
+                f"{p}· -- memory/store{j}/data\n{p}  {data}\n"
+                f"{p}  all_goals (revert he; mem_equiv)\n")
+
+    mem = (f"  case mem =>\n    intro s M _\n    simp only [{unf}]\n" +
+           (f"    {stores(len(so), 4)}" if so else ""))
+    doc = "\n".join([
+        f"# Automated proof: {entry['title']}", "",
+        *export_lean.wrap(f"Generated by `tools/isadiff/auto5.py` from `{entry['case']}` (region "
+                          f"`{g['region']}`); do not edit. The goal is `{goal_ns}.goal`, a "
+                          "memory goal (`MemGoal`) on the gfx1250 wave machine with memory."), "",
+        *export_lean.wrap(f"old: {len(d_old)} instruction(s), new: {len(d_new)}; memory: "
+                          f"{len(mp['old'])} + {len(mp['new'])} instruction(s), "
+                          f"{len(mp['acc'])} listed access(es); " + "; ".join(
+                              ([f"live-out lanes of {', '.join('v' + str(r) for r in rs)}"]
+                               if rs else []) +
+                              ([f"written live-out cells {', '.join(cell_name(c) for c in xs)}"]
+                               if xs else []) + ["the data memory"]) + ".")])
+    opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase contract accesses goal)", 0, 2)
+    return f"""-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Export.Cdna5.Auto.Mem
+import RjIsa.Logic.Cdna5.MemLift.Compare
+import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
+{mode_import}import {goal_import}
+
+/-!
+{doc}
+-/
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+
+namespace {NS}.{module}
+
+open RjIsa RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5 RjIsa.Logic.Cdna5.Auto
+open RjIsa.Logic.Cdna5.MemLift hiding cfg
+open RjIsa.Logic.Export.Cdna5.Auto
+{opens}
+
+{chr(10).join(t_old)}
+{chr(10).join(t_new)}
+{mem_footprint("old", v_old)}
+{mem_footprint("new", v_new)}
+{prog("old", i_old, ok_old, fp_old, "oldCode")}
+{prog("new", i_new, ok_new, fp_new, "newCode")}
+/-- **The exported goal holds.** -/
+theorem goal_holds : goal := by
+{facts_text}
+{fill(f"refine memGoal_of (rs := {rsl}) (xs := {xsl}) (W₁ := oldFp) (W₂ := newFp) "
+      f"(P₁ := oldProg) (P₂ := newProg) ?sat ({msb}) (by decide) (by decide) (oldProg_ok _) "
+      "(newProg_ok _) (targetsOk_zero _) (targetsOk_zero _) ?clk ?acc₁ ?acc₂ ?c₁ ?c₂ oldProg_fp "
+      "newProg_fp ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ?cs ?mem (by decide)", 2, 4)}
+  case sat =>
+{fill(f"exact RjIsa.Logic.Export.Cdna5.memPre_sat_of (RjIsa.Logic.Export.Cdna5.pre_withSgprs "
+      f"contract {sat} (by decide) rfl) (RjIsa.Logic.Export.Cdna5.sleep_withSgprs _ _) "
+      "(by decide) (by decide) (by decide) (by decide)", 4, 6)}
+  case clk =>
+    intro inp c w M
+    simp only [accesses, readCell_withClocks]
+{acc("old", mp["old"], "₁")}{acc("new", mp["new"], "₂")}{cond("old", "₁")}{cond("new", "₂")}{cs}{mem}
+end {NS}.{module}
+"""
+
+
 def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
+    if g.get("mem"):
+        return mem_proof_module(g, module, entry, goal_ns, goal_import, desc)
     (old_pc, old_words, old_lines), (new_pc, new_words, new_lines) = g["old"], g["new"]
     d_old, d_new = desc or describe_sides(g)
     t_old, p_old, v_old = side(d_old, old_lines, "old", "oldCode")
@@ -1005,8 +1233,18 @@ def classify(out, text, g):
                     if int(p, 16) == g[side_name][0] + 4 * k), "")
         return f"FAILED instruction {k} ({side_name}) {asm.split()[0] if asm else ''}: " + \
             " ".join(msg.split())[:400]
-    if thm == "equivAt":
+    # A memory goal's `goal_holds` compares in its `cs` (cells) and `mem` (stores) cases.
+    if thm == "goal_holds" and "residual goal:" not in msg:
+        case = next((c.group(1) for j in range(ln - 1, -1, -1)
+                     for c in [re.match(r"\s*case (\S+) =>", lines[j])] if c), None)
+        return f"FAILED goal_holds{f' (case {case})' if case else ''}: " + \
+            " ".join(msg.split())[:400]
+    if thm in ("equivAt", "goal_holds"):
         goal = msg.split("residual goal:", 1)[-1]
+        if thm == "goal_holds" and "⊢" in goal:
+            # The memory proof's context holds its rewrite facts (`have e<j> := ...`): the
+            # residual is the goal alone.
+            goal = "⊢" + goal.rsplit("⊢", 1)[1]
         lane = re.search(r"Cell\.vgpr (\d+) l", goal)
         where = f"v{lane.group(1)} lane l" if lane else "live-out lane"
         for j in range(ln - 1, -1, -1):
@@ -1104,9 +1342,16 @@ def cmd_prove(a):
         path = OUT_DIR / f"{mod}.lean"
         forms = None
         assume = None
+        g = None
         try:
             g = plan_of(e)
-            if g.get("pre") == "PreWait":
+            if g.get("mem"):
+                assume = MEM_ASSUME.format(**g["mem"]["note"])
+                if g.get("inflight"):
+                    assume += ("; memory in flight at the entry (pending_effects DISJOINT; old: "
+                               "{old}; new: {new}) assumed completed before the region issues "
+                               "(idle entry, every counter 0)").format(**g["inflight"])
+            elif g.get("pre") == "PreWait":
                 assume = WAIT_ASSUME.format(
                     old=g["inflight"]["old"], new=g["inflight"]["new"],
                     loads="; ".join(g["inflight"]["loads"]) or "none",
@@ -1146,8 +1391,10 @@ def cmd_prove(a):
             status[mod]["forms"] = forms
         if assume is not None:
             status[mod]["assume"] = assume
-        print(f"{mod}: {line} ({secs:.1f}s)"
-              f"{' [in flight: ' + g['pre'] + ']' if assume else ''}", flush=True)
+        if g is not None and g.get("mem"):
+            status[mod]["kind"] = "mem"
+        tag = f" [{'memory' if g.get('mem') else 'in flight'}: {g['pre']}]" if assume else ""
+        print(f"{mod}: {line} ({secs:.1f}s){tag}", flush=True)
     listed = {e["module"] for e in entries}
     status = {m: v for m, v in status.items() if m in listed}
     status_path.write_text(json.dumps(status, indent=1, sort_keys=True) + "\n")

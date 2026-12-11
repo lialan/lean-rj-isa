@@ -2,7 +2,13 @@
 import RjIsa.Logic.Cdna5.MemLift.StoreIssue
 
 /-!
-# Scratch: global store body
+# The body of a global store with SADDR
+
+`gstore_run`: the body of `global_store_b32/b64 vaddr, vdata, s[S:S+1]` forms the request of
+`gaddrReq` (SADDR plus the VGPR offset plus the offset field) with the payload of its data VGPRs.
+`gstoreReq_of`: under VGPR-MSB mode 0, with the VGPR offset `C` on every EXEC lane, that request
+is uniform (`GStoreReq`): every EXEC lane stores its data VGPRs' bytes (`laneByte`) at
+`gAddr5`.
 -/
 
 set_option maxRecDepth 100000

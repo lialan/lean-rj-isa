@@ -6,7 +6,14 @@ import RjIsa.Logic.Cdna5.Auto.Tactic
 /-!
 # Exported gfx1250 memory goals from generated machine-level programs
 
-Scratch.
+`memGoal_of`: a memory goal (`MemGoal`) holds when its precondition is satisfiable, MODE selects
+VGPR-MSB bank 0, the two machine-level programs cover the codes (`MOk`), zero counters satisfy
+the wait targets they install (`targetsOk_zero`), they write inside their footprints (`MFpOk`),
+the accesses of each run from every `Ready` entry are among the goal's `acc` and meet the stores'
+conditions (`MCond`), and the two runs' exit states agree on the compared live-out cells (`rs`,
+`xs`; the contract's other live-outs lie outside both footprints) and on every byte. The
+generated proofs (`tools/isadiff/auto5.py`, docs/auto.md) discharge each hypothesis by
+evaluation or `lane_simp`.
 -/
 
 set_option maxRecDepth 100000

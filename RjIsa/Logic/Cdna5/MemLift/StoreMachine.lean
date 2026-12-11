@@ -3,7 +3,13 @@ import RjIsa.Logic.Cdna5.MemLift.StoreBody
 import RjIsa.Logic.Cdna5.MemLift.Machine
 
 /-!
-# Scratch: machine step of a global store
+# The machine step of a global store
+
+`machine_step_gstore` (`StoreOk`: a decoded `global_store_b32/b64` with SADDR and owned
+registers): under VGPR-MSB mode 0, with the VGPR offset `C` on every EXEC lane and every byte of
+the store in bounds on a data page, the step writes each EXEC lane's data bytes at `gAddr5` in
+lane order (`storeMem`); the wave is the plain issue without writes, the counters come back and
+the code stays loaded.
 -/
 
 set_option maxRecDepth 100000

@@ -225,6 +225,45 @@ SCALAR_CELLS = {
 }
 
 
+# Memory in the region (gfx1250, `mem_plan`): the scalar loads and global stores of the machine-level
+# memory goal (`MemGoal`, RjIsa/Logic/Export/Cdna5/Mem.lean); any other memory instruction is
+# refused (`MEM_ANY`). A store's VGPR offset must be a constant a move of the region writes
+# (`MOV_CONST`). When the two codes overlap the new one is placed `MEM_SHIFT` bytes higher: the
+# machine holds both codes in one memory.
+MEM_LOAD = re.compile(r"s_load_b(32|64|96|128)")
+MEM_STORE = re.compile(r"global_store_b(32|64)")
+MEM_ANY = re.compile(r"(s_load|s_buffer|s_store|s_atomic|s_prefetch|s_dcache|s_scratch|global_|"
+                     r"flat_|buffer_|scratch_|ds_|image_|tensor_|cluster_)")
+MOV_CONST = {"v_mov_b32", "v_mov_b32_e32", "v_mov_b32_e64", "v_dual_mov_b32"}
+MEM_SHIFT = 0x10000
+
+# The note of an exported memory goal.
+MEM_NOTE = (
+    "Memory in the region ({fields}; loads: {loads}; stores: {stores}): the goal is stated on "
+    "the gfx1250 wave machine with memory (`MemGoal`, RjIsa/Logic/Export/Cdna5/Mem.lean; "
+    "docs/auto.md, \"Memory in the region\"). Precondition (`MemPre`): the contract's `Pre` "
+    "(every wait counter 0, so each wait of the regions goes on at once), nothing pending "
+    "(`Idle`), both codes in memory on code lines (`Loaded`), the address space's script "
+    "completing every access (`Scripted`), and every access of `accesses` (each side's loads and "
+    "stores, as terms of the entry wave `s` and the entry bytes `M`) in bounds and on a data "
+    "page, not a code page, of a run that allows it. Assumed beyond the contract: neither side "
+    "faults (rj_isa_diff's input domain excludes only the inputs on which old faults). "
+    "Observation (`MemObs`): the live-out cells and every byte of the data memory, at least the "
+    "contract's comparison of the stored bytes; not the access log, the access index, the "
+    "touched pages or the counters. The machine holds both codes in one memory: the new code is "
+    "at {placed}; the regions read no PC. The module states the goal only: no `inputs`, `frame` "
+    "or keep-inactive clause.{inflight}")
+
+# The memory note's part for memory in flight at the entry (pending_effects DISJOINT).
+MEM_INFLIGHT_NOTE = (
+    " Memory in flight at the entry (pending_effects DISJOINT; old: {old}; new: {new}; loads "
+    "with destinations: {loads}): assumed completed before the region issues, so the entry is "
+    "idle with every wait counter 0 and the loaded registers hold their values (the same "
+    "operations on both sides when a load is in flight), as the wave machine completes the "
+    "wave's own request before it issues again (RjIsa/Machine/Cdna5/Mem.lean:48-76, "
+    ":227-243).")
+
+
 class Refused(Exception):
     """The region has a contract feature without a Lean counterpart."""
 
@@ -494,6 +533,162 @@ def entry_region(e, case, results, arch="cdna5"):
     return region_to_prove(case, results)
 
 
+def reg_range(tok):
+    """("s" or "v", first register, count) of a register operand, or None."""
+    m = re.fullmatch(r"([sv])(\d+)", tok)
+    if m:
+        return m.group(1), int(m.group(2)), 1
+    m = re.fullmatch(r"([sv])\[(\d+):(\d+)\]", tok)
+    if m and int(m.group(3)) >= int(m.group(2)):
+        return m.group(1), int(m.group(2)), int(m.group(3)) - int(m.group(2)) + 1
+    return None
+
+
+def asm_parts(asm):
+    """(mnemonic, operands, trailing modifiers) of one instruction (one VOPD half)."""
+    mn, _, rest = asm.strip().partition(" ")
+    ops = [o.strip() for o in rest.split(",")] if rest.strip() else []
+    mods = []
+    if ops:
+        last = ops[-1].split()
+        ops[-1], mods = (last[0] if last else ""), last[1:]
+    return mn, ops, mods
+
+
+def imm(tok):
+    """The 32-bit value of an integer immediate operand, or None (a register, a float)."""
+    try:
+        v = int(tok, 0)
+    except ValueError:
+        return None
+    if not -(1 << 31) <= v < (1 << 32):
+        return None
+    return v & FULL
+
+
+def lean_int(v):
+    return str(v) if v >= 0 else f"({v})"
+
+
+def mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem):
+    """The memory goal of a gfx1250 region with memory instructions: per side the memory
+    instructions (`MEM_LOAD`, `MEM_STORE`), the accesses of both sides as Lean terms of the entry
+    wave `s` and bytes `M`, the new side's placement and the satisfiability witness; Refused for
+    any other memory instruction, a load after a store on the same side, or an address the entry
+    registers and the loaded bytes do not determine."""
+    sides, accs = {}, []
+    for side, lines in (("old", old_lines), ("new", new_lines)):
+        sg, vg, stored, insts = {}, {}, False, []
+
+        def sreg(r):
+            if r in sg and sg[r] is None:
+                raise Refused(f"memory in the region: {side} `{asm}` at {p} reads s{r}, "
+                              "written by an ALU instruction of the region; the goal's accesses "
+                              "are terms of the entry registers and the loaded bytes")
+            return sg.get(r, f"s.readCell (.sgpr {r})")
+
+        for p, ws, asm in lines:
+            halves = asm.split("::")
+            mn, ops, mods = asm_parts(halves[0])
+            k = (int(p, 16) - (old_pc if side == "old" else new_pc)) // 4
+            m = MEM_LOAD.fullmatch(mn)
+            if m:
+                cnt = int(m.group(1)) // 32
+                d, b = (reg_range(o) if o else None for o in (ops + ["", ""])[:2])
+                off = imm(ops[2]) if len(ops) == 3 else None
+                if (len(ops) != 3 or not d or d[0] != "s" or d[2] != cnt or not b or b[0] != "s"
+                        or b[2] != 2 or off is None or set(mods) - {"nv"}):
+                    raise Refused(f"memory in the region: {side} `{asm}` at {p} is not "
+                                  "`s_load_bN sD, s[B:B+1], OFF` (an immediate offset, no SOFFSET, "
+                                  "no modifier but nv)")
+                if stored:
+                    raise Refused(f"memory in the region: {side} `{asm}` at {p} loads after a "
+                                  "store of the same side, which it may read")
+                off = int(ops[2], 0)
+                a = f"smemAddr ({sreg(b[1])}) ({sreg(b[1] + 1)}) {lean_int(off)}"
+                accs.append(f"⟨.read, {a}, {4 * cnt}⟩")
+                for i in range(cnt):
+                    sg[d[1] + i] = (f"wordOf M ({a}).toNat" if i == 0 else
+                                    f"wordOf M (({a}).toNat + {4 * i})")
+                insts.append({"k": k, "kind": "load", "D": d[1], "cnt": cnt, "B": b[1],
+                              "off": off, "asm": asm})
+                continue
+            m = MEM_STORE.fullmatch(mn)
+            if m:
+                cnt = int(m.group(1)) // 32
+                va, dv, sa = (reg_range(o) if o else None for o in (ops + ["", "", ""])[:3])
+                offs = [x for x in mods if x.startswith("offset:")]
+                ioff = int(offs[0][7:], 0) if offs else 0
+                if (len(ops) != 3 or not va or va[0] != "v" or va[2] != 1 or not dv
+                        or dv[0] != "v" or dv[2] != cnt or not sa or sa[0] != "s" or sa[2] != 2
+                        or set(mods) - set(offs) or len(offs) > 1):
+                    raise Refused(f"memory in the region: {side} `{asm}` at {p} is not "
+                                  "`global_store_bN vV, vR, s[S:S+1] [offset:X]` (SADDR, a VGPR "
+                                  "offset, no modifier but offset)")
+                C = vg.get(va[1])
+                if C is None:
+                    raise Refused(f"memory in the region: {side} `{asm}` at {p}: its VGPR offset "
+                                  f"v{va[1]} is not a constant the region moves to it, so the "
+                                  "address may differ per lane (the goal takes one address per "
+                                  "store)")
+                io = ioff & ((1 << 64) - 1)
+                a = (f"gAddr ({sreg(sa[1])}) ({sreg(sa[1] + 1)}) 0x{C:x}#32 0x{io:x}#64")
+                accs.append(f"⟨.write, {a}, {4 * cnt}⟩")
+                stored = True
+                insts.append({"k": k, "kind": "store", "cnt": cnt, "S": sa[1], "V": va[1],
+                              "R": dv[1], "ioff": f"0x{io:x}#64", "C": f"0x{C:x}#32",
+                              "asm": asm})
+                continue
+            if mn.startswith(("s_getpc", "s_setpc", "s_swappc")):
+                raise Refused(f"memory in the region: {side} `{asm}` at {p} reads or writes the "
+                              "PC (the memory goal may place the new code elsewhere)")
+            if MEM_ANY.match(mn):
+                raise Refused(f"memory in the region: {side} `{asm}` at {p}: {mn} is not "
+                              "supported (supported: s_load_b32/b64/b96/b128 with an immediate "
+                              "offset, global_store_b32/b64 with SADDR)")
+            for h in halves:
+                hm, hops, _ = asm_parts(h)
+                if "exec" in h or hm.startswith("v_cmpx") or "saveexec" in hm:
+                    raise Refused(f"memory in the region: {side} `{asm}` at {p} writes or may "
+                                  "write EXEC (the stores' lanes are the entry EXEC's)")
+                dst = reg_range(hops[0]) if hops else None
+                if not dst:
+                    continue
+                for r in range(dst[1], dst[1] + dst[2]):
+                    if dst[0] == "s":
+                        sg[r] = None
+                    else:
+                        v = imm(hops[1]) if hm in MOV_CONST and len(hops) == 2 else None
+                        vg[r] = v
+        sides[side] = insts
+    acc = []
+    for a in accs:
+        if a not in acc:
+            acc.append(a)
+    old_end, new_end = old_pc + 4 * sum(len(ws.split()) for _, ws, _ in old_lines), \
+        new_pc + 4 * sum(len(ws.split()) for _, ws, _ in new_lines)
+    placed = new_pc
+    if not (old_end + 64 <= new_pc or new_end + 64 <= old_pc):
+        placed = new_pc + MEM_SHIFT
+    # The witness's SGPRs: each `known_one` of a bits constraint on an SGPR.
+    sat = {}
+    for k in c.get("constraints", []):
+        m = re.fullmatch(r"s(\d+)", k["loc"])
+        if m and "known_one" in k:
+            sat[int(m.group(1))] = sat.get(int(m.group(1)), 0) | hex32(k["known_one"])
+    note = {
+        "fields": ", ".join(f"{f} {c[f]}" if f == "memory_dead_at_exit" else f for f in mem),
+        "loads": "; ".join(f"{s} `{i['asm']}`" for s in ("old", "new") for i in sides[s]
+                           if i["kind"] == "load") or "none",
+        "stores": "; ".join(f"{s} `{i['asm']}`" for s in ("old", "new") for i in sides[s]
+                            if i["kind"] == "store") or "none",
+        "placed": (f"0x{placed:x} (the case has it at 0x{new_pc:x}, where the old code is)"
+                   if placed != new_pc else f"0x{placed:x}, as in the case"),
+    }
+    return {"old": sides["old"], "new": sides["new"], "acc": acc, "placed": placed,
+            "sat": sorted(sat.items()), "note": note}
+
+
 def plan(case, results, rid, arch="cdna4"):
     """The goal data of region `rid` (gfx950, or gfx1250 for `arch` cdna5), or Refused."""
     regs = {r.get("id"): r for r in all_regions(case)}
@@ -538,7 +733,7 @@ def plan(case, results, rid, arch="cdna4"):
     # Before the pending state: a region with memory of its own is refused whatever is in
     # flight at its entry.
     mem = [f for f in ("memory_reads", "memory_writes", "memory_dead_at_exit") if c.get(f)]
-    if mem:
+    if mem and arch != "cdna5":
         raise Refused(f"memory in the region ({', '.join(mem)}): the contract's input domain "
                       "excludes inputs on which old faults and compares stored bytes over the "
                       "accessed addresses; the JSON gives neither the address set nor the "
@@ -575,6 +770,18 @@ def plan(case, results, rid, arch="cdna4"):
     pre = "Pre"
     if inflight:
         pre = "PreWait" if inflight["loads"] or waits else "PreInflight"
+    # Memory in the region (gfx1250): the machine-level goal (`MemGoal`) over the accesses the
+    # two sides make (`mem_plan`), or Refused.
+    # Memory in flight at its entry (pending_effects DISJOINT, `pending_inflight`'s rule) is taken
+    # as completed before the region issues: the wave machine completes the wave's own requests
+    # before it issues again, so the entry is idle (`MemPre`, `Idle`, every counter 0).
+    memp = None
+    if mem:
+        memp = mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem)
+        memp["note"]["inflight"] = (MEM_INFLIGHT_NOTE.format(
+            old=inflight["old"], new=inflight["new"],
+            loads="; ".join(inflight["loads"]) or "none") if inflight else "")
+        pre = "MemPre"
 
     res = region_result(results, rid)
     if res is None:
@@ -699,9 +906,12 @@ def plan(case, results, rid, arch="cdna4"):
             notes.append(INFLIGHT_WAIT_NOTE.format(old=inflight["old"], new=inflight["new"],
                                                    loads=loads,
                                                    targets=waits_text(waits, targets)))
+        elif pre == "MemPre":
+            notes.append(MEM_NOTE.format(**memp["note"]))
         elif waits:
             notes.append(WAIT_NOTE.format(targets=waits_text(waits, targets)))
     return {
+        "mem": memp,
         "inflight": inflight,
         "pre": pre,
         "waits": waits,
@@ -896,6 +1106,8 @@ def render5(g, module, source):
     if g["vcanary"]:
         con += "\n  vgprCanary := [" + ", ".join(str(r) for r in g["vcanary"]) + "]"
     keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
+    if g.get("mem"):
+        return render_mem(g, ns, body, con, old_pc, old_words, new_words)
     # Memory in flight at the entry: the goal over `PreInflight` (any wait counters), or over
     # `PreWait` (the counters satisfy the targets `waits` of the regions' waits).
     kind = g.get("pre", "PreInflight" if g.get("inflight") else "Pre")
@@ -981,6 +1193,54 @@ def keep : Prop := KeepsInactive machine {pre} keepInactive rOld rNew
 
 /-- The whole contract. -/
 def full : Prop := goal ∧ inputs ∧ frame ∧ keep
+
+end {ns}
+"""
+
+
+def render_mem(g, ns, body, con, old_pc, old_words, new_words):
+    """The gfx1250 module of a region with memory: the machine-level goal `MemGoal` over the
+    accesses of both sides (`mem_plan`)."""
+    mp = g["mem"]
+    return f"""-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Export.Cdna5.Mem
+
+/-!
+{body}
+-/
+
+namespace {ns}
+
+open RjIsa RjIsa.Logic RjIsa.Logic.Export.Cdna5
+open RjIsa.Logic.Cdna5.MemLift (Bytes DataAccess smemAddr gAddr wordOf)
+open RjIsa.Logic.Export (Contract FrameItem)
+
+/-- The old side's words. -/
+def oldCode : Array (BitVec 32) :={lean_words(old_words)}
+
+/-- The new side's words. -/
+def newCode : Array (BitVec 32) :={lean_words(new_words)}
+
+/-- The old region's first PC. -/
+def oldBase : BitVec 64 := 0x{old_pc:x}#64
+
+/-- The new region's first PC (the two codes in one memory). -/
+def newBase : BitVec 64 := 0x{mp['placed']:x}#64
+
+/-- The region's contract. -/
+def contract : Contract where
+{con}
+
+/-- The data accesses of the two regions (old's, then new's not already listed), as terms of the
+entry wave `s` and the entry bytes `M`: a scalar load reads `smemAddr`, a global store writes
+`gAddr`. -/
+def accesses (s : WaveState cfg) (M : Bytes) : List DataAccess := {lean_list(mp['acc'], 4)}
+
+/-- **The exported goal.** On the gfx1250 wave machine with memory, from every state satisfying
+`MemPre` (the contract's precondition, an idle wave, both codes loaded, every access of
+`accesses` completing) both regions reach their exit, and the exit states permit the same
+observations of the live-out cells and the data memory (`MemObs`). -/
+def goal : Prop := MemGoal contract accesses oldBase oldCode newBase newCode
 
 end {ns}
 """

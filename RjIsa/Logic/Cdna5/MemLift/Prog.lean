@@ -6,7 +6,18 @@ import RjIsa.Logic.Export.Cdna5.Adapt
 /-!
 # Machine-level programs with memory
 
-Scratch.
+A generated memory proof runs each side as a machine-level program (`MProg`): its plain ALU
+instructions and waits (`MI.alu`, through `InstOkW` and `machine_step_alu`), its scalar loads
+(`MI.load`, `LoadOk`, `machine_step_sload`) and its global stores (`MI.store`, `StoreAt`,
+`machine_step_gstore`). `mrun` is the program's exit wave and bytes, `macc` the data accesses
+it makes (each as a `DataAccess` of the state before it) and `MCond` the stores' run-time
+condition (the VGPR offset is the program's constant `C` on every EXEC lane).
+
+`mrun_reach`: from an idle, loaded, scripted state whose wait counters satisfy every target the
+program installs (`TargetsOk`), whose program covers the code (`MOk`), meets `MCond` and whose
+accesses complete (`AccessOk`), the machine region runs to its exit, where the wave (with the
+inputs' clocks) and the backing's bytes are `mrun`'s. `mrun_frame`: a cell outside the
+program's footprint (`MFpOk`) keeps its value.
 -/
 
 set_option maxRecDepth 100000

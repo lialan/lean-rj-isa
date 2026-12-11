@@ -5,9 +5,15 @@ import RjIsa.Verify.MachineMem
 import RjIsa.Logic.Examples.Cdna5.Bodies
 
 /-!
-# One gfx1250 machine step of a scalar load or a global store
+# The scalar load on the gfx1250 machine
 
-Scratch.
+The pieces of one `s_load_b32/b64/b96/b128` (no SOFFSET) on the gfx1250 wave machine with memory
+(`Logic.Cdna5.mmachine`, the `forms5` table): the locked execution of a memory form
+(`executeLocked_memForm`), the scalar request the body forms (`sloadReq`), its initiation and
+completion (`initiateScalar_load`, `completeScalar_load`: the destination SGPRs get the
+little-endian dwords `wordOf` of the backing, the writes `loadW`), KMcnt's round trip
+(`kmcnt_roundtrip`) and the memory issue of a decoded scalar load (`memIssue_sload`). `cfg` is
+gfx1250 wave32 (`WaveConfig.gfx1250Full`).
 -/
 
 set_option maxRecDepth 100000

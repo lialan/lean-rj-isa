@@ -5,7 +5,13 @@ import RjIsa.Verify.OperandCdna5
 import RjIsa.Verify.Operand
 
 /-!
-# Scratch: global store issue
+# The issue of a global store
+
+`storeMem M E A size byte`: the bytes after every lane `l` of `E`, in lane order, writes
+`byte l j` at `A + j` for `j < size` (a later lane overwrites an earlier one). `storeMem_congr`: stores of equal lane bytes give equal
+memory. `memIssue_gstore`: the memory issue of a decoded global store whose request is uniform
+(`GStoreReq`) finishes at once with the bytes `storeMem`, the wave the plain issue without
+writes and the counters back (STOREcnt acquired and released at the completion).
 -/
 
 set_option maxRecDepth 100000

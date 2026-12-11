@@ -8,9 +8,10 @@ import RjIsa.Logic.Cdna5.Auto.Tactic
 The rewrites a generated memory proof adds to `lane_simp`: reads through an issue that may install
 a wait target (`readCell_postW_eq`, `execOf_postW`), a scalar load's writes (`loadW_one` ..
 `loadW_four`, `cellAfter_word`), and the congruence of the stores' bytes (`storeMem_eq`,
-`laneByte_eq1`, `laneByte_eq2`): two stores write the same bytes when their EXEC masks and
-addresses are equal and their data VGPRs agree on every EXEC lane. (No rewrite with a structure
-instance on its left: up to structure eta it matches every state and loops.)
+`storeMem_eq'`, `laneByte_eq1`, `laneByte_eq2`): two stores write the same bytes when their EXEC
+masks and addresses are equal and their data VGPRs agree on every EXEC lane. `mem_equiv` closes
+one such fact or fails with the residual goal. (No rewrite with a structure instance on its
+left: up to structure eta it matches every state and loops.)
 -/
 
 set_option maxRecDepth 100000
@@ -77,6 +78,14 @@ theorem storeMem_eq {M : Bytes} {E₁ E₂ : BitVec 64} {A₁ A₂ n : Nat}
   subst hE hA
   exact storeMem_congr hb
 
+/-- `storeMem_eq` over equal bytes before the stores (the stores before the last one). -/
+theorem storeMem_eq' {M₁ M₂ : Bytes} {E₁ E₂ : BitVec 64} {A₁ A₂ n : Nat}
+    {b₁ b₂ : Nat → Nat → BitVec 8} (hM : M₁ = M₂) (hE : E₁ = E₂) (hA : A₁ = A₂)
+    (hb : ∀ l < 32, E₁.getLsbD l = true → ∀ j < n, b₁ l j = b₂ l j) :
+    storeMem M₁ E₁ A₁ n b₁ = storeMem M₂ E₂ A₂ n b₂ := by
+  subst hM
+  exact storeMem_eq hE hA hb
+
 /-- One data VGPR: the lane's bytes agree when its dwords agree. -/
 theorem laneByte_eq1 {s₁ s₂ : WaveState cfg} {R₁ R₂ l : Nat}
     (h : s₁.readCell (.vgpr R₁ l) = s₂.readCell (.vgpr R₂ l)) :
@@ -95,3 +104,10 @@ theorem laneByte_eq2 {s₁ s₂ : WaveState cfg} {R₁ R₂ l : Nat}
     simp only [laneByte, h, Nat.add_zero, h0, h1]
 
 end RjIsa.Logic.Cdna5.MemLift
+
+/-- Close one fact of the comparison of two runs' stores (equal EXEC masks, addresses or data
+dwords; `lane_simp`), or fail with the residual goal. -/
+macro "mem_equiv" : tactic => `(tactic| first
+  | (lane_simp; done)
+  | (try lane_simp
+     fail "mem_equiv: the stores may write different bytes; residual goal:"))

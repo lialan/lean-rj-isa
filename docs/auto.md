@@ -101,6 +101,10 @@ lifted by `InstOk.w`), the targets `oldWaits` / `newWaits`, `oldProg_ok : ProgOk
 `liftW`, `machineRel` (memory in flight) `mequiv_of_progsW`, and `goal_holds` / `keep_holds` go
 through `goal_of_autoW` / `keep_of_autoW`.
 
+A region with memory of its own (below, "Memory in the region") has a memory goal: its module
+holds `LoadOk`/`StoreAt` instances for the loads and stores, the machine-level programs
+`oldProg` / `newProg : MProg` with `MOk` and `MFpOk`, and `goal_holds` only (`memGoal_of`).
+
 ## The layers
 
 ### Generic step (`RjIsa/Logic/Cdna5/Auto/Step.lean`)
@@ -355,18 +359,19 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 55 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 58 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
 * the 14 #251310 regions ("PR #251310" below);
-* 39 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
+* 42 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
   carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), two
-  the wait layer (waits under `Pre`, and a scalar load in flight under `PreWait`). A
+  the wait layer (waits under `Pre`, and a scalar load in flight under `PreWait`), three the
+  memory goal (scalar loads and global stores, "Memory in the region"). A
   corpus function returns `v0`, so its SALU and mask results reach `v0`
   through a move or a select; the region rj_isa_diff picks may still end at the SGPR, VCC or
   SCC write, and those cells are then live-outs (column "covers").
@@ -421,6 +426,9 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_carry_hi_commute` | `v_add_co_u32 v0, s2, v0, v2; s_delay_alu; v_add_co_ci_u32_e64 v0, s3, v1, v3, s2` → high add `v3, v1` | 64-bit add, the high half commuted, the low carry feeding it | PROVED | 15.6 s |
 | `Corpus_wait_permlane_sel` | `v_mov_b32 v0, s1; v_mov_b32 v0, s0; s_wait_loadcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s1; s_wait_kmcnt 0; v_mov_b32 v0, s0` | waits under `Pre` (two targets), lane op folded | PROVED | 44.0 s |
 | `Corpus_wait_inflight_load` | `s_load_b64 s[4:5], s[0:1], 0x0` in flight; `v_mov_b32 v0, s0; v_mov_b32 v0, s2; s_wait_kmcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s4, s5` → `v_mov_b32 v0, s0; s_wait_kmcnt 0; v_mov_b32 v0, s2` | `PreWait`: a load in flight with destinations s4, s5 read after the wait; `machineRel` | PROVED | 41.6 s |
+| `Corpus_mem_store_kernarg` | `s_load_b64 s[4:5], s[0:1], 0x10; s_wait_kmcnt 0; v_mov_b32 v1, 0; global_store_b32 v1, v0, s[4:5]` → the pointer in `s[6:7]` | memory goal: a loaded pointer, a store of `v0` through it; new code placed at 0x11280 | PROVED | 22.9 s |
+| `Corpus_mem_store_extra_load` | `s_load_b64 s[4:5], ...; v_mov_b32 v1, 0; s_wait_kmcnt 0; global_store_b64 v1, v[2:3], s[4:5]` → `s_load_b96 s[8:10], ...; ...; s[8:9]` | memory goal: loads of different sizes, a 64-bit store | PROVED | 27.4 s |
+| `Corpus_mem_load_extra` | `s_load_b64 s[4:5], s[0:1], 0x10` → `s_load_b96 s[4:6], ...` | memory goal, loads only; live-outs `s4`, `s5` | PROVED | 7.1 s |
 | `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
 
 ### PR #251310
@@ -505,7 +513,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twelve pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of thirteen pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -522,9 +530,10 @@ family:
 | `Neg_cmp_lt_swap` | compare: `cmp_gt_lt_swap`, the operands swapped without the predicate: `v_cmp_lt_u32 vcc_lo, v1, v0` against `v0, v1` | LOCAL_MISMATCH (1594 cases) | `FAILED compare VCC_LO`: `cmpMask ... fun l => icmp false .less v0 v1 = cmpMask ... fun l => icmp false .less v1 v0` |
 | `Neg_carry_sub_swap` | carry: `carry_sub_subrev`, the operands swapped without reversing the subtraction: `v_sub_co_u32 v0, s2, v1, v0` | LOCAL_MISMATCH (1594 cases) | `FAILED compare v0 lane l`: `... (cyLane .sub v0 v1 false).fst ... = ... (cyLane .sub v1 v0 false).fst ...` |
 | `Neg_vfp_add_sub` | VFP: `vfp_add_vop3`, the new side subtracts: `v_sub_f32_e64 v0, v0, v1` | LOCAL_MISMATCH (1289 cases) | `FAILED compare v0 lane l`: `... vfpLane rj_arith_v_add_f32_w32_gfx1250 ... = ... vfpLane rj_arith_v_sub_f32_w32_gfx1250 ...` |
+| `Neg_mem_store_data` | memory: `mem_store_kernarg`, the new side stores `v2` for `v0` | LOCAL_MISMATCH (1065 cases) | `FAILED compare memory/store1/data`: `exec[l] → v0[l] = v2[l]` |
 
 Each is a pair of its own (`corpus/neg_*.json`, through `auto5_corpus.py` like the corpus); each
-failing proof elaborates in 9-17 s.
+failing proof elaborates in 9-24 s.
 
 * **How it runs.** `auto5.py negative` checks the rj_isa_diff verdict in each case's
   `results.json`. It then writes the goal and proof that the exporter and generator would write if
@@ -676,7 +685,8 @@ region only when:
   operations (asm and PC): the goal runs both sides from one entry state, which holds the loaded
   value;
 * the rest of the contract is exportable as for `NONE`. A region with memory reads or writes of
-  its own is refused before the pending state is read (`memory in the region`).
+  its own gets the memory goal ("Memory in the region"), which takes what is in flight as
+  completed before the region issues.
 
 Otherwise the refusal names the failing field (`pending effects DISJOINT:
 pending_old[3].ops[1] is 's_buffer_load_b64' (kind 'load') writing s4,s5: ...`, `...: loads in
@@ -811,11 +821,107 @@ and the export must refuse that case's contract mutated with an operation of unk
 counter with unknown effects, `ops_complete` false, a load of kind `other`, the new side's load
 at another PC, and `pending_effects` `CONFLICT` and `UNKNOWN`.
 
+## Memory in the region
+
+A gfx1250 region whose contract has `memory_reads`, `memory_writes` or `memory_dead_at_exit` gets
+a goal on the gfx1250 wave machine with memory (`RjIsa/Logic/Export/Cdna5/Mem.lean`) instead of
+an issue-level goal. The export (`mem_plan` in `export_lean.py`) takes:
+
+* scalar loads `s_load_b32/b64/b96/b128 sD, s[B:B+1], OFF`: an immediate offset, no SOFFSET, no
+  modifier but `nv`;
+* global stores `global_store_b32/b64 vV, vR, s[S:S+1] [offset:X]` (SADDR, a VGPR offset) whose
+  offset VGPR `vV` a move of the region sets to a constant (`v_mov_b32 vV, C`, either VOPD
+  half): the store has one address on every EXEC lane;
+* the ALU instructions and waits of the issue-level goals.
+
+It refuses, with the reason: any other memory instruction (`s_buffer_*`, `global_load_*`, flat,
+buffer, scratch, LDS, atomics, ...); a load after a store on the same side (it may read the
+stored bytes); an address read from an SGPR that an ALU instruction of the region wrote (the
+accesses are terms of the entry registers and the loaded bytes); a store whose offset VGPR is not
+such a constant; a write of EXEC; `s_getpc`/`s_setpc`/`s_swappc`. Memory in flight at the entry
+is taken by the in-flight rule (`pending_inflight`, "Memory in flight at the entry"), whose
+refusals stand.
+
+**The goal.** `MemGoal contract accesses oldBase oldCode newBase newCode`: for every input without
+releases (`∀ n, inp.releases n = []`),
+
+```lean
+Equiv (Logic.Cdna5.mmachine cfg Exec.Table.forms5 inp) (MemPre k acc b₁ c₁ b₂ c₂) (MemObs k)
+  (Logic.Cdna5.mregion b₁ c₁.size (MemPre k acc b₁ c₁ b₂ c₂))
+  (Logic.Cdna5.mregion b₂ c₂.size (MemPre k acc b₁ c₁ b₂ c₂))
+```
+
+* **Precondition** `MemPre`: `Pre contract` of the wave (MODE, issuable, every wait counter 0, no
+  memory trap, the write mask, EXEC nonzero, the constraints); nothing pending
+  (`Logic.Cdna5.Idle`); both codes in memory on code lines (`Logic.Cdna5.Loaded`); the address
+  space's script completing every access (`Scripted`); and every access of `accesses` in bounds
+  below 2^64 on a data page, not a code page, of a run that allows it (`MemLift.AccessOk`).
+  `accesses` lists each side's loads (reads at `smemAddr`) and stores (writes at `gAddr`) as
+  terms of the entry wave `s` and the entry bytes `M`.
+* **Assumed beyond the contract.** Neither side faults: rj_isa_diff's input domain excludes only
+  the inputs on which old faults, and `accesses` lists new's accesses too, so the goal says
+  nothing about an input on which only new faults. Inputs that release counters are not covered.
+  Memory in flight at the entry (`pending_effects` `DISJOINT`) completed before the region
+  issues: the entry is idle with every counter 0 and the loaded registers hold their values, as
+  the wave machine completes the wave's own request before it issues again
+  (`RjIsa/Machine/Cdna5/Mem.lean:48-76`, `:227-243`).
+* **Observation** `MemObs`: the contract's live-out cells (`Obs`) and every byte of the data
+  memory. This is at least the contract's comparison of the stored bytes (`memory_dead_at_exit`
+  `frame` compares fewer). The access log, the access index, the touched pages and the counters
+  are not observed.
+* **Placement.** The machine holds both codes in one memory. The export keeps the case's PCs
+  unless the codes overlap (within 64 bytes); then the new code goes 0x10000 bytes higher
+  (`MEM_SHIFT`, stated in the goal module). The regions read no PC, so the placement does not
+  change their results.
+* The goal module states `goal` only: no `inputs`, `frame` or keep-inactive clause.
+
+The goal module's note and the status file's `assume` repeat these assumptions per entry.
+
+**The machine layer** (`RjIsa/Logic/Cdna5/MemLift/`). `machine_step_sload`: a scalar load writes
+`s[D ..]` with the little-endian dwords (`wordOf`) of the backing at its address; the counters
+come back (KMcnt acquired, released at the completion). `machine_step_gstore`: under VGPR-MSB
+mode 0, with the VGPR offset `C` on every EXEC lane and the bytes in bounds on a data page, a
+global store writes each EXEC lane's data bytes at `gAddr5`, lane by lane (`storeMem`, a fold
+over the EXEC lanes); `storeMem_congr`: equal EXEC, address and lane bytes give equal memory.
+`machine_step_alu`: a plain issue, with or without a wait target, is one machine step.
+`mrun_reach`: a machine-level program (`MProg`: `.alu`, `.load`, `.store`) that covers the code
+(`MOk`), whose wait targets the counters satisfy (`TargetsOk`), whose stores' offsets are their
+constants (`MCond`) and whose accesses complete runs the machine region to its exit, where the
+wave and bytes are `mrun`'s. `mrun_frame`: a cell outside the footprint (`MFpOk`) keeps its
+value. A wait after a load goes on at once: the load has completed and released its counter.
+
+**The proof** (`auto5.py`, `mem_proof_module`). Per side: `LoadOk` (`loadOk_of`), `StoreAt`
+(`storeAt_of`), `InstOkW` (waits) and `InstOk` (ALU) instances closed by evaluation; the program
+`oldProg` / `newProg : MProg` with `MOk` and `MFpOk`. Then `goal_holds` by `memGoal_of`
+(`Export/Cdna5/Auto/Mem.lean`), case by case:
+
+* `sat`: `memPre_sat_of` on `withSgprs (satState contract) xs` (`xs`: the SGPR values the
+  contract's `known_one` constraints need), checked by `decide`;
+* `acc₁`, `acc₂`: each run's accesses (`macc`) are among `accesses` (`lane_simp`);
+* `c₁`, `c₂`: each store's offset VGPR is its constant on every EXEC lane (`MCond`);
+* `cs`: the live-out lanes and cells (`lane_equiv`, `cell_equiv`);
+* `mem`: the stores pair in order (equal count and sizes, else `FAILED compare memory`); per pair
+  `storeMem_eq'`: equal bytes before, equal EXEC, equal address, and on every EXEC lane equal data
+  dwords (`laneByte_eq1`/`laneByte_eq2`). Each fact closes with `mem_equiv` (`lane_simp` with the
+  rewrites of `MemLift/Compare.lean` in the context) or fails as `FAILED compare
+  memory/store<j>/{exec,address,data}` with the residual goal.
+
+Memory goals have no `equiv`/`machine` theorem and no V6 kernel: `auto5_v6.py` and
+`v6_report.py` skip them (status `kind` `mem`).
+
+**In the #247220 run** (the tool-sdag and tool-gisel case dumps of b87bcbc7, exported as if
+the tester had passed): 166 regions have memory. 108 are `UNSUPPORTED` (`s_setreg_imm32_b32`),
+6 are refused before memory (contract `UNRESOLVED`, `INCONCLUSIVE`, widened regions), 28 by the
+in-flight rule (the same `s_load` in flight at PCs four bytes apart on the two sides) and 2 for a
+store through a VGPR offset the region does not set. 22 export, all with memory in flight at the
+entry; each also needs VOPD and the permlane selects, 8 of them `v_readfirstlane_b32`.
+
 ## CI: `scripts/ci_auto5.sh`
 
 1. cdna4 is unchanged: `export_lean.py --arch cdna4 gen --check` passes, and `v6_report.py --arch
    cdna4` matches `reports/v6.md` byte for byte.
-2. Build the automation layer; `auto5_lanes.py --check` and `auto5_salu.py --check`:
+2. Build the automation layer and the memory layer; `auto5_lanes.py --check` and
+   `auto5_salu.py --check`:
    `Lanes.lean` and `SaluLanes.lean` are byte-identical to a regeneration.
 3. `auto5.py gen --check`, `auto5_v6.py --check` and `auto5_cover.py check` pass: the goals,
    proofs, index, `auto5` block of `RjIsa.lean`, kernels, `coverage.json` (VINT and SALU
@@ -824,15 +930,16 @@ at another PC, and `pending_effects` `CONFLICT` and `UNKNOWN`.
 5. `auto5.py prove` over the manifest into a temporary status file gives the committed status,
    report line and forms for every entry (with the expected FAILED entry), and leaves the
    generated modules unchanged.
-6. `auto5.py negative` (the mutated pairs, the wait target left out of `PreWait`, and the
-   mutated in-flight contracts the export refuses).
+6. `auto5.py negative` (the mutated pairs, a memory pair among them, the wait target left out
+   of `PreWait`, and the mutated in-flight contracts the export refuses).
 7. The axioms of the generated theorems (`machineRel` of the in-flight entries included), the
    coverage instances (`Smoke.c<cls>`, VINT, SALU and VFP), the mirror lemmas, the closer facts,
    the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry` and `Vfp`, those of the
    in-flight layer (`MachineLiftRel`, `Auto/MachineRel`, `Export/Cdna5/Inflight`,
    `Export/Cdna5/Auto/Inflight`) and those of the wait layer (`MachineLiftWait`, `Auto/Wait`,
-   `Auto/MachineWait`, `Export/Cdna5/Wait`, `Export/Cdna5/Auto/Wait`) are only `propext`,
-   `Classical.choice` and `Quot.sound`.
+   `Auto/MachineWait`, `Export/Cdna5/Wait`, `Export/Cdna5/Auto/Wait`) and those of the memory
+   layer (`MemLift/*`, `Export/Cdna5/Mem`, `Export/Cdna5/Auto/Mem`; a memory goal's module has
+   `goal_holds` only) are only `propext`, `Classical.choice` and `Quot.sound`.
 
 The kernels run in `scripts/ci_v5_cdna5.sh` (`v6_kernels5.sh`, `--check-kernels`), and the V6
 verdicts are checked by its `v6_report.py --arch cdna5 --check`.
@@ -907,10 +1014,14 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   have no wait prologue; `wait_permlane_sel` and `wait_inflight_load` wait.
 * **Loads in flight.** Only the loads of `INFLIGHT_LOADS` with the same operations listed on
   both sides (asm and PC). In the #247220 run 28 regions with an `s_load` in flight list it at
-  different PCs on the two sides (the prologue's layout differs); each of them also has a load of
-  its own and is refused for memory in the region first.
-* **Memory, branches, loops.** These are out of scope. Neither the plain issue step nor
-  straight-line runs cover them.
+  different PCs on the two sides (the prologue's layout differs); each of them also has memory of
+  its own and is refused by this rule.
+* **Memory.** Scalar loads without SOFFSET and SADDR global stores with a constant VGPR offset
+  ("Memory in the region"); no load after a store on the same side; stores pair in order. The
+  goal assumes that neither side faults, and states no `inputs`, `frame` or keep-inactive
+  clause.
+* **Branches, loops.** These are out of scope. Neither the plain issue step nor straight-line
+  runs cover them.
 * **Live-outs.** The VGPR lanes, SGPRs s0-s101, VCC_LO/VCC_HI and SCC that the contract lists as
   live-out and a side writes are compared (`lane_equiv`, `cell_equiv`); the contract's MODE must
   select VGPR-MSB bank 0 (MODE[19:12] = 0). The V6 kernels read written scalar live-outs only

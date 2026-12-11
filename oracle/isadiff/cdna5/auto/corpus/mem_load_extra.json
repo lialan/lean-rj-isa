@@ -1,0 +1,17 @@
+{
+ "name": "mem_load_extra",
+ "title": "memory: the new side loads one extra unused dword with the pointer (load-only region)",
+ "old": [
+  "s_load_b64 s[4:5], s[0:1], 0x10",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "global_store_b64 v1, v[2:3], s[4:5]"
+ ],
+ "new": [
+  "s_load_b96 s[4:6], s[0:1], 0x10",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "global_store_b64 v1, v[2:3], s[4:5]"
+ ],
+ "entry_vgprs": 4
+}

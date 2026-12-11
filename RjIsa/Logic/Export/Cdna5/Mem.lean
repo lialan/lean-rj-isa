@@ -23,14 +23,17 @@ input that completes no wait counter (`MemGoal`):
   everywhere (`M`). The access log, the access index, the touched pages and the counters are not
   observed.
 
-The terms of `acc` use the wave's cells and the bytes: `sreg64 s r` (the SGPR pair `r`, `r + 1`),
-`smemAddr` (the dword-aligned scalar address), `MemLift.wordOf M a` (a little-endian dword) and
-`gAddr` (a global address: SADDR plus a sign-extended VGPR offset plus the offset field).
+The terms of `acc` use the wave's cells and the bytes: `smemAddr lo hi off` (the dword-aligned
+scalar address of the SGPR pair `lo`, `hi` plus `off`), `MemLift.wordOf M a` (a little-endian
+dword) and `gAddr lo hi voff ioff` (a global address: SADDR plus the sign-extended VGPR offset
+plus the offset field). The two codes are in one memory: the exporter places the new code
+0x10000 bytes higher when the case has it where the old code is (the regions read no PC).
 
 `memPre_sat_of`: the precondition holds of a wave satisfying `Pre k` on the image of the two
 codes (`MachineLift.image`, zero elsewhere) in `codeLayout`, whose code pages are the lines of
 the codes and whose one run allows every access, when the listed accesses of that state avoid
-the code lines (`accessOkB`, checked by evaluation).
+the code lines (`accessOkB`, checked by evaluation). The wave is `satState k` with the SGPRs the
+contract's constraints need set (`withSgprs`, `pre_withSgprs`).
 -/
 
 namespace RjIsa.Logic.Export.Cdna5

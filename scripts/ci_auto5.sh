@@ -3,7 +3,8 @@
 # Automated gfx1250 region proofs (docs/auto.md), on nod. Reads only the tree:
 #   1. cdna4 unchanged: export_lean.py --arch cdna4 gen --check and v6_report.py --arch cdna4
 #      regenerate the gfx950 modules and reports/v6.md byte for byte;
-#   2. build the automation layer (RjIsa/Logic/Cdna5/Auto, Export/Cdna5/Auto/Adapt), and
+#   2. build the automation layer (RjIsa/Logic/Cdna5/Auto, Export/Cdna5/Auto/Adapt, the memory
+#      layer RjIsa/Logic/Cdna5/MemLift, Export/Cdna5/Mem, Export/Cdna5/Auto/Mem), and
 #      auto5_lanes.py --check, auto5_salu.py --check: the mirror lemmas (Lanes.lean,
 #      SaluLanes.lean) are byte-identical to a regeneration;
 #   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries, the index and
@@ -16,11 +17,13 @@
 #      committed status and report line (PROVED, or the same FAILED reason), and the generated
 #      modules are unchanged afterwards;
 #   6. auto5.py negative: the mutated pairs are rj_isa_diff mismatches and their generated proofs
-#      fail with a residual lane goal; a goal over PreWait without a wait's target fails
+#      fail with a residual lane goal (a memory pair: the stored bytes); a goal over PreWait
+#      without a wait's target fails
 #      (waits_ok); the export refuses the mutated in-flight contracts;
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
-#      the SALU, select, compare, carry and VFP families, the closer facts and the in-flight and
-#      wait layers depend only on propext, Classical.choice and Quot.sound.
+#      the SALU, select, compare, carry and VFP families, the closer facts and the in-flight,
+#      wait and memory layers depend only on propext, Classical.choice and Quot.sound (a memory
+#      goal's module has `goal_holds` only).
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -41,7 +44,9 @@ lake build RjIsa.Logic.Cdna5.Auto.Tactic RjIsa.Logic.Cdna5.Auto.Describe \
   RjIsa.Logic.Export.Cdna5.Auto.Adapt RjIsa.Logic.Export.Cdna5.Auto.Inflight \
   RjIsa.Logic.Cdna5.Auto.MachineRel RjIsa.Logic.Cdna5.Auto.Wait \
   RjIsa.Logic.Cdna5.Auto.MachineWait \
-  RjIsa.Logic.Export.Cdna5.Wait RjIsa.Logic.Export.Cdna5.Auto.Wait
+  RjIsa.Logic.Export.Cdna5.Wait RjIsa.Logic.Export.Cdna5.Auto.Wait \
+  RjIsa.Logic.Cdna5.MemLift.Compare RjIsa.Logic.Export.Cdna5.Mem \
+  RjIsa.Logic.Export.Cdna5.Auto.Mem
 python3 -I tools/isadiff/auto5_lanes.py --check
 python3 -I tools/isadiff/auto5_salu.py --check
 
@@ -92,9 +97,14 @@ print("import RjIsa.Logic.Export.Cdna5.Auto.Inflight")
 print("import RjIsa.Logic.Cdna5.Auto.MachineRel")
 print("import RjIsa.Logic.Cdna5.Auto.MachineWait")
 print("import RjIsa.Logic.Export.Cdna5.Auto.Wait")
+print("import RjIsa.Logic.Export.Cdna5.Auto.Mem")
+print("import RjIsa.Logic.Cdna5.MemLift.Compare")
 for mod in mods:
     rel = ("machineRel",) if "assume" in s[mod] else ()
-    for t in ("equivAt", "equiv", "machine", "goal_holds", "keep_holds") + rel:
+    thms = ("equivAt", "equiv", "machine", "goal_holds", "keep_holds") + rel
+    if s[mod].get("kind") == "mem":
+        thms = ("goal_holds",)
+    for t in thms:
         print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.{mod}.{t}")
 for e in c:
     if e["status"] == "covered":
@@ -107,7 +117,8 @@ for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp"):
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
 # The in-flight layer: the release-tolerant machine lift and the PreInflight adapters; the wait
-# layer: the lifted program layer, its machine lift and the PreWait adapters.
+# layer: the lifted program layer, its machine lift and the PreWait adapters; the memory layer:
+# the machine steps of the loads and stores, the machine-level programs and the MemGoal adapter.
 for path, ns in (("RjIsa/Logic/Cdna5/MachineLiftRel.lean", "RjIsa.Logic.Cdna5"),
                  ("RjIsa/Logic/Cdna5/Auto/MachineRel.lean", "RjIsa.Logic.Cdna5.Auto"),
                  ("RjIsa/Logic/Export/Cdna5/Inflight.lean", "RjIsa.Logic.Export.Cdna5"),
@@ -118,7 +129,18 @@ for path, ns in (("RjIsa/Logic/Cdna5/MachineLiftRel.lean", "RjIsa.Logic.Cdna5"),
                  ("RjIsa/Logic/Cdna5/Auto/MachineWait.lean", "RjIsa.Logic.Cdna5.Auto"),
                  ("RjIsa/Logic/Export/Cdna5/Wait.lean", "RjIsa.Logic.Export.Cdna5"),
                  ("RjIsa/Logic/Export/Cdna5/Auto/Wait.lean",
-                  "RjIsa.Logic.Export.Cdna5.Auto")):
+                  "RjIsa.Logic.Export.Cdna5.Auto"),
+                 ("RjIsa/Logic/Cdna5/MemLift/Load.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/Machine.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/Store.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/StoreIssue.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/StoreBody.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/StoreMachine.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/Prog.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/Inst.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Cdna5/MemLift/Compare.lean", "RjIsa.Logic.Cdna5.MemLift"),
+                 ("RjIsa/Logic/Export/Cdna5/Mem.lean", "RjIsa.Logic.Export.Cdna5"),
+                 ("RjIsa/Logic/Export/Cdna5/Auto/Mem.lean", "RjIsa.Logic.Export.Cdna5.Auto")):
     for t in re.findall(r"^theorem ([\w'.]+)", open(path).read(), re.M):
         print(f"#print axioms {ns}.{t}")
 EOF

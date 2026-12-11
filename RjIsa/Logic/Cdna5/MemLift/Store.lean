@@ -2,7 +2,13 @@
 import RjIsa.Logic.Cdna5.MemLift.Load
 
 /-!
-# Scratch: global store
+# The lanes of a uniform global store
+
+A global store whose EXEC lanes all write at one address `A` (a VGPR offset uniform on the EXEC
+lanes), `stride` bytes each: the coalesced runs of the lanes are single-lane runs in lane order
+(`coalescedRuns_uniform`), lane `l`'s request takes the payload at `l * stride` (`laneReq`), and
+transferring the requests writes each lane's bytes at `A` in lane order
+(`transferRequests_writes`, under `WReqOk`: every request in bounds on a data page).
 -/
 
 set_option maxRecDepth 100000

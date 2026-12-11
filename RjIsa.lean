@@ -252,6 +252,9 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_cndmask_not_cond
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_cndmask_same
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_cndmask_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_lshl_add_fold
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_extra
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_store_extra_load
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_store_kernarg
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_min_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mov_or_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mul_commute
@@ -291,6 +294,9 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_cndmask_not_cond
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_cndmask_same
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_cndmask_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_lshl_add_fold
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_load_extra
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_store_extra_load
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_store_kernarg
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_min_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mov_or_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mul_commute
@@ -345,3 +351,14 @@ import RjIsa.Logic.Cdna5.MachineLiftRel
 import RjIsa.Logic.Cdna5.Auto.MachineRel
 import RjIsa.Logic.Export.Cdna5.Inflight
 import RjIsa.Logic.Export.Cdna5.Auto.Inflight
+import RjIsa.Logic.Cdna5.MemLift.Load
+import RjIsa.Logic.Cdna5.MemLift.Machine
+import RjIsa.Logic.Cdna5.MemLift.Store
+import RjIsa.Logic.Cdna5.MemLift.StoreIssue
+import RjIsa.Logic.Cdna5.MemLift.StoreBody
+import RjIsa.Logic.Cdna5.MemLift.StoreMachine
+import RjIsa.Logic.Cdna5.MemLift.Prog
+import RjIsa.Logic.Cdna5.MemLift.Inst
+import RjIsa.Logic.Cdna5.MemLift.Compare
+import RjIsa.Logic.Export.Cdna5.Mem
+import RjIsa.Logic.Export.Cdna5.Auto.Mem

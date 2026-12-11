@@ -5,7 +5,11 @@ import RjIsa.Logic.Cdna5.Auto.Step
 /-!
 # One gfx1250 machine step of a memory instruction
 
-Scratch.
+`machine_step_mem`: a memory issue that finishes at once (`memIssueAll … = .done`, nothing
+cancelled) is one step of the wave machine, the code still loaded. `machine_step_sload`: the
+step of a scalar load, whose SGPRs `D ..` get the little-endian words of the backing at its
+address, the backing, layout and script kept and the wait counters back to their values (KMcnt
+acquired and released at the completion).
 -/
 
 set_option maxRecDepth 100000
