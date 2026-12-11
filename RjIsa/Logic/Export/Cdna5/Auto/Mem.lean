@@ -1,0 +1,118 @@
+-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Export.Cdna5.Mem
+import RjIsa.Logic.Export.Cdna5.Auto.Adapt
+import RjIsa.Logic.Cdna5.Auto.Tactic
+
+/-!
+# Exported gfx1250 memory goals from generated machine-level programs
+
+Scratch.
+-/
+
+set_option maxRecDepth 100000
+
+namespace RjIsa.Logic.Export.Cdna5.Auto
+
+open RjIsa RjIsa.Operand RjIsa.Exec RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
+open RjIsa.Logic.Cdna5.Auto (lanesOf lanesOf_cover readCell_init)
+open RjIsa.Logic.Cdna5.MemLift (DataAccess AccessOk Bytes MProg MOk TargetsOk MFpOk MInv mrun macc
+  mrun_reach mrun_frame)
+open RjIsa.Logic.Export (Contract Footprint)
+open RjIsa.Logic.Export.Cdna5 (MemPre MemObs MemGoal Pre ready_of_pre agree obs_iff)
+
+theorem readCell_withClocks (inp : Machine.Inputs) (c : RjIsa.EnvCursor) (w : WaveState cfg)
+    (x : Cell) : (Machine.withClocks inp c w).readCell x = w.readCell x := by
+  cases x <;> rfl
+
+/-- **Exported gfx1250 memory goal from two generated machine-level programs.** The programs
+cover the codes (`MOk`), install wait targets that zero counters satisfy, write inside their
+footprints, their accesses from every `Ready` entry are listed by the goal, and their exit
+states agree on the compared live-out cells and on the bytes. -/
+theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAccess}
+    {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)} {P₁ P₂ : MProg}
+    {rs : List Nat} {xs : List Cell} {W₁ W₂ : Footprint}
+    (hsat : ∃ st, MemPre k acc b₁ c₁ b₂ c₂ st)
+    (hb : ∀ s : WaveState cfg, s.mode = k.mode → s.vgprMsbMode = 0)
+    (hs₁ : c₁.size < 2 ^ 32) (hs₂ : c₂.size < 2 ^ 32)
+    (hp₁ : MOk b₁ c₁ 0 P₁) (hp₂ : MOk b₂ c₂ 0 P₂)
+    (ht₁ : TargetsOk {} P₁) (ht₂ : TargetsOk {} P₂)
+    (hclk : ∀ (inp : Machine.Inputs) c w M, acc (Machine.withClocks inp c w) M = acc w M)
+    (hacc₁ : ∀ s M, Ready s → ∀ a ∈ macc P₁ ({ s with pc := b₁ }, M), a ∈ acc s M)
+    (hacc₂ : ∀ s M, Ready s → ∀ a ∈ macc P₂ ({ s with pc := b₂ }, M), a ∈ acc s M)
+    (hf₁ : MFpOk W₁ P₁) (hf₂ : MFpOk W₂ P₂)
+    (hpc₁ : W₁ .pcLo = true ∧ W₁ .pcHi = true) (hpc₂ : W₂ .pcLo = true ∧ W₂ .pcHi = true)
+    (hcs : ∀ s M, Ready s → ∀ x ∈ lanesOf rs ++ xs,
+      (mrun P₁ ({ s with pc := b₁ }, M)).1.readCell x =
+        (mrun P₂ ({ s with pc := b₂ }, M)).1.readCell x)
+    (hmem : ∀ s M, Ready s →
+      (mrun P₁ ({ s with pc := b₁ }, M)).2 = (mrun P₂ ({ s with pc := b₂ }, M)).2)
+    (hok : k.liveOut.all (frameOkC W₁ W₂ rs xs) = true) :
+    MemGoal k acc b₁ c₁ b₂ c₂ := by
+  intro inp hrel
+  refine ⟨hsat, fun st hst => ?_⟩
+  obtain ⟨hpre, hidle, hl₁, hl₂, hsc, hacc⟩ := hst
+  have hpre' : Pre k (Machine.withClocks inp st.cu.cursor st.slot.wave) :=
+    ⟨hpre.mode, hpre.issuable, hpre.idle, hpre.noMemTrap, hpre.writeMask, hpre.exec, hpre.cons,
+      hpre.masks⟩
+  have hr : Ready (Machine.withClocks inp st.cu.cursor st.slot.wave) := ready_of_pre hb hpre'
+  have hroom : ({} : WaitCounters).kmcnt.toNat < 30 ∧ ({} : WaitCounters).lgkmcnt.toNat < 62 :=
+    ⟨by decide, by decide⟩
+  have hJ : ∀ (b : BitVec 64) (code : Array (BitVec 32)), Loaded b code st →
+      MInv inp b code {} st.cu.mem.vm.layout
+        ((mregion b code.size (MemPre k acc b₁ c₁ b₂ c₂)).init
+          (mmachine cfg Table.forms5 inp) st)
+        { Machine.withClocks inp st.cu.cursor st.slot.wave with pc := b }
+        st.cu.mem.vm.mem.get := fun b code hl =>
+    ⟨rfl, rfl, ready_init (b := b) (code := code) hr, hpre.idle, ⟨hidle.1, hidle.2, hidle.3⟩,
+      hl.of_vm rfl rfl, hsc, rfl⟩
+  have hok' : ∀ (P : MProg) (b : BitVec 64),
+      (∀ a ∈ macc P ({ Machine.withClocks inp st.cu.cursor st.slot.wave with pc := b },
+        st.cu.mem.vm.mem.get), a ∈ acc (Machine.withClocks inp st.cu.cursor st.slot.wave)
+          st.cu.mem.vm.mem.get) →
+      ∀ a ∈ macc P ({ Machine.withClocks inp st.cu.cursor st.slot.wave with pc := b },
+        st.cu.mem.vm.mem.get), AccessOk st.cu.mem.vm.layout a := by
+    intro P b h a ha
+    have := h a ha
+    rw [hclk] at this
+    exact hacc a this
+  obtain ⟨u₁, r₁, e₁, m₁⟩ := mrun_reach hrel hs₁ hroom (MemPre k acc b₁ c₁ b₂ c₂) P₁ 0 _ _ _ hp₁
+    ht₁ (hJ b₁ c₁ hl₁) (by simp) (hok' P₁ b₁ (hacc₁ _ _ hr))
+  obtain ⟨u₂, r₂, e₂, m₂⟩ := mrun_reach hrel hs₂ hroom (MemPre k acc b₁ c₁ b₂ c₂) P₂ 0 _ _ _ hp₂
+    ht₂ (hJ b₂ c₂ hl₂) (by simp) (hok' P₂ b₂ (hacc₂ _ _ hr))
+  refine ⟨u₁, u₂, r₁, r₂, fun ω => ?_⟩
+  -- the cells
+  have hc₁ : ∀ x, u₁.slot.wave.readCell x =
+      (mrun P₁ ({ Machine.withClocks inp st.cu.cursor st.slot.wave with pc := b₁ },
+        st.cu.mem.vm.mem.get)).1.readCell x := fun x => by
+    rw [← e₁, readCell_withClocks]
+  have hc₂ : ∀ x, u₂.slot.wave.readCell x =
+      (mrun P₂ ({ Machine.withClocks inp st.cu.cursor st.slot.wave with pc := b₂ },
+        st.cu.mem.vm.mem.get)).1.readCell x := fun x => by
+    rw [← e₂, readCell_withClocks]
+  have hfr₁ : ∀ x, W₁ x = false →
+      u₁.slot.wave.readCell x = (Machine.withClocks inp st.cu.cursor st.slot.wave).readCell x :=
+    fun x hx => by
+      rw [hc₁, mrun_frame hpc₁ P₁ _ _ hf₁ x hx]
+      exact readCell_init b₁ c₁ _ (ne_of_footprint hx hpc₁.1) (ne_of_footprint hx hpc₁.2)
+  have hfr₂ : ∀ x, W₂ x = false →
+      u₂.slot.wave.readCell x = (Machine.withClocks inp st.cu.cursor st.slot.wave).readCell x :=
+    fun x hx => by
+      rw [hc₂, mrun_frame hpc₂ P₂ _ _ hf₂ x hx]
+      exact readCell_init b₂ c₂ _ (ne_of_footprint hx hpc₂.1) (ne_of_footprint hx hpc₂.2)
+  have hagree : ∀ i ∈ k.liveOut, agree u₁.slot.wave u₂.slot.wave i := by
+    intro i hi
+    rw [List.all_eq_true] at hok
+    refine agree_of_frameC hfr₁ hfr₂ (fun r hr' l hl => ?_) (fun x hx => ?_) (hok i hi)
+    · rw [hc₁, hc₂]
+      exact hcs _ _ hr _ (List.mem_append_left _ (lanesOf_cover rs r hr' l hl))
+    · rw [hc₁, hc₂]
+      exact hcs _ _ hr _ (List.mem_append_right _ hx)
+  have hm : u₁.cu.mem.vm.mem.get = u₂.cu.mem.vm.mem.get := by
+    rw [m₁, m₂]; exact hmem _ _ hr
+  constructor
+  · rintro ⟨ho, hb'⟩
+    exact ⟨(obs_iff hagree ω.1).1 ho, fun a => by rw [← hm]; exact hb' a⟩
+  · rintro ⟨ho, hb'⟩
+    exact ⟨(obs_iff hagree ω.1).2 ho, fun a => by rw [hm]; exact hb' a⟩
+
+end RjIsa.Logic.Export.Cdna5.Auto
