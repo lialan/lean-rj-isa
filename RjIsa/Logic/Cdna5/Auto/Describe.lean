@@ -8,7 +8,9 @@ import RjIsa.Logic.Cdna5.Auto.SaluLanes
 instruction start) and prints one JSON object per instruction: its class, words and size, whether
 it is a plain ALU class (`PlainAlu`), its form, the VINT descriptor's entry and shape (for the
 unary, binary and ternary shapes also the modifier word and byte selections the shape runs with,
-and whether the encoding takes the DPP/SDWA modifier path), and for each operand the checks the family lemmas take (`vgprOf?`, `sgprOf?`, `ssrcOf?`, a
+and whether the encoding takes the DPP/SDWA modifier path), the `V_CNDMASK`, `V_CMP` and carry
+operands (`cndInfo`, `cmpInfo`, `carryInfo`), the SALU entry and shape (`saluInfo`), and for each
+operand the checks the family lemmas take (`vgprOf?`, `sgprOf?`, `ssrcOf?`, `sdstOf?`, a
 state-independent value). `tools/isadiff/auto5.py` runs it to choose each instruction's family;
 every choice is re-checked by the generated proof.
 -/

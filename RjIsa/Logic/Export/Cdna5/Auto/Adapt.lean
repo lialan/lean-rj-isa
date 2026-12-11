@@ -144,7 +144,8 @@ theorem nw_wMask {W : Footprint} {x : Cell} {hi : Bool} (hW : W x = true)
 theorem nw_wCarry {W : Footprint} {r : Nat} {x : Cell} {hi : Bool}
     (hV : ∀ l, W (.vgpr r l) = true) (hW : W x = true) (hh : (!hi || W .vccHi) = true)
     (op : RjArith.Int.CarryOp) (a b : SrcK) (wc : Bool) (xc : Cell) :
-    ∀ (s : WaveState cfg) y, W y = false → Loc.cell y ∉ writeSet (wCarry r x hi op a b wc xc s) := by
+    ∀ (s : WaveState cfg) y, W y = false →
+      Loc.cell y ∉ writeSet (wCarry r x hi op a b wc xc s) := by
   intro s y hy hm
   unfold wCarry at hm
   rw [writeSet_append, List.mem_append] at hm

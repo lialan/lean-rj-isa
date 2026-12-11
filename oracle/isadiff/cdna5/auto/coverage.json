@@ -103,7 +103,7 @@
      "classes": 129
     },
     {
-     "reason": "a source not an SGPR s0-s101 or a constant",
+     "reason": "a source not a 32-bit SGPR s0-s101 or a constant (16-bit SALU sources are not taken)",
      "classes": 4
     },
     {
@@ -135,7 +135,7 @@
      "classes": 1
     },
     {
-     "reason": "not a plain ALU class (memory, branch, trap, wait or MSB instruction; the plain issue step does not cover it)",
+     "reason": "not a plain ALU class (memory, branch, trap, wait, MSB or misaligned-SGPR diagnostic class; the plain issue step does not cover it)",
      "classes": 1
     }
    ]
@@ -6096,7 +6096,7 @@
     "0xbe820104"
    ],
    "status": "excluded",
-   "reason": "not a plain ALU class (memory, branch, trap, wait or MSB instruction; the plain issue step does not cover it)"
+   "reason": "not a plain ALU class (memory, branch, trap, wait, MSB or misaligned-SGPR diagnostic class; the plain issue step does not cover it)"
   },
   {
    "cls": 3,
@@ -6240,7 +6240,7 @@
     "0xbe810f02"
    ],
    "status": "excluded",
-   "reason": "a source not an SGPR s0-s101 or a constant"
+   "reason": "a source not a 32-bit SGPR s0-s101 or a constant (16-bit SALU sources are not taken)"
   },
   {
    "cls": 16,
@@ -8184,7 +8184,7 @@
     "0x99010302"
    ],
    "status": "excluded",
-   "reason": "a source not an SGPR s0-s101 or a constant"
+   "reason": "a source not a 32-bit SGPR s0-s101 or a constant (16-bit SALU sources are not taken)"
   },
   {
    "cls": 238,
@@ -8196,7 +8196,7 @@
     "0x99810302"
    ],
    "status": "excluded",
-   "reason": "a source not an SGPR s0-s101 or a constant"
+   "reason": "a source not a 32-bit SGPR s0-s101 or a constant (16-bit SALU sources are not taken)"
   },
   {
    "cls": 239,
@@ -8220,7 +8220,7 @@
     "0x9a810302"
    ],
    "status": "excluded",
-   "reason": "a source not an SGPR s0-s101 or a constant"
+   "reason": "a source not a 32-bit SGPR s0-s101 or a constant (16-bit SALU sources are not taken)"
   },
   {
    "cls": 241,

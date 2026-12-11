@@ -131,9 +131,13 @@ def split_top(text):
 
 def fill(text, first=2, rest=4, width=100):
     """A term on lines of at most `width` columns, split at its top-level spaces: the first line
-    indented by `first`, the others by `rest` (a longer piece stays whole)."""
+    indented by `first`, the others by `rest` (a longer piece stays whole; a final `:=` stays
+    with the piece before it)."""
     lines, line = [], " " * first
-    for p in split_top(text):
+    ps = split_top(text)
+    if len(ps) > 1 and ps[-1] == ":=":
+        ps = ps[:-2] + [ps[-2] + " :="]
+    for p in ps:
         if line.strip() and len(line) + 1 + len(p) > width:
             lines.append(line)
             line = " " * rest
@@ -177,8 +181,8 @@ def family(i, asm, tag):
     if "error" in i:
         raise Fail(f"{where}: does not decode")
     if not i["plain"]:
-        raise Fail(f"{where}: not a plain ALU class (memory, branch, trap, wait or MSB "
-                   "instruction; the plain issue step does not cover it)")
+        raise Fail(f"{where}: not a plain ALU class (memory, branch, trap, wait, MSB or "
+                   "misaligned-SGPR diagnostic class; the plain issue step does not cover it)")
     words = ", ".join(f"{bv(w)}" for w in i["words"])
     d = f"(d := {{ cls := {i['cls']}, words := #[{words}] }})"
     common = f"{d} (by decide) (by decide) (by decide) (by rfl) rfl"
@@ -442,7 +446,8 @@ def salu(where, s, common):
     a = ssrc_term(ops[0]) if ops else None
     b = ssrc_term(ops[1]) if sh in SALU_TWO and len(ops) > 1 else None
     if a is None or (sh in SALU_TWO and b is None):
-        raise Fail(f"{where}: a source not an SGPR s0-s101 or a constant")
+        raise Fail(f"{where}: a source not a 32-bit SGPR s0-s101 or a constant (16-bit "
+                   "SALU sources are not taken)")
     if sh not in SALU_TWO:
         b, bp = ("(.const 0#32)", None), "(fun h => absurd h (by decide))"
     else:
@@ -633,8 +638,8 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     progs = ("(progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩) "
              "(progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩)")
     if not xs:
-        goal_pf = fill("goal_of_auto (equivAt oldBase newBase) rfl rfl (Proofs.Pr247220.msb_f0 rfl) "
-                       f"(lanesOf_cover _) {progs} (by decide)")
+        goal_pf = fill("goal_of_auto (equivAt oldBase newBase) rfl rfl "
+                       f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
         keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
                        f"(Proofs.Pr247220.msb_f0 rfl) (lanesOf_cover _) {progs} (by decide)")
     else:

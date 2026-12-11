@@ -11,10 +11,12 @@ status.json lists as PROVED, write oracle/v6/cdna5/auto/<Module>.hip: a gfx1250 
   exec_nonzero), runs the side's words as inline asm `.long` (clobbering every register it sets
   or the contract lets the side write), restores EXEC_LO,
 * does that for the old side and then, from the same inputs, for the new side, and stores every
-  lane of the contract's live-out VGPRs of both.
+  lane of the contract's live-out VGPRs of both, and the written live-out scalars (SGPRs s0-s29,
+  VCC_LO, VCC_HI; SCC through S_CSELECT_B32), read after an S_WAIT_ALU 0.
 
 The host runs 24 input rounds and exits 0 only when the two sides agree on every lane of every
-live-out VGPR (inactive lanes included: both keep the loaded value). scripts/v6_kernels5.sh
+live-out VGPR (inactive lanes included: both keep the loaded value) and on every written live-out
+scalar. scripts/v6_kernels5.sh
 builds and runs the kernels in native and shadow mode next to the hand-written ones;
 `tools/v6_report.py --arch cdna5 --refresh-auto` stores their shadow counters in
 oracle/v6/cdna5/auto/v6_shadow.json, and the report registers the PROVED entries' theorems.
@@ -49,8 +51,22 @@ def names(text):
     return [x for x in (text or "").split(",") if x]
 
 
+def scalar_outs(c, writes):
+    """The written live-out scalars of the contract: SGPRs s0-s29, VCC_LO, VCC_HI, SCC."""
+    out = []
+    for r in names(c.get("observable")):
+        if r not in writes:
+            continue
+        m = re.fullmatch(r"s(\d+)", r)
+        if not ((m and int(m.group(1)) < 30) or r in ("vcc_lo", "vcc_hi", "scc")):
+            raise Refused(f"written live-out {r} outside s0-s29, VCC and SCC")
+        out.append(r)
+    return out
+
+
 def regs(contract):
-    """(VGPRs to load, live-out VGPRs, uniform inputs, clobbered SGPRs)."""
+    """(VGPRs to load, live-out VGPRs, uniform inputs, clobbered SGPRs, written live-out
+    scalars)."""
     c = contract
     vg = set()
     for f in ("vgpr_entry_equal", "vgpr_writes_old", "vgpr_writes_new", "vgpr_observable"):
@@ -60,8 +76,6 @@ def regs(contract):
                 raise Refused(f"{f} names {r!r}, not a single VGPR")
             vg.add(int(m.group(1)))
     outs = sorted(int(r[1:]) for r in names(c.get("vgpr_observable")))
-    if not outs:
-        raise Refused("no live-out VGPR")
     uni = []
     for r in names(c.get("entry_equal")):
         m = re.fullmatch(r"s(\d+)", r)
@@ -72,7 +86,10 @@ def regs(contract):
         writes.update(names(c.get(f)))
     if any(w.startswith("exec") for w in writes):
         raise Refused("a side writes EXEC")
-    return sorted(vg), outs, uni, writes
+    souts = scalar_outs(c, writes)
+    if not outs and not souts:
+        raise Refused("no live-out VGPR and no written live-out SGPR, VCC or SCC")
+    return sorted(vg), outs, uni, writes, souts
 
 
 def save_reg(used):
@@ -86,7 +103,7 @@ def clobber_name(r):
     return "vcc" if r in ("vcc_lo", "vcc_hi") else r
 
 
-def asm_block(side, words_lines, vg, outs, uni, save, clobbers):
+def asm_block(side, words_lines, vg, outs, uni, save, clobbers, souts=()):
     """The inline asm statement of one side."""
     out = []
     for r in vg:
@@ -99,20 +116,27 @@ def asm_block(side, words_lines, vg, outs, uni, save, clobbers):
         ws = ", ".join(f"0x{w}" for w in wtext.split())
         out.append(f'".long {ws}\\n\\t"  // {text}')
     out.append(f'"s_mov_b32 exec_lo, {save}\\n\\t"')
-    out += [f'"v_mov_b32 %[o{r}], v{r}\\n\\t"' for r in outs[:-1]]
-    out.append(f'"v_mov_b32 %[o{outs[-1]}], v{outs[-1]}"')
-    o = ", ".join(f'[o{r}] "=&v"({side}{r})' for r in outs)
+    if souts:
+        out.append('"s_wait_alu 0\\n\\t"')
+    for r in souts:
+        out.append(f'"s_cselect_b32 %[q_{r}], 1, 0\\n\\t"' if r == "scc" else
+                   f'"s_mov_b32 %[q_{r}], {r}\\n\\t"')
+    out += [f'"v_mov_b32 %[o{r}], v{r}\\n\\t"' for r in outs]
+    out[-1] = out[-1][:-len('\\n\\t"')] + '"'
+    o = ", ".join([f'[o{r}] "=&v"({side}{r})' for r in outs]
+                  + [f'[q_{r}] "=&s"({side}_{r})' for r in souts])
     i = ", ".join([f'[i{r}] "v"(i{r})' for r in vg] + [f'[u_{r}] "s"(u_{r})' for r in uni]
                   + ['[mask] "s"(mask)'])
     cl = ", ".join(f'"{x}"' for x in clobbers)
     body = "\n".join(f"      {x}" for x in out)
-    return (f"  uint32_t {', '.join(f'{side}{r}' for r in outs)};\n"
+    decl = [f"{side}{r}" for r in outs] + [f"{side}_{r}" for r in souts]
+    return (f"  uint32_t {', '.join(decl)};\n"
             f"  asm volatile(\n{body}\n      : {o}\n      : {i}\n      : {cl});\n")
 
 
 def kernel(e, g, contract):
     mod = e["module"]
-    vg, outs, uni, writes = regs(contract)
+    vg, outs, uni, writes, souts = regs(contract)
     used = {f"v{r}" for r in vg} | set(uni) | writes
     save = save_reg(used)
     order = lambda r: (r[0], int(r[1:]) if r[1:].isdigit() else -1, r)  # noqa: E731
@@ -122,24 +146,29 @@ def kernel(e, g, contract):
         x = clobber_name(x)
         if x not in clob:
             clob.append(x)
-    kv, ko, ku = len(vg), len(outs), len(uni)
+    kv, ko, ku = len(vg), len(outs) + len(souts), len(uni)
     loads = "".join(f"  uint32_t i{r} = in[l + {j}u * kLanes];\n" for j, r in enumerate(vg))
     uloads = "".join(f"  uint32_t u_{r} = u[{j}];\n" for j, r in enumerate(uni))
-    stores = "".join(f"  out[l + {k}u * kLanes] = old{r};\n  out[l + {ko + k}u * kLanes] = "
-                     f"new{r};\n" for k, r in enumerate(outs))
+    res = [(f"old{r}", f"new{r}") for r in outs] + [(f"old_{r}", f"new_{r}") for r in souts]
+    stores = "".join(f"  out[l + {k}u * kLanes] = {a};\n  out[l + {ko + k}u * kLanes] = "
+                     f"{b};\n" for k, (a, b) in enumerate(res))
     half = len(MASKS) // 2
     masks = (", ".join(f"0x{m:08x}u" for m in MASKS[:half]) + ",\n" + " " * 31
              + ", ".join(f"0x{m:08x}u" for m in MASKS[half:]))
-    old_asm = asm_block("old", g["old"][2], vg, outs, uni, save, clob)
-    new_asm = asm_block("new", g["new"][2], vg, outs, uni, save, clob)
+    old_asm = asm_block("old", g["old"][2], vg, outs, uni, save, clob, souts)
+    new_asm = asm_block("new", g["new"][2], vg, outs, uni, save, clob, souts)
     old_txt = "; ".join(t for _, _, t in g["old"][2])
     new_txt = "; ".join(t for _, _, t in g["new"][2])
     regs_txt = ", ".join([f"v{r}" for r in vg] + uni)
+    agree = f"every lane of {', '.join(f'v{r}' for r in outs)}" if outs else ""
+    if souts:
+        sc = ", ".join(r.upper() if r in ("vcc_lo", "vcc_hi", "scc") else r for r in souts)
+        agree += (" and on " if agree else "") + f"the written live-out scalars {sc}"
     about = (f"Generated by tools/isadiff/auto5_v6.py from {e['case']} (region "
              f"{e.get('region', 'r0')}); do not edit. gfx1250 V6 kernel of "
              f"RjIsa.Logic.Export.Cdna5.Auto.{mod} (docs/auto.md): loads {regs_txt} per input "
              "round, ANDs EXEC_LO with a partial mask, runs each side's words and checks that the "
-             f"two sides agree on every lane of {', '.join(f'v{r}' for r in outs)}.")
+             f"two sides agree on {agree}.")
     head = [f"// {x}" for x in textwrap.wrap(about, 97, break_long_words=False)]
     for tag, txt in (("old", old_txt), ("new", new_txt)):
         head += [("//   " if j == 0 else "//        ") + x for j, x in enumerate(

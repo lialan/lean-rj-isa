@@ -19,8 +19,8 @@ decides the remaining case splits on EXEC bits by contextual rewriting. The lane
 through their closed forms and symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), BitVec sums and
 products through commutativity and associativity, differences through `x - y = x + -y`. When it
 cannot close the lane, it fails with the residual goal. The SALU, `V_CNDMASK_B32`, compare and
-carry writes (`wSalu`, `wCnd`, `wCmp`, `wCarry`) go through the same set; `cell_equiv` compares a written live-out SGPR, VCC or SCC
-(the STATUS cell) the same way.
+carry writes (`wSalu`, `wCnd`, `wCmp`, `wCarry`) go through the same set; `cell_equiv` compares a
+written live-out SGPR, VCC or SCC (the STATUS cell) the same way.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto

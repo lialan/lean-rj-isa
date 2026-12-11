@@ -41,7 +41,8 @@ lake build RjIsa.Logic.Cdna5.Auto.Tactic RjIsa.Logic.Cdna5.Auto.Describe \
 python3 -I tools/isadiff/auto5_lanes.py --check
 python3 -I tools/isadiff/auto5_salu.py --check
 
-step "regenerate the proofs, kernels and coverage (auto5.py gen --check, auto5_v6.py --check, auto5_cover.py check)"
+step "regenerate the proofs, kernels and coverage" \
+  "(auto5.py gen --check, auto5_v6.py --check, auto5_cover.py check)"
 python3 -I tools/isadiff/auto5.py gen --check
 python3 -I tools/isadiff/auto5_v6.py --check
 python3 -I tools/isadiff/auto5_cover.py check
