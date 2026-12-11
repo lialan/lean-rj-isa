@@ -1,0 +1,15 @@
+{
+ "name": "carry_add64_commute",
+ "title": "VINT carry: the high half of a 64-bit add (V_ADD_CO_U32 then V_ADD_CO_CI_U32 VOP3 through an SGPR carry) with commuted operands in both halves",
+ "old": [
+  "v_add_co_u32 v0, s2, v0, v2",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_co_ci_u32_e64 v0, s3, v1, v3, s2"
+ ],
+ "new": [
+  "v_add_co_u32 v0, s2, v2, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_co_ci_u32_e64 v0, s3, v3, v1, s2"
+ ],
+ "entry_vgprs": 4
+}

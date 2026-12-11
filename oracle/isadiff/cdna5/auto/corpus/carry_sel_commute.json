@@ -1,0 +1,15 @@
+{
+ "name": "carry_sel_commute",
+ "title": "VINT carry: V_ADD_CO_U32 (VOP3) with commuted operands, its carry selecting with V_CNDMASK_B32",
+ "old": [
+  "v_add_co_u32 v0, s2, v0, v2",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, v1, v0, s2"
+ ],
+ "new": [
+  "v_add_co_u32 v0, s2, v2, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, v1, v0, s2"
+ ],
+ "entry_vgprs": 3
+}

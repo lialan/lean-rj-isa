@@ -109,6 +109,23 @@ def cmpInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
       ",\"a\":" ++ opnd (op a) ++ ",\"b\":" ++ opnd (op b) ++ ",\"sd\":" ++ opnd (op sd) ++ "}"
   | _ => "null"
 
+/-- The carry-op operands: the modifier word, the destination and sources, the carry-in
+(`"zero"`, `"vcc"` or the scalar source), the commit (`"vcc"`, `"exec"`, `"sdst"`) and the scalar
+destination. -/
+def carryInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
+  | .carry _ mods dd a b cin commit sd =>
+    let ss := Src.ofList i.srcs
+    let op := fun s => (Hand.Cdna5.Vint.slotSrc ss i.dsts s).o
+    "{\"mods\":" ++ jhex64 (Hand.Cdna5.Vint.evalMods d ss i.dsts mods) ++ ",\"d\":" ++
+      opnd (op dd) ++ ",\"a\":" ++ opnd (op a) ++ ",\"b\":" ++ opnd (op b) ++ ",\"cin\":" ++
+      (match cin with
+        | .zero => jstr "zero"
+        | .vcc => jstr "vcc"
+        | .sgpr sl => opnd (op sl)) ++ ",\"commit\":" ++
+      jstr (match commit with | .vcc => "vcc" | .exec => "exec" | .sdst => "sdst") ++
+      ",\"sd\":" ++ opnd (op sd) ++ "}"
+  | _ => "null"
+
 def sshapeTag : SShape → String
   | .s1 => "s1" | .s1c => "s1c" | .s2 => "s2" | .s2c => "s2c" | .scmp => "scmp" | .sci => "sci"
   | .csel => "csel"
@@ -139,7 +156,8 @@ def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
     | some sp => "{\"entry\":" ++ jstr sp.entry ++ ",\"shape\":" ++ shapeTag sp.shape ++
         ",\"mods\":" ++ shapeMods d i sp.shape ++ ",\"modpath\":" ++
         jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ ",\"cnd\":" ++ cndInfo d i sp.shape ++
-        ",\"cmp\":" ++ cmpInfo d i sp.shape ++ "}"
+        ",\"cmp\":" ++ cmpInfo d i sp.shape ++
+        ",\"carry\":" ++ carryInfo d i sp.shape ++ "}"
     | none => "null"
   let empty := match bodyRun d s0 with
     | .ok r => r.writes.isEmpty && r.causes == 0 && r.events.isEmpty

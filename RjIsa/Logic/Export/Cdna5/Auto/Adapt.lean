@@ -4,6 +4,7 @@ import RjIsa.Logic.Cdna5.Auto.Family
 import RjIsa.Logic.Cdna5.Auto.Ternary
 import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
+import RjIsa.Logic.Cdna5.Auto.Carry
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -118,6 +119,38 @@ theorem nw_wCmp {W : Footprint} {x : Cell} {hi : Bool} (hW : W x = true)
       simp only [Bool.not_true, Bool.false_or] at hh
       rw [hh] at hy
       cases hy
+
+theorem nw_wMask {W : Footprint} {x : Cell} {hi : Bool} (hW : W x = true)
+    (hh : (!hi || W .vccHi) = true) (v : BitVec 32) :
+    ∀ y, W y = false → Loc.cell y ∉ writeSet (wMask x hi v) := by
+  intro y hy hm
+  unfold wMask at hm
+  simp only [writeSet, List.flatMap_cons, Write.word, Write.locs, List.mem_append,
+    List.mem_singleton, Loc.cell.injEq] at hm
+  rcases hm with hm | hm
+  · subst hm
+    rw [hW] at hy
+    cases hy
+  · cases hi with
+    | false => simp at hm
+    | true =>
+      simp only [↓reduceIte, List.flatMap_cons, List.flatMap_nil, List.append_nil, Write.locs,
+        List.mem_singleton, Loc.cell.injEq] at hm
+      subst hm
+      simp only [Bool.not_true, Bool.false_or] at hh
+      rw [hh] at hy
+      cases hy
+
+theorem nw_wCarry {W : Footprint} {r : Nat} {x : Cell} {hi : Bool}
+    (hV : ∀ l, W (.vgpr r l) = true) (hW : W x = true) (hh : (!hi || W .vccHi) = true)
+    (op : RjArith.Int.CarryOp) (a b : SrcK) (wc : Bool) (xc : Cell) :
+    ∀ (s : WaveState cfg) y, W y = false → Loc.cell y ∉ writeSet (wCarry r x hi op a b wc xc s) := by
+  intro s y hy hm
+  unfold wCarry at hm
+  rw [writeSet_append, List.mem_append] at hm
+  rcases hm with hm | hm
+  · exact nw_vWrites r _ _ _ hV y hy hm
+  · exact nw_wMask hW hh _ y hy hm
 
 /-- The issue at word `k` writes plain cells inside `W`. -/
 def StepAtA (b : BitVec 64) (code : Array (BitVec 32)) (W : Footprint) (k n : Nat) : Prop :=

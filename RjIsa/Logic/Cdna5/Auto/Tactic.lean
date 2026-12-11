@@ -3,6 +3,7 @@ import RjIsa.Logic.Cdna5.Auto.Family
 import RjIsa.Logic.Cdna5.Auto.Closer
 import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
+import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -17,8 +18,8 @@ The live-out cells of a generated V5 theorem are the lanes of the returned VGPRs
 decides the remaining case splits on EXEC bits by contextual rewriting. The lane functions go
 through their closed forms and symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), BitVec sums and
 products through commutativity and associativity, differences through `x - y = x + -y`. When it
-cannot close the lane, it fails with the residual goal. The SALU, `V_CNDMASK_B32` and compare writes
-(`wSalu`, `wCnd`, `wCmp`) go through the same set; `cell_equiv` compares a written live-out SGPR, VCC or SCC
+cannot close the lane, it fails with the residual goal. The SALU, `V_CNDMASK_B32`, compare and
+carry writes (`wSalu`, `wCnd`, `wCmp`, `wCarry`) go through the same set; `cell_equiv` compares a written live-out SGPR, VCC or SCC
 (the STATUS cell) the same way.
 -/
 
@@ -103,7 +104,7 @@ macro_rules
       RjArith.Scalar.scc, plainW_cons_iff, plainW_nil, okWrite_sgpr, okWrite_scc,
       BitVec.getElem_not, ite_eq_false_swap, wCmp, wMask, getLsbD_cmpMask, okWrite_vccLo,
       okWrite_vccHi0, icmp_greater_swap, icmp_greaterEqual_swap, icmp_equal_comm,
-      icmp_notEqual_comm, *])
+      icmp_notEqual_comm, wCarry, plainW_append_iff, cyLane_add_comm, cyLane_subrev, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
 residual goal. -/

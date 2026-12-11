@@ -99,6 +99,16 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_cmp_lt_swap.json (corpus pair cmp_gt_lt_swap with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_carry_sub_swap",
+   "region": "r0",
+   "module": "Neg_carry_sub_swap",
+   "mutates": "carry_sub_subrev",
+   "title": "negative neg_carry_sub_swap (gfx1250): the operands swapped without reversing the subtraction",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_carry_sub_swap.json (corpus pair carry_sub_subrev with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
   }
  ]
 }

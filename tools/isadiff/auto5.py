@@ -184,6 +184,8 @@ def family(i, asm, tag):
         return cndmask(where, entry, v, common)
     if shape == "cmp":
         return compare(where, entry, v, common)
+    if shape == "carry":
+        return carry(where, entry, v, common)
     if shape in ("permlane16", "permlane16_x"):
         cross = "true" if shape.endswith("_x") else "false"
         r = dsts[0]["vgpr"] if dsts else None
@@ -328,6 +330,67 @@ def compare(where, entry, v, common):
             "(by decide)", cells)
 
 
+# The 32-bit carry entries (RjIsa.Logic.Cdna5.Auto.Carry): entry -> (mirror lemma, carry op,
+# carry-in form).
+MIRROR_Y = {
+    f"rj_arith_v_{op}_co{'_ci' if ci else ''}_u32_w32": (
+        f"mirrorY_{op}{'_ci' if ci else ''}", f".{op}", ci)
+    for op in ("add", "sub", "subrev")
+    for ci in (False, True)
+}
+
+
+def carry(where, entry, v, common):
+    """A 32-bit carry op without CLAMP (`instOk_carry`): VGPR destination, two lane sources, the
+    carry-in VCC (VOP2) or VCC_LO or an SGPR `s0`-`s101` (VOP3 `src2`), the carry-out committed
+    to VCC (VOP2) or an SGPR `s0`-`s101` (VOP3)."""
+    c = v.get("carry") or {}
+    if v.get("modpath"):
+        raise Fail(f"{where}: DPP/SDWA encoding (modifier path); the carry family takes the "
+                   "plain encodings")
+    if int(c.get("mods", "0x0"), 16):
+        raise Fail(f"{where}: modifier word {c['mods']} (CLAMP set); the carry family takes a "
+                   "zero modifier word")
+    if entry not in MIRROR_Y:
+        raise Fail(f"{where}: no carry mirror lemma for {entry} (the family takes the 32-bit "
+                   "ADD/SUB/SUBREV carry entries)")
+    lem, op, ci = MIRROR_Y[entry]
+    r = c["d"]["vgpr"]
+    a, b = src_term(c["a"]), src_term(c["b"])
+    if r is None or a is None or b is None:
+        raise Fail(f"{where}: operands outside the carry family (destination not a VGPR or a "
+                   "source not a VGPR, SGPR s0-s101 or constant)")
+    cin = c["cin"]
+    if cin == "zero":
+        wc, xc, pci = "false", ".vccLo", "(carryInIs_zero _ _ _)"
+    elif cin == "vcc":
+        wc, xc, pci = "true", ".vccLo", "(carryInIs_vcc _ _)"
+    elif cin["ssrc"] is not None:
+        wc, xc, pci = ("true", f"(.sgpr {cin['ssrc']})",
+                       "(carryInIs_scalar _ _ _ (scalarIs_sgpr (by decide)))")
+    elif cin["vcclo"]:
+        wc, xc, pci = "true", ".vccLo", "(carryInIs_scalar _ _ _ (scalarIs_vccLo (by decide)))"
+    else:
+        raise Fail(f"{where}: carry-in not VCC, VCC_LO or an SGPR s0-s101")
+    if (wc == "true") != ci:
+        raise Fail(f"{where}: carry-in form does not match {entry}")
+    if c["commit"] == "vcc":
+        x, hi, pc, cells = ".vccLo", "true", "(commitIs_carry_vcc _ rfl _)", \
+            [("vcclo",), ("vcchi",)]
+    elif c["commit"] == "sdst":
+        k = c["sd"]["sdst"]
+        if k is None:
+            raise Fail(f"{where}: carry-out destination not an SGPR s0-s101 (VCC_LO through VOP3 "
+                       "is outside the family)")
+        x, hi, pc, cells = f"(.sgpr {k})", "false", "(commitIs_carry_sdst _ rfl (by decide))", \
+            [("s", k)]
+    else:
+        raise Fail(f"{where}: carry-out commits EXEC (not a plain issue)")
+    return (f"(wCarry {r} {x} {hi} {op} {a[0]} {b[0]} {wc} {xc})",
+            f"instOk_carry {common} rfl rfl rfl {lem} (by body_rfl) rfl {a[1]} {b[1]} {pci} {pc} "
+            "(by decide)", [("v", r)] + cells)
+
+
 # The SALU shapes (RjIsa.Logic.Cdna5.Auto.Salu `SShape`): the operand of the destination SGPR,
 # the two-source shapes and the shapes that write SCC.
 SALU_DST = {"s1": 1, "s1c": 1, "s2": 2, "s2c": 2, "sci": 2, "csel": 2}
@@ -433,6 +496,8 @@ def nw_args(w):
         return " rfl rfl _ _ _"
     if parts[0] == "wCmp":
         return " rfl rfl _ _ _"
+    if parts[0] == "wCarry":
+        return " (fun _ => rfl) rfl rfl _ _ _ _ _"
     raise Fail(f"no footprint lemma for {w}")
 
 

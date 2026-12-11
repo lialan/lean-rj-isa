@@ -1,0 +1,15 @@
+{
+ "name": "carry_cmp_ci_commute",
+ "title": "VINT carry: V_ADD_CO_CI_U32 (VOP3) with commuted operands, the carry-in set by V_CMP_GT_U32 into an SGPR",
+ "old": [
+  "v_cmp_gt_u32_e64 s2, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_co_ci_u32_e64 v0, s3, v0, v1, s2"
+ ],
+ "new": [
+  "v_cmp_gt_u32_e64 s2, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_co_ci_u32_e64 v0, s3, v1, v0, s2"
+ ],
+ "entry_vgprs": 2
+}

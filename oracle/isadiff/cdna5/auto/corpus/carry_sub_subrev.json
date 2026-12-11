@@ -1,0 +1,15 @@
+{
+ "name": "carry_sub_subrev",
+ "title": "VINT carry: V_SUB_CO_U32 as V_SUBREV_CO_U32 with swapped operands, the borrow read by V_CNDMASK_B32",
+ "old": [
+  "v_sub_co_u32 v0, s2, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, v0, 0, s2"
+ ],
+ "new": [
+  "v_subrev_co_u32 v0, s2, v1, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, v0, 0, s2"
+ ],
+ "entry_vgprs": 2
+}
