@@ -148,8 +148,9 @@ def sample_asms(mn, enc, shape):
 
 # SALU sample operand spellings per encoding: 32-bit, then 64-bit operands.
 SALU_OPS = {
-    "SOP1": ["s1, s2", "s[2:3], s[4:5]", "s1, s[4:5]", "s[2:3], s4"],
-    "SOP2": ["s1, s2, s3", "s[2:3], s[4:5], s[6:7]", "s[2:3], s[4:5], s6", "s1, s[4:5], s6"],
+    "SOP1": ["s1, s2", "s[2:3], s[4:5]", "s1, s[4:5]", "s[2:3], s4", "s[2:3]"],
+    "SOP2": ["s1, s2, s3", "s[2:3], s[4:5], s[6:7]", "s[2:3], s[4:5], s6", "s1, s[4:5], s6",
+             "s[2:3], s4, s5", "s1, s2, s3, 0x1234", "s1, s2, 0x1234, s3"],
     "SOPC": ["s2, s3", "s[2:3], s[4:5]", "s[2:3], s4"],
     "SOPK": ["s1, 0x1234", "0x1234"],
     "SOPP": ["", "0x1"],
@@ -180,10 +181,7 @@ def vfp_count():
 FAMILY_OF = {"unary": "lanewise", "binary": "lanewise", "ternary": "lanewise",
              "permlane16": "permlane16", "permlane16_x": "permlane16", "nop": "empty",
              "cmp": "compare", "carry": "carry", "cndmask": "cndmask"}
-VFP_REASON = ("VFP: the entries report FP exception causes (TRAPSTS and the pending ALU causes); "
-              "the plain issue step takes causes = 0 (BodyOk), and with an ALU exception enabled "
-              "in the Ready state the issue is a model gap (ALU exception delivery), so no "
-              "Ready-wide step exists")
+VFP_REASON = "VFP: " + auto5.VFP_REASON
 
 
 def assemble_any(llvm_bin, asms):

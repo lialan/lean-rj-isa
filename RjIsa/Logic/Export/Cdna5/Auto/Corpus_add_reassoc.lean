@@ -114,8 +114,8 @@ theorem equivAt (b₁ b₂ : BitVec 64) :
 
 /-- V5 on the cdna5 issue machine, both sides at `b`. -/
 theorem equiv (b : BitVec 64) :
-    Equiv (Logic.Cdna5.machine cfg) Ready (obs (lanesOf [0])) (region b oldCode)
-      (region b newCode) :=
+    Equiv (Logic.Cdna5.machine cfg) Ready (obs (lanesOf [0])) (region b oldCode) (region b newCode)
+      :=
   Logic.Cdna5.Equiv.of_alu (equivAt b b)
 
 /-- V5 on the gfx1250 wave machine (`RjIsa.Logic.Examples.Cdna5.Machine.lift`). -/

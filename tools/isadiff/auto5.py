@@ -152,6 +152,21 @@ def src_term(o):
     return None
 
 
+# Why no family takes a VFP class (docs/auto.md, "Limits").
+VFP_REASON = ("its entry reports FP exception causes, the plain issue step takes none (BodyOk), "
+              "and with an ALU exception trap enabled (which Ready allows) the issue is a model "
+              "gap, so no Ready-wide issue step exists")
+_FAMILIES = None
+
+
+def class_family(cls):
+    """The instruction family of a cdna5 class (inventory/isa/cdna5/families.json)."""
+    global _FAMILIES
+    if _FAMILIES is None:
+        _FAMILIES = json.loads((ROOT / "inventory/isa/cdna5/families.json").read_text())["classes"]
+    return _FAMILIES.get(str(cls))
+
+
 def family(i, asm, tag):
     """(writes term, InstOk proof text, written cells) of one described instruction: a written
     cell is ("v", r) for VGPR r, ("s", k) for SGPR k, ("status",) for SCC, ("vcclo",) and
@@ -173,6 +188,8 @@ def family(i, asm, tag):
     if i.get("salu") is not None:
         return salu(where, i["salu"], common)
     v = i.get("vint")
+    if v is None and class_family(i["cls"]) == "VFP":
+        raise Fail(f"{where}: VFP form {form.get('name')}: {VFP_REASON}")
     if v is None:
         raise Fail(f"{where}: no family lemma for form {form.get('name')} "
                    f"({'SALU' if form.get('salu') else 'not VINT'})")
@@ -308,6 +325,8 @@ def compare(where, entry, v, common):
                    "integer compares")
     if c.get("constant"):
         raise Fail(f"{where}: constant predicate (V_CMP_F/T reads no source)")
+    if c.get("commit") == "exec":
+        raise Fail(f"{where}: CMPX commits EXEC (not a plain issue)")
     if entry not in MIRROR_K:
         raise Fail(f"{where}: no compare mirror lemma for {entry} (the family takes the 32-bit "
                    "integer EQ/NE/LT/LE/GT/GE entries)")
