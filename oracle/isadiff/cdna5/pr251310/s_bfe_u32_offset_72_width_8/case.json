@@ -10,7 +10,7 @@
     "compiler": "13.4.0"
   },
   "command": {
-    "argv": "/home/nod/isadiff-bot/var/tool/d5fbd6abb014/rj_isa_diff analyze --old before.s --new after.s --kernel s_bfe_u32_offset_72_width_8 --out case --llvm-bin /home/nod/rjisa-builds/p9-pr251310-llc/bin --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --context 0"
+    "argv": "/home/nod/isadiff-bot/var/tool/d5fbd6abb014/rj_isa_diff analyze --old before.s --new after.s --kernel s_bfe_u32_offset_72_width_8 --out case --llvm-bin /home/nod/rjisa-builds/p9-pr251310-llc/bin --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --context 0"
   },
   "artifacts": {
     "old": {
@@ -32,7 +32,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x000000f0"
+        "entry_mode": "0x020000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -56,7 +56,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x000000f0"
+        "entry_mode": "0x020000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -76,15 +76,15 @@
         {
           "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
           "exit_code": 0,
-          "elapsed_ns": 2678633
+          "elapsed_ns": 2829358
         },
         {
           "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
           "exit_code": 0,
-          "elapsed_ns": 6862360
+          "elapsed_ns": 7455230
         }
       ],
-      "compile_ns": 9540993,
+      "compile_ns": 10284588,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -106,15 +106,15 @@
         {
           "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
           "exit_code": 0,
-          "elapsed_ns": 2597970
+          "elapsed_ns": 2516207
         },
         {
           "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
           "exit_code": 0,
-          "elapsed_ns": 7011365
+          "elapsed_ns": 6341884
         }
       ],
-      "compile_ns": 9609335,
+      "compile_ns": 8858091,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -179,8 +179,8 @@
         "declared_writes_new": "s2,scc",
         "wide_reads": "",
         "exec_nonzero": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [],
         "exit_mapping": "single fall-through exit after the last region instruction",
         "pending_effects": "DISJOINT",
@@ -227,7 +227,7 @@
           }
         ]
       },
-      "prepared_key": "6d50ab4e13b6f7813b2755034b45863a92b4b7a5d5b8e1a416e8c723dc1e40a2"
+      "prepared_key": "acbb0ed27a720f5ce83dd55116d265a082ff5b8c081eaa070f22d6f2cbf8dcde"
     }
   ],
   "expansion_variants": [
@@ -284,8 +284,8 @@
         "declared_writes_new": "s2,scc",
         "wide_reads": "",
         "exec_nonzero": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [],
         "exit_mapping": "single fall-through exit after the last region instruction",
         "pending_effects": "DISJOINT",
@@ -336,7 +336,7 @@
           }
         ]
       },
-      "prepared_key": "f469727ab5f41e0c7c295060592b55dfc00900d9587ffe9dafea0cd557c7ed87"
+      "prepared_key": "863d1ce359fabde66a0a5133b21e47c44be16e42923292f2a95389d6a800b6c0"
     },
     {
       "id": "r0.ctx-b1f0",
@@ -391,8 +391,8 @@
         "declared_writes_new": "s2,scc",
         "wide_reads": "",
         "exec_nonzero": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [],
         "exit_mapping": "single fall-through exit after the last region instruction",
         "pending_effects": "DISJOINT",
@@ -443,7 +443,7 @@
           }
         ]
       },
-      "prepared_key": "16d39e5094d25c5dcd2fb24f8db1da7d83a7f16e91cd897bd0a7b44995b133fb"
+      "prepared_key": "71beb723c353e8812f3f9c2e2bc4c9805156652f18b690b9b357d0c734bbdf43"
     },
     {
       "id": "r0.ctx-b0f2",
@@ -515,8 +515,8 @@
         "vgpr_wide_reads": "",
         "vgpr_active_lanes_only": "v0,v1",
         "exec_nonzero": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [],
         "exit_mapping": "single fall-through exit after the last region instruction",
         "pending_effects": "DISJOINT",
@@ -571,7 +571,7 @@
           }
         ]
       },
-      "prepared_key": "ad03d649b9b7fcbc0975c72ae8a28e982024defe50b4aa7f1a846f19e4d319c1"
+      "prepared_key": "401b4fccced9317d72ec72f038d5dd703f5aee376e00276c2d414c7aa0add120"
     },
     {
       "id": "r0.ctx-b1f1",
@@ -636,8 +636,8 @@
         "declared_writes_new": "s2,scc",
         "wide_reads": "",
         "exec_nonzero": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [],
         "exit_mapping": "single fall-through exit after the last region instruction",
         "pending_effects": "DISJOINT",
@@ -692,7 +692,7 @@
           }
         ]
       },
-      "prepared_key": "a9fff0e0bdd8430901eb8761d86122265129e8bb9e80159d0282614e1b428432"
+      "prepared_key": "b48b409e2aad4f6410b8cc208f2be52f21448a1f41c4ba1f3c2840fe0df4879c"
     },
     {
       "id": "r0.ctx-b2f0",
@@ -758,8 +758,8 @@
         "wide_reads": "s4",
         "exec_nonzero": true,
         "memory_reads": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [
           {
             "loc": "s4",
@@ -826,7 +826,7 @@
           }
         ]
       },
-      "prepared_key": "236ae8b61e8d0fb9e13632862fa32521f39e15045355de1001a8cd5b83ed69d3"
+      "prepared_key": "c8a846616044adc6322026225efc8942fe597dd29fd6c07ddeb5b86ccc01ad6c"
     },
     {
       "id": "r0.ctx-b0f4",
@@ -918,8 +918,8 @@
         "vgpr_wide_reads": "",
         "exec_nonzero": true,
         "memory_writes": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [
           {
             "loc": "s0",
@@ -995,7 +995,7 @@
           }
         ]
       },
-      "prepared_key": "5835503fdb89d40db7d60e6a06ac10c28bd8ecc21d8fa075d0132a2360f75431"
+      "prepared_key": "072c38248c774a098f11e229d4bafa9b4d72168f4deaf898563194f3c2c389d8"
     },
     {
       "id": "r0.ctx-b2f2",
@@ -1088,8 +1088,8 @@
         "vgpr_active_lanes_only": "v0,v1",
         "exec_nonzero": true,
         "memory_reads": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [
           {
             "loc": "s4",
@@ -1164,7 +1164,7 @@
           }
         ]
       },
-      "prepared_key": "1f9c5b302cfb2f114f3d97825ac8f6b870f7cc3c9299baab7da5e6a47b2ba35d"
+      "prepared_key": "76109f01a280c972ef3a99da81dbda9e4bdd02353fb1d7645df6b849736a13cb"
     },
     {
       "id": "r0.ctx-b2f4",
@@ -1277,8 +1277,8 @@
         "exec_nonzero": true,
         "memory_reads": true,
         "memory_writes": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [
           {
             "loc": "s4",
@@ -1358,7 +1358,7 @@
           }
         ]
       },
-      "prepared_key": "3b8e7069869ac9ee700bfb5d65e49e921bd4fb47d85a7eb4fec1006b34ac9379"
+      "prepared_key": "f5db67643f09eeee41bbe59bcbb428261f11e25ed4cc0d8188103e910ffb6d93"
     }
   ],
   "whole_function": {
@@ -1504,8 +1504,8 @@
       "memory_writes": true,
       "undef_old": "vcc_lo,vcc_hi,m0",
       "undef_new": "vcc_lo,vcc_hi,m0",
-      "mode_old": "0x000000f0",
-      "mode_new": "0x000000f0",
+      "mode_old": "0x020000f0",
+      "mode_new": "0x020000f0",
       "constraints": [
         {
           "loc": "s4",
@@ -1581,7 +1581,7 @@
         }
       ]
     },
-    "prepared_key": "19e86c6750c42b3028f2a471d4316e3564f7be5467dfd1c74583a09473a5798e"
+    "prepared_key": "63f1cd1f22efcbf04c488b9c498ceb3390e43a16d8dc38054ef72017486fb264"
   },
   "analysis": {
     "plan_options": {
@@ -1596,13 +1596,13 @@
     "alignment_complete": true,
     "layout_shift": false,
     "timing": {
-      "parse_ns": 90455,
-      "decode_cfg_ns": 216215,
-      "dataflow_ns": 71247,
-      "model_total_ns": 294003,
-      "align_classify_ns": 11377,
-      "plan_ns": 541495,
-      "compile_ns": 19150328
+      "parse_ns": 66540,
+      "decode_cfg_ns": 222875,
+      "dataflow_ns": 77978,
+      "model_total_ns": 307533,
+      "align_classify_ns": 11728,
+      "plan_ns": 609117,
+      "compile_ns": 19142679
     }
   }
 }

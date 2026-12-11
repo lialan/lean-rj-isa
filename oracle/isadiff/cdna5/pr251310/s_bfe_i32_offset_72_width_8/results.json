@@ -29,7 +29,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x000000f0"
+        "entry_mode": "0x020000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -53,7 +53,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x000000f0"
+        "entry_mode": "0x020000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -73,15 +73,15 @@
         {
           "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
           "exit_code": 0,
-          "elapsed_ns": 2711050
+          "elapsed_ns": 3340559
         },
         {
           "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
           "exit_code": 0,
-          "elapsed_ns": 7735033
+          "elapsed_ns": 8468494
         }
       ],
-      "compile_ns": 10446083,
+      "compile_ns": 11809053,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -103,15 +103,15 @@
         {
           "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
           "exit_code": 0,
-          "elapsed_ns": 2510180
+          "elapsed_ns": 2798272
         },
         {
           "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
           "exit_code": 0,
-          "elapsed_ns": 7165766
+          "elapsed_ns": 6931772
         }
       ],
-      "compile_ns": 9675946,
+      "compile_ns": 9730044,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -149,7 +149,7 @@
       "witness_scope": "NONE",
       "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
       "proof_status": "NOT_RUN",
-      "prepared_key": "f840d6a0329d558a15f4d569aaf772ab1c3b9f7a215fa44608c16f0069b85c75",
+      "prepared_key": "505591314d17f91e19fa4b8d6e5cf7a6682b96136cfe484875ff7448ef5e32d5",
       "pending_effects": "DISJOINT",
       "composition": "HOLDS",
       "policy": "baseline-v1",
@@ -219,12 +219,12 @@
         "new_insts_executed": 1265
       },
       "timing": {
-        "setup_ns": 533073,
-        "propose_ns": 624437,
-        "state_load_ns": 1453898,
-        "old_execute_ns": 207658,
-        "new_execute_ns": 141143,
-        "compare_ns": 1820389,
+        "setup_ns": 576087,
+        "propose_ns": 572497,
+        "state_load_ns": 1389321,
+        "old_execute_ns": 195172,
+        "new_execute_ns": 121802,
+        "compare_ns": 1809648,
         "triage_ns": 0
       },
       "counterexamples": []

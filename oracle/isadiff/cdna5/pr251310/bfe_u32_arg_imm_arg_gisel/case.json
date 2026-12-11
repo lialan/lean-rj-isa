@@ -10,7 +10,7 @@
     "compiler": "13.4.0"
   },
   "command": {
-    "argv": "/home/nod/isadiff-bot/var/tool/d5fbd6abb014/rj_isa_diff analyze --old before.s --new after.s --kernel bfe_u32_arg_imm_arg --out case --llvm-bin /home/nod/rjisa-builds/p9-pr251310-llc/bin --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --manual-region old:8-11,new:8-11"
+    "argv": "/home/nod/isadiff-bot/var/tool/d5fbd6abb014/rj_isa_diff analyze --old before.s --new after.s --kernel bfe_u32_arg_imm_arg --out case --llvm-bin /home/nod/rjisa-builds/p9-pr251310-llc/bin --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --manual-region old:8-11,new:8-11"
   },
   "artifacts": {
     "old": {
@@ -32,7 +32,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x000000f0"
+        "entry_mode": "0x020000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -56,7 +56,7 @@
         "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
         "return": "s_setpc_b64 s[30:31]",
         "return_vgprs": 0,
-        "entry_mode": "0x000000f0"
+        "entry_mode": "0x020000f0"
       },
       "entry_vgprs": 1,
       "entry_sgprs": 24
@@ -76,15 +76,15 @@
         {
           "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
           "exit_code": 0,
-          "elapsed_ns": 2637551
+          "elapsed_ns": 2910671
         },
         {
           "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
           "exit_code": 0,
-          "elapsed_ns": 6496499
+          "elapsed_ns": 6671170
         }
       ],
-      "compile_ns": 9134050,
+      "compile_ns": 9581841,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -106,15 +106,15 @@
         {
           "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
           "exit_code": 0,
-          "elapsed_ns": 2479222
+          "elapsed_ns": 2587464
         },
         {
           "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
           "exit_code": 0,
-          "elapsed_ns": 6325242
+          "elapsed_ns": 6254793
         }
       ],
-      "compile_ns": 8804464,
+      "compile_ns": 8842257,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
@@ -199,8 +199,8 @@
         "declared_writes_new": "s2,s3,scc",
         "wide_reads": "",
         "exec_nonzero": true,
-        "mode_old": "0x000000f0",
-        "mode_new": "0x000000f0",
+        "mode_old": "0x020000f0",
+        "mode_new": "0x020000f0",
         "constraints": [],
         "exit_mapping": "single fall-through exit after the last region instruction",
         "pending_effects": "DISJOINT",
@@ -243,7 +243,7 @@
           }
         ]
       },
-      "prepared_key": "5d60a2e6bb853e3bce1e35ad261fe4a8b3b15a822c155ee9a6bef773ec2d049c"
+      "prepared_key": "f1e8ad73b4e8e9afc7d8d9f5a3c47afc3841ea478392b977fc3dec025bd03fb9"
     }
   ],
   "expansion_variants": [],
@@ -261,13 +261,13 @@
     "alignment_complete": true,
     "layout_shift": false,
     "timing": {
-      "parse_ns": 87001,
-      "decode_cfg_ns": 236355,
-      "dataflow_ns": 90617,
-      "model_total_ns": 334595,
-      "align_classify_ns": 16304,
-      "plan_ns": 99930,
-      "compile_ns": 17938514
+      "parse_ns": 91317,
+      "decode_cfg_ns": 317740,
+      "dataflow_ns": 88973,
+      "model_total_ns": 423077,
+      "align_classify_ns": 12148,
+      "plan_ns": 106100,
+      "compile_ns": 18424098
     }
   }
 }

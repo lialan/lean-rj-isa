@@ -416,12 +416,14 @@
    "case": "oracle/isadiff/cdna5/pr251310/s_bfe_i32_offset_72_width_8",
    "region": "r0",
    "module": "Pr251310_s_bfe_i32_offset_72_width_8",
-   "title": "PR #251310 s_bfe_i32_offset_72_width_8 (gfx1250, SelectionDAG)",
+   "title": "PR #251310 s_bfe_i32_offset_72_width_8 (gfx1250, SelectionDAG, kernel)",
    "provenance": [
-    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --context 0, then test --seed 1. Inputs: the kernel s_bfe_i32_offset_72_width_8 (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.sbfe.ll (the SelectionDAG input drops the functions llc rejects at base and head: i64 amdgcn.[su]bfe, amdgpu_ps on HSA; functions.txt), compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), SelectionDAG, as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
-    "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue)."
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --context 0, then test --seed 1. Inputs: the kernel s_bfe_i32_offset_72_width_8 (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.sbfe.ll (the SelectionDAG input drops the functions llc rejects at base and head: i64 amdgcn.[su]bfe, amdgpu_ps on HSA; functions.txt), compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), SelectionDAG, as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue).",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "Expected FAILED: the gfx1250 entry prologue's 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' is in flight at the region entry (pending_effects DISJOINT, no destination), and export_lean.py refuses pending effects. The same window is proved as Pr251310_s_bfe_i32_offset_72_width_8_noprefetch."
    ],
-   "expect": "PROVED",
+   "expect": "FAILED",
    "pr": 251310
   },
   {
@@ -440,12 +442,14 @@
    "case": "oracle/isadiff/cdna5/pr251310/s_bfe_u32_offset_72_width_8",
    "region": "r0",
    "module": "Pr251310_s_bfe_u32_offset_72_width_8",
-   "title": "PR #251310 s_bfe_u32_offset_72_width_8 (gfx1250, SelectionDAG)",
+   "title": "PR #251310 s_bfe_u32_offset_72_width_8 (gfx1250, SelectionDAG, kernel)",
    "provenance": [
-    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --context 0, then test --seed 1. Inputs: the kernel s_bfe_u32_offset_72_width_8 (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.ubfe.ll (the SelectionDAG input drops the functions llc rejects at base and head: i64 amdgcn.[su]bfe, amdgpu_ps on HSA; functions.txt), compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), SelectionDAG, as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
-    "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue)."
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --context 0, then test --seed 1. Inputs: the kernel s_bfe_u32_offset_72_width_8 (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.ubfe.ll (the SelectionDAG input drops the functions llc rejects at base and head: i64 amdgcn.[su]bfe, amdgpu_ps on HSA; functions.txt), compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), SelectionDAG, as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue).",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "Expected FAILED: the gfx1250 entry prologue's 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' is in flight at the region entry (pending_effects DISJOINT, no destination), and export_lean.py refuses pending effects. The same window is proved as Pr251310_s_bfe_u32_offset_72_width_8_noprefetch."
    ],
-   "expect": "PROVED",
+   "expect": "FAILED",
    "pr": 251310
   },
   {
@@ -464,13 +468,15 @@
    "case": "oracle/isadiff/cdna5/pr251310/bfe_i32_arg_imm_arg_gisel",
    "region": "m0",
    "module": "Pr251310_bfe_i32_arg_imm_arg_gisel",
-   "title": "PR #251310 bfe_i32_arg_imm_arg (gfx1250, GlobalISel)",
+   "title": "PR #251310 bfe_i32_arg_imm_arg (gfx1250, GlobalISel, kernel)",
    "provenance": [
-    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --manual-region old:8-11,new:8-11, then test --seed 1. Inputs: the kernel bfe_i32_arg_imm_arg (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/llvm.amdgcn.sbfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
-    "Region m0 is the manual region old:8-11,new:8-11 (s_delay_alu; s_or_b32; s_bfe_*): with --context 1 the tool's r0 (s_delay_alu; s_or_b32) is a LOCAL_MISMATCH on the live-out s3 that the s_bfe reads, resolved by its expansion variant r0.ctx-b0f1, which is this window (NO_MISMATCH_FOUND, contract ESTABLISHED with s3 known_zero 0xffff); export_lean.py reads case regions only, so the window is cut by hand (contract ASSUMED, no constraint on s3).",
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --manual-region old:8-11,new:8-11, then test --seed 1. Inputs: the kernel bfe_i32_arg_imm_arg (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/llvm.amdgcn.sbfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "Region m0 is the manual region old:8-11,new:8-11 (s_delay_alu; s_or_b32; s_bfe_*); its contract is the tool's (build_region, as for every region), status ASSUMED because the boundaries are chosen by hand and the entry relation is not checked by composition (region_planner.cpp plan_manual_region). With --context 1 the tool's r0 (s_delay_alu; s_or_b32) is LOCAL_MISMATCH on s3, which the s_bfe reads; the tool resolves it with its expansion variant r0.ctx-b0f1, whose words are m0's and whose contract equals m0's except status ESTABLISHED, composition HOLDS and the entry constraint s3 known_zero 0x0000ffff (common_prefix_analysis); export_lean.py reads case regions only. s3 is not live after the s_bfe: the instructions after it (before.s/after.s lines 18-21: s_delay_alu, v_mov_b32_e32 v0, s2, global_store_b32 v1, v0, s[0:1], s_endpgm) do not read s3 or SCC; the observable set is s0,s1,s2,exec_lo.",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "Expected FAILED: the gfx1250 entry prologue's 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' is in flight at the region entry (pending_effects DISJOINT, no destination), and export_lean.py refuses pending effects. The same window is proved as Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch.",
     "The same function of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.sbfe.ll has the same before/after listing (checked identical)."
    ],
-   "expect": "PROVED",
+   "expect": "FAILED",
    "pr": 251310
   },
   {
@@ -489,13 +495,15 @@
    "case": "oracle/isadiff/cdna5/pr251310/bfe_u32_arg_imm_arg_gisel",
    "region": "m0",
    "module": "Pr251310_bfe_u32_arg_imm_arg_gisel",
-   "title": "PR #251310 bfe_u32_arg_imm_arg (gfx1250, GlobalISel)",
+   "title": "PR #251310 bfe_u32_arg_imm_arg (gfx1250, GlobalISel, kernel)",
    "provenance": [
-    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0xf0 --manual-region old:8-11,new:8-11, then test --seed 1. Inputs: the kernel bfe_u32_arg_imm_arg (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/llvm.amdgcn.ubfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
-    "Region m0 is the manual region old:8-11,new:8-11 (s_delay_alu; s_or_b32; s_bfe_*): with --context 1 the tool's r0 (s_delay_alu; s_or_b32) is a LOCAL_MISMATCH on the live-out s3 that the s_bfe reads, resolved by its expansion variant r0.ctx-b0f1, which is this window (NO_MISMATCH_FOUND, contract ESTABLISHED with s3 known_zero 0xffff); export_lean.py reads case regions only, so the window is cut by hand (contract ASSUMED, no constraint on s3).",
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --manual-region old:8-11,new:8-11, then test --seed 1. Inputs: the kernel bfe_u32_arg_imm_arg (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/llvm.amdgcn.ubfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "Region m0 is the manual region old:8-11,new:8-11 (s_delay_alu; s_or_b32; s_bfe_*); its contract is the tool's (build_region, as for every region), status ASSUMED because the boundaries are chosen by hand and the entry relation is not checked by composition (region_planner.cpp plan_manual_region). With --context 1 the tool's r0 (s_delay_alu; s_or_b32) is LOCAL_MISMATCH on s3, which the s_bfe reads; the tool resolves it with its expansion variant r0.ctx-b0f1, whose words are m0's and whose contract equals m0's except status ESTABLISHED, composition HOLDS and the entry constraint s3 known_zero 0x0000ffff (common_prefix_analysis); export_lean.py reads case regions only. s3 is not live after the s_bfe: the instructions after it (before.s/after.s lines 18-21: s_delay_alu, v_mov_b32_e32 v0, s2, global_store_b32 v1, v0, s[0:1], s_endpgm) do not read s3 or SCC; the observable set is s0,s1,s2,exec_lo.",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "Expected FAILED: the gfx1250 entry prologue's 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' is in flight at the region entry (pending_effects DISJOINT, no destination), and export_lean.py refuses pending effects. The same window is proved as Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch.",
     "The same function of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.ubfe.ll has the same before/after listing (checked identical)."
    ],
-   "expect": "PROVED",
+   "expect": "FAILED",
    "pr": 251310
   },
   {
@@ -554,6 +562,64 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-vgprs 1 --entry-sgprs 0 --function-mode 0xf0 --context 0, then test --seed 1. Inputs: the function v_bfe_u32_offset_72_width_8 of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.ubfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
     "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue)."
+   ],
+   "expect": "PROVED",
+   "pr": 251310
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr251310/s_bfe_i32_offset_72_width_8_noprefetch",
+   "region": "r0",
+   "module": "Pr251310_s_bfe_i32_offset_72_width_8_noprefetch",
+   "title": "PR #251310 s_bfe_i32_offset_72_width_8 (gfx1250, SelectionDAG, kernel without its prologue prefetch)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --context 0, then test --seed 1. Inputs: the kernel s_bfe_i32_offset_72_width_8 (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.sbfe.ll (the SelectionDAG input drops the functions llc rejects at base and head: i64 amdgcn.[su]bfe, amdgpu_ps on HSA; functions.txt), compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), SelectionDAG, as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue).",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "The listings are the kernel's with the one line 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' (the gfx1250 entry prologue, no destination) deleted on both sides. In the full listing that prefetch is in flight at the region entry, so the contract has pending_effects DISJOINT and export_lean.py refuses it (Pr251310_s_bfe_i32_offset_72_width_8). Here the region words are byte-identical to that case's and the contract differs only in pending_effects (NONE) and its sources text (checked). The theorem assumes nothing is in flight at the region entry, as the tester's isolated run does."
+   ],
+   "expect": "PROVED",
+   "pr": 251310
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr251310/s_bfe_u32_offset_72_width_8_noprefetch",
+   "region": "r0",
+   "module": "Pr251310_s_bfe_u32_offset_72_width_8_noprefetch",
+   "title": "PR #251310 s_bfe_u32_offset_72_width_8 (gfx1250, SelectionDAG, kernel without its prologue prefetch)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --context 0, then test --seed 1. Inputs: the kernel s_bfe_u32_offset_72_width_8 (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.ubfe.ll (the SelectionDAG input drops the functions llc rejects at base and head: i64 amdgcn.[su]bfe, amdgpu_ps on HSA; functions.txt), compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), SelectionDAG, as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "--context 0: the region is the changed instruction (--context 1 adds the prologue's s_wait_kmcnt, which is not a plain ALU issue).",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "The listings are the kernel's with the one line 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' (the gfx1250 entry prologue, no destination) deleted on both sides. In the full listing that prefetch is in flight at the region entry, so the contract has pending_effects DISJOINT and export_lean.py refuses it (Pr251310_s_bfe_u32_offset_72_width_8). Here the region words are byte-identical to that case's and the contract differs only in pending_effects (NONE) and its sources text (checked). The theorem assumes nothing is in flight at the region entry, as the tester's isolated run does."
+   ],
+   "expect": "PROVED",
+   "pr": 251310
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr251310/bfe_i32_arg_imm_arg_gisel_noprefetch",
+   "region": "m0",
+   "module": "Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch",
+   "title": "PR #251310 bfe_i32_arg_imm_arg (gfx1250, GlobalISel, kernel without its prologue prefetch)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --manual-region old:7-10,new:7-10, then test --seed 1. Inputs: the kernel bfe_i32_arg_imm_arg (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/llvm.amdgcn.sbfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "Region m0 is the manual region old:7-10,new:7-10 (s_delay_alu; s_or_b32; s_bfe_*); its contract is the tool's (build_region, as for every region), status ASSUMED because the boundaries are chosen by hand and the entry relation is not checked by composition (region_planner.cpp plan_manual_region). With --context 1 the tool's r0 (s_delay_alu; s_or_b32) is LOCAL_MISMATCH on s3, which the s_bfe reads; the tool resolves it with its expansion variant r0.ctx-b0f1, whose words are m0's and whose contract equals m0's except status ESTABLISHED, composition HOLDS and the entry constraint s3 known_zero 0x0000ffff (common_prefix_analysis); export_lean.py reads case regions only. s3 is not live after the s_bfe: the instructions after it (before.s/after.s lines 18-21: s_delay_alu, v_mov_b32_e32 v0, s2, global_store_b32 v1, v0, s[0:1], s_endpgm) do not read s3 or SCC; the observable set is s0,s1,s2,exec_lo.",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "The listings are the kernel's with the one line 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' (the gfx1250 entry prologue, no destination) deleted on both sides. In the full listing that prefetch is in flight at the region entry, so the contract has pending_effects DISJOINT and export_lean.py refuses it (Pr251310_bfe_i32_arg_imm_arg_gisel). Here the region words are byte-identical to that case's and the contract differs only in pending_effects (NONE) and its sources text (checked). The theorem assumes nothing is in flight at the region entry, as the tester's isolated run does.",
+    "The same function of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.sbfe.ll has the same before/after listing (checked identical)."
+   ],
+   "expect": "PROVED",
+   "pr": 251310
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr251310/bfe_u32_arg_imm_arg_gisel_noprefetch",
+   "region": "m0",
+   "module": "Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch",
+   "title": "PR #251310 bfe_u32_arg_imm_arg (gfx1250, GlobalISel, kernel without its prologue prefetch)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 0 --entry-vgprs 1 --entry-sgprs 24 --function-mode 0x020000f0 --manual-region old:7-10,new:7-10, then test --seed 1. Inputs: the kernel bfe_u32_arg_imm_arg (tested as its body, as rj_isa_diff_pr does) of oracle/isadiff/cdna5/corpus/pr251310/llvm.amdgcn.ubfe.ll, compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at llvm/llvm-project 46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), GlobalISel (-global-isel), as a standalone listing (before.s/after.s beside the case; assembled by llvm-mc of 46df0d77dc50).",
+    "Region m0 is the manual region old:7-10,new:7-10 (s_delay_alu; s_or_b32; s_bfe_*); its contract is the tool's (build_region, as for every region), status ASSUMED because the boundaries are chosen by hand and the entry relation is not checked by composition (region_planner.cpp plan_manual_region). With --context 1 the tool's r0 (s_delay_alu; s_or_b32) is LOCAL_MISMATCH on s3, which the s_bfe reads; the tool resolves it with its expansion variant r0.ctx-b0f1, whose words are m0's and whose contract equals m0's except status ESTABLISHED, composition HOLDS and the entry constraint s3 known_zero 0x0000ffff (common_prefix_analysis); export_lean.py reads case regions only. s3 is not live after the s_bfe: the instructions after it (before.s/after.s lines 18-21: s_delay_alu, v_mov_b32_e32 v0, s2, global_store_b32 v1, v0, s[0:1], s_endpgm) do not read s3 or SCC; the observable set is s0,s1,s2,exec_lo.",
+    "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run starts from --function-mode (mode_old), so the MODE at the region entry is given there.",
+    "The listings are the kernel's with the one line 'global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE' (the gfx1250 entry prologue, no destination) deleted on both sides. In the full listing that prefetch is in flight at the region entry, so the contract has pending_effects DISJOINT and export_lean.py refuses it (Pr251310_bfe_u32_arg_imm_arg_gisel). Here the region words are byte-identical to that case's and the contract differs only in pending_effects (NONE) and its sources text (checked). The theorem assumes nothing is in flight at the region entry, as the tester's isolated run does.",
+    "The same function of oracle/isadiff/cdna5/corpus/pr251310/GlobalISel/llvm.amdgcn.ubfe.ll has the same before/after listing (checked identical)."
    ],
    "expect": "PROVED",
    "pr": 251310
