@@ -20,6 +20,11 @@ open RjIsa.Logic.Cdna5.MemLift (DataAccess AccessOk Bytes MProg MOk TargetsOk MF
 open RjIsa.Logic.Export (Contract Footprint)
 open RjIsa.Logic.Export.Cdna5 (MemPre MemObs MemGoal Pre ready_of_pre agree obs_iff)
 
+/-- Zero counters satisfy every wait target a program installs. -/
+theorem targetsOk_zero : ∀ P : MProg, TargetsOk {} P
+  | [] => trivial
+  | i :: P => ⟨by cases i.target <;> simp only [Option.all_none, Option.all_some, Auto.satisfied_zero], targetsOk_zero P⟩
+
 /-- **Exported gfx1250 memory goal from two generated machine-level programs.** The programs
 cover the codes (`MOk`), install wait targets that zero counters satisfy, write inside their
 footprints, their accesses from every `Ready` entry are listed by the goal, and their exit
@@ -33,17 +38,17 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
     (hp₁ : MOk b₁ c₁ 0 P₁) (hp₂ : MOk b₂ c₂ 0 P₂)
     (ht₁ : TargetsOk {} P₁) (ht₂ : TargetsOk {} P₂)
     (hclk : ∀ (inp : Machine.Inputs) c w M, acc (Machine.withClocks inp c w) M = acc w M)
-    (hacc₁ : ∀ s M, Ready s → ∀ a ∈ macc P₁ ({ s with pc := b₁ }, M), a ∈ acc s M)
-    (hacc₂ : ∀ s M, Ready s → ∀ a ∈ macc P₂ ({ s with pc := b₂ }, M), a ∈ acc s M)
-    (hc₁ : ∀ s M, Ready s → MCond P₁ ({ s with pc := b₁ }, M))
-    (hc₂ : ∀ s M, Ready s → MCond P₂ ({ s with pc := b₂ }, M))
+    (hacc₁ : ∀ s M, Ready s → ∀ a ∈ macc P₁ ((region b₁ c₁).init (aluMachine cfg) s, M), a ∈ acc s M)
+    (hacc₂ : ∀ s M, Ready s → ∀ a ∈ macc P₂ ((region b₂ c₂).init (aluMachine cfg) s, M), a ∈ acc s M)
+    (hc₁ : ∀ s M, Ready s → MCond P₁ ((region b₁ c₁).init (aluMachine cfg) s, M))
+    (hc₂ : ∀ s M, Ready s → MCond P₂ ((region b₂ c₂).init (aluMachine cfg) s, M))
     (hf₁ : MFpOk W₁ P₁) (hf₂ : MFpOk W₂ P₂)
     (hpc₁ : W₁ .pcLo = true ∧ W₁ .pcHi = true) (hpc₂ : W₂ .pcLo = true ∧ W₂ .pcHi = true)
     (hcs : ∀ s M, Ready s → ∀ x ∈ lanesOf rs ++ xs,
-      (mrun P₁ ({ s with pc := b₁ }, M)).1.readCell x =
-        (mrun P₂ ({ s with pc := b₂ }, M)).1.readCell x)
+      (mrun P₁ ((region b₁ c₁).init (aluMachine cfg) s, M)).1.readCell x =
+        (mrun P₂ ((region b₂ c₂).init (aluMachine cfg) s, M)).1.readCell x)
     (hmem : ∀ s M, Ready s →
-      (mrun P₁ ({ s with pc := b₁ }, M)).2 = (mrun P₂ ({ s with pc := b₂ }, M)).2)
+      (mrun P₁ ((region b₁ c₁).init (aluMachine cfg) s, M)).2 = (mrun P₂ ((region b₂ c₂).init (aluMachine cfg) s, M)).2)
     (hok : k.liveOut.all (frameOkC W₁ W₂ rs xs) = true) :
     MemGoal k acc b₁ c₁ b₂ c₂ := by
   intro inp hrel

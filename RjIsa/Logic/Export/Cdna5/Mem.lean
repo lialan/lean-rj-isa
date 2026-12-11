@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Logic.Export.Cdna5.Basic
+import RjIsa.Logic.Export.Cdna5.Inflight
 import RjIsa.Logic.Cdna5.MemLift.Prog
 
 /-!
@@ -167,6 +167,44 @@ theorem image_words {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)}
 theorem get_init (f : Nat → BitVec 8) : ({ init := f } : Backing).get = f := by
   funext a
   simp [Backing.get]
+
+/-- `s` with the SGPRs `xs` set (the witness of a precondition with constraints on SGPRs). -/
+def withSgprs (s : WaveState cfg) : List (Nat × BitVec 32) → WaveState cfg
+  | [] => s
+  | (r, v) :: xs => withSgprs { s with sgpr := s.sgpr.setIfInBounds r v } xs
+
+theorem withSgprs_eq (s : WaveState cfg) :
+    ∀ xs, ∃ v, withSgprs s xs = { s with sgpr := v }
+  | [] => ⟨s.sgpr, rfl⟩
+  | (r, x) :: xs => by
+    obtain ⟨v, hv⟩ := withSgprs_eq { s with sgpr := s.sgpr.setIfInBounds r x } xs
+    exact ⟨v, hv⟩
+
+/-- **The witness wave**: `satState k` with the SGPRs `xs` set satisfies `Pre k` when the
+contract's constraints hold of it (checked by evaluation) and it has no input masks. -/
+theorem pre_withSgprs (k : Contract) (xs : List (Nat × BitVec 32))
+    (hc : k.constraints.all (holdsB (withSgprs (satState k) xs)) = true)
+    (hm : k.inputMasks = []) : Pre k (withSgprs (satState k) xs) := by
+  obtain ⟨v, hv⟩ := withSgprs_eq (satState k) xs
+  have hi : Step.issuable (WaveState.dispatchRaw cfg default 0) = true := rfl
+  have he : (WaveState.dispatchRaw cfg default 0).execMask ≠ 0 := by decide
+  have hw : (WaveState.dispatchRaw cfg default 0).vgprWriteMaskView = cfg.laneMask := by
+    simp [WaveState.vgprWriteMaskView, WaveState.dispatchRaw]
+  rw [List.all_eq_true] at hc
+  refine ⟨?_, ?_, ?_, ?_, ?_, fun _ => ?_, fun c h => holds_of_holdsB (hc c h), by simp [hm]⟩
+  · rw [hv]; rfl
+  · rw [hv]
+    exact (WavePilot.issuable_congr (s := WaveState.dispatchRaw cfg default 0) rfl rfl rfl rfl
+      rfl rfl rfl rfl).trans hi
+  · rw [hv]; rfl
+  · rw [hv]; rfl
+  · rw [hv]; exact hw
+  · rw [hv]; exact he
+
+theorem sleep_withSgprs (k : Contract) (xs : List (Nat × BitVec 32)) :
+    (withSgprs (satState k) xs).sleep.cycles = 0 := by
+  obtain ⟨v, hv⟩ := withSgprs_eq (satState k) xs
+  rw [hv]; rfl
 
 /-- **`MemPre` is satisfiable** when a wave `w` satisfies `Pre k`, is not sleeping, the codes fit
 and do not overlap, and the listed accesses of `w` on the image of the codes avoid their code
