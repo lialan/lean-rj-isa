@@ -89,7 +89,7 @@ for table in (MIRROR_U, MIRROR_B, MIRROR_BL, MIRROR_T):
     for lem, _ in table.values():
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{lem}")
 closer = open("RjIsa/Logic/Cdna5/Auto/Closer.lean").read()
-for t in re.findall(r"^theorem (\w+)", closer, re.M):
+for t in re.findall(r"^theorem ([\w']+)", closer, re.M):
     print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
 EOF
 lake env lean "$tmp/Axioms.lean" > "$tmp/axioms.out" 2>&1
