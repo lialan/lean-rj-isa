@@ -311,7 +311,7 @@ VFP class and writes a sample instruction of its shape:
 * compare: into VCC_LO (VOPC) or `s3` (VOP3);
 * carry: through VCC_LO (VOP2) or `s3`, `s4` (VOP3);
 * select: on VCC_LO or `s3`;
-* lane read (`readLane`): `s1` from `v2` (`V_READLANE_B32`: lane `s3`);
+* lane read (`readLane`): `s1` from `v2` (`V_READLANE_B32`: lane `s3`, spelled without `_e64`);
 * SALU: `s1` from `s2`, `s3`, or a 64-bit spelling (SOPK: `s1, 0x1234`);
 * VFP: `v1` from `v2`, `v3` (e32 or e64) for the classes whose generated tail is the FP32
   binary call; the other VFP classes are excluded by call shape (the tag of their generated
@@ -334,10 +334,10 @@ refusal is the class's reason). It writes:
 | | classes |
 |---|---|
 | VINT classes | 539 |
-| covered | 140: `wBinary` 45, `wTernary` 38, `wCmp` 24, `wUnary` 14, `wCarry` 9, `wNone` 4, `wBinaryL` 2, `wCnd` 2, `wPerm` 2 |
+| covered | 141: `wBinary` 45, `wTernary` 38, `wCmp` 24, `wUnary` 14, `wCarry` 9, `wNone` 4, `wBinaryL` 2, `wCnd` 2, `wPerm` 2, `wRfl` 1 |
 | same-shape 32-bit lane-wise (unary, binary, ternary) | 99, all covered |
-| excluded | 399 |
-| SALU classes | 201, 60 covered (`wSalu`) |
+| excluded | 398 |
+| SALU classes | 201, 61 covered (`wSalu` 60, `wMovk` 1) |
 | VFP classes | 394, 12 covered (`wVfpB`) |
 
 Per family, among the classes of its shapes:
@@ -347,10 +347,11 @@ Per family, among the classes of its shapes:
 | lane-wise (unary, binary, ternary) | 111 | 99 | 12 read or write a 16-bit half (byte selections `[15, 3]` 6, `[3, 15]` 4, `[3, 3]` 2) |
 | empty body | 4 | 4 | |
 | permlane16 | 4 | 2 | 2 with per-lane VGPR selectors (`V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`) |
+| lane read (`readLane`) | 3 | 1 | `V_READFIRSTLANE_B32` VOP3 (no sample: llvm-mc assembles no `_e64` spelling); `V_READLANE_B32` (lane from an SGPR: no family lemma) |
 | select (`cndmask`) | 3 | 2 | `V_CNDMASK_B16` (16-bit half) |
 | compare (`cmp`) | 156 | 24 | 104 with 16-bit (52) or 64-bit (48, and 4 64/32-bit) sources; 26 CMPX (commit EXEC); 2 `V_CMP_CLASS_F32` (no compare mirror: a class test) |
 | carry | 9 | 9 | |
-| SALU | 201 | 60 | 129 specs outside the 32-bit shapes (64-bit operands, SCC guard, MODE flags, EXEC argument, 16-bit immediate); 4 with a 16-bit source (`S_SEXT_I32_I16`, `S_PACK_LL/LH/HL_B32_B16`); 7 forms with no generated SALU entry (`S_MOVRELS_B32/B64`, `S_MOVRELD_B32/B64`, `S_MOVRELSD_2_B32`, `S_ROUND_MODE`, `S_DENORM_MODE`); `S_MOV_B64` (not `PlainAlu`: a misaligned-SGPR diagnostic class) |
+| SALU | 201 | 61 | 128 specs outside the 32-bit shapes (64-bit operands, SCC guard, MODE flags, EXEC argument, 16-bit immediate; `S_MOVK_I32` is `wMovk`'s); 4 with a 16-bit source (`S_SEXT_I32_I16`, `S_PACK_LL/LH/HL_B32_B16`); 7 forms with no generated SALU entry (`S_MOVRELS_B32/B64`, `S_MOVRELD_B32/B64`, `S_MOVRELSD_2_B32`, `S_ROUND_MODE`, `S_DENORM_MODE`); `S_MOV_B64` (not `PlainAlu`: a misaligned-SGPR diagnostic class) |
 | VFP | 394 | 12 | of the 17 FP32 binary classes (`arith:execute_float_binary32`): `V_MUL_F32` 2 (reports FP causes under Compatibility), `V_MUL_DX9_ZERO_F32` 2 and `V_LDEXP_F32` 1 (no mirror lemma: `FpMisc.out1` entries); 377 of the other call shapes, by call (`unary32` 38, `float_unary16` 34, `wide_scaled_narrow` 30, `cdna_integral_unary` 24, `float_conversion` 24, `binary32` 22, `float_unary64` 20, `ternary32` 20, `float_unary32` 19, `float_binary16` 16, `float_ternary16` 15, hand-written bodies 15, `float_binary64` 10, `float_ternary32` 10, `pseudo_scalar` 10, 70 in 19 smaller call shapes) ("Limits") |
 
 The excluded VINT classes, by shape and reason:
@@ -363,11 +364,12 @@ The excluded VINT classes, by shape and reason:
 | `unary`, `ternary` | 12 | a 16-bit half read or written (byte selections `[15, 3]`, `[3, 15]`, `[3, 3]`): `V_CVT_I32_I16`, `V_CVT_U32_U16`, `V_SAT_PK_U8_I16`, `V_SAT_PK4_I4_I8`, `V_SAT_PK4_U4_U8` (VOP1 and VOP3), `V_MAD_U32_U16`, `V_MAD_I32_I16`; the families read and write whole 32-bit VGPRs |
 | `binary64`, `shift64`, `shiftAdd64`, `pairMove`, `mad64nc` | 19 | 64-bit operands or result (VGPR pairs) |
 | `movrel`, `swaprel` | 9 | M0-relative VGPR operands |
-| cross-lane (`dsPermute`, `dsSwizzle`, `groupPerm`, `permlane64`, `permlaneIdx`, `permlaneSwap`, `readLane`, `writeLane`) | 16 | lanes chosen by a VGPR, an SGPR or LDS addresses; a readlane writes an SGPR |
+| cross-lane (`dsPermute`, `dsSwizzle`, `groupPerm`, `permlane64`, `permlaneIdx`, `permlaneSwap`, `writeLane`) | 13 | lanes chosen by a VGPR, an SGPR or LDS addresses |
+| `readLane` | 2 | `V_READFIRSTLANE_B32` VOP3: no sample instruction (llvm-mc rejects `_e64`); `V_READLANE_B32`: lane from an SGPR, no family lemma |
 | `qsad`, `packedPerm` | 6 | multi-VGPR operands |
 | `mad64` | 2 | 64-bit result and a carry-out lane mask |
 | `swap` | 2 | writes two VGPRs |
-| `permlane16` | 2 | `V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`: per-lane VGPR selectors; the permlane16 family takes SGPR selectors |
+| `permlane16` | 2 | `V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`: per-lane VGPR selectors; the permlane16 families take SGPR or constant selectors |
 | `cndmask` | 1 | `V_CNDMASK_B16`: a 16-bit half; the select family takes the B32 select |
 
 ## The corpus
@@ -794,9 +796,10 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
 * **`V_READFIRSTLANE_B32`.** The destination must be an SGPR s0-s101 (`sdstOf?`): VCC_LO, M0,
   EXEC, TTMP and NULL destinations are refused. `V_READLANE_B32` (an SGPR lane selector) is
   not taken. The closer has no rewrite for "`firstLane e` is an EXEC lane when EXEC is
-  nonzero", so a pair whose equality needs it (`v_mov_b32 v1, s0; v_readfirstlane_b32 s1, v1`
-  against `s_mov_b32 s1, s0`) is out of its reach; the #247220 regions use the read words only as
-  permlane selectors of a uniform value, where the selector does not matter. llvm-mc (b87bcbc7)
+  nonzero". A pair such as `v_mov_b32 v1, s0; v_readfirstlane_b32 s1, v1` against
+  `s_mov_b32 s1, s0` needs it and holds only for a nonzero EXEC (an empty EXEC reads lane 0,
+  which the move did not write), so it is out of reach; the #247220 regions use the read words
+  only as permlane selectors of a uniform value, where the selector does not matter. llvm-mc (b87bcbc7)
   assembles no VOP3 spelling (`_e64`: "e64 variant of this instruction is not supported", and
   its disassembler rejects the VOP3 words), so the VOP3 class has no coverage sample; the
   family takes it (`describe` decodes class 620 to the same body).

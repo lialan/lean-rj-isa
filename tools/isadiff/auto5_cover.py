@@ -58,6 +58,9 @@ OPERANDS = {"unary": "v1, v2", "binary": "v1, v2, v3", "ternary": "v1, v2, v3, v
 OPERANDS_MN = {"V_PERMLANE16_VAR_B32": "v1, v2, v3", "V_PERMLANEX16_VAR_B32": "v1, v2, v3",
                "V_READLANE_B32": "s1, v2, s3"}
 EXTRA = {"V_BITOP3_B32": " bitop3:0x6c"}
+# Mnemonic suffix per class, where the encoding's differs (llvm-mc spells the VOP3-only
+# readlane without `_e64`).
+SUFFIX = {"V_READLANE_B32": ""}
 
 # The mask shapes: sample operand spellings per shape (VOP2/VOPC, VOP3), tried in order.
 MASK = ("cmp", "carry", "cndmask")
@@ -129,7 +132,7 @@ def mask_ops(mn, enc, shape):
 def sample_asms(mn, enc, shape):
     """Spellings of a class's sample: 32-bit VGPRs, then 16-bit low halves for the destination,
     the sources or both (the True16 forms)."""
-    suffix = "_e32" if enc in ("VOP1", "VOP2", "VOPC") else "_e64"
+    suffix = SUFFIX.get(mn, "_e32" if enc in ("VOP1", "VOP2", "VOPC") else "_e64")
     if shape in MASK:
         alts = mask_ops(mn, enc, shape)
     else:

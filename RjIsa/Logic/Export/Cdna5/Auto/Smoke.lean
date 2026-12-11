@@ -31,6 +31,12 @@ theorem c292 (b : BitVec 64) :
   instOk_unary (d := { cls := 292, words := #[0x7e020302#32] }) (by decide) (by decide) (by decide)
     (by rfl) rfl rfl rfl rfl mirrorU_mov (by body_rfl) rfl (srcIs_reg (by decide))
 
+/-- `v_readfirstlane_b32_e32 s1, v2` (class 293, V_READFIRSTLANE_B32 VOP1) -/
+theorem c293 (b : BitVec 64) :
+    InstOk b #[0x7e020502#32] 0 1 (wRfl 1 (.vgpr 2)) :=
+  instOk_rfl (d := { cls := 293, words := #[0x7e020502#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by body_rfl) rfl (srcIs_reg (by decide))
+
 /-- `v_pipeflush_e32` (class 317, V_PIPEFLUSH VOP1) -/
 theorem c317 (b : BitVec 64) :
     InstOk b #[0x7e003600#32] 0 1 wNone :=
@@ -1261,6 +1267,12 @@ theorem c104 (b : BitVec 64) :
   instOk_salu (d := { cls := 104, words := #[0xbf0d0302#32] }) (by decide) (by decide) (by decide)
     (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bitcmp1_b32
     (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_movk_i32 s1, 0x1234` (class 180, S_MOVK_I32 SOPK) -/
+theorem c180 (b : BitVec 64) :
+    InstOk b #[0xb0011234#32] 0 1 (wMovk 1 0x1234#32) :=
+  instOk_movk (d := { cls := 180, words := #[0xb0011234#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) (by decide) rfl rfl (by decide)
 
 /-- `s_add_co_u32 s1, s2, s3` (class 189, S_ADD_CO_U32 SOP2) -/
 theorem c189 (b : BitVec 64) :
