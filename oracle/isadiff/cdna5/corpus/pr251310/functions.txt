@@ -1,0 +1,142 @@
+# PR #251310 (llvm/llvm-project, base 46df0d77dc50, head eaacf8826750): the functions of its four
+# test files (head tree) whose asm differs between llc at base and at head, per -mcpu and selector
+# (llc -mtriple=amdgcn-amd-amdhsa -mcpu=CPU [-global-isel]; nod ~/rjisa-builds/p9-pr251310-llc).
+# sbfe.ll = llvm.amdgcn.sbfe.ll, ubfe.ll = llvm.amdgcn.ubfe.ll, gisel_sbfe.ll and gisel_ubfe.ll =
+# GlobalISel/llvm.amdgcn.{s,u}bfe.ll. Written by sweep.py; bodies without comments and directives.
+
+gfx1250/sdag sbfe.ll: 53 functions compiled, 1 differ: bfe_i32_offset_72_width_8
+  - bfe_i32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/sdag ubfe.ll: 56 functions compiled, 1 differ: bfe_u32_offset_72_width_8
+  - bfe_u32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/sdag gisel_sbfe.ll: 52 functions compiled, 2 differ: s_bfe_i32_offset_72_width_8 v_bfe_i32_offset_72_width_8
+  (not compiled: s_bfe_i32_arg_arg_arg: unsupported non-compute shaders with HSA)
+  (not compiled: s_bfe_i64_arg_arg_arg: llvm.amdgcn.sbfe only supports i32; unsupported non-compute shaders with HSA)
+  (not compiled: v_bfe_i64_arg_arg_arg: llvm.amdgcn.sbfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_32: llvm.amdgcn.sbfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_33: llvm.amdgcn.sbfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_64: llvm.amdgcn.sbfe only supports i32)
+  - s_bfe_i32_offset_72_width_8
+    before: s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b96 s[0:2], s[4:5], 0x0 nv | s_wait_kmcnt 0x0 | s_bfe_i32 s2, s2, 0x80048 | s_delay_alu instid0(SALU_CYCLE_1) | v_dual_mov_b32 v0, 0 :: v_dual_mov_b32 v1, s2 | global_store_b32 v0, v1, s[0:1] | s_endpgm
+    after:  s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b96 s[0:2], s[4:5], 0x0 nv | s_wait_kmcnt 0x0 | s_bfe_i32 s2, s2, 0x80008 | s_delay_alu instid0(SALU_CYCLE_1) | v_dual_mov_b32 v0, 0 :: v_dual_mov_b32 v1, s2 | global_store_b32 v0, v1, s[0:1] | s_endpgm
+  - v_bfe_i32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/sdag gisel_ubfe.ll: 57 functions compiled, 2 differ: s_bfe_u32_offset_72_width_8 v_bfe_u32_offset_72_width_8
+  (not compiled: s_bfe_i32_arg_arg_arg: unsupported non-compute shaders with HSA)
+  (not compiled: s_bfe_i64_arg_arg_arg: llvm.amdgcn.ubfe only supports i32; unsupported non-compute shaders with HSA)
+  (not compiled: v_bfe_i64_arg_arg_arg: llvm.amdgcn.ubfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_32: llvm.amdgcn.ubfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_33: llvm.amdgcn.ubfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_64: llvm.amdgcn.ubfe only supports i32)
+  - s_bfe_u32_offset_72_width_8
+    before: s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b96 s[0:2], s[4:5], 0x0 nv | s_wait_kmcnt 0x0 | s_bfe_u32 s2, s2, 0x80048 | s_delay_alu instid0(SALU_CYCLE_1) | v_dual_mov_b32 v0, 0 :: v_dual_mov_b32 v1, s2 | global_store_b32 v0, v1, s[0:1] | s_endpgm
+    after:  s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b96 s[0:2], s[4:5], 0x0 nv | s_wait_kmcnt 0x0 | s_bfe_u32 s2, s2, 0x80008 | s_delay_alu instid0(SALU_CYCLE_1) | v_dual_mov_b32 v0, 0 :: v_dual_mov_b32 v1, s2 | global_store_b32 v0, v1, s[0:1] | s_endpgm
+  - v_bfe_u32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/gisel sbfe.ll: 53 functions compiled, 2 differ: bfe_i32_arg_imm_arg bfe_i32_offset_72_width_8
+  - bfe_i32_arg_imm_arg
+    before: s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 59, s3 | s_bfe_i32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+    after:  s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 27, s3 | s_bfe_i32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+  - bfe_i32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/gisel ubfe.ll: 56 functions compiled, 2 differ: bfe_u32_arg_imm_arg bfe_u32_offset_72_width_8
+  - bfe_u32_arg_imm_arg
+    before: s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 59, s3 | s_bfe_u32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+    after:  s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 27, s3 | s_bfe_u32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+  - bfe_u32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/gisel gisel_sbfe.ll: 58 functions compiled, 3 differ: bfe_i32_arg_imm_arg v_bfe_i32_offset_32_width_8 v_bfe_i32_offset_72_width_8
+  - bfe_i32_arg_imm_arg
+    before: s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 59, s3 | s_bfe_i32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+    after:  s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 27, s3 | s_bfe_i32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+  - v_bfe_i32_offset_32_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 32, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 0, 8 | s_set_pc_i64 s[30:31]
+  - v_bfe_i32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_i32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx1250/gisel gisel_ubfe.ll: 63 functions compiled, 3 differ: bfe_u32_arg_imm_arg v_bfe_u32_offset_32_width_8 v_bfe_u32_offset_72_width_8
+  - bfe_u32_arg_imm_arg
+    before: s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 59, s3 | s_bfe_u32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+    after:  s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1 | s_mov_b64 s[64:65], 0 | v_nop | global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE | s_load_b128 s[0:3], s[4:5], 0x0 nv | v_mov_b32_e32 v1, 0 | s_wait_kmcnt 0x0 | s_lshl_b32 s3, s3, 16 | s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(SALU_CYCLE_1) | s_or_b32 s3, 27, s3 | s_bfe_u32 s2, s2, s3 | s_delay_alu instid0(SALU_CYCLE_1) | v_mov_b32_e32 v0, s2 | global_store_b32 v1, v0, s[0:1] | s_endpgm
+  - v_bfe_u32_offset_32_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 32, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 0, 8 | s_set_pc_i64 s[30:31]
+  - v_bfe_u32_offset_72_width_8
+    before: s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 0x48, 8 | s_set_pc_i64 s[30:31]
+    after:  s_wait_loadcnt_dscnt 0x0 | s_wait_kmcnt 0x0 | v_bfe_u32 v0, v0, 8, 8 | s_set_pc_i64 s[30:31]
+gfx950/sdag sbfe.ll: 53 functions compiled, 1 differ: bfe_i32_offset_72_width_8
+  - bfe_i32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_i32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_i32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/sdag ubfe.ll: 56 functions compiled, 1 differ: bfe_u32_offset_72_width_8
+  - bfe_u32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_u32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_u32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/sdag gisel_sbfe.ll: 52 functions compiled, 2 differ: s_bfe_i32_offset_72_width_8 v_bfe_i32_offset_72_width_8
+  (not compiled: s_bfe_i32_arg_arg_arg: unsupported non-compute shaders with HSA)
+  (not compiled: s_bfe_i64_arg_arg_arg: llvm.amdgcn.sbfe only supports i32; unsupported non-compute shaders with HSA)
+  (not compiled: v_bfe_i64_arg_arg_arg: llvm.amdgcn.sbfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_32: llvm.amdgcn.sbfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_33: llvm.amdgcn.sbfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_64: llvm.amdgcn.sbfe only supports i32)
+  - s_bfe_i32_offset_72_width_8
+    before: s_load_dword s2, s[4:5], 0x8 | s_load_dwordx2 s[0:1], s[4:5], 0x0 | v_mov_b32_e32 v0, 0 | s_waitcnt lgkmcnt(0) | s_bfe_i32 s2, s2, 0x80048 | v_mov_b32_e32 v1, s2 | global_store_dword v0, v1, s[0:1] | s_endpgm
+    after:  s_load_dword s2, s[4:5], 0x8 | s_load_dwordx2 s[0:1], s[4:5], 0x0 | v_mov_b32_e32 v0, 0 | s_waitcnt lgkmcnt(0) | s_bfe_i32 s2, s2, 0x80008 | v_mov_b32_e32 v1, s2 | global_store_dword v0, v1, s[0:1] | s_endpgm
+  - v_bfe_i32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_i32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_i32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/sdag gisel_ubfe.ll: 57 functions compiled, 2 differ: s_bfe_u32_offset_72_width_8 v_bfe_u32_offset_72_width_8
+  (not compiled: s_bfe_i32_arg_arg_arg: unsupported non-compute shaders with HSA)
+  (not compiled: s_bfe_i64_arg_arg_arg: llvm.amdgcn.ubfe only supports i32; unsupported non-compute shaders with HSA)
+  (not compiled: v_bfe_i64_arg_arg_arg: llvm.amdgcn.ubfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_32: llvm.amdgcn.ubfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_33: llvm.amdgcn.ubfe only supports i32)
+  (not compiled: v_bfe_i64_arg_arg_imm_width_64: llvm.amdgcn.ubfe only supports i32)
+  - s_bfe_u32_offset_72_width_8
+    before: s_load_dword s2, s[4:5], 0x8 | s_load_dwordx2 s[0:1], s[4:5], 0x0 | v_mov_b32_e32 v0, 0 | s_waitcnt lgkmcnt(0) | s_bfe_u32 s2, s2, 0x80048 | v_mov_b32_e32 v1, s2 | global_store_dword v0, v1, s[0:1] | s_endpgm
+    after:  s_load_dword s2, s[4:5], 0x8 | s_load_dwordx2 s[0:1], s[4:5], 0x0 | v_mov_b32_e32 v0, 0 | s_waitcnt lgkmcnt(0) | s_bfe_u32 s2, s2, 0x80008 | v_mov_b32_e32 v1, s2 | global_store_dword v0, v1, s[0:1] | s_endpgm
+  - v_bfe_u32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_u32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_u32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/gisel sbfe.ll: 53 functions compiled, 2 differ: bfe_i32_arg_imm_arg bfe_i32_offset_72_width_8
+  - bfe_i32_arg_imm_arg
+    before: s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 59, s3 | s_bfe_i32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+    after:  s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 27, s3 | s_bfe_i32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+  - bfe_i32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_i32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_i32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/gisel ubfe.ll: 56 functions compiled, 2 differ: bfe_u32_arg_imm_arg bfe_u32_offset_72_width_8
+  - bfe_u32_arg_imm_arg
+    before: s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 59, s3 | s_bfe_u32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+    after:  s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 27, s3 | s_bfe_u32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+  - bfe_u32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_u32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_u32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/gisel gisel_sbfe.ll: 58 functions compiled, 3 differ: bfe_i32_arg_imm_arg v_bfe_i32_offset_32_width_8 v_bfe_i32_offset_72_width_8
+  - bfe_i32_arg_imm_arg
+    before: s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 59, s3 | s_bfe_i32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+    after:  s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 27, s3 | s_bfe_i32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+  - v_bfe_i32_offset_32_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_i32 v0, v0, 32, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_i32 v0, v0, 0, 8 | s_setpc_b64 s[30:31]
+  - v_bfe_i32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_i32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_i32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
+gfx950/gisel gisel_ubfe.ll: 63 functions compiled, 3 differ: bfe_u32_arg_imm_arg v_bfe_u32_offset_32_width_8 v_bfe_u32_offset_72_width_8
+  - bfe_u32_arg_imm_arg
+    before: s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 59, s3 | s_bfe_u32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+    after:  s_load_dwordx4 s[0:3], s[4:5], 0x0 | v_mov_b32_e32 v1, 0 | s_waitcnt lgkmcnt(0) | s_lshl_b32 s3, s3, 16 | s_or_b32 s3, 27, s3 | s_bfe_u32 s2, s2, s3 | v_mov_b32_e32 v0, s2 | global_store_dword v1, v0, s[0:1] | s_endpgm
+  - v_bfe_u32_offset_32_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_u32 v0, v0, 32, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_u32 v0, v0, 0, 8 | s_setpc_b64 s[30:31]
+  - v_bfe_u32_offset_72_width_8
+    before: s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_mov_b32_e32 v1, 0x48 | v_bfe_u32 v0, v0, v1, 8 | s_setpc_b64 s[30:31]
+    after:  s_waitcnt vmcnt(0) expcnt(0) lgkmcnt(0) | v_bfe_u32 v0, v0, 8, 8 | s_setpc_b64 s[30:31]
