@@ -38,6 +38,11 @@ SIInsertWaitcnts.cpp) before every region, and rj_isa_diff starts the isolated r
 the entry MODE (`mode_old`, region_planner.cpp `initial_mode`), not from the MODE the common
 prefix leaves. So the kernels are analyzed with M = 0x020000f0, the MODE at their region entry
 (tools/isadiff/auto5.py takes any MODE whose VGPR-MSB field MODE[19:12] is 0).
+
+The kernel cases in the tree are no longer these: inflight.py re-cuts them from the same
+listings, prefetch kept, with an rj_isa_diff that gives the MODE at the region entry and the
+widened region itself, and export_lean.py takes the prefetch in flight. add_entries.py skips the
+kernel rows, so the `_noprefetch` variants and MANUAL regions here are unused.
 """
 
 KERNEL_MODE = "0x020000f0"

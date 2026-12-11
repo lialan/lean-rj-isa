@@ -12,6 +12,8 @@ Lean describe helper (`RjIsa.Logic.Cdna5.Auto.Describe`), picks each instruction
   RjIsa/Logic/Export/Cdna5/Auto/<Module>.lean       the proof: per-instruction `InstOk`, the two
                                                     programs, the V5 `equivAt`/`equiv`, the
                                                     machine theorem, `goal_holds`, `keep_holds`
+                                                    (memory in flight at the entry: the goal
+                                                    over `PreInflight`, and `machineRel`)
 
 and keeps the index RjIsa/Logic/Export/Cdna5/Auto.lean and the `auto5` block of RjIsa.lean (the
 index and every generated module: isalint and scripts/ci_logic.sh cover them through it).
@@ -571,6 +573,20 @@ def prog_text(tag, code, prog):
             f"{fp}\n")
 
 
+def wf_text(tag, prog):
+    """`<tag>Prog_wf : ProgWF <tag>Prog` (no write reads the wait counters)."""
+    wf = [f"{'  ' * (j + 1)}(progWF_cons (waitFree_{w.strip('()').split()[0]}"
+          f"{' _' * WF_ARGS[w.strip('()').split()[0]]})" for j, (_, w, _) in enumerate(prog)]
+    wf = ("\n".join(wf) + " progWF_nil" + ")" * len(prog)) if prog else "  progWF_nil"
+    return f"theorem {tag}Prog_wf : ProgWF {tag}Prog :=\n{wf}\n"
+
+
+# The explicit arguments of each family's `waitFree_` lemma
+# (RjIsa/Logic/Cdna5/Auto/MachineRel.lean).
+WF_ARGS = {"wNone": 0, "wUnary": 3, "wBinary": 4, "wBinaryL": 4, "wTernary": 5, "wPerm": 5,
+           "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5}
+
+
 def nw_args(w):
     if w == "wNone":
         return ""
@@ -713,17 +729,37 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase goal keep)", 0, 2)
     progs = ("(progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩) "
              "(progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩)")
+    # Memory in flight at the entry: the goal over `PreInflight` (`goal_of_autoI`, ...) and the
+    # machine theorem for any inputs (`machineRel`).
+    fl = bool(g.get("inflight"))
+    ga, gc, ka = ("goal_of_autoI", "goal_of_autoI'", "keep_of_autoI") if fl else \
+        ("goal_of_auto", "goal_of_auto'", "keep_of_auto")
+    # The goal's precondition is satisfiable: no constraints and no input masks (`rfl rfl`), or
+    # for `PreInflight` the constraints checked on `satState` (`preInflight_sat_of`).
+    sat = "(preInflight_sat_of _ (by decide) rfl)" if fl else "rfl rfl"
     if not xs:
-        goal_pf = fill("goal_of_auto (equivAt oldBase newBase) rfl rfl "
+        goal_pf = fill(f"{ga} (equivAt oldBase newBase) {sat} "
                        f"({msb}) (lanesOf_cover _) {progs} (by decide)")
-        keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
+        keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "
                        f"({msb}) (lanesOf_cover _) {progs} (by decide)")
     else:
-        goal_pf = fill(f"goal_of_auto' (xs := {xsl}) (equivAt oldBase newBase) rfl rfl "
+        goal_pf = fill(f"{gc} (xs := {xsl}) (equivAt oldBase newBase) {sat} "
                        f"({msb}) (lanesOf_cover' _ _) "
                        f"(fun _ hx => List.mem_append_right _ hx) {progs} (by decide)")
-        keep_pf = fill(f"keep_of_auto (ks := {keep}) (equivAt oldBase newBase) "
+        keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "
                        f"({msb}) (lanesOf_cover' _ _) {progs} (by decide)")
+    fl_import = ("import RjIsa.Logic.Export.Cdna5.Auto.Inflight\n"
+                 "import RjIsa.Logic.Cdna5.Auto.MachineRel\n") if fl else ""
+    wf = f"\n{wf_text('old', p_old)}\n{wf_text('new', p_new)}" if fl else ""
+    mrel = f"""
+
+/-- V5 on the gfx1250 wave machine for any inputs: the memory operations in flight at the entry
+may complete at any step (`RjIsa.Logic.Cdna5.Auto.mequiv_of_progs`). -/
+theorem machineRel {{inp : RjIsa.Machine.Inputs}} (b₁ b₂ : BitVec 64)
+    (hp : Examples.Cdna5.Machine.Placed b₁ oldCode.size b₂ newCode.size) :
+{fill(f"Examples.Cdna5.Machine.MEquiv inp {cs} b₁ oldCode b₂ newCode :=", 4, 6)}
+{fill("mequiv_of_progs hp (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) oldProg_wf "
+      "newProg_wf (equivAt b₁ b₂)")}""" if fl else ""
     if not xs:
         compare = f"""    obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
@@ -748,7 +784,7 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
 {cells}"""
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
-import RjIsa.Logic.Cdna5.Auto.Tactic
+{fl_import}import RjIsa.Logic.Cdna5.Auto.Tactic
 import RjIsa.Logic.Examples.Cdna5.Machine
 import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
 {mode_import}import {goal_import}
@@ -771,7 +807,7 @@ open RjIsa.Logic.Export.Cdna5.Auto
 {footprint("old", v_old)}
 {footprint("new", v_new)}
 {prog_text("old", "oldCode", p_old)}
-{prog_text("new", "newCode", p_new)}
+{prog_text("new", "newCode", p_new)}{wf}
 /-- **V5**: from every `Ready` wave the two sides at `b₁`, `b₂` run to their ends on the plain
 issue machine and agree on the live-out lanes. -/
 theorem equivAt (b₁ b₂ : BitVec 64) :
@@ -789,7 +825,7 @@ theorem equiv (b : BitVec 64) :
 theorem machine {{inp : RjIsa.Machine.Inputs}} (hrel : ∀ k, inp.releases k = [])
     (b₁ b₂ : BitVec 64) (hp : Examples.Cdna5.Machine.Placed b₁ oldCode.size b₂ newCode.size) :
 {fill(f"Examples.Cdna5.Machine.MEquiv inp {cs} b₁ oldCode b₂ newCode :=", 4, 6)}
-  Examples.Cdna5.Machine.lift hrel hp (equivAt b₁ b₂)
+  Examples.Cdna5.Machine.lift hrel hp (equivAt b₁ b₂){mrel}
 
 /-- **The exported goal holds.** -/
 theorem goal_holds : goal :=
@@ -844,7 +880,7 @@ def load_entries(path):
 
 def plan_of(e):
     case, results = export_lean.load(ROOT / e["case"])
-    return export_lean.plan(case, results, e.get("region", "r0"), "cdna5")
+    return export_lean.plan(case, results, export_lean.entry_region(e, case, results), "cdna5")
 
 
 def goal_names(e):
@@ -921,8 +957,13 @@ def cmd_prove(a):
         mod = e["module"]
         path = OUT_DIR / f"{mod}.lean"
         forms = None
+        assume = None
         try:
             g = plan_of(e)
+            if g.get("inflight"):
+                assume = ("memory in flight at the entry (pending_effects DISJOINT, no "
+                          "destinations; old: {old}; new: {new}): goal over PreInflight (any "
+                          "wait counters), machineRel for any inputs").format(**g["inflight"])
             goal_ns, goal_import = goal_names(e)
             if not e.get("goal"):
                 (GEN_DIR / f"{mod}.lean").write_text(goal_module(g, mod, e))
@@ -952,7 +993,10 @@ def cmd_prove(a):
         status[mod] = {"status": st, "line": line, "seconds": round(secs, 1)}
         if forms is not None:
             status[mod]["forms"] = forms
-        print(f"{mod}: {line} ({secs:.1f}s)", flush=True)
+        if assume is not None:
+            status[mod]["assume"] = assume
+        print(f"{mod}: {line} ({secs:.1f}s){' [in flight: PreInflight]' if assume else ''}",
+              flush=True)
     listed = {e["module"] for e in entries}
     status = {m: v for m, v in status.items() if m in listed}
     status_path.write_text(json.dumps(status, indent=1, sort_keys=True) + "\n")

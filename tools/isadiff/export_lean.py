@@ -16,8 +16,9 @@ Commands (run on nod, from the repository root; `--arch cdna5` before the comman
 gfx1250 export, below):
 
     export CASE_DIR --module NAME [--region ID] [--source TEXT] [--out FILE]
-        one region (default: the first region) of CASE_DIR/case.json; prints the module or the
-        refusal; --out writes the module.
+        one region (default: the first region; --arch cdna5: rj_isa_diff's rule,
+        `region_to_prove`) of CASE_DIR/case.json; prints the module or the refusal; --out writes
+        the module.
     scan DIR... [--md FILE]
         every function of rj_isa_diff_pr outputs (DIR/summary.json): each region exported or
         refused, as a Markdown table.
@@ -30,6 +31,8 @@ gfx1250 export, below):
             [--provenance LINE]...
         copy CASE_DIR's case.json and results.json to oracle/isadiff/DIR and list them in the
         manifest, as a module to generate or as a refusal (its reason starts with PREFIX).
+        Without --region the entry is for r0, or (--arch cdna5) has no `region`: the region
+        rj_isa_diff's rule picks.
 
 --arch cdna5 (default cdna4, the gfx950 export above, unchanged): gfx1250 wave32 contracts, the
 vocabulary `RjIsa.Logic.Export.Cdna5` (RjIsa/Logic/Export/Cdna5/Basic.lean), goals over the
@@ -37,7 +40,15 @@ cdna5 issue machine (`Logic.Cdna5.machine`), the manifest oracle/isadiff/cdna5/m
 the modules RjIsa/Logic/Export/Cdna5/Gen/*.lean with the index RjIsa/Logic/Export/Cdna5/Gen.lean
 and the export5 block of RjIsa.lean. The lane-undef contract fields are read too:
 `vgpr_undef_inactive_old`/`_new` (inputs; the goal compares exactly) and `vgpr_keep_inactive`
-(the `keep` clause, `KeepsInactive`).
+(the `keep` clause, `KeepsInactive`). A gfx1250 region whose contract says `pending_effects`
+DISJOINT (memory operations in flight at the entry) is exported when its structured pending
+state (`pending_old`/`pending_new`) shows only known operations without destinations, each of a
+mnemonic in `INFLIGHT_OPS`, and no region instruction waits on a counter; its goal states
+`PreInflight` (RjIsa/Logic/Export/Cdna5/Inflight.lean) in place of `Pre` (docs/auto.md, "Memory
+in flight at the entry"). A gfx1250 contract with `mode_unknown_old`/`_new` (MODE bits unknown
+at the entry) is refused. A cdna5 manifest entry without `region` proves the region rj_isa_diff's
+consumer rule picks (`region_to_prove`: the passing region, or the passing widened region of a
+region that failed).
 """
 
 import argparse
@@ -95,6 +106,43 @@ CONTRACT_FIELDS = {
 # contracts): undefined inactive input lanes, and the VGPRs whose inactive lanes reach the caller.
 CDNA5_FIELDS = {"vgpr_undef_inactive_old", "vgpr_undef_inactive_new", "vgpr_keep_inactive"}
 
+# rj_isa_diff's structured pending state (gfx1250; reference.md "The contract", schema
+# `pending_side`): per side, one object per wait counter with a nonzero bound, with the kinds,
+# destinations (`dests` scalar, `vgpr_dests` VGPR/AGPR) and every operation that may still be
+# outstanding on it. Present iff pending_effects is not NONE.
+PENDING_SIDES = {"old": "pending_old", "new": "pending_new"}
+PENDING_FIELDS = set(PENDING_SIDES.values())
+PENDING_COUNTER_KEYS = {"counter", "count", "kinds", "dests", "vgpr_dests", "unknown_effects",
+                        "ops_complete", "ops"}
+PENDING_OP_KEYS = {"pc", "asm", "kind", "dests", "vgpr_dests", "unknown_effects"}
+
+# The operations a region may be entered with in flight: those shown to write no register, to
+# have no memory or counter effect the model tracks, and to raise no memory trap (docs/auto.md,
+# "Memory in flight at the entry", with the Lean and rocjitsu file:line).
+INFLIGHT_OPS = ("global_prefetch_b8", "flat_prefetch_b8")
+
+# rj_isa_diff's MODE bits unknown at the region entry (present only when some bit is unknown).
+MODE_UNKNOWN_FIELDS = {"mode_unknown_old", "mode_unknown_new"}
+
+# The free-text pending state of older cases (rocjitsu tools/isa_diff/region_planner.cpp
+# `check_pending`, DISJOINT branch, and `describe_pending`).
+PENDING_TEXT = re.compile(
+    r"memory operations are outstanding at the region entry, but none writes a location the "
+    r"region reads or writes, so starting the isolated run with nothing pending matches the "
+    r"region's view \(old:(?P<old>.*); new:(?P<new>.*)\)")
+PENDING_SIDE = re.compile(r"(?P<cnt>(?: [a-z_]+<=\d+)+), destinations \{(?P<dst>[^{}]*)\}"
+                          r"(?:, e\.g\. issued at 0x[0-9a-f]+)?")
+
+# The note of an exported goal with memory in flight at the entry.
+INFLIGHT_NOTE = (
+    "Memory in flight at the entry (pending_effects DISJOINT; old: {old}; new: {new}; no "
+    "destinations, no unknown effects): the precondition is `PreInflight`, `Pre` without "
+    "`idle`, so the wait counters are arbitrary. Assumed of the in-flight operations (docs/auto.md, "
+    "\"Memory in flight at the entry\"): none raises a memory trap (`noMemTrap` stays), and "
+    "completing one writes no register (no destination) and no memory the region reads (the "
+    "contract has no memory reads or writes in the region), so it only releases counters, on "
+    "which no region instruction waits.")
+
 # frame_preserved entries -> RjIsa.Logic.Export.FrameItem
 FRAME_ITEMS = {
     "status_except_scc": ".statusExceptScc",
@@ -120,6 +168,90 @@ SCALAR_CELLS = {
 
 class Refused(Exception):
     """The region has a contract feature without a Lean counterpart."""
+
+
+def pending_side(lst, f):
+    """The text of one side's structured pending state `lst` (field `f`): its counters, kinds and
+    operations; Refused naming the field that fails the in-flight rule (every counter and every
+    operation without destinations, without unknown effects, every operation known and in
+    `INFLIGHT_OPS`)."""
+    if not isinstance(lst, list):
+        raise Refused(f"pending effects DISJOINT: {f} is not a list")
+    cnts, kinds, ops = [], [], []
+    for i, p in enumerate(lst):
+        w = f"{f}[{i}]"
+        if not isinstance(p, dict) or set(p) != PENDING_COUNTER_KEYS:
+            raise Refused(f"pending effects DISJOINT: {w} has fields "
+                          f"{sorted(p) if isinstance(p, dict) else p!r}, not the schema's")
+        items = [(w, p)]
+        if not isinstance(p["ops"], list) or not p["ops"]:
+            raise Refused(f"pending effects DISJOINT: {w}.ops is empty")
+        for j, op in enumerate(p["ops"]):
+            if not isinstance(op, dict) or set(op) != PENDING_OP_KEYS:
+                raise Refused(f"pending effects DISJOINT: {w}.ops[{j}] has fields "
+                              f"{sorted(op) if isinstance(op, dict) else op!r}, not the schema's")
+            items.append((f"{w}.ops[{j}]", op))
+        for where, x in items:
+            for k in ("dests", "vgpr_dests"):
+                if x[k] != "":
+                    raise Refused(f"pending effects DISJOINT: {where}.{k} = {x[k]!r}: an in-flight "
+                                  "memory operation writes registers")
+            if x["unknown_effects"] is not False:
+                raise Refused(f"pending effects DISJOINT: {where}.unknown_effects = "
+                              f"{x['unknown_effects']!r}: an in-flight operation's effects are "
+                              "unknown")
+        if p["ops_complete"] is not True:
+            raise Refused(f"pending effects DISJOINT: {w}.ops_complete = {p['ops_complete']!r}: "
+                          "not every in-flight operation is known")
+        for j, op in enumerate(p["ops"]):
+            mn = (str(op["asm"]).split() or [""])[0]
+            if mn not in INFLIGHT_OPS:
+                raise Refused(f"pending effects DISJOINT: {w}.ops[{j}] is {mn!r}: an operation "
+                              "in flight at the entry is taken only when it writes no register, "
+                              "has no tracked effect and raises no memory trap, shown for "
+                              f"{', '.join(INFLIGHT_OPS)} (docs/auto.md)")
+            op_text = f"{op['asm']} at {op['pc']}"
+            if op_text not in ops:
+                ops.append(op_text)
+        cnts.append(f"{p['counter']}<={p['count']}")
+        kinds += [k for k in p["kinds"] if k not in kinds]
+    if not lst:
+        return "nothing"
+    return f"{' '.join(cnts)} ({', '.join(kinds)}: {'; '.join(ops)})"
+
+
+def pending_inflight(c):
+    """The text of the pending state per side ({"old": text, "new": text}) of a gfx1250 contract
+    with pending_effects DISJOINT whose in-flight operations pass the in-flight rule
+    (`pending_side`), or Refused."""
+    have = PENDING_FIELDS & set(c)
+    if have:
+        if have != PENDING_FIELDS:
+            raise Refused(f"pending effects DISJOINT: {', '.join(sorted(PENDING_FIELDS - have))} "
+                          "missing")
+        out = {side: pending_side(c[f], f) for side, f in PENDING_SIDES.items()}
+        if out["old"] == out["new"] == "nothing":
+            raise Refused("pending effects DISJOINT, but pending_old and pending_new are empty")
+        return out
+    # Older cases: the free text of the pending-effects analysis. It lists the in-flight
+    # operations' SGPR and special-register destinations only (`describe_pending` prints
+    # `all_dests()`, never `all_vdests()`), so it cannot show that none has a VGPR destination.
+    texts = [s.get("what", "") for s in c.get("sources", [])
+             if s.get("source") == "pending_effects_analysis"]
+    m = PENDING_TEXT.fullmatch(texts[0]) if len(texts) == 1 else None
+    sides = {s: m and PENDING_SIDE.fullmatch(m.group(s)) for s in ("old", "new")}
+    if not all(sides.values()):
+        raise Refused("pending effects DISJOINT: no structured pending state, and the "
+                      "pending_effects_analysis text is not the expected one")
+    for side, sm in sides.items():
+        if sm.group("dst"):
+            raise Refused(f"pending effects DISJOINT: in-flight memory operations write "
+                          f"{{{sm.group('dst')}}} ({side}); only operations without "
+                          "destinations are exported")
+    raise Refused("pending effects DISJOINT: no structured pending state; the free-text pending "
+                  "state lists no VGPR destinations (rocjitsu tools/isa_diff/region_planner.cpp:"
+                  "166-175 prints all_dests(), never all_vdests()), so it does not show that "
+                  "the in-flight operations write no register")
 
 
 def locs(text):
@@ -199,18 +331,57 @@ def side_code(region, side):
     return pc0, words, lines
 
 
+def region_to_prove(case, results):
+    """The region of a case to prove when a manifest entry names none: rj_isa_diff's consumer
+    rule (reference.md "Widened regions"). Of `regions` (the widened ones aside), each region whose
+    result is NO_MISMATCH_FOUND, or for a LOCAL_MISMATCH region with `widened_by`, that widened
+    region. Exactly one must result, else Refused."""
+    regs = case.get("regions", [])
+    ids = {r.get("id"): r for r in regs}
+    picks = []
+    for r in regs:
+        if r.get("widens"):
+            continue
+        ts = (region_result(results, r.get("id")) or {}).get("test_status")
+        if ts == "NO_MISMATCH_FOUND":
+            picks.append(r.get("id"))
+        elif ts == "LOCAL_MISMATCH" and r.get("widened_by"):
+            if ids.get(r["widened_by"], {}).get("widens") != r.get("id"):
+                raise Refused(f"region {r.get('id')}: widened_by {r['widened_by']!r} is not a "
+                              "region that widens it")
+            picks.append(r["widened_by"])
+    if len(picks) != 1:
+        raise Refused(f"{len(picks)} regions to prove by rj_isa_diff's rule "
+                      f"({', '.join(picks) or 'none'}): the manifest entry must name one")
+    return picks[0]
+
+
+def entry_region(e, case, results, arch="cdna5"):
+    """The region of a manifest entry: its `region`, or (cdna5) `region_to_prove`."""
+    if "region" in e or arch != "cdna5":
+        return e["region"]
+    return region_to_prove(case, results)
+
+
 def plan(case, results, rid, arch="cdna4"):
     """The goal data of region `rid` (gfx950, or gfx1250 for `arch` cdna5), or Refused."""
     regs = {r.get("id"): r for r in all_regions(case)}
     if rid not in regs:
         raise Refused(f"no region {rid!r}")
     reg = regs[rid]
+    rc = reg.get("contract") or {}
+    mu = [f"{f} {rc[f]}" for f in ("mode_unknown_old", "mode_unknown_new") if f in rc]
+    if arch == "cdna5" and mu:
+        raise Refused(f"MODE at the region entry not fully known ({'; '.join(mu)}): the goal "
+                      "needs the entry MODE")
     if reg.get("status") != "READY":
         raise Refused(f"region status {reg.get('status')}: {reg.get('reason', '')}".rstrip(": "))
     if reg.get("synthetic"):
         raise Refused("synthetic region (an injected or mutated side)")
     c = reg.get("contract") or {}
-    unknown = sorted(set(c) - CONTRACT_FIELDS - (CDNA5_FIELDS if arch == "cdna5" else set()))
+    unknown = sorted(set(c) - CONTRACT_FIELDS -
+                     (CDNA5_FIELDS | PENDING_FIELDS | MODE_UNKNOWN_FIELDS if arch == "cdna5"
+                      else set()))
     if unknown:
         raise Refused(f"contract fields the exporter does not know: {', '.join(unknown)}")
     if c.get("status") == "UNRESOLVED":
@@ -233,9 +404,14 @@ def plan(case, results, rid, arch="cdna4"):
     if c.get("mode_old") != c.get("mode_new"):
         raise Refused(f"entry MODE differs ({c.get('mode_old')} vs {c.get('mode_new')}): "
                       "Equiv runs both sides from one state")
-    if c.get("pending_effects") != "NONE":
+    inflight = None
+    if arch == "cdna5" and c.get("pending_effects") == "DISJOINT":
+        inflight = pending_inflight(c)
+    elif c.get("pending_effects") != "NONE":
         raise Refused(f"pending effects {c.get('pending_effects')}: memory in flight at the "
                       "entry")
+    elif PENDING_FIELDS & set(c):
+        raise Refused("pending effects NONE, but the contract has pending_old/pending_new")
     mem = [f for f in ("memory_reads", "memory_writes", "memory_dead_at_exit") if c.get(f)]
     if mem:
         raise Refused(f"memory in the region ({', '.join(mem)}): the contract's input domain "
@@ -257,11 +433,33 @@ def plan(case, results, rid, arch="cdna4"):
             raise Refused("the fall-through exit's live-outs differ from the region's")
     old_pc, old_words, old_lines = side_code(reg, "old")
     new_pc, new_words, new_lines = side_code(reg, "new")
+    if inflight:
+        for side, lines in (("old", old_lines), ("new", new_lines)):
+            for p, _, asm in lines:
+                mn = (asm.split() or [""])[0]
+                if mn.startswith("s_wait"):
+                    raise Refused(f"pending effects DISJOINT: {side} waits on a counter at {p} "
+                                  f"({mn}); the goal does not model the in-flight operations' "
+                                  "completion")
 
     res = region_result(results, rid)
     if res is None:
         raise Refused("no test result for the region (rj_isa_diff test did not run it), so "
                       "whether the exact goal or a don't-care relaxation is meant is unknown")
+    widening = None
+    if reg.get("widens"):
+        base, wd = reg["widens"], reg.get("widening") or {}
+        if (regs.get(base, {}).get("widened_by") != rid or res.get("widens") != base
+                or wd.get("test_status") != "NO_MISMATCH_FOUND"):
+            raise Refused(f"widened region of {base}: its base's widened_by, its result's widens "
+                          "or its widening.test_status do not agree")
+        widening = (f"Region `{rid}` is rj_isa_diff's widened region of `{base}`: `{base}` "
+                    f"{wd.get('region_test_status')}"
+                    + (f" ({wd['region_first_mismatch']})" if wd.get("region_first_mismatch")
+                       else "")
+                    + f", this region {wd.get('test_status')} on {wd.get('valid_pairs')} valid "
+                    f"pair(s) (seed {wd.get('seed')}, {wd.get('cases')} cases); choice: "
+                    f"{wd.get('choice')}.")
     if res.get("test_status") != "NO_MISMATCH_FOUND":
         raise Refused(f"test status {res.get('test_status')}: no goal for a region the tester "
                       "did not pass")
@@ -335,7 +533,7 @@ def plan(case, results, rid, arch="cdna4"):
             frame.append(FRAME_ITEMS[f])
         else:
             raise Refused(f"frame item {f!r} has no Lean counterpart")
-    notes = []
+    notes = [widening] if widening else []
     if c.get("status") == "ASSUMED":
         notes.append("The contract is ASSUMED (it relies on upstream regions or an unchecked "
                      "single-entry assumption).")
@@ -358,7 +556,10 @@ def plan(case, results, rid, arch="cdna4"):
                          f"({counts.get('undef_lane_masked', 0)} case(s) `undef_lane_masked`), "
                          "so it is at least as strong as the contract.")
         keep = [vgpr(r) for r in locs(c.get("vgpr_keep_inactive"))]
+        if inflight:
+            notes.append(INFLIGHT_NOTE.format(**inflight))
     return {
+        "inflight": inflight,
         "region": rid,
         "old": (old_pc, old_words, old_lines),
         "new": (new_pc, new_words, new_lines),
@@ -549,8 +750,18 @@ def render5(g, module, source):
     if g["vcanary"]:
         con += "\n  vgprCanary := [" + ", ".join(str(r) for r in g["vcanary"]) + "]"
     keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
+    # Memory in flight at the entry: the goal over `PreInflight` (any wait counters).
+    fl = bool(g.get("inflight"))
+    imp = "Inflight" if fl else "Basic"
+    pre = "(PreInflight contract)" if fl else "(Pre contract)"
+    inputs = "InputsOnlyInflight" if fl else "InputsOnly"
+    gdoc = ("From every state satisfying the contract's precondition with\n"
+            "memory in flight (`PreInflight`: any wait counters) both regions reach their exit, "
+            "and\nthe exit states permit the same live-out observations." if fl else
+            "From every state satisfying the contract's precondition both regions\n"
+            "reach their exit, and the exit states permit the same live-out observations.")
     return f"""-- SPDX-License-Identifier: MIT
-import RjIsa.Logic.Export.Cdna5.Basic
+import RjIsa.Logic.Export.Cdna5.{imp}
 
 /-!
 {body}
@@ -579,11 +790,11 @@ def contract : Contract where
 
 /-- The old region: entered at `oldBase`, left at its end. -/
 def rOld : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
-  Wave.Region.ofRange oldBase oldCode (Pre contract)
+  Wave.Region.ofRange oldBase oldCode {pre}
 
 /-- The new region. -/
 def rNew : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
-  Wave.Region.ofRange newBase newCode (Pre contract)
+  Wave.Region.ofRange newBase newCode {pre}
 
 /-- The contract's `frame_preserved`. -/
 def frameItems : List FrameItem := {lean_list(g['frame'], 4)}
@@ -591,22 +802,21 @@ def frameItems : List FrameItem := {lean_list(g['frame'], 4)}
 /-- The contract's `vgpr_keep_inactive`. -/
 def keepInactive : List Nat := {keep}
 
-/-- **The exported goal.** From every state satisfying the contract's precondition both regions
-reach their exit, and the exit states permit the same live-out observations. -/
-def goal : Prop := Equiv machine (Pre contract) (Obs contract) rOld rNew
+/-- **The exported goal.** {gdoc} -/
+def goal : Prop := Equiv machine {pre} (Obs contract) rOld rNew
 
 /-- The rest of the contract's entry relation: the old side's observation does not depend on
 the canaries (`relational`). -/
-def inputs : Prop := InputsOnly machine contract rOld
+def inputs : Prop := {inputs} machine contract rOld
 
 /-- The contract's frame clause: each side keeps `frameItems`. -/
 def frame : Prop :=
-  Preserves machine (Pre contract) frameItems rOld ∧
-    Preserves machine (Pre contract) frameItems rNew
+  Preserves machine {pre} frameItems rOld ∧
+    Preserves machine {pre} frameItems rNew
 
 /-- The contract's keep-inactive clause: off the entry EXEC, new's exit agrees with old's on
 `keepInactive`. -/
-def keep : Prop := KeepsInactive machine (Pre contract) keepInactive rOld rNew
+def keep : Prop := KeepsInactive machine {pre} keepInactive rOld rNew
 
 /-- The whole contract. -/
 def full : Prop := goal ∧ inputs ∧ frame ∧ keep
@@ -629,8 +839,9 @@ def sha(path):
 
 def cmd_export(a):
     case, results = load(a.case_dir)
-    rid = a.region or (all_regions(case)[0]["id"] if all_regions(case) else "r0")
     try:
+        rid = a.region or (region_to_prove(case, results) if a.arch == "cdna5" else
+                           all_regions(case)[0]["id"] if all_regions(case) else "r0")
         g = plan(case, results, rid, a.arch)
     except Refused as e:
         print(f"refused: {e}")
@@ -659,7 +870,8 @@ def cmd_scan(a):
                 try:
                     g = plan(case, results, reg["id"], a.arch)
                     rows.append((root, name, reg["id"], "exported",
-                                 f"{len(g['old'][1])}/{len(g['new'][1])} words"))
+                                 f"{len(g['old'][1])}/{len(g['new'][1])} words"
+                                 + (" (memory in flight: PreInflight)" if g["inflight"] else "")))
                 except Refused as e:
                     rows.append((root, name, reg["id"], "refused", str(e)))
     out = ["| run | function | region | export | detail |", "|---|---|---|---|---|"]
@@ -689,6 +901,7 @@ def cmd_gen(a):
     bad = []
     want = {}
     modules = []
+    inflight = []
     for e in man["entries"]:
         cdir = ROOT / e["case"]
         case, results = load(cdir)
@@ -696,23 +909,27 @@ def cmd_gen(a):
             h = sha(cdir / f)
             if h != e["sha256"][f]:
                 bad.append(f"{e['case']}/{f}: sha256 {h} is not the manifest's")
+        rid = e.get("region", "(rule)")
         try:
-            g = plan(case, results, e["region"], a.arch)
+            rid = entry_region(e, case, results, a.arch)
+            g = plan(case, results, rid, a.arch)
             got = None
         except Refused as ex:
             g, got = None, str(ex)
         if "refused" in e:
             if got is None or not got.startswith(e["refused"]):
-                bad.append(f"{e['case']} {e['region']}: expected refusal {e['refused']!r}, "
+                bad.append(f"{e['case']} {rid}: expected refusal {e['refused']!r}, "
                            f"got {got or 'an exported goal'}")
             continue
         if got is not None:
-            bad.append(f"{e['case']} {e['region']}: refused: {got}")
+            bad.append(f"{e['case']} {rid}: refused: {got}")
             continue
         src = {"title": e["title"], "case": e["case"] + "/case.json",
                "provenance": e.get("provenance", [])}
         want[gen_dir / f"{e['module']}.lean"] = render(g, e["module"], src, a.arch)
         modules.append(e["module"])
+        if g.get("inflight"):
+            inflight.append(e["module"])
     if a.arch == "cdna5":
         what = "gfx1250 rj_isa_diff goals (`tools/isadiff/export_lean.py --arch cdna5 gen`)"
     else:
@@ -742,6 +959,8 @@ def cmd_gen(a):
     for b in bad:
         print(b)
     n_ref = sum(1 for e in man["entries"] if "refused" in e)
+    for m in inflight:
+        print(f"{m}: memory in flight at the entry, goal over PreInflight (any wait counters)")
     print(f"{len(modules)} exported module(s), {n_ref} refusal(s) checked, {len(bad)} problem(s)")
     return 1 if bad else 0
 
@@ -758,14 +977,16 @@ def cmd_add(a):
         (dst / f).write_bytes(data)
         hashes[f] = hashlib.sha256(data).hexdigest()
     man = json.loads(manifest.read_text()) if manifest.exists() else {"entries": []}
-    e = {"case": str(dst.relative_to(ROOT)), "region": a.region, "sha256": hashes,
+    e = {"case": str(dst.relative_to(ROOT)), "region": a.region or "r0", "sha256": hashes,
          "provenance": a.provenance or []}
+    if a.region is None and a.arch == "cdna5":
+        del e["region"]
     if a.refused:
         e["refused"] = a.refused
     else:
         e["module"], e["title"] = a.module, a.title or a.module
     man["entries"] = [x for x in man["entries"]
-                      if (x["case"], x["region"]) != (e["case"], e["region"])] + [e]
+                      if (x["case"], x.get("region")) != (e["case"], e.get("region"))] + [e]
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(json.dumps(man, indent=1) + "\n")
     return 0
@@ -789,7 +1010,7 @@ def main(argv=None):
     d = sub.add_parser("add")
     d.add_argument("case_dir")
     d.add_argument("--name", required=True)
-    d.add_argument("--region", default="r0")
+    d.add_argument("--region")
     d.add_argument("--module")
     d.add_argument("--title")
     d.add_argument("--refused")

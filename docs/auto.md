@@ -26,7 +26,9 @@ hand-written kernel.
    assembles the two functions, runs analyze and test, and copies the case to
    `oracle/isadiff/cdna5/auto/<name>/`.
 2. **Manifest.** Add an entry to `oracle/isadiff/cdna5/auto/manifest.json` with these fields:
-   * `case`, `region`, `module`, `title`, `provenance`;
+   * `case`, `module`, `title`, `provenance`;
+   * optional `region`. Without it the entry proves the region rj_isa_diff's rule picks
+     (below, "Which region is proved");
    * optional `goal`: the cdna5 export's goal module, when `export_lean.py --arch cdna5` already
      exports the region, as it does for #247220;
    * optional `pr`;
@@ -86,6 +88,11 @@ Then the theorems:
 * `goal_holds : goal` and `keep_holds : keep`: the exported goal and its keep-inactive clause,
   through `goal_of_auto` (`goal_of_auto'` when a side writes a live-out cell) / `keep_of_auto`
   (`Export/Cdna5/Auto/Adapt.lean`).
+
+A region entered with memory in flight (below, "Memory in flight at the entry") has, in addition,
+`oldProg_wf` / `newProg_wf` (`ProgWF`: no write reads the wait counters) and `machineRel` (V5 on
+the wave machine for any inputs); its `goal_holds` / `keep_holds` go through `goal_of_autoI`
+(`goal_of_autoI'`) / `keep_of_autoI`.
 
 ## The layers
 
@@ -420,34 +427,34 @@ eaacf882) replaces a constant BFE offset by its low five bits. The scripts and i
   gfx1250 function. The case is named after the function, with `_gisel` for GlobalISel. A
   function with the same output in a second test file is listed in the provenance as an alias.
   All 18 cases test NO_MISMATCH_FOUND.
-* `add_entries.py` copies the cases to `oracle/isadiff/cdna5/pr251310/` and writes the manifest
-  entries.
+* `add_entries.py` copies the function cases to `oracle/isadiff/cdna5/pr251310/` and writes
+  their manifest entries. It skips the kernels.
+* `inflight.py` handles the four kernel cases. `run` re-cuts them from the listings in the tree,
+  prologue prefetch kept, with an rj_isa_diff that reports the MODE at the region entry, the
+  structured pending state and widened regions (rocjitsu 1e8824e185a6). Every case runs with
+  the same flags (`--function-mode 0xf0 --context 0`). `apply` checks the facts below, copies
+  the cases and writes their entries.
 
-The kernels raise three points.
+The kernels raise three points. Each is settled by the tool and the export, with no hand step.
 
 * **Entry MODE.** A kernel is tested as its body. Its prologue sets MODE.REPLAY_MODE (bit 25)
-  before every region, so the cases run at `--function-mode 0x020000f0`, and the theorems take
-  that MODE ("Exported goal").
-* **Prefetch in flight.** The gfx1250 entry prologue issues `global_prefetch_b8 v0, s[64:65]`,
-  which has no destination and is still in flight at the region entry. Its contract has pending
-  effects DISJOINT, which `export_lean.py` refuses, so the four faithful kernel entries are
-  expected FAILED.
-  * Each kernel case `<case>_noprefetch` deletes that one line on both sides. The region words
-    are byte-identical, and the contract differs only in pending effects (NONE) and its
-    `sources` text (`add_entries.py` checks both).
-  * Its theorem assumes that nothing is in flight at the region entry, as the tester's isolated
-    run does.
+  before every region. The cases run from the dispatch MODE 0xf0, as the functions do. The
+  tool folds the prologue's `s_setreg_imm32_b32` into the contract's MODE at the region entry,
+  0x020000f0 ("MODE at the entry"), and the theorems take that MODE ("Exported goal").
+* **Prefetch in flight.** The gfx1250 entry prologue issues `global_prefetch_b8 v0, s[64:65]`.
+  It has no destination and is still in flight at the region entry (pending effects DISJOINT).
+  The export takes it ("Memory in flight at the entry"): the goals state `PreInflight`, and
+  the modules also prove `machineRel`. The earlier `<case>_noprefetch` copies, whose listings
+  dropped that line, are removed.
 * **GlobalISel `s_or_b32`.** In GlobalISel `bfe_*32_arg_imm_arg`, the change is
-  `s_or_b32 s3, 59, s3` → `27`, and the next instruction `s_bfe_* s2, s2, s3` reads `s3`. A
-  region that ends at the `s_or_b32` has `s3` live-out, and the two sides differ there
-  (LOCAL_MISMATCH).
-  * The window `s_delay_alu; s_or_b32; s_bfe_*` is the manual region `m0`
-    (`--manual-region`). Its contract is the tool's (`build_region`), but its status is
-    ASSUMED: the boundaries are hand-chosen, and composition does not check the entry relation.
-  * With `--context 1`, the tool's own expansion variant `r0.ctx-b0f1` has the same words. Its
-    contract differs only in its status (ESTABLISHED), composition (HOLDS), and the entry
-    constraint `s3` known_zero 0x0000ffff (`ctx1/` beside each case).
-  * After the `s_bfe_*`, nothing reads `s3` or SCC (the provenance cites the listing lines).
+  `s_or_b32 s3, 59, s3` → `27`, and the next instruction `s_bfe_* s2, s2, s3` reads `s3`.
+  * The tool's `r0` is the `s_or_b32`. It has `s3` live-out, and the two sides differ there
+    (LOCAL_MISMATCH).
+  * `test` widens it to `r0.ctx-b0f1` (`s_or_b32; s_bfe_*`): NO_MISMATCH_FOUND, contract
+    ESTABLISHED, entry constraint `s3` known_zero 0x0000ffff.
+  * The entries name no region, so the region rule picks `r0.ctx-b0f1` ("Which region is
+    proved").
+  * The earlier hand-cut manual region `m0` and the `ctx1/` runs are removed.
 
 | module | old → new | dwords | result | time |
 |---|---|---|---|---|
@@ -455,20 +462,16 @@ The kernels raise three points.
 | `Pr251310_bfe_u32_offset_72_width_8` | `v_bfe_u32 v0, v0, 0x48, 8` → `v_bfe_u32 v0, v0, 8, 8` | 3 → 2 | PROVED | 15.1 s |
 | `Pr251310_v_bfe_i32_offset_72_width_8` | the same as `bfe_i32_offset_72_width_8` | 3 → 2 | PROVED | 13.9 s |
 | `Pr251310_v_bfe_u32_offset_72_width_8` | the same as `bfe_u32_offset_72_width_8` | 3 → 2 | PROVED | 15.4 s |
-| `Pr251310_s_bfe_i32_offset_72_width_8` | `s_bfe_i32 s2, s2, 0x80048` → `s_bfe_i32 s2, s2, 0x80008` (kernel) | 2 → 2 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_s_bfe_u32_offset_72_width_8` | `s_bfe_u32 s2, s2, 0x80048` → `s_bfe_u32 s2, s2, 0x80008` (kernel) | 2 → 2 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_s_bfe_i32_offset_72_width_8_noprefetch` | the same, without the prefetch | 2 → 2 | PROVED | 23.9 s |
-| `Pr251310_s_bfe_u32_offset_72_width_8_noprefetch` | the same, without the prefetch | 2 → 2 | PROVED | 22.2 s |
+| `Pr251310_s_bfe_i32_offset_72_width_8` | `s_bfe_i32 s2, s2, 0x80048` → `s_bfe_i32 s2, s2, 0x80008` (kernel, prefetch in flight) | 2 → 2 | PROVED | 22.4 s |
+| `Pr251310_s_bfe_u32_offset_72_width_8` | `s_bfe_u32 s2, s2, 0x80048` → `s_bfe_u32 s2, s2, 0x80008` (kernel, prefetch in flight) | 2 → 2 | PROVED | 22.5 s |
 | `Pr251310_bfe_i32_offset_72_width_8_gisel` | `v_bfe_i32 v0, v0, 0x48, 8` → `v_bfe_i32 v0, v0, 8, 8` | 3 → 2 | PROVED | 14.3 s |
 | `Pr251310_bfe_u32_offset_72_width_8_gisel` | `v_bfe_u32 v0, v0, 0x48, 8` → `v_bfe_u32 v0, v0, 8, 8` | 3 → 2 | PROVED | 14.2 s |
 | `Pr251310_v_bfe_i32_offset_72_width_8_gisel` | the same as `bfe_i32_offset_72_width_8_gisel` | 3 → 2 | PROVED | 15.0 s |
 | `Pr251310_v_bfe_u32_offset_72_width_8_gisel` | the same as `bfe_u32_offset_72_width_8_gisel` | 3 → 2 | PROVED | 14.1 s |
 | `Pr251310_v_bfe_i32_offset_32_width_8_gisel` | `v_bfe_i32 v0, v0, 32, 8` → `v_bfe_i32 v0, v0, 0, 8` | 2 → 2 | PROVED | 15.1 s |
 | `Pr251310_v_bfe_u32_offset_32_width_8_gisel` | `v_bfe_u32 v0, v0, 32, 8` → `v_bfe_u32 v0, v0, 0, 8` | 2 → 2 | PROVED | 14.1 s |
-| `Pr251310_bfe_i32_arg_imm_arg_gisel` | `s_delay_alu; s_or_b32 s3, 59, s3; s_bfe_i32 s2, s2, s3` → `27` (kernel, `m0`) | 3 → 3 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_bfe_u32_arg_imm_arg_gisel` | `s_delay_alu; s_or_b32 s3, 59, s3; s_bfe_u32 s2, s2, s3` → `27` (kernel, `m0`) | 3 → 3 | FAILED pending effects DISJOINT (expected) | 0.0 s |
-| `Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch` | the same, without the prefetch; live-out `s2` | 3 → 3 | PROVED | 21.5 s |
-| `Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch` | the same, without the prefetch; live-out `s2` | 3 → 3 | PROVED | 20.4 s |
+| `Pr251310_bfe_i32_arg_imm_arg_gisel` | `s_or_b32 s3, 59, s3; s_bfe_i32 s2, s2, s3` → `27` (kernel, prefetch in flight, `r0.ctx-b0f1`); live-out `s2` | 2 → 2 | PROVED | 18.8 s |
+| `Pr251310_bfe_u32_arg_imm_arg_gisel` | `s_or_b32 s3, 59, s3; s_bfe_u32 s2, s2, s3` → `27` (kernel, prefetch in flight, `r0.ctx-b0f1`); live-out `s2` | 2 → 2 | PROVED | 17.7 s |
 
 The closer facts of `Bfe.lean` ("Lane comparison") close the `V_BFE_I32` and `S_BFE` windows.
 The unsigned `V_BFE_U32` windows need only `lane_bfe_u32_eq`. `Bfe.lean` also states the PR's
@@ -557,6 +560,145 @@ nor a written live-out scalar gets no kernel.
   before.
 * **Checks.** `--check-kernels` checks the generated kernels' counters too.
 
+## Which region is proved
+
+A manifest entry (auto5's, or the cdna5 export's) that names a `region` proves that region.
+One without `region` proves the region of rj_isa_diff's consumer rule (rocjitsu
+`tools/isa_diff/docs/reference.md`, "Widened regions"), with no choice left to the manifest
+(`export_lean.region_to_prove`):
+
+* of the case's `regions` (not the widened ones, not the whole-function region), each region
+  whose result is `NO_MISMATCH_FOUND` is proved as it is;
+* a `LOCAL_MISMATCH` region with `widened_by` is covered by its widened region: the region
+  `test` wrote right after it (id `r<k>.ctx-b<B>f<F>`, `widens` the base id), the first
+  expansion variant without a mismatch, fewest added instructions first;
+* the rule must give exactly one region; otherwise the entry is refused ("N regions to prove by
+  rj_isa_diff's rule ...: the manifest entry must name one").
+
+A widened region is exported like any other; the export also checks that the base's
+`widened_by`, the result's `widens` and `widening.test_status` (`NO_MISMATCH_FOUND`) agree, and
+the goal's doc says which base region it widens, the base's verdict and first mismatch, and
+rj_isa_diff's `choice`. `export_lean.py --arch cdna5 export` without `--region`, and `add`
+without `--region`, use the same rule.
+
+## MODE at the entry
+
+`mode_old`/`mode_new` are the MODE at the region entry (rj_isa_diff folds every MODE writer
+before it; reference.md "MODE at region entry"). When some bit is unknown (after a call, or a
+`s_setreg` of a non-constant), the contract has `mode_unknown_old`/`mode_unknown_new`, and the
+export refuses the region with them: `MODE at the region entry not fully known
+(mode_unknown_old 0x...; mode_unknown_new 0x...): the goal needs the entry MODE`. This refusal
+comes before the region-status one (such a region is also `INCONCLUSIVE_MODE`). A known MODE
+goes into `contract.mode`, and the generated proofs need its VGPR-MSB field MODE[19:12] to be 0
+(`msb_of_mode`).
+
+## Memory in flight at the entry
+
+rj_isa_diff's contract says `pending_effects` `DISJOINT` when memory operations issued before
+the region may still be outstanding at its entry and none writes a location the region reads or
+writes (rocjitsu `tools/isa_diff/region_planner.cpp` `check_pending`). In the #251310 kernels
+that operation is the gfx1250 entry prologue's `global_prefetch_b8 v0, s[64:65]`.
+
+**When the export takes it.** `export_lean.py --arch cdna5` (and so `auto5.py`) exports such a
+region only when:
+
+* the contract carries rj_isa_diff's structured pending state, `pending_old` and `pending_new`
+  (one object per wait counter with a nonzero bound: `counter`, `count`, `kinds`, `dests`,
+  `vgpr_dests`, `unknown_effects`, `ops_complete`, and `ops`, every operation that may still be
+  outstanding on it with its own `pc`, `asm`, `kind`, `dests`, `vgpr_dests`,
+  `unknown_effects`), with exactly the schema's fields;
+* on both sides every counter object and every operation has `dests` and `vgpr_dests` empty and
+  `unknown_effects` false, every counter object has `ops_complete` true, and every operation's
+  mnemonic is in `INFLIGHT_OPS` (now `global_prefetch_b8` and `flat_prefetch_b8`, whose
+  abstraction is shown below: an operation without destinations can still fault, so
+  `noMemTrap` is justified per operation; another one joins only after the same check);
+* no region instruction waits on a counter (no `s_wait*` mnemonic on either side);
+* the rest of the contract is exportable as for `NONE` (in particular no memory reads or writes
+  in the region).
+
+Otherwise the refusal names the failing field (`pending effects DISJOINT:
+pending_old[0].vgpr_dests = 'v5': ...`). Older cases have only the analysis' free text. That
+text lists the SGPR and special-register destinations but never the VGPR ones
+(`describe_pending`, `region_planner.cpp:166-175`, prints `all_dests()`, not `all_vdests()`),
+so it cannot show that an operation writes no register: the export refuses them (`pending
+effects DISJOINT: no structured pending state; ...`). `CONFLICT` and `UNKNOWN` stay refused, and
+so does `NONE` with a structured pending state.
+
+The goal's doc and the `assume` field of `status.json` list, per side, the counters, kinds and
+operations in flight (for the #251310 kernels: every counter `<=1`, kind `prefetch`,
+`global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE` at the prologue's PC).
+
+**Issue level (the exported goal).** The goal states `PreInflight contract`
+(`RjIsa/Logic/Export/Cdna5/Inflight.lean`) in place of `Pre contract`:
+
+```lean
+structure PreInflight (k : Contract) (s : WaveState cfg) : Prop where
+  mode : s.mode = k.mode
+  issuable : RjIsa.Step.issuable s = true
+  noMemTrap : s.trap.pendingMemoryTrap = .none
+  writeMask : s.vgprWriteMaskView = cfg.laneMask
+  exec : k.execNonzero = true → s.execMask ≠ 0
+  cons : ∀ c ∈ k.constraints, holds s c
+  masks : ∀ p ∈ k.inputMasks, ∀ l < waveLanes, s.readCell (.vgpr p.1 l) &&& ~~~p.2 = 0
+
+theorem pre_iff_inflight (k : Contract) (s : WaveState cfg) :
+    Pre k s ↔ PreInflight k s ∧ s.wait = {}
+```
+
+What the issue-level state holds of an in-flight operation is the wait counters (`s.wait`) its
+tokens occupy; `Pre` pins them to 0 (`idle`), `PreInflight` leaves them arbitrary
+(`preInflight_wait`). `Ready`, which the V5 theorem starts from, does not read them, so
+`ready_of_preInflight` is `ready_of_pre` and `goal_of_autoI`, `goal_of_autoI'`, `keep_of_autoI`
+(`RjIsa/Logic/Export/Cdna5/Auto/Inflight.lean`) are the `Pre` adapters over `PreInflight`. The
+goals take the precondition's satisfiability as `preInflight_sat_of`: the contract's constraints
+are checked by evaluation (`holdsB`, `by decide`) on `satState`, a dispatched wave with the
+contract's MODE, so a contract with constraints (the widened #251310 region has `s3` known-zero
+`0x0000ffff` from `common_prefix_analysis`) is taken; input masks are not. The
+issue machine (`Logic.Cdna5.machine`) does not model an operation's completion; the goal assumes
+of it what the export checked: it writes no register (no destination), no memory the region
+reads (none in the region), and so only releases counters, on which no region instruction waits.
+`noMemTrap` stays: an in-flight operation raises no memory trap (the prefetch below). The goal
+module says so in its doc, and `status.json` records it (`assume`). `inputs` is
+`InputsOnlyInflight`; `frame` and `keep` are over `PreInflight` too.
+
+**Machine level (`machineRel`).** On the gfx1250 wave machine an in-flight request of the wave
+itself exists only while the wave is retained (`run := .vmRetry`,
+`RjIsa/Machine/Cdna5/Mem.lean:55-56`), so a running wave entering the region has none; the
+counters its earlier operations still hold are released by `Inputs.releases`
+(`RjIsa/Machine/Isa.lean:259`). The existing `machine` theorem takes no releases (`hrel : ∀ k,
+inp.releases k = []`). `machineRel` takes any inputs: a release at any step, before, inside or at
+the exit of the region. `Logic.Cdna5.Equiv.liftRel` (`RjIsa/Logic/Cdna5/MachineLiftRel.lean`,
+the cdna4 `Equiv.liftRel` ported to cdna5) lifts an `aluMachine` equivalence when each side is
+`WaitBlind`: its steps do not read the wait counters. `waitBlind_prog`
+(`RjIsa/Logic/Cdna5/Auto/MachineRel.lean`) gives that from `ProgOk` and `ProgWF` (every
+instruction's family writes are `WaitFree`, `waitFree_<family>`), and `mequiv_of_progs` is the
+generated proof's one call. The entry states are those of `MEquiv` (`MPre Ready`): any wait
+counters (neither `Ready` nor `Idle` constrains them) and no retained request (`Idle`); the
+observation is the wave's cells. Only in-flight entries get `machineRel`; the other modules are
+unchanged.
+
+**The operations allowed in flight: `global_prefetch_b8` (the #251310 kernels' prologue) and
+`flat_prefetch_b8`.** Each writes no register, occupies no counter and raises no trap, in both
+models:
+
+* Lean: `globalPrefetchB8Vglobal : Body := done []`
+  (`RjIsa/Exec/Families/Cdna5/Gen/Sctrl.lean:107-110`, table entry form 1602 at `:132`) and
+  `flatPrefetchB8Vflat : Body := done []` (`:97-100`, form 1507 at `:130`): no write, no wait
+  event, no memory request; neither form is a memory class (`isMemClass` false, no
+  `classMeta`), and both are plain issues (`PlainAlu`), the `wNone` family.
+* rocjitsu (e74d2436, `emulation/rocjitsu/lib/rocjitsu/src/rocjitsu`): no destination operand
+  (`isa/arch/amdgpu/generated/cdna5/vglobal.cpp:2890` and `vflat.cpp:2689`, `num_dst_ = 0`),
+  an empty `execute_impl` (`vglobal_exec.cpp:1849`, `vflat_exec.cpp:1665`), and the compute
+  unit treats a memory instruction without memory data as suppressed: no route callback,
+  wait-counter update or memory transaction (`vm/amdgpu/compute_unit.cpp:4084-4090`); its debug
+  probe needs that data too (`:3879-3881`); `track_memory_wait` (`:3610-3618`) and the other
+  `is_memory_wait_producer` uses before the execute (`:3506-3518`) only feed the diagnostic
+  scoreboard when wait checks are enabled, and `:3458` acts only on a shader export.
+
+So at the region entry of those kernels nothing the model tracks is outstanding from the
+prefetch; rj_isa_diff's static analysis still counts it on every counter (`loadcnt<=1 ...
+depctr<=1`), which `PreInflight` allows.
+
 ## CI: `scripts/ci_auto5.sh`
 
 1. cdna4 is unchanged: `export_lean.py --arch cdna4 gen --check` passes, and `v6_report.py --arch
@@ -571,9 +713,11 @@ nor a written live-out scalar gets no kernel.
    report line and forms for every entry (with the expected FAILED entry), and leaves the
    generated modules unchanged.
 6. `auto5.py negative`.
-7. The axioms of the generated theorems, the coverage instances (`Smoke.c<cls>`, VINT, SALU and
-   VFP), the mirror lemmas, the closer facts and the theorems of `Salu`, `SaluLanes`, `Cnd`,
-   `Cmp`, `Carry` and `Vfp` are only `propext`, `Classical.choice` and `Quot.sound`.
+7. The axioms of the generated theorems (`machineRel` of the in-flight entries included), the
+   coverage instances (`Smoke.c<cls>`, VINT, SALU and VFP), the mirror lemmas, the closer facts,
+   the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry` and `Vfp`, and those of the
+   in-flight layer (`MachineLiftRel`, `Auto/MachineRel`, `Export/Cdna5/Inflight`,
+   `Export/Cdna5/Auto/Inflight`) are only `propext`, `Classical.choice` and `Quot.sound`.
 
 The kernels run in `scripts/ci_v5_cdna5.sh` (`v6_kernels5.sh`, `--check-kernels`), and the V6
 verdicts are checked by its `v6_report.py --arch cdna5 --check`.

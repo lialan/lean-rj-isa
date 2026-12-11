@@ -881,17 +881,9 @@
   "status": "PROVED"
  },
  "Pr251310_bfe_i32_arg_imm_arg_gisel": {
-  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
-  "seconds": 0.0,
-  "status": "FAILED"
- },
- "Pr251310_bfe_i32_arg_imm_arg_gisel_noprefetch": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT, no destinations; old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)): goal over PreInflight (any wait counters), machineRel for any inputs",
   "forms": {
    "new": [
-    [
-     143,
-     1
-    ],
     [
      212,
      1
@@ -903,10 +895,6 @@
    ],
    "old": [
     [
-     143,
-     1
-    ],
-    [
      212,
      1
     ],
@@ -917,7 +905,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 21.5,
+  "seconds": 18.8,
   "status": "PROVED"
  },
  "Pr251310_bfe_i32_offset_72_width_8": {
@@ -959,17 +947,9 @@
   "status": "PROVED"
  },
  "Pr251310_bfe_u32_arg_imm_arg_gisel": {
-  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
-  "seconds": 0.0,
-  "status": "FAILED"
- },
- "Pr251310_bfe_u32_arg_imm_arg_gisel_noprefetch": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT, no destinations; old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)): goal over PreInflight (any wait counters), machineRel for any inputs",
   "forms": {
    "new": [
-    [
-     143,
-     1
-    ],
     [
      212,
      1
@@ -981,10 +961,6 @@
    ],
    "old": [
     [
-     143,
-     1
-    ],
-    [
      212,
      1
     ],
@@ -995,7 +971,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 20.4,
+  "seconds": 17.7,
   "status": "PROVED"
  },
  "Pr251310_bfe_u32_offset_72_width_8": {
@@ -1037,11 +1013,7 @@
   "status": "PROVED"
  },
  "Pr251310_s_bfe_i32_offset_72_width_8": {
-  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
-  "seconds": 0.0,
-  "status": "FAILED"
- },
- "Pr251310_s_bfe_i32_offset_72_width_8_noprefetch": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT, no destinations; old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)): goal over PreInflight (any wait counters), machineRel for any inputs",
   "forms": {
    "new": [
     [
@@ -1057,15 +1029,11 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 23.9,
+  "seconds": 22.4,
   "status": "PROVED"
  },
  "Pr251310_s_bfe_u32_offset_72_width_8": {
-  "line": "FAILED pending effects DISJOINT: memory in flight at the entry",
-  "seconds": 0.0,
-  "status": "FAILED"
- },
- "Pr251310_s_bfe_u32_offset_72_width_8_noprefetch": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT, no destinations; old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)): goal over PreInflight (any wait counters), machineRel for any inputs",
   "forms": {
    "new": [
     [
@@ -1081,7 +1049,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 22.2,
+  "seconds": 22.5,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_i32_offset_32_width_8_gisel": {

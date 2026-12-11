@@ -257,7 +257,7 @@ def main(argv=None):
     want = {}
     for e in proved():
         case, results = export_lean.load(ROOT / e["case"])
-        rid = e.get("region", "r0")
+        rid = export_lean.entry_region(e, case, results)
         g = export_lean.plan(case, results, rid, "cdna5")
         reg = next(r for r in export_lean.all_regions(case) if r.get("id") == rid)
         try:
