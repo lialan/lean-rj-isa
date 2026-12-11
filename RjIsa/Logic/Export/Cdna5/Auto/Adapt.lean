@@ -8,6 +8,9 @@ import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.PermK
 import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
+import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.PermFb
+import RjIsa.Logic.Cdna5.Auto.PermFbK
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -70,6 +73,11 @@ theorem nw_wVfpB {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
 theorem nw_wPerm {W : Footprint} (cross : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
     (a k1 k2 : Nat) :
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wPerm cross r a k1 k2 s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+theorem nw_wPermFb {W : Footprint} (cross fi : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (a k1 k2 : Nat) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wPermFb cross fi r a k1 k2 s) :=
   fun _ => nw_vWrites r _ _ _ hW
 
 theorem nw_wNone {W : Footprint} :
@@ -183,6 +191,24 @@ theorem nw_wMovk {W : Footprint} {k : Nat} (hW : W (.sgpr k) = true) (v : BitVec
 theorem nw_wRfl {W : Footprint} {k : Nat} (hW : W (.sgpr k) = true) (a : SrcK) :
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wRfl k a s) :=
   fun _ => nw_sgprWord hW _
+
+theorem nw_wPermFbK {W : Footprint} (cross fi : Bool) {r : Nat}
+    (hW : ∀ l, W (.vgpr r l) = true) (a : Nat) (k₁ k₂ : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false →
+      Loc.cell x ∉ writeSet (wPermFbK cross fi r a k₁ k₂ s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+theorem nw_wVopd {W : Footprint} {rx ry : Nat} (hX : ∀ l, W (.vgpr rx l) = true)
+    (hY : ∀ l, W (.vgpr ry l) = true) (Fx : BitVec 32 → BitVec 32 → BitVec 32) (ax bx : SrcK)
+    (Fy : BitVec 32 → BitVec 32 → BitVec 32) (ay by' : SrcK) :
+    ∀ (s : WaveState cfg) y, W y = false →
+      Loc.cell y ∉ writeSet (wVopd rx Fx ax bx ry Fy ay by' s) := by
+  intro s y hy hm
+  unfold wVopd at hm
+  rw [writeSet_append, List.mem_append] at hm
+  rcases hm with hm | hm
+  · exact nw_vWrites rx _ _ _ hX y hy hm
+  · exact nw_vWrites ry _ _ _ hY y hy hm
 
 /-- The issue at word `k` writes plain cells inside `W`. -/
 def StepAtA (b : BitVec 64) (code : Array (BitVec 32)) (W : Footprint) (k n : Nat) : Prop :=

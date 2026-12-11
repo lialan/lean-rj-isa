@@ -228,6 +228,12 @@ import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.Bfe
+import RjIsa.Logic.Cdna5.Auto.PermFb
+import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.PermK
+import RjIsa.Logic.Cdna5.Auto.Movk
+import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
+import RjIsa.Logic.Cdna5.Auto.PermFbK
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Export.Cdna5.Auto.Mode
 -- auto5:begin (tools/isadiff/auto5.py writes this block)
@@ -258,6 +264,10 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_movk_sext
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mul_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_or3_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_or_sgpr_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_bc_const_copy
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_bc_copy
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_fi_bc
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_fi_bc_const
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_permlane_const_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_permlane_uniform_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_permlanex16_literal_sel
@@ -273,6 +283,9 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_shift_mask
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_addneg
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_subrev
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vfp_add_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_bitop2
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_mov_pair
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_pre_issue_read
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add3_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add_reassoc
@@ -301,6 +314,10 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_movk_sext
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mul_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_or3_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_or_sgpr_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_bc_const_copy
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_bc_copy
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_fi_bc
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_fi_bc_const
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_permlane_const_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_permlane_uniform_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_permlanex16_literal_sel
@@ -317,6 +334,9 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_shift_mask
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_sub_addneg
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_sub_subrev
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vfp_add_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_bitop2
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_mov_pair
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_pre_issue_read
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_bfe_i32_arg_imm_arg_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_bfe_i32_offset_72_width_8

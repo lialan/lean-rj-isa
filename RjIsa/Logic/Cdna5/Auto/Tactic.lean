@@ -8,6 +8,9 @@ import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.Bfe
 import RjIsa.Logic.Cdna5.Auto.PermK
 import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
+import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.PermFb
+import RjIsa.Logic.Cdna5.Auto.PermFbK
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -26,10 +29,13 @@ cannot close the lane, it fails with the residual goal. The SALU, `V_CNDMASK_B32
 carry writes (`wSalu`, `wCnd`, `wCmp`, `wCarry`) go through the same set; `cell_equiv` compares a
 written live-out SGPR, VCC or SCC (the STATUS cell) the same way. The FP32 binary VFP writes
 (`wVfpB`) keep the entry's lane value (`vfpLane`) and rewrite its inputs (the MODE controls,
-EXEC and the source lanes), so two calls of the same entry on the same inputs compare equal.
-PERMLANE16/X16 with constant selectors (`wPermK`), `S_MOVK_I32` (`wMovk`, the sign-extended
-literal) and `V_READFIRSTLANE_B32` (`wRfl`, the source at `firstLane` of EXEC, below 32 by
-`firstLane_lt`) go through the same set.
+EXEC and the source lanes), so two calls of the same entry on the same inputs compare equal. A
+VOPD pair (`wVopd`) is its two slots' `wBinary` writes, X then Y, with the move and BITOP2 lane
+functions unfolded (`movL`, `bitop2L`). PERMLANE16/X16 with FI or BOUND_CTRL (`wPermFb`) writes
+every EXEC lane with its source lane's value or zero (`permValFb`). PERMLANE16/X16 with constant
+selectors, without (`wPermK`) or with FI or BOUND_CTRL (`wPermFbK`, `permValFbK`), `S_MOVK_I32`
+(`wMovk`, the sign-extended literal) and `V_READFIRSTLANE_B32` (`wRfl`, the source at
+`firstLane` of EXEC, below 32 by `firstLane_lt`) go through the same set.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto
@@ -116,8 +122,8 @@ macro_rules
       okWrite_vccHi0, icmp_greater_swap, icmp_greaterEqual_swap, icmp_equal_comm,
       icmp_notEqual_comm, wCarry, plainW_append_iff, cyLane_add_comm, cyLane_subrev, wVfpB,
       vfpFlags, lane_bfe_i32_eq, bfeU_eq_field, bfeI_eq_field, or_and_field, field_and_or,
-      wPermK, wMovk, wRfl, firstLane_lt,
-      *])
+      wPermK, wMovk, wRfl, firstLane_lt, wPermFbK, permValFbK,
+      wVopd, movL, bitop2L, wPermFb, permValFb, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
 residual goal. -/

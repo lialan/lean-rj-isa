@@ -1,0 +1,14 @@
+{
+ "name": "neg_perm_bc_const_sel",
+ "title": "negative check of perm_bc_const_copy: wrong lanes: the new side's high selector is 2, not 1",
+ "old": [
+  "v_mov_b32_e32 v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_permlane16_b32 v0, v0, 0x76543210, 1 op_sel:[0,1]"
+ ],
+ "new": [
+  "v_permlane16_b32 v0, v1, 0x76543210, 2 op_sel:[0,1]"
+ ],
+ "entry_vgprs": 2,
+ "negative": true
+}

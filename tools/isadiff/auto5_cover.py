@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Which gfx1250 VINT, SALU and VFP classes the automated region proofs cover (docs/auto.md).
+"""Which gfx1250 VINT, SALU and VFP classes and VOPD slot operations the automated region proofs
+cover (docs/auto.md).
 
 Every VINT class (inventory/isa/cdna5/families.json) is listed in
 oracle/isadiff/cdna5/auto/coverage.json, covered or excluded with a reason. A class whose
@@ -19,7 +20,11 @@ or a 64-bit spelling; the SALU family, `RjIsa.Logic.Cdna5.Auto.Salu`) and listed
 `salu_classes`. Every VFP class whose generated body makes the FP32 binary call
 (`arith:execute_float_binary32`, `auto5.vfp_calls`) is sampled as `v1` from `v2`, `v3` (the VFP
 family, `RjIsa.Logic.Cdna5.Auto.Vfp`); the other VFP classes are excluded by call shape; all are
-listed under `vfp_classes`. `families` counts, per issue family, the classes it covers among
+listed under `vfp_classes`. The dual-issue class VOPD (class 0) is listed per slot operation
+under `vopd_slots`: each of the 26 slot operations is sampled in the X slot beside a
+`v_dual_mov_b32` Y slot (`v1` from `v2`, `v3`; the Y slot when llvm-mc takes the operation only
+there), and the VOPD family (`RjIsa.Logic.Cdna5.Auto.Vopd`) covers it or refuses it.
+`families` counts, per issue family, the classes (for `vopd`: the slot operations) it covers among
 those of its shapes, and the reasons of the others.
 
   auto5_cover.py gen --llvm-bin DIR    assemble the samples, describe, elaborate the instances,
@@ -200,11 +205,67 @@ def vfp_asms(mn, enc):
     return [f"{mn.lower()}{s} v1, v2, v3" for s in sfx]
 
 
+def vopd_ops():
+    """{slot opcode: operation} of the VOPD slot switch (`Glue.Cdna5.Vopd.op*`): the slots the
+    VOPD family takes, the FP slots and CNDMASK (`auto5.VOPD_SLOTS`, `auto5.VOPD_FP_SLOTS`)."""
+    ops = {op: mn[len("v_dual_"):] for op, (mn, _, _) in auto5.VOPD_SLOTS.items()}
+    ops.update(auto5.VOPD_FP_SLOTS)
+    ops[9] = "cndmask_b32"
+    return dict(sorted(ops.items()))
+
+
+# Sample operands of the VOPD slot operations whose operands differ from `v1, v2, v3`.
+VOPD_OPERANDS = {"mov_b32": "v1, v2", "fmaak_f32": "v1, v2, v3, 0x1234",
+                 "fmamk_f32": "v1, v2, 0x1234, v3", "fma_f32": "v1, v2, v3, v4",
+                 "bitop2_b32": "v1, v2, v3 bitop3:0x6c",
+                 "fma_f64": "v[2:3], v[4:5], v[6:7], v[8:9]"}
+
+
+def vopd_asms(name):
+    """Spellings of a VOPD slot operation's sample: in X beside a move, then in Y after one."""
+    if name.endswith("_f64"):
+        ops, mate = VOPD_OPERANDS.get(name, "v[2:3], v[4:5], v[6:7]"), "v_dual_mov_b32 v1, v10"
+    else:
+        ops = VOPD_OPERANDS.get(name, "v1, v2, v3")
+        mate = "v_dual_mov_b32 v6, v5" if name == "fma_f32" else "v_dual_mov_b32 v4, v5"
+    s = f"v_dual_{name} {ops}"
+    return [f"{s} :: {mate}", f"{mate} :: {s}"]
+
+
+def sampled_vopd(recorded=None, llvm_bin=None, reasons=None):
+    """The sample rows of the VOPD slot operations: assembled, or as recorded."""
+    rows = []
+    for op, name in vopd_ops().items():
+        key = f"vopd{op}"
+        base = {"cls": 0, "key": key, "op": op, "mnemonic": f"V_DUAL_{name.upper()}",
+                "encoding": "VOPD", "shape": "vopd"}
+        if recorded is not None:
+            if key not in recorded:
+                raise Error(f"coverage.json has no VOPD sample for slot operation {op}")
+            if recorded[key] is None:
+                rows.append(dict(base, status="excluded", reason=reasons[key]))
+                continue
+            asm, words = recorded[key]
+        else:
+            try:
+                asm, words = assemble_any(llvm_bin, vopd_asms(name))
+            except Error as ex:
+                rows.append(dict(base, status="excluded", reason=f"no sample instruction ({ex})"))
+                continue
+        rows.append(dict(base, asm=asm, words=words))
+    return rows
+
+
+def rkey(r):
+    """A sample row's key: its class id, or `vopd<op>` for a VOPD slot operation."""
+    return r.get("key", r["cls"])
+
+
 # Issue families of the shapes (VINT) and the SALU classes, for the per-family counts.
 FAMILY_OF = {"unary": "lanewise", "binary": "lanewise", "ternary": "lanewise",
              "permlane16": "permlane16", "permlane16_x": "permlane16", "nop": "empty",
              "cmp": "compare", "carry": "carry", "cndmask": "cndmask", "salu": "salu",
-             "vfp": "vfp", "readLane": "readfirstlane"}
+             "vfp": "vfp", "vopd": "vopd", "readLane": "readfirstlane"}
 
 
 def assemble_any(llvm_bin, asms):
@@ -230,21 +291,21 @@ def assemble(llvm_bin, asm):
 
 
 def describe_samples(rows):
-    """{class id: describe object} for the sampled classes (one describe run)."""
+    """{row key (`rkey`): describe object} for the sampled rows (one describe run)."""
     words, start = [], {}
     for r in rows:
         if "words" not in r:
             continue
-        start[len(words)] = r["cls"]
+        start[len(words)] = r
         words += [int(w, 16) for w in r["words"]]
     out = {}
     for i in auto5.describe(words):
-        cls = start.get(i["k"])
-        if cls is None:
+        r = start.get(i["k"])
+        if r is None:
             raise Error(f"describe: instruction at word {i['k']} is not a sample start")
-        if "error" in i or i.get("cls") != cls:
-            raise Error(f"describe: the sample of class {cls} decodes as {i}")
-        out[cls] = i
+        if "error" in i or i.get("cls") != r["cls"]:
+            raise Error(f"describe: the sample of {rkey(r)} decodes as {i}")
+        out[rkey(r)] = i
     return out
 
 
@@ -253,7 +314,7 @@ def classify(rows, desc):
     for r in rows:
         if "words" not in r:
             continue
-        i = dict(desc[r["cls"]], k=0)
+        i = dict(desc[rkey(r)], k=0)
         r["bytes"] = ((i.get("vint") or {}).get("mods") or {}).get("bytes")
         try:
             w, proof, _ = auto5.family(i, r["asm"], "sample")
@@ -271,8 +332,11 @@ def smoke_text(rows):
             continue
         code = "#[" + ", ".join(f"0x{int(w, 16):x}#32" for w in r["words"]) + "]"
         stmt = auto5.fill(f"InstOk b {code} 0 {r['n']} {r['writes']}", 4, 6)
-        thms.append(f"/-- `{r['asm']}` (class {r['cls']}, {r['mnemonic']} {r['encoding']}) -/\n"
-                    f"theorem c{r['cls']} (b : BitVec 64) :\n{stmt} :=\n"
+        what = (f"class 0 VOPD, slot operation {r['op']} {r['mnemonic']}" if "op" in r else
+                f"class {r['cls']}, {r['mnemonic']} {r['encoding']}")
+        name = r["key"] if "key" in r else f"c{r['cls']}"
+        thms.append(f"/-- `{r['asm']}` ({what}) -/\n"
+                    f"theorem {name} (b : BitVec 64) :\n{stmt} :=\n"
                     f"{auto5.fill(r['proof'])}\n")
     body = "\n".join(thms)
     return f"""-- SPDX-License-Identifier: MIT
@@ -281,11 +345,11 @@ import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
 
 /-!
-# Automated region proofs on gfx1250: one instance per covered VINT, SALU and VFP class
+# Automated region proofs on gfx1250: one instance per covered class and VOPD slot operation
 
-For every VINT, SALU and VFP class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the
-`InstOk` of its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for
-it in a corpus pair.
+For every VINT, SALU and VFP class and every VOPD slot operation
+oracle/isadiff/cdna5/auto/coverage.json lists as covered, the `InstOk` of its sample instruction,
+proved by the family lemma tools/isadiff/auto5.py picks for it in a corpus pair.
 -/
 
 set_option maxRecDepth 100000
@@ -301,11 +365,11 @@ end RjIsa.Logic.Export.Cdna5.Auto.Smoke
 """
 
 
-def family_counts(vint, salu, vfp):
+def family_counts(vint, salu, vfp, vopd):
     """{family: {classes, covered, misses: {reason: count}}} over the VINT entries of the shapes
-    with an issue family, the SALU entries and the VFP entries."""
+    with an issue family, the SALU entries, the VFP entries and the VOPD slot operations."""
     fams = collections.OrderedDict()
-    for es in (vint, salu, vfp):
+    for es in (vint, salu, vfp, vopd):
         for e in es:
             f = FAMILY_OF.get(e["shape"])
             if f is None:
@@ -324,11 +388,13 @@ def family_counts(vint, salu, vfp):
 
 
 def salu_json(srows):
-    """The coverage entries of the SALU or VFP sample rows."""
+    """The coverage entries of the SALU, VFP or VOPD sample rows."""
     out = []
     for r in srows:
-        e = {"cls": r["cls"], "mnemonic": r["mnemonic"], "encoding": r["encoding"],
-             "shape": r["shape"]}
+        e = {"cls": r["cls"]}
+        if "op" in r:
+            e["op"] = r["op"]
+        e.update(mnemonic=r["mnemonic"], encoding=r["encoding"], shape=r["shape"])
         if "call" in r:
             e["call"] = r["call"]
         if "words" in r:
@@ -342,7 +408,7 @@ def salu_json(srows):
     return out
 
 
-def coverage_json(classes, rows, srows, vfrows):
+def coverage_json(classes, rows, srows, vfrows, vdrows):
     by = {r["cls"]: r for r in rows}
     out, fams, total = [], collections.Counter(), collections.Counter()
     eligible = collections.Counter()
@@ -366,6 +432,7 @@ def coverage_json(classes, rows, srows, vfrows):
         out.append(e)
     salu = salu_json(srows)
     vfp = salu_json(vfrows)
+    vopd = salu_json(vdrows)
     for e in salu + vfp:
         if e["status"] == "covered":
             fams[e["family"]] += 1
@@ -377,9 +444,11 @@ def coverage_json(classes, rows, srows, vfrows):
             "salu_covered": sum(e["status"] == "covered" for e in salu),
             "vfp_classes_total": len(vfp),
             "vfp_covered": sum(e["status"] == "covered" for e in vfp),
+            "vopd_slots_total": len(vopd),
+            "vopd_slots_covered": sum(e["status"] == "covered" for e in vopd),
             "covered_by_family": dict(sorted(fams.items())),
-            "families": family_counts(out, salu, vfp), "classes": out, "salu_classes": salu,
-            "vfp_classes": vfp}
+            "families": family_counts(out, salu, vfp, vopd), "classes": out, "salu_classes": salu,
+            "vfp_classes": vfp, "vopd_slots": vopd}
 
 
 def sampled_salu(sclasses, recorded=None, llvm_bin=None, reasons=None):
@@ -459,15 +528,16 @@ def sampled(classes, recorded=None, llvm_bin=None, reasons=None):
 
 
 def failing_theorems(out):
-    """{class id: first error} of an elaboration of Smoke.lean."""
+    """{row key: first error} of an elaboration of Smoke.lean."""
     bad = {}
     text = SMOKE.read_text().split("\n")
     for m in re.finditer(r":(\d+):\d+: error: (.*?)(?=\n\S+\.lean:\d+:\d+: |\Z)", out, re.S):
         ln = int(m.group(1))
         for j in range(ln - 1, -1, -1):
-            t = re.match(r"theorem c(\d+)", text[j])
+            t = re.match(r"theorem (c|vopd)(\d+)", text[j])
             if t:
-                bad.setdefault(int(t.group(1)), " ".join(m.group(2).split())[:300])
+                key = int(t.group(2)) if t.group(1) == "c" else f"vopd{t.group(2)}"
+                bad.setdefault(key, " ".join(m.group(2).split())[:300])
                 break
     return bad
 
@@ -477,7 +547,8 @@ def cmd_gen(a):
     vrows = sampled(classes, llvm_bin=a.llvm_bin)
     srows = sampled_salu(salu_classes(), llvm_bin=a.llvm_bin)
     frows = sampled_vfp(vfp_classes(), llvm_bin=a.llvm_bin)
-    rows = vrows + srows + frows
+    drows = sampled_vopd(llvm_bin=a.llvm_bin)
+    rows = vrows + srows + frows + drows
     classify(rows, describe_samples(rows))
     SMOKE.write_text(smoke_text(rows))
     ok, out, secs = auto5.run_lean(SMOKE)
@@ -486,20 +557,22 @@ def cmd_gen(a):
         if not bad:
             raise Error(f"Smoke.lean does not elaborate: {out[:600]}")
         for r in rows:
-            if r["cls"] in bad:
+            if rkey(r) in bad:
                 r.update(status="excluded", reason=f"instance does not elaborate: {bad[r['cls']]}")
         SMOKE.write_text(smoke_text(rows))
         ok, out, secs = auto5.run_lean(SMOKE)
         if not ok:
             raise Error(f"Smoke.lean does not elaborate after dropping {sorted(bad)}: {out[:600]}")
-    cov = coverage_json(classes, vrows, srows, frows)
+    cov = coverage_json(classes, vrows, srows, frows, drows)
     COVERAGE.write_text(json.dumps(cov, indent=1) + "\n")
     fam = ", ".join(f"{f} {d['covered']}/{d['classes']}" for f, d in cov["families"].items())
     print(f"auto5_cover gen: {cov['eligible_same_shape_covered']} of "
           f"{cov['eligible_same_shape']} eligible same-shape classes, {cov['covered']} of "
           f"{cov['vint_classes']} VINT classes, {cov['salu_covered']} of "
           f"{cov['salu_classes_total']} SALU classes, {cov['vfp_covered']} of "
-          f"{cov['vfp_classes_total']} VFP classes covered ({fam}), Smoke.lean {secs:.0f}s")
+          f"{cov['vfp_classes_total']} VFP classes, {cov['vopd_slots_covered']} of "
+          f"{cov['vopd_slots_total']} VOPD slot operations covered ({fam}), "
+          f"Smoke.lean {secs:.0f}s")
     return 0
 
 
@@ -507,24 +580,26 @@ def cmd_check(a):
     classes = vint_classes()
     old = json.loads(COVERAGE.read_text())
     olds = old.get("salu_classes", []) + old.get("vfp_classes", [])
-    recorded = {e["cls"]: (e["asm"], e["words"]) if "words" in e else None
-                for e in old["classes"] + olds if e["shape"] in OPERANDS or e["shape"] in MASK
-                or e["shape"] in ("salu", "vfp")}
-    reasons = {e["cls"]: e.get("reason", "") for e in old["classes"] + olds}
+    vopds = [dict(e, key=f"vopd{e['op']}") for e in old.get("vopd_slots", [])]
+    recorded = {rkey(e): (e["asm"], e["words"]) if "words" in e else None
+                for e in old["classes"] + olds + vopds if e["shape"] in OPERANDS
+                or e["shape"] in MASK or e["shape"] in ("salu", "vfp", "vopd")}
+    reasons = {rkey(e): e.get("reason", "") for e in old["classes"] + olds + vopds}
     rows = sampled(classes, recorded=recorded, reasons=reasons)
     srows = sampled_salu(salu_classes(), recorded=recorded, reasons=reasons)
     frows = sampled_vfp(vfp_classes(), recorded=recorded, reasons=reasons)
-    every = rows + srows + frows
+    drows = sampled_vopd(recorded=recorded, reasons=reasons)
+    every = rows + srows + frows + drows
     classify(every, describe_samples(every))
     # Instances gen dropped because they did not elaborate stay dropped (Smoke is built by CI).
-    for e in old["classes"] + olds:
+    for e in old["classes"] + olds + vopds:
         if e.get("reason", "").startswith("instance does not elaborate"):
-            r = next(r for r in every if r["cls"] == e["cls"])
+            r = next(r for r in every if rkey(r) == rkey(e))
             r.update(status="excluded", reason=e["reason"])
     bad = []
     if SMOKE.read_text() != smoke_text(every):
         bad.append(str(SMOKE.relative_to(ROOT)))
-    if COVERAGE.read_text() != json.dumps(coverage_json(classes, rows, srows, frows),
+    if COVERAGE.read_text() != json.dumps(coverage_json(classes, rows, srows, frows, drows),
                                           indent=1) + "\n":
         bad.append(str(COVERAGE.relative_to(ROOT)))
     if bad:
@@ -532,7 +607,9 @@ def cmd_check(a):
         return 1
     print(f"auto5_cover check: {old['covered']} of {old['vint_classes']} VINT classes, "
           f"{old['salu_covered']} of {old['salu_classes_total']} SALU classes, "
-          f"{old['vfp_covered']} of {old['vfp_classes_total']} VFP classes covered")
+          f"{old['vfp_covered']} of {old['vfp_classes_total']} VFP classes, "
+          f"{old.get('vopd_slots_covered', 0)} of {old.get('vopd_slots_total', 0)} VOPD slot "
+          "operations covered")
     return 0
 
 
