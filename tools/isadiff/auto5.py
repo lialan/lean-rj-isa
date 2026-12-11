@@ -21,7 +21,8 @@ index and every generated module: isalint and scripts/ci_logic.sh cover them thr
 Commands (run on nod, from the repository root):
 
   auto5.py prove [--only M ...] [--manifest F] [--out-status F]
-      generate, elaborate each proof module (`lake env lean`), print one line per entry:
+      generate, build each proof module's imports and elaborate it (`lake env lean`), print
+      one line per entry:
       PROVED (elaboration time), FAILED instruction k <mnemonic>: <reason>, or FAILED compare
       <live-out>: <residual goal>; write the status file (default
       oracle/isadiff/cdna5/auto/status.json), keep the modules that prove and the index
@@ -86,8 +87,29 @@ def lean_env():
     return env
 
 
+_BUILT = set()
+
+
+def build_imports(text):
+    """`lake build` the project modules @p text imports (each once per run): `lake env lean`
+    loads whatever .olean files exist, so a missing one fails and a stale one (built at an
+    older commit) can change the verdict. Returns the build output on failure, else None."""
+    mods = [m for m in re.findall(r"^import (RjIsa\S*)\s*$", text, re.M) if m not in _BUILT]
+    if not mods:
+        return None
+    p = subprocess.run(["lake", "build", *mods], cwd=ROOT, env=lean_env(),
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        return p.stdout + p.stderr
+    _BUILT.update(mods)
+    return None
+
+
 def run_lean(path):
-    """Elaborate one file; (ok, output, seconds)."""
+    """Build the file's imports, then elaborate it; (ok, output, seconds of the elaboration)."""
+    err = build_imports(Path(path).read_text())
+    if err is not None:
+        return False, f"lake build of the imports failed:\n{err[-2000:]}", 0.0
     t0 = time.monotonic()
     p = subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT, env=lean_env(),
                        capture_output=True, text=True)
