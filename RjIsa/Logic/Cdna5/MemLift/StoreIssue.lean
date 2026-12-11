@@ -1,0 +1,175 @@
+-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Cdna5.MemLift.Store
+import RjIsa.Verify.ExecVint
+import RjIsa.Verify.OperandCdna5
+import RjIsa.Verify.Operand
+
+/-!
+# Scratch: global store issue
+-/
+
+set_option maxRecDepth 100000
+
+namespace RjIsa.Logic.Cdna5.MemLift
+
+open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Glue.Mem
+open RjIsa.Verify.MachineMem (Scripted DataOk mem_lanesOf)
+
+/-! ## The bytes of a store -/
+
+/-- Byte `j` of lane `l`'s data of a store from the VGPRs at `R`: byte `j % 4` of VGPR
+`R + j / 4`. -/
+def laneByte (s : WaveState cfg) (R l j : Nat) : BitVec 8 :=
+  BitVec.ofNat 8 ((s.readCell (.vgpr (R + j / 4) l)).toNat >>> (8 * (j % 4)))
+
+/-- The bytes after a store of `size` bytes at `A` from every lane of `E`, in lane order: byte
+`j` of the range from lane `l` is `byte l j`. -/
+def storeMem (M : Nat → BitVec 8) (E : BitVec 64) (A size : Nat)
+    (byte : Nat → Nat → BitVec 8) : Nat → BitVec 8 :=
+  (Lanes.lanesOf E.toNat 32).foldl
+    (fun g l x => if A ≤ x ∧ x < A + size then byte l (x - A) else g x) M
+
+theorem storeMem_out {M : Nat → BitVec 8} {E : BitVec 64} {A size : Nat}
+    {byte : Nat → Nat → BitVec 8} {x : Nat} (hx : ¬ (A ≤ x ∧ x < A + size)) :
+    storeMem M E A size byte x = M x := by
+  unfold storeMem
+  generalize Lanes.lanesOf E.toNat 32 = ls
+  induction ls generalizing M with
+  | nil => rfl
+  | cons l ls ih =>
+    rw [List.foldl_cons, ih]
+    simp [hx]
+
+/-- **Stores of equal lane bytes give equal memory**: the same EXEC lanes, address and size, and
+on every EXEC lane the same bytes. -/
+theorem storeMem_congr {M : Nat → BitVec 8} {E : BitVec 64} {A size : Nat}
+    {b₁ b₂ : Nat → Nat → BitVec 8}
+    (h : ∀ l < 32, E.getLsbD l = true → ∀ j < size, b₁ l j = b₂ l j) :
+    storeMem M E A size b₁ = storeMem M E A size b₂ := by
+  unfold storeMem
+  have hm : ∀ l ∈ Lanes.lanesOf E.toNat 32, ∀ j < size, b₁ l j = b₂ l j := by
+    intro l hl j hj
+    obtain ⟨h1, h2⟩ := mem_lanesOf.1 hl
+    exact h l h1 (by rw [← BitVec.testBit_toNat]; exact h2) j hj
+  revert hm
+  generalize Lanes.lanesOf E.toNat 32 = ls
+  intro hm
+  induction ls generalizing M with
+  | nil => rfl
+  | cons l ls ih =>
+    rw [List.foldl_cons, List.foldl_cons]
+    have e : (fun x => if A ≤ x ∧ x < A + size then b₁ l (x - A) else M x) =
+        (fun x => if A ≤ x ∧ x < A + size then b₂ l (x - A) else M x) := by
+      funext x
+      by_cases hx : A ≤ x ∧ x < A + size
+      · rw [ite_eq_left hx, ite_eq_left hx]
+        exact hm l (List.mem_cons_self ..) _ (by omega)
+      · rw [ite_eq_right hx, ite_eq_right hx]
+    rw [e]
+    exact ih (fun l' hl' => hm l' (List.mem_cons_of_mem _ hl'))
+
+/-! ## The request -/
+
+/-- The request of a plain global store of `n` dwords on the lanes of `E`, every one at `A`, lane
+`l`'s byte `j` being `byte l j`. -/
+structure GStoreReq (q : Mem.Cdna5.VectorReq) (E : BitVec 64) (A n : Nat)
+    (byte : Nat → Nat → BitVec 8) : Prop where
+  lanes : q.laneMask = E
+  wf : q.wfSize = 32
+  stride : q.numElems * q.elemSize = 4 * n
+  pos : 0 < n
+  addr : ∀ l ∈ Lanes.lanesOf E.toNat 32, Lanes.addr q.addrs l = A
+  data : ∀ l ∈ Lanes.lanesOf E.toNat 32, ∀ j < 4 * n,
+    q.storeData.getD (l * (4 * n) + j) 0 = byte l j
+  size : q.storeData.size = 32 * (4 * n)
+  isLoad : q.isLoad = false
+  atomic : q.atomicOp = .none
+  scratch : q.requiresScratchBacking = false
+  swizzle : q.scratchSwizzle = false
+  elems : q.elementLaneMasks = #[]
+  transpose : q.transpose = 0
+  ldsDst : q.ldsDst = false
+  ds2 : q.ds2Active = false
+  ldsSrc : q.ldsSrc = false
+  cluster : q.clusterMulticast = false
+  block : q.isBlockTransfer = false
+
+/-- The request list of a store whose lanes share one address: one request per EXEC lane, in lane
+order. -/
+theorem reqsOf_uniform {q : Mem.Cdna5.VectorReq} {E : BitVec 64} {A n : Nat}
+    {byte : Nat → Nat → BitVec 8} (h : GStoreReq q E A n byte) :
+    Verify.MachineMem.reqsOf q.toVectorReq E =
+      { requests := ((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray } := by
+  unfold Verify.MachineMem.reqsOf
+  by_cases hE : (E != 0) = true
+  · rw [ite_eq_left hE]
+    unfold appendRequests
+    have hel : q.toVectorReq.elementLaneMasks = #[] := h.elems
+    simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, hel, Array.isEmpty_empty,
+      Bool.not_true]
+    have hst : q.toVectorReq.numElems * q.toVectorReq.elemSize = 4 * n := h.stride
+    rw [hst, h.wf, coalescedRuns_uniform (by have := h.pos; omega) h.addr]
+    rw [foldl_add_runs _ (fun p r hr => by simp [hr]) A]
+    show ({ requests := #[] ++ _ } : Progress) = _
+    rw [Array.empty_append]
+  · have hz : E = 0 := by simpa using hE
+    rw [ite_eq_right hE, hz]
+    have : Lanes.lanesOf (0 : BitVec 64).toNat 32 = [] := lanesOf_nil_of_mod (by simp)
+    rw [this]
+    rfl
+
+/-- The memory after the requests of a uniform store. -/
+theorem foldl_laneReq {buf : Array (BitVec 8)} {A n : Nat} {byte : Nat → Nat → BitVec 8} :
+    ∀ (ls : List Nat) (M : Nat → BitVec 8),
+      (∀ l ∈ ls, ∀ j < 4 * n, buf.getD (l * (4 * n) + j) 0 = byte l j) →
+      (ls.map (laneReq A (4 * n))).foldl (writeReq buf) M =
+        ls.foldl (fun g l x => if A ≤ x ∧ x < A + 4 * n then byte l (x - A) else g x) M
+  | [], _, _ => rfl
+  | l :: ls, M, h => by
+    rw [List.map_cons, List.foldl_cons, List.foldl_cons]
+    have e : writeReq buf M (laneReq A (4 * n) l) =
+        fun x => if A ≤ x ∧ x < A + 4 * n then byte l (x - A) else M x := by
+      funext x
+      simp only [writeReq, laneReq]
+      by_cases hx : A ≤ x ∧ x < A + 4 * n
+      · simp only [hx, and_self, ↓reduceIte]
+        exact h l (List.mem_cons_self ..) _ (by omega)
+      · simp only [hx, ↓reduceIte]
+    rw [e]
+    exact foldl_laneReq ls _ (fun l' hl' => h l' (List.mem_cons_of_mem _ hl'))
+
+/-- The transfers of a uniform store complete and write `storeMem`. -/
+theorem texelAccess_gstore {c : WaveConfig} (s : WaveState c) {q : Mem.Cdna5.VectorReq}
+    {E : BitVec 64} {A n : Nat} {byte : Nat → Nat → BitVec 8} (h : GStoreReq q E A n byte)
+    (pc : BitVec 64) (m : MemSys) (hA : A + 4 * n ≤ 2 ^ 64)
+    (hdata : ∀ x, A ≤ x → x < A + 4 * n → DataOk m.vm.layout .write x)
+    (hs : Scripted m.vm) (hp : 0 < m.vm.layout.pageBytes) :
+    ∃ st' m', texelAccess s ({ req := q.toVectorReq, pipe := .global, issuePc := pc } : VState) m E =
+      (.complete, none, st', m') ∧ st'.req = q.toVectorReq ∧
+      m'.vm.mem.get = storeMem m.vm.mem.get E A (4 * n) byte ∧
+      m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds := by
+  rw [Verify.MachineMem.texelAccess_store_eq s _ m E h.scratch h.swizzle h.atomic h.isLoad rfl,
+    reqsOf_uniform h]
+  obtain ⟨t1, t0, t2, t3, t4, t5⟩ := transferRequests_writes m.vm.layout hp
+    (((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray.size + 1)
+    { req := q.toVectorReq, pipe := .global, issuePc := pc,
+      progress := { requests := ((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray } }
+    m (fun r hr => by
+      simp only [List.drop_zero, List.toList_toArray, List.mem_map] at hr
+      obtain ⟨l, hl, rfl⟩ := hr
+      have hl32 := (mem_lanesOf.1 hl).1
+      have hsz : q.toVectorReq.storeData.size = 32 * (4 * n) := h.size
+      refine ⟨rfl, ?_, hA, fun x h1 h2 => hdata x h1 h2⟩
+      show l * (4 * n) + 4 * n ≤ q.toVectorReq.storeData.size
+      rw [hsz]
+      have : (l + 1) * (4 * n) ≤ 32 * (4 * n) := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.succ_mul] at this
+      exact this)
+    rfl h.isLoad (by simp) rfl hs
+  refine ⟨_, _, Prod.ext t1 (Prod.ext rfl rfl), t0, ?_, t3, t4, t5⟩
+  · rw [t2]
+    simp only [List.drop_zero, List.toList_toArray]
+    unfold storeMem
+    exact foldl_laneReq _ _ fun l hl j hj => h.data l hl j hj
+
+end RjIsa.Logic.Cdna5.MemLift
