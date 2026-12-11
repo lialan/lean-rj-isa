@@ -6,11 +6,12 @@ Every VINT class (inventory/isa/cdna5/families.json) is listed in
 oracle/isadiff/cdna5/auto/coverage.json, covered or excluded with a reason. A class whose
 descriptor shape has an issue family (unary, binary, ternary: `RjIsa.Logic.Cdna5.Auto.Vint`,
 `RjIsa.Logic.Cdna5.Auto.Ternary`; permlane16; the empty body; the integer compares, carry ops
-and `V_CNDMASK`: `Cmp`, `Carry`, `Cnd`) gets one sample instruction (`v1` written from `v2`,
-`v3`, `v4`; permlane16 selectors `s3`, `s4`; V_BITOP3_B32 with a truth table; a compare into
-VCC_LO (VOPC) or `s3` (VOP3); a carry op through VCC_LO (VOP2) or `s3`, `s4` (VOP3); a select
-on VCC_LO or `s3`), assembled by llvm-mc; the describe helper decodes the samples,
-tools/isadiff/auto5.py picks each one's family lemma exactly as for a corpus pair (or refuses
+and `V_CNDMASK`: `Cmp`, `Carry`, `Cnd`; `V_READFIRSTLANE_B32`: `ReadFirstLane`) gets one sample
+instruction (`v1` written from `v2`, `v3`, `v4`; permlane16 selectors `s3`, `s4`; V_BITOP3_B32
+with a truth table; a compare into VCC_LO (VOPC) or `s3` (VOP3); a carry op through VCC_LO
+(VOP2) or `s3`, `s4` (VOP3); a select on VCC_LO or `s3`; a lane read into `s1` from `v2`),
+assembled by llvm-mc; the describe helper decodes the samples, tools/isadiff/auto5.py picks
+each one's family lemma exactly as for a corpus pair (or refuses
 it, the refusal being the class's reason), and RjIsa/Logic/Export/Cdna5/Auto/Smoke.lean states
 and proves the sample's `InstOk`. A class is covered when its instance elaborates. Other shapes
 are excluded by shape. Every SALU class is sampled the same way (`s1` written from `s2`, `s3`,
@@ -52,9 +53,10 @@ SPEC_FILES = ("VintAlu", "VintCmpVop3", "VintCmpVopc")
 LANEWISE = ("unary", "binary", "ternary")
 # Sample operands per descriptor shape with an issue family.
 OPERANDS = {"unary": "v1, v2", "binary": "v1, v2, v3", "ternary": "v1, v2, v3, v4",
-            "permlane16": "v1, v2, s3, s4", "nop": ""}
+            "permlane16": "v1, v2, s3, s4", "nop": "", "readLane": "s1, v2"}
 # Sample operands and extra syntax per class mnemonic, where the shape's differ.
-OPERANDS_MN = {"V_PERMLANE16_VAR_B32": "v1, v2, v3", "V_PERMLANEX16_VAR_B32": "v1, v2, v3"}
+OPERANDS_MN = {"V_PERMLANE16_VAR_B32": "v1, v2, v3", "V_PERMLANEX16_VAR_B32": "v1, v2, v3",
+               "V_READLANE_B32": "s1, v2, s3"}
 EXTRA = {"V_BITOP3_B32": " bitop3:0x6c"}
 
 # The mask shapes: sample operand spellings per shape (VOP2/VOPC, VOP3), tried in order.
@@ -79,7 +81,6 @@ EXCLUDED = {
     "permlaneIdx": "cross-lane: reads lanes chosen by a selector VGPR",
     "permlaneSwap": "cross-lane: writes two VGPRs from swapped lane halves",
     "swap": "writes two VGPRs",
-    "readLane": "cross-lane: writes an SGPR from one lane",
     "writeLane": "writes one lane chosen by an SGPR",
     "dsPermute": "cross-lane: LDS permute (addresses per lane)",
     "dsSwizzle": "cross-lane: LDS swizzle",
@@ -200,7 +201,7 @@ def vfp_asms(mn, enc):
 FAMILY_OF = {"unary": "lanewise", "binary": "lanewise", "ternary": "lanewise",
              "permlane16": "permlane16", "permlane16_x": "permlane16", "nop": "empty",
              "cmp": "compare", "carry": "carry", "cndmask": "cndmask", "salu": "salu",
-             "vfp": "vfp"}
+             "vfp": "vfp", "readLane": "readfirstlane"}
 
 
 def assemble_any(llvm_bin, asms):

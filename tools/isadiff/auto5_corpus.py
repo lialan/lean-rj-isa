@@ -7,11 +7,12 @@ bodies of a gfx1250 function (C calling convention; the `s_set_pc_i64` return is
 `s_wait_*` prologue: a wait is not a plain issue, so it would end every proof at the region's
 context instruction). The script writes old.s/new.s, runs
 
-  rj_isa_diff analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1
-      --entry-sgprs 3 --entry-vgprs N --function-mode 0xf0 --context 1
+  rj_isa_diff analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs R
+      --entry-sgprs S --entry-vgprs N --function-mode 0xf0 --context 1
   rj_isa_diff test --seed 1 [--strict-nan when the pair asks for it]
 
-and keeps case.json/results.json under oracle/isadiff/cdna5/auto/<name>/ (with the .s inputs).
+(R, S, N: the pair's `return_vgprs`, `entry_sgprs`, `entry_vgprs`, default 1, 3, 2) and keeps
+case.json/results.json under oracle/isadiff/cdna5/auto/<name>/ (with the .s inputs).
 Run on nod:
 
   auto5_corpus.py --tool DIR --llvm-bin DIR [--only NAME ...]
@@ -58,7 +59,9 @@ def build(spec, tool, llvm_bin):
         rc, out = run([str(tool / "rj_isa_diff"), "analyze", "--old", str(t / "old.s"),
                        "--new", str(t / "new.s"), "--out", str(t / "case"),
                        "--llvm-bin", str(llvm_bin), "--target", "gfx1250", "--wave-size", "32",
-                       "--calling-convention", "c", "--return-vgprs", "1", "--entry-sgprs", "3",
+                       "--calling-convention", "c", "--return-vgprs",
+                       str(spec.get("return_vgprs", 1)), "--entry-sgprs",
+                       str(spec.get("entry_sgprs", 3)),
                        "--entry-vgprs", str(spec.get("entry_vgprs", 2)), "--function-mode",
                        "0xf0", "--context", "1", "--kernel", "f"])
         if not (t / "case/case.json").exists():

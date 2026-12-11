@@ -19,7 +19,8 @@
 #      fail with a residual lane goal;
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
 #      the SALU, select, compare, carry and VFP families and the closer facts depend only on
-#      propext, Classical.choice and Quot.sound.
+#      propext, Classical.choice and Quot.sound; so do the permlane (SGPR and constant
+#      selectors), S_MOVK_I32 and V_READFIRSTLANE_B32 family lemmas.
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -98,6 +99,11 @@ for table in (MIRROR_U, MIRROR_B, MIRROR_BL, MIRROR_T):
     for lem, _ in table.values():
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{lem}")
 for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp"):
+    text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
+    for t in re.findall(r"^theorem ([\w']+)", text, re.M):
+        print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
+# The permlane (SGPR and constant selectors), S_MOVK_I32 and V_READFIRSTLANE_B32 families.
+for f in ("Perm", "PermK", "Movk", "ReadFirstLane"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")

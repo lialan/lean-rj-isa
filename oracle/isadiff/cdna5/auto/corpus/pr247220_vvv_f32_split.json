@@ -1,0 +1,21 @@
+{
+ "name": "pr247220_vvv_f32_split",
+ "title": "PR #247220 SDAG v_permlane16_b32_vvv_f32 with the VOPD moves split and no s_wait_kmcnt: PERMLANE16 of a uniform VGPR, V_READFIRSTLANE_B32 selectors",
+ "old": [
+  "v_and_b32_e32 v1, 0x3ff, v0",
+  "v_bfe_u32 v0, v0, 10, 10",
+  "s_delay_alu instid0(VALU_DEP_2) | instskip(SKIP_1) | instid1(VALU_DEP_2)",
+  "v_readfirstlane_b32 s3, v1",
+  "v_mov_b32_e32 v1, s2",
+  "v_readfirstlane_b32 s2, v0",
+  "v_mov_b32_e32 v0, 0",
+  "s_delay_alu instid0(VALU_DEP_3)",
+  "v_permlane16_b32 v1, v1, s3, s2"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, 0",
+  "v_mov_b32_e32 v1, s2"
+ ],
+ "entry_vgprs": 1,
+ "return_vgprs": 2
+}

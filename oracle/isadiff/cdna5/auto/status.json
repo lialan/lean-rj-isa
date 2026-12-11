@@ -536,6 +536,25 @@
   "seconds": 26.6,
   "status": "PROVED"
  },
+ "Corpus_movk_sext": {
+  "forms": {
+   "new": [
+    [
+     1,
+     2
+    ]
+   ],
+   "old": [
+    [
+     180,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 12.2,
+  "status": "PROVED"
+ },
  "Corpus_mul_commute": {
   "forms": {
    "new": [
@@ -601,6 +620,33 @@
   "seconds": 11.7,
   "status": "PROVED"
  },
+ "Corpus_permlane_const_sel": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 19.3,
+  "status": "PROVED"
+ },
  "Corpus_permlane_uniform_sel": {
   "forms": {
    "new": [
@@ -626,6 +672,217 @@
   },
   "line": "PROVED",
   "seconds": 15.8,
+  "status": "PROVED"
+ },
+ "Corpus_permlanex16_literal_sel": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     843,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 17.7,
+  "status": "PROVED"
+ },
+ "Corpus_pr247220_vii_i64_split": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 46.0,
+  "status": "PROVED"
+ },
+ "Corpus_pr247220_vll_f64_split": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     180,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     3
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     3
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 50.8,
+  "status": "PROVED"
+ },
+ "Corpus_pr247220_vvv_f32_split": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     587,
+     2
+    ],
+    [
+     776,
+     2
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     293,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     293,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "line": "FAILED compare live-out lane: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit",
+  "seconds": 65.5,
+  "status": "FAILED"
+ },
+ "Corpus_readfirstlane_sgpr": {
+  "forms": {
+   "new": [
+    [
+     293,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     293,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 17.3,
   "status": "PROVED"
  },
  "Corpus_salu_add_commute": {

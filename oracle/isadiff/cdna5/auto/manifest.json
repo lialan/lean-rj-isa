@@ -89,6 +89,76 @@
    "expect": "PROVED"
   },
   {
+   "case": "oracle/isadiff/cdna5/auto/permlane_const_sel",
+   "region": "r0",
+   "module": "Corpus_permlane_const_sel",
+   "title": "corpus permlane_const_sel (gfx1250): lane op: PERMLANE16 of a uniform value, inline-constant selectors",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/permlane_const_sel.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/permlanex16_literal_sel",
+   "region": "r0",
+   "module": "Corpus_permlanex16_literal_sel",
+   "title": "corpus permlanex16_literal_sel (gfx1250): lane op: PERMLANEX16 of a uniform value, an SGPR and a literal selector",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/permlanex16_literal_sel.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/movk_sext",
+   "region": "r0",
+   "module": "Corpus_movk_sext",
+   "title": "corpus movk_sext (gfx1250): SALU: S_MOVK_I32 of a negative immediate as S_MOV_B32 of its sign extension",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/movk_sext.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/readfirstlane_sgpr",
+   "region": "r0",
+   "module": "Corpus_readfirstlane_sgpr",
+   "title": "corpus readfirstlane_sgpr (gfx1250): lane op: V_READFIRSTLANE_B32 into another SGPR, then a move",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/readfirstlane_sgpr.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/pr247220_vll_f64_split",
+   "region": "r0",
+   "module": "Corpus_pr247220_vll_f64_split",
+   "title": "corpus pr247220_vll_f64_split (gfx1250): PR #247220 SDAG v_permlane16_b32_vll_f64 with the VOPD moves split: PERMLANE16 of uniform VGPRs, S_MOVK_I32 and literal selectors",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 3 --entry-sgprs 4 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/pr247220_vll_f64_split.json (old.s/new.s beside the case); the old and new sides are the region of PR #247220's SDAG test function v_permlane16_b32_vll_f64 (llvm/llvm-project b87bcbc7, isadiff-bot results pr-247220) with each VOPD pair written as two v_mov_b32_e32 and without s_wait_kmcnt, assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/pr247220_vii_i64_split",
+   "region": "r0",
+   "module": "Corpus_pr247220_vii_i64_split",
+   "title": "corpus pr247220_vii_i64_split (gfx1250): PR #247220 SDAG v_permlane16_b32_vii_i64 with the VOPD moves split: PERMLANE16 of uniform VGPRs, inline-constant selectors",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 3 --entry-sgprs 4 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/pr247220_vii_i64_split.json (old.s/new.s beside the case); the old and new sides are the region of PR #247220's SDAG test function v_permlane16_b32_vii_i64 (llvm/llvm-project b87bcbc7, isadiff-bot results pr-247220) with each VOPD pair written as two v_mov_b32_e32 and without s_wait_kmcnt, assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/pr247220_vvv_f32_split",
+   "region": "r0",
+   "module": "Corpus_pr247220_vvv_f32_split",
+   "title": "corpus pr247220_vvv_f32_split (gfx1250): PR #247220 SDAG v_permlane16_b32_vvv_f32 with the VOPD moves split and no s_wait_kmcnt: PERMLANE16 of a uniform VGPR, V_READFIRSTLANE_B32 selectors",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 2 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/pr247220_vvv_f32_split.json (old.s/new.s beside the case); the old and new sides are the region of PR #247220's SDAG test function v_permlane16_b32_vvv_f32 (llvm/llvm-project b87bcbc7, isadiff-bot results pr-247220) with each VOPD pair written as two v_mov_b32_e32 and without s_wait_kmcnt, assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "FAILED"
+  },
+  {
    "case": "oracle/isadiff/cdna5/auto/salu_add_commute",
    "region": "r0",
    "module": "Corpus_salu_add_commute",
