@@ -9,7 +9,9 @@ import RjIsa.Logic.Examples.Cdna5.BodyPerm
 wave writes lane `l` of `vD` exactly when `l` and its source lane are in EXEC (`permWr_getLsbD`),
 with `vA` of the source lane (`exec_permlane`). `RjIsa.Logic.Examples.Cdna5.exec_perm` states the
 `v0, v0, s1, s2` instance as a property of some mask and values; here both are explicit, so the
-lane comparisons of `RjIsa.Logic.Cdna5.Auto` can rewrite with them.
+lane comparisons of `RjIsa.Logic.Cdna5.Auto` can rewrite with them. `exec_permlaneV` takes the
+selector words as the values of their scalar reads, so the selectors may also be constants
+(`RjIsa.Logic.Cdna5.Auto.PermK`); `exec_permlane` is its SGPR instance.
 -/
 
 set_option maxRecDepth 100000
@@ -160,27 +162,31 @@ theorem selOf_agree (e : BitVec 64) (L H : BitVec 32) {l : Nat} (hl : l < 32)
 section
 variable {s : WaveState cfg}
 
-theorem scalar_sel {o : Opnd} {k : Nat} (h : ssrcOf? o = some k) (c : Bool) :
+/-- A selector read guarded by the half's EXEC test: the selector word `L` when the half has an
+active lane. -/
+theorem scalar_selV {o : Opnd} {L : BitVec 32}
+    (h : (srcScalar32P cfg { o := o }).run (readLoc s) = (L, [])) (c : Bool) :
     ∃ v, (if (!false && c) = true then srcScalar32P cfg { o := o } else pure (0, [])).run
         (readLoc s) =
-      (v, []) ∧ (c = true → v = s.readCell (.sgpr k)) := by
+      (v, []) ∧ (c = true → v = L) := by
   cases c
   · exact ⟨0, rfl, fun h => by cases h⟩
-  · exact ⟨_, srcScalar_sgpr h, fun _ => rfl⟩
+  · exact ⟨_, h, fun _ => rfl⟩
 
-/-- PERMLANE16/X16 (no FI, no BOUND_CTRL) of `vA` with the selector SGPRs `sLo`, `sHi` into
-`vD`: lane `l` is written exactly when it and its source are in EXEC, with `vA` of the source. -/
-theorem exec_permlane (cross : Bool) (hb : s.vgprMsbMode = 0)
+/-- PERMLANE16/X16 (no FI, no BOUND_CTRL) of `vA` into `vD` with selector words `L`, `H` (the
+reads of `sel`, `hiSel`, without reports): lane `l` is written exactly when it and its source are
+in EXEC, with `vA` of the source. -/
+theorem exec_permlaneV (cross : Bool) (hb : s.vgprMsbMode = 0)
     (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
-    {dst src sel hiSel : Opnd} {r a k1 k2 : Nat}
+    {dst src sel hiSel : Opnd} {r a : Nat} {L H : BitVec 32}
     (hd : vgprOf? dst = some r) (ha : vgprOf? src = some a)
-    (h1 : ssrcOf? sel = some k1) (h2 : ssrcOf? hiSel = some k2) :
+    (h1 : (srcScalar32P cfg { o := sel }).run (readLoc s) = (L, []))
+    (h2 : (srcScalar32P cfg { o := hiSel }).run (readLoc s) = (H, [])) :
     (ExceptT.run (Glue.Cdna5.executePermlane16 cfg (plName cross) (plMirror cross) cross false 0
       dst { o := src } { o := sel } { o := hiSel })).run (readLoc s) =
-      .ok { writes := vWrites r (permWr (permKind cross) (execOf s)
-                (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))))
-              (fun l => s.readCell (.vgpr a (permSrc (permKind cross)
-                (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l))) (List.range 32) } := by
+      .ok { writes := vWrites r (permWr (permKind cross) (execOf s) (selOf L H))
+              (fun l => s.readCell (.vgpr a (permSrc (permKind cross) (selOf L H) l)))
+              (List.range 32) } := by
   have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl
   by_cases h0 : execOf s = 0
   · rw [vWrites_zero _ _ _ _ fun l => by rw [permWr_getLsbD, h0]; simp]
@@ -188,27 +194,27 @@ theorem exec_permlane (cross : Bool) (hb : s.vgprMsbMode = 0)
     simp only [run_bindX, run_liftRd, hex, h0]
     rfl
   · have h0' : (execOf s == 0) = false := by simpa using h0
-    obtain ⟨lo, hlo, hloV⟩ := scalar_sel (s := s) h1 (execOf s &&& 0x00ff00ff00ff00ff != 0)
-    obtain ⟨hi, hhi, hhiV⟩ := scalar_sel (s := s) h2 (execOf s &&& 0xff00ff00ff00ff00 != 0)
+    obtain ⟨lo, hlo, hloV⟩ := scalar_selV (s := s) h1 (execOf s &&& 0x00ff00ff00ff00ff != 0)
+    obtain ⟨hi, hhi, hhiV⟩ := scalar_selV (s := s) h2 (execOf s &&& 0xff00ff00ff00ff00 != 0)
     have hfi : BitVec.getLsbD (0 : BitVec 64) 0 = false := rfl
     have hbc : BitVec.getLsbD (0 : BitVec 64) 1 = false := rfl
     have hln : cfg.lanes = 32 := rfl
     have hk : (if cross = true then PermKind.x16 else PermKind.perm16) = permKind cross := rfl
-    -- the selectors agree with the SGPRs on the EXEC lanes
+    -- the selectors agree with `L`, `H` on the EXEC lanes
     have hagree : ∀ l < 32, (execOf s).getLsbD l = true →
-        selOf lo hi l = selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2)) l := by
+        selOf lo hi l = selOf L H l := by
       intro l hl he
       unfold selOf
       cases h8 : (l &&& 8 != 0)
       · simp only [Bool.false_eq_true, ↓reduceIte, hloV (and_ne_zero he (lowHalf l hl h8))]
       · simp only [↓reduceIte, hhiV (and_ne_zero he (highHalf l hl h8))]
     have hpw : permWr (permKind cross) (execOf s)
-        (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) =
+        (selOf L H) =
         (Glue.Cdna5.permLanes (permKind cross) (execOf s) 32 16 true false false
           (selOf lo hi)).2 := by
       rw [permWr, permLanes_congr _ _ hagree]
     have hps : ∀ l < 32, (execOf s).getLsbD l = true →
-        permSrc (permKind cross) (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l =
+        permSrc (permKind cross) (selOf L H) l =
           Glue.Cdna5.permSource (permKind cross) l (selOf lo hi l) 16 32 := by
       intro l hl he
       rw [permSrc, hagree l hl he]
@@ -252,7 +258,7 @@ theorem exec_permlane (cross : Bool) (hb : s.vgprMsbMode = 0)
       simp only [run_bindX, callMirror_ok hm, run_liftRd, run_pureX, writeLanes32P_vgpr hb hd,
         hwr]
       rw [vWrites_congr r wr _ (fun l => s.readCell (.vgpr a (permSrc (permKind cross)
-        (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l))) (List.range 32) ?_]
+        (selOf L H) l))) (List.range 32) ?_]
       intro l _ hM
       obtain ⟨hl32, hel, hS32, heS, hrS⟩ := hP l hM
       rw [Examples.Cdna5.outLane_out1, lane_mapExec _ _ _ hl32, setWidth_getLsbD hl32, hel]
@@ -260,6 +266,21 @@ theorem exec_permlane (cross : Bool) (hb : s.vgprMsbMode = 0)
       rw [permSource_agree cross lo hi hl32, setWidth_getLsbD hS32, heS]
       simp only [↓reduceIte]
       rw [lane_vgprOf32 _ hS32, hw2 _ hS32 hrS, hps l hl32 hel]
+
+/-- PERMLANE16/X16 (no FI, no BOUND_CTRL) of `vA` with the selector SGPRs `sLo`, `sHi` into
+`vD`: lane `l` is written exactly when it and its source are in EXEC, with `vA` of the source. -/
+theorem exec_permlane (cross : Bool) (hb : s.vgprMsbMode = 0)
+    (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
+    {dst src sel hiSel : Opnd} {r a k1 k2 : Nat}
+    (hd : vgprOf? dst = some r) (ha : vgprOf? src = some a)
+    (h1 : ssrcOf? sel = some k1) (h2 : ssrcOf? hiSel = some k2) :
+    (ExceptT.run (Glue.Cdna5.executePermlane16 cfg (plName cross) (plMirror cross) cross false 0
+      dst { o := src } { o := sel } { o := hiSel })).run (readLoc s) =
+      .ok { writes := vWrites r (permWr (permKind cross) (execOf s)
+                (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))))
+              (fun l => s.readCell (.vgpr a (permSrc (permKind cross)
+                (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l))) (List.range 32) } :=
+  exec_permlaneV cross hb hwm hd ha (srcScalar_sgpr h1) (srcScalar_sgpr h2)
 end
 
 end RjIsa.Logic.Cdna5.Auto
