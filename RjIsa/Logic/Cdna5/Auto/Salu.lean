@@ -242,13 +242,16 @@ def wSalu (d : Option Nat) (c : Bool) (K : BitVec 32 → BitVec 32 → Bool → 
   sWrites d (K (srcV s a 0) (srcV s b 0) (sccOf s)).1
     (if c then some (K (srcV s a 0) (srcV s b 0) (sccOf s)).2 else none)
 
+theorem inBounds_status : Cell.status.InBounds cfg := trivial
+
+theorem inBounds_sgpr {k : Nat} (h : k ≤ 101) : (Cell.sgpr k).InBounds cfg := by
+  show k < cfg.sgprBlock
+  have : 102 ≤ cfg.sgprBlock := by decide
+  omega
+
 theorem okWrite_sgpr {k : Nat} (hk : k ≤ 101) (v : BitVec 32) :
     okWrite (.word (.sgpr k) v) = true := by
-  have hb : (Cell.sgpr k).InBounds cfg := by
-    show k < cfg.sgprBlock
-    have : 102 ≤ cfg.sgprBlock := by decide
-    omega
-  simp [okWrite, Write.word, hb]
+  simp [okWrite, Write.word, inBounds_sgpr hk]
 
 theorem plainW_writeSccW (b : Bool) : PlainW (writeSccW b) := by
   intro w hw

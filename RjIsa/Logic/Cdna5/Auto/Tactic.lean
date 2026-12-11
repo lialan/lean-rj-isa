@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Cdna5.Auto.Family
 import RjIsa.Logic.Cdna5.Auto.Closer
+import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -36,6 +37,11 @@ theorem lanesOf_cover (rs : List Nat) : ∀ r ∈ rs, ∀ l < 32, Cell.vgpr r l 
   intro r hr l hl
   simp only [lanesOf, List.mem_flatMap]
   exact ⟨r, hr, List.mem_map.2 ⟨l, List.mem_range.2 hl, rfl⟩⟩
+
+/-- The lanes of `rs` among the compared cells `lanesOf rs ++ xs`. -/
+theorem lanesOf_cover' (rs : List Nat) (xs : List Cell) :
+    ∀ r ∈ rs, ∀ l < 32, Cell.vgpr r l ∈ lanesOf rs ++ xs :=
+  fun r hr l hl => List.mem_append_left _ (lanesOf_cover rs r hr l hl)
 
 /-- `V_ADD_NC_U32`'s lane function is the 32-bit sum. -/
 theorem addNc_eq (x y : BitVec 32) : addNc x y = x + y := by
@@ -82,7 +88,11 @@ macro_rules
       lane_add_lshl_u32_eq, lane_xad_u32_eq, lane_mad_u32_eq, lane_min_i32_comm,
       lane_min_u32_comm, lane_max_i32_comm, lane_max_u32_comm, lane_mul_hi_u32_comm,
       lane_mul_hi_i32_comm, lane_mul_i32_i24_comm, lane_mul_hi_i32_i24_comm,
-      lane_mul_u32_u24_comm, lane_mul_hi_u32_u24_comm, *])
+      lane_mul_u32_u24_comm, lane_mul_hi_u32_u24_comm, wCnd, wSalu, sWrites, sccOf, writeSccW,
+      cellAfter_append, inBounds_status, inBounds_sgpr, RjArith.Scalar.mov, RjArith.Scalar.andB,
+      RjArith.Scalar.orB, RjArith.Scalar.xorB, RjArith.Scalar.nandB, RjArith.Scalar.norB,
+      RjArith.Scalar.xnorB, RjArith.Scalar.notB, RjArith.Scalar.withScc, RjArith.Scalar.addCoI32,
+      RjArith.Scalar.subCoI32, RjArith.Scalar.mulI32, RjArith.Scalar.cselect, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
 residual goal. -/

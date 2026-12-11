@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
-import RjIsa.Logic.Cdna5.Auto.Family
+import RjIsa.Logic.Cdna5.Auto.SaluLanes
 
 /-!
 # Automated region proofs on gfx1250: instruction descriptions for the generator
@@ -53,11 +53,23 @@ def constOf? (o : Opnd) : Option (BitVec 32) :=
     some r.1
   else none
 
+/-- A value every probe state reads through the scalar read, with no writes. -/
+def sconstOf? (o : Opnd) : Option (BitVec 32) :=
+  let r := (readScalar32P cfg o).run g0
+  if r.2.isEmpty && [g1, g2].all (fun g => ((readScalar32P cfg o).run g).1 == r.1 &&
+      ((readScalar32P cfg o).run g).2.isEmpty) then
+    some r.1
+  else none
+
+def jhex? : Option (BitVec 32) → String
+  | some v => jhex v
+  | none => "null"
+
 def opnd (o : Opnd) : String :=
   "{\"vgpr\":" ++ jnat? (vgprOf? o) ++ ",\"sgpr\":" ++ jnat? (sgprOf? o) ++ ",\"ssrc\":" ++
-    jnat? (ssrcOf? o) ++ ",\"const\":" ++ (match constOf? o with
-      | some v => jhex v
-      | none => "null") ++ "}"
+    jnat? (ssrcOf? o) ++ ",\"const\":" ++ jhex? (constOf? o) ++ ",\"sdst\":" ++
+    jnat? (sdstOf? o) ++ ",\"sconst\":" ++ jhex? (sconstOf? o) ++ ",\"vcclo\":" ++
+    jbool (vccLoSrc o) ++ "}"
 
 /-- The modifier word (`evalMods`) and byte selections (`bytesEval`) a unary, binary or ternary
 shape runs with off the modifier path. -/
@@ -72,6 +84,36 @@ where
     "{\"mods\":" ++ jhex64 mv ++ ",\"bytes\":" ++
       jlist (bs.map fun b => toString (Hand.Cdna5.Vint.bytesEval d mv b).toNat) ++ "}"
 
+/-- The `v_cndmask` operands: the modifier word, the 16-bit half flag, the destination and
+sources, and the condition (`"vcc"` or the scalar source). -/
+def cndInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : Shape → String
+  | .cndmask _ mods half dd a b cond =>
+    let ss := Src.ofList i.srcs
+    let op := fun s => (Hand.Cdna5.Vint.slotSrc ss i.dsts s).o
+    "{\"mods\":" ++ jhex64 (Hand.Cdna5.Vint.evalMods d ss i.dsts mods) ++ ",\"half\":" ++
+      jbool half ++ ",\"d\":" ++ opnd (op dd) ++ ",\"a\":" ++ opnd (op a) ++ ",\"b\":" ++
+      opnd (op b) ++ ",\"cond\":" ++ (match cond with
+        | .vcc => jstr "vcc"
+        | .sgpr sl => opnd (op sl)) ++ "}"
+  | _ => "null"
+
+def sshapeTag : SShape → String
+  | .s1 => "s1" | .s1c => "s1c" | .s2 => "s2" | .s2c => "s2c" | .scmp => "scmp" | .sci => "sci"
+  | .csel => "csel"
+
+/-- A generated SALU class: its entry, `shapeOf` its spec, its body operands (`Entry.ops`),
+whether an operand crosses a 64-bit selector region (`runForm` takes `runUb`) and `noTtmp`. -/
+def saluInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : String :=
+  match Gen.Cdna5.Salu.entries.find? (·.cls == d.cls) with
+  | some e =>
+    let ops := e.ops.map (RjIsa.Exec.Cdna5.Salu.Slot.pick i.srcs i.dsts)
+    "{\"entry\":" ++ jstr e.spec.entry ++ ",\"shape\":" ++ (match shapeOf e.spec with
+      | some sh => jstr (sshapeTag sh)
+      | none => "null") ++ ",\"ops\":" ++ jlist (ops.map opnd) ++ ",\"cross\":" ++
+      jbool (ops.any fun o => RjIsa.Operand.scalarPairCrossesRegion cfg o.ev) ++
+      ",\"nottmp\":" ++ jbool (noTtmp i.dsts) ++ "}"
+  | none => "null"
+
 /-- A state to run state-independent bodies on. -/
 def s0 : WaveState cfg := WaveState.dispatchRaw cfg default 0
 
@@ -84,14 +126,15 @@ def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
   let vint := match (Families.Cdna5.Gen.VintIndex.bucket (d.cls / 32)).lookup d.cls with
     | some sp => "{\"entry\":" ++ jstr sp.entry ++ ",\"shape\":" ++ shapeTag sp.shape ++
         ",\"mods\":" ++ shapeMods d i sp.shape ++ ",\"modpath\":" ++
-        jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ "}"
+        jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ ",\"cnd\":" ++ cndInfo d i sp.shape ++ "}"
     | none => "null"
   let empty := match bodyRun d s0 with
     | .ok r => r.writes.isEmpty && r.causes == 0 && r.events.isEmpty
     | .error _ => false
   "{\"k\":" ++ toString k ++ ",\"n\":" ++ toString n ++ ",\"cls\":" ++ toString d.cls ++
     ",\"words\":" ++ jlist (d.words.toList.map jhex) ++ ",\"plain\":" ++ jbool (PlainAlu d.cls) ++
-    ",\"form\":" ++ form ++ ",\"vint\":" ++ vint ++ ",\"empty\":" ++ jbool empty ++
+    ",\"form\":" ++ form ++ ",\"vint\":" ++ vint ++ ",\"salu\":" ++ saluInfo d i ++
+    ",\"empty\":" ++ jbool empty ++
     ",\"srcs\":" ++ jlist (i.srcs.map opnd) ++ ",\"dsts\":" ++ jlist (i.dsts.map opnd) ++ "}"
 
 /-- One JSON object per instruction of `code` (a decode error ends the list). -/
