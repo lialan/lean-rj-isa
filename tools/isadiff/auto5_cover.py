@@ -38,6 +38,9 @@ FORMS = ROOT / "inventory/isa/cdna5/forms.jsonl"
 GEN = ROOT / "RjIsa/Exec/Families/Cdna5/Gen"
 SPEC_FILES = ("VintAlu", "VintCmpVop3", "VintCmpVopc")
 
+# The lane-wise shapes: a class is an eligible same-shape class when its shape is one of these
+# and its sample reads and writes whole 32-bit VGPRs (every byte selection 0xF).
+LANEWISE = ("unary", "binary", "ternary")
 # Sample operands per descriptor shape with an issue family.
 OPERANDS = {"unary": "v1, v2", "binary": "v1, v2, v3", "ternary": "v1, v2, v3, v4",
             "permlane16": "v1, v2, s3, s4", "nop": ""}
@@ -163,6 +166,7 @@ def classify(rows, desc):
         if "words" not in r:
             continue
         i = dict(desc[r["cls"]], k=0)
+        r["bytes"] = ((i.get("vint") or {}).get("mods") or {}).get("bytes")
         try:
             w, proof, _ = auto5.family(i, r["asm"], "sample")
         except auto5.Fail as ex:
@@ -212,6 +216,7 @@ end RjIsa.Logic.Export.Cdna5.Auto.Smoke
 def coverage_json(classes, rows):
     by = {r["cls"]: r for r in rows}
     out, fams, total = [], collections.Counter(), collections.Counter()
+    eligible = collections.Counter()
     for cls, mn, enc, shape in classes:
         r = by.get(cls)
         e = {"cls": cls, "mnemonic": mn, "encoding": enc, "shape": shape}
@@ -221,6 +226,8 @@ def coverage_json(classes, rows):
             e.update(status="excluded", reason=r["reason"])
         else:
             e.update(asm=r["asm"], words=r["words"], status=r["status"])
+            e["eligible"] = shape in LANEWISE and r.get("bytes") == [15, 15]
+            eligible[e["status"]] += e["eligible"]
             if r["status"] == "covered":
                 e["family"] = r["family"]
                 fams[r["family"]] += 1
@@ -230,6 +237,8 @@ def coverage_json(classes, rows):
         out.append(e)
     return {"generated_by": "tools/isadiff/auto5_cover.py", "vint_classes": len(classes),
             "covered": total["covered"], "excluded": total["excluded"],
+            "eligible_same_shape": eligible["covered"] + eligible["excluded"],
+            "eligible_same_shape_covered": eligible["covered"],
             "covered_by_family": dict(sorted(fams.items())), "classes": out}
 
 
@@ -292,8 +301,10 @@ def cmd_gen(a):
             raise Error(f"Smoke.lean does not elaborate after dropping {sorted(bad)}: {out[:600]}")
     cov = coverage_json(classes, rows)
     COVERAGE.write_text(json.dumps(cov, indent=1) + "\n")
-    print(f"auto5_cover gen: {cov['covered']} of {cov['vint_classes']} VINT classes covered "
-          f"({cov['covered_by_family']}), Smoke.lean {secs:.0f}s")
+    print(f"auto5_cover gen: {cov['eligible_same_shape_covered']} of "
+          f"{cov['eligible_same_shape']} eligible same-shape classes, {cov['covered']} of "
+          f"{cov['vint_classes']} VINT classes covered ({cov['covered_by_family']}), "
+          f"Smoke.lean {secs:.0f}s")
     return 0
 
 

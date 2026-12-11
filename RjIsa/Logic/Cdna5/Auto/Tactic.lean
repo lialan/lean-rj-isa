@@ -61,7 +61,7 @@ theorem mul_left_comm' {n : Nat} (x y z : BitVec n) : x * (y * z) = y * (x * z) 
 forms, reads through plain issues and at the region entry, the lane functions' closed forms and
 symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), and the BitVec laws (`addNc_eq`, commutativity and
 associativity of `+`, `*`, `&&&`, `|||`, `^^^`, `x ^^^ x = 0`, `x - y = x + -y`,
-`x + -x = 0`). -/
+`x + -x = 0`, the all-ones literal with `&&&` and `|||`). -/
 syntax "lane_simp" : tactic
 
 macro_rules
@@ -73,7 +73,8 @@ macro_rules
       add_left_comm', BitVec.and_comm, BitVec.and_assoc, and_left_comm', BitVec.or_comm,
       BitVec.or_assoc, or_left_comm', BitVec.xor_comm, BitVec.xor_assoc, xor_left_comm',
       BitVec.xor_self, BitVec.xor_zero, BitVec.mul_comm, BitVec.mul_assoc, mul_left_comm',
-      BitVec.sub_self, BitVec.sub_eq_add_neg, add_neg_self', neg_add_self', lane_not_b32_eq,
+      BitVec.sub_self, BitVec.sub_eq_add_neg, add_neg_self', neg_add_self', ones32_and,
+      and_ones32, ones32_or, or_ones32, lane_not_b32_eq,
       lane_xnor_b32_eq, lane_sub_nc_u32_eq, lane_subrev_nc_u32_eq, lane_sub_nc_i32_eq,
       lane_add_nc_i32_eq, lane_add3_u32_eq, lane_mul_lo_u32_eq, lane_lshlrev_b32_eq,
       lane_lshrrev_b32_eq, lane_bfm_b32_eq, lane_bfe_u32_eq, lane_bfi_b32_eq, lane_or3_b32_eq,

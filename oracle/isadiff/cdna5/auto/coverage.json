@@ -1,0 +1,5012 @@
+{
+ "generated_by": "tools/isadiff/auto5_cover.py",
+ "vint_classes": 539,
+ "covered": 105,
+ "excluded": 434,
+ "eligible_same_shape": 99,
+ "eligible_same_shape_covered": 99,
+ "covered_by_family": {
+  "wBinary": 45,
+  "wBinaryL": 2,
+  "wNone": 4,
+  "wPerm": 2,
+  "wTernary": 38,
+  "wUnary": 14
+ },
+ "classes": [
+  {
+   "cls": 291,
+   "mnemonic": "V_NOP",
+   "encoding": "VOP1",
+   "shape": "nop",
+   "asm": "v_nop_e32",
+   "words": [
+    "0x7e000000"
+   ],
+   "status": "covered",
+   "eligible": false,
+   "family": "wNone"
+  },
+  {
+   "cls": 292,
+   "mnemonic": "V_MOV_B32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_mov_b32_e32 v1, v2",
+   "words": [
+    "0x7e020302"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 293,
+   "mnemonic": "V_READFIRSTLANE_B32",
+   "encoding": "VOP1",
+   "shape": "readLane",
+   "status": "excluded",
+   "reason": "cross-lane: writes an SGPR from one lane"
+  },
+  {
+   "cls": 317,
+   "mnemonic": "V_PIPEFLUSH",
+   "encoding": "VOP1",
+   "shape": "nop",
+   "asm": "v_pipeflush_e32",
+   "words": [
+    "0x7e003600"
+   ],
+   "status": "covered",
+   "eligible": false,
+   "family": "wNone"
+  },
+  {
+   "cls": 318,
+   "mnemonic": "V_MOV_B16",
+   "encoding": "VOP1",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 319,
+   "mnemonic": "V_MOV_B64",
+   "encoding": "VOP1",
+   "shape": "pairMove",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 338,
+   "mnemonic": "V_NOT_B32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_not_b32_e32 v1, v2",
+   "words": [
+    "0x7e026f02"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 339,
+   "mnemonic": "V_BFREV_B32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_bfrev_b32_e32 v1, v2",
+   "words": [
+    "0x7e027102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 340,
+   "mnemonic": "V_CLZ_I32_U32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_clz_i32_u32_e32 v1, v2",
+   "words": [
+    "0x7e027302"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 341,
+   "mnemonic": "V_CTZ_I32_B32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_ctz_i32_b32_e32 v1, v2",
+   "words": [
+    "0x7e027502"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 342,
+   "mnemonic": "V_CLS_I32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_cls_i32_e32 v1, v2",
+   "words": [
+    "0x7e027702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 348,
+   "mnemonic": "V_MOVRELD_B32",
+   "encoding": "VOP1",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 349,
+   "mnemonic": "V_MOVRELS_B32",
+   "encoding": "VOP1",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 350,
+   "mnemonic": "V_MOVRELSD_B32",
+   "encoding": "VOP1",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 351,
+   "mnemonic": "V_MOVRELSD_2_B32",
+   "encoding": "VOP1",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 352,
+   "mnemonic": "V_PERMLANE16_SWAP_B32",
+   "encoding": "VOP1",
+   "shape": "permlaneSwap",
+   "status": "excluded",
+   "reason": "cross-lane: writes two VGPRs from swapped lane halves"
+  },
+  {
+   "cls": 354,
+   "mnemonic": "V_PRNG_B32",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_prng_b32_e32 v1, v2",
+   "words": [
+    "0x7e029702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 373,
+   "mnemonic": "V_SAT_PK_U8_I16",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_sat_pk_u8_i16_e32 v1.l, v2",
+   "words": [
+    "0x7e02c502"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [15, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 376,
+   "mnemonic": "V_SWAP_B32",
+   "encoding": "VOP1",
+   "shape": "swap",
+   "status": "excluded",
+   "reason": "writes two VGPRs"
+  },
+  {
+   "cls": 377,
+   "mnemonic": "V_SWAP_B16",
+   "encoding": "VOP1",
+   "shape": "swap",
+   "status": "excluded",
+   "reason": "writes two VGPRs"
+  },
+  {
+   "cls": 378,
+   "mnemonic": "V_PERMLANE64_B32",
+   "encoding": "VOP1",
+   "shape": "permlane64",
+   "status": "excluded",
+   "reason": "cross-lane: reads the other half of the wave"
+  },
+  {
+   "cls": 379,
+   "mnemonic": "V_SWAPREL_B32",
+   "encoding": "VOP1",
+   "shape": "swaprel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands, writes two VGPRs"
+  },
+  {
+   "cls": 380,
+   "mnemonic": "V_NOT_B16",
+   "encoding": "VOP1",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 381,
+   "mnemonic": "V_CVT_I32_I16",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_cvt_i32_i16_e32 v1, v2.l",
+   "words": [
+    "0x7e02d502"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [3, 15] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 382,
+   "mnemonic": "V_CVT_U32_U16",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_cvt_u32_u16_e32 v1, v2.l",
+   "words": [
+    "0x7e02d702"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [3, 15] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 388,
+   "mnemonic": "V_SAT_PK4_I4_I8",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_sat_pk4_i4_i8_e32 v1.l, v2",
+   "words": [
+    "0x7e02e702"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [15, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 389,
+   "mnemonic": "V_SAT_PK4_U4_U8",
+   "encoding": "VOP1",
+   "shape": "unary",
+   "asm": "v_sat_pk4_u4_u8_e32 v1.l, v2",
+   "words": [
+    "0x7e02e902"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [15, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 401,
+   "mnemonic": "V_CMP_LT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 402,
+   "mnemonic": "V_CMP_EQ_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 403,
+   "mnemonic": "V_CMP_LE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 404,
+   "mnemonic": "V_CMP_GT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 405,
+   "mnemonic": "V_CMP_LG_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 406,
+   "mnemonic": "V_CMP_GE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 407,
+   "mnemonic": "V_CMP_O_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 408,
+   "mnemonic": "V_CMP_U_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 409,
+   "mnemonic": "V_CMP_NGE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 410,
+   "mnemonic": "V_CMP_NLG_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 411,
+   "mnemonic": "V_CMP_NGT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 412,
+   "mnemonic": "V_CMP_NLE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 413,
+   "mnemonic": "V_CMP_NEQ_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 414,
+   "mnemonic": "V_CMP_NLT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 415,
+   "mnemonic": "V_CMP_LT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 416,
+   "mnemonic": "V_CMP_EQ_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 417,
+   "mnemonic": "V_CMP_LE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 418,
+   "mnemonic": "V_CMP_GT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 419,
+   "mnemonic": "V_CMP_LG_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 420,
+   "mnemonic": "V_CMP_GE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 421,
+   "mnemonic": "V_CMP_O_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 422,
+   "mnemonic": "V_CMP_U_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 423,
+   "mnemonic": "V_CMP_NGE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 424,
+   "mnemonic": "V_CMP_NLG_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 425,
+   "mnemonic": "V_CMP_NGT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 426,
+   "mnemonic": "V_CMP_NLE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 427,
+   "mnemonic": "V_CMP_NEQ_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 428,
+   "mnemonic": "V_CMP_NLT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 429,
+   "mnemonic": "V_CMP_LT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 430,
+   "mnemonic": "V_CMP_EQ_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 431,
+   "mnemonic": "V_CMP_LE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 432,
+   "mnemonic": "V_CMP_GT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 433,
+   "mnemonic": "V_CMP_LG_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 434,
+   "mnemonic": "V_CMP_GE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 435,
+   "mnemonic": "V_CMP_O_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 436,
+   "mnemonic": "V_CMP_U_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 437,
+   "mnemonic": "V_CMP_NGE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 438,
+   "mnemonic": "V_CMP_NLG_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 439,
+   "mnemonic": "V_CMP_NGT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 440,
+   "mnemonic": "V_CMP_NLE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 441,
+   "mnemonic": "V_CMP_NEQ_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 442,
+   "mnemonic": "V_CMP_NLT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 443,
+   "mnemonic": "V_CMP_LT_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 444,
+   "mnemonic": "V_CMP_EQ_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 445,
+   "mnemonic": "V_CMP_LE_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 446,
+   "mnemonic": "V_CMP_GT_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 447,
+   "mnemonic": "V_CMP_NE_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 448,
+   "mnemonic": "V_CMP_GE_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 449,
+   "mnemonic": "V_CMP_LT_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 450,
+   "mnemonic": "V_CMP_EQ_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 451,
+   "mnemonic": "V_CMP_LE_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 452,
+   "mnemonic": "V_CMP_GT_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 453,
+   "mnemonic": "V_CMP_NE_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 454,
+   "mnemonic": "V_CMP_GE_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 455,
+   "mnemonic": "V_CMP_LT_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 456,
+   "mnemonic": "V_CMP_EQ_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 457,
+   "mnemonic": "V_CMP_LE_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 458,
+   "mnemonic": "V_CMP_GT_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 459,
+   "mnemonic": "V_CMP_NE_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 460,
+   "mnemonic": "V_CMP_GE_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 461,
+   "mnemonic": "V_CMP_LT_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 462,
+   "mnemonic": "V_CMP_EQ_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 463,
+   "mnemonic": "V_CMP_LE_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 464,
+   "mnemonic": "V_CMP_GT_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 465,
+   "mnemonic": "V_CMP_NE_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 466,
+   "mnemonic": "V_CMP_GE_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 467,
+   "mnemonic": "V_CMP_LT_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 468,
+   "mnemonic": "V_CMP_EQ_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 469,
+   "mnemonic": "V_CMP_LE_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 470,
+   "mnemonic": "V_CMP_GT_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 471,
+   "mnemonic": "V_CMP_NE_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 472,
+   "mnemonic": "V_CMP_GE_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 473,
+   "mnemonic": "V_CMP_LT_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 474,
+   "mnemonic": "V_CMP_EQ_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 475,
+   "mnemonic": "V_CMP_LE_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 476,
+   "mnemonic": "V_CMP_GT_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 477,
+   "mnemonic": "V_CMP_NE_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 478,
+   "mnemonic": "V_CMP_GE_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 479,
+   "mnemonic": "V_CMP_CLASS_F16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 480,
+   "mnemonic": "V_CMP_CLASS_F32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 481,
+   "mnemonic": "V_CMP_CLASS_F64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 482,
+   "mnemonic": "V_CMPX_LT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 483,
+   "mnemonic": "V_CMPX_EQ_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 484,
+   "mnemonic": "V_CMPX_LE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 485,
+   "mnemonic": "V_CMPX_GT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 486,
+   "mnemonic": "V_CMPX_LG_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 487,
+   "mnemonic": "V_CMPX_GE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 488,
+   "mnemonic": "V_CMPX_O_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 489,
+   "mnemonic": "V_CMPX_U_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 490,
+   "mnemonic": "V_CMPX_NGE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 491,
+   "mnemonic": "V_CMPX_NLG_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 492,
+   "mnemonic": "V_CMPX_NGT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 493,
+   "mnemonic": "V_CMPX_NLE_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 494,
+   "mnemonic": "V_CMPX_NEQ_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 495,
+   "mnemonic": "V_CMPX_NLT_F16",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 496,
+   "mnemonic": "V_CMPX_LT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 497,
+   "mnemonic": "V_CMPX_EQ_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 498,
+   "mnemonic": "V_CMPX_LE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 499,
+   "mnemonic": "V_CMPX_GT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 500,
+   "mnemonic": "V_CMPX_LG_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 501,
+   "mnemonic": "V_CMPX_GE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 502,
+   "mnemonic": "V_CMPX_O_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 503,
+   "mnemonic": "V_CMPX_U_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 504,
+   "mnemonic": "V_CMPX_NGE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 505,
+   "mnemonic": "V_CMPX_NLG_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 506,
+   "mnemonic": "V_CMPX_NGT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 507,
+   "mnemonic": "V_CMPX_NLE_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 508,
+   "mnemonic": "V_CMPX_NEQ_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 509,
+   "mnemonic": "V_CMPX_NLT_F32",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 510,
+   "mnemonic": "V_CMPX_LT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 511,
+   "mnemonic": "V_CMPX_EQ_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 512,
+   "mnemonic": "V_CMPX_LE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 513,
+   "mnemonic": "V_CMPX_GT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 514,
+   "mnemonic": "V_CMPX_LG_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 515,
+   "mnemonic": "V_CMPX_GE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 516,
+   "mnemonic": "V_CMPX_O_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 517,
+   "mnemonic": "V_CMPX_U_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 518,
+   "mnemonic": "V_CMPX_NGE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 519,
+   "mnemonic": "V_CMPX_NLG_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 520,
+   "mnemonic": "V_CMPX_NGT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 521,
+   "mnemonic": "V_CMPX_NLE_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 522,
+   "mnemonic": "V_CMPX_NEQ_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 523,
+   "mnemonic": "V_CMPX_NLT_F64",
+   "encoding": "VOPC",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 524,
+   "mnemonic": "V_CMPX_LT_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 525,
+   "mnemonic": "V_CMPX_EQ_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 526,
+   "mnemonic": "V_CMPX_LE_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 527,
+   "mnemonic": "V_CMPX_GT_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 528,
+   "mnemonic": "V_CMPX_NE_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 529,
+   "mnemonic": "V_CMPX_GE_I16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 530,
+   "mnemonic": "V_CMPX_LT_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 531,
+   "mnemonic": "V_CMPX_EQ_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 532,
+   "mnemonic": "V_CMPX_LE_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 533,
+   "mnemonic": "V_CMPX_GT_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 534,
+   "mnemonic": "V_CMPX_NE_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 535,
+   "mnemonic": "V_CMPX_GE_U16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 536,
+   "mnemonic": "V_CMPX_LT_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 537,
+   "mnemonic": "V_CMPX_EQ_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 538,
+   "mnemonic": "V_CMPX_LE_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 539,
+   "mnemonic": "V_CMPX_GT_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 540,
+   "mnemonic": "V_CMPX_NE_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 541,
+   "mnemonic": "V_CMPX_GE_I32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 542,
+   "mnemonic": "V_CMPX_LT_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 543,
+   "mnemonic": "V_CMPX_EQ_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 544,
+   "mnemonic": "V_CMPX_LE_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 545,
+   "mnemonic": "V_CMPX_GT_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 546,
+   "mnemonic": "V_CMPX_NE_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 547,
+   "mnemonic": "V_CMPX_GE_U32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 548,
+   "mnemonic": "V_CMPX_LT_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 549,
+   "mnemonic": "V_CMPX_EQ_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 550,
+   "mnemonic": "V_CMPX_LE_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 551,
+   "mnemonic": "V_CMPX_GT_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 552,
+   "mnemonic": "V_CMPX_NE_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 553,
+   "mnemonic": "V_CMPX_GE_I64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 554,
+   "mnemonic": "V_CMPX_LT_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 555,
+   "mnemonic": "V_CMPX_EQ_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 556,
+   "mnemonic": "V_CMPX_LE_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 557,
+   "mnemonic": "V_CMPX_GT_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 558,
+   "mnemonic": "V_CMPX_NE_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 559,
+   "mnemonic": "V_CMPX_GE_U64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 560,
+   "mnemonic": "V_CMPX_CLASS_F16",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 561,
+   "mnemonic": "V_CMPX_CLASS_F32",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 562,
+   "mnemonic": "V_CMPX_CLASS_F64",
+   "encoding": "VOPC",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 563,
+   "mnemonic": "V_CNDMASK_B32",
+   "encoding": "VOP2",
+   "shape": "cndmask",
+   "status": "excluded",
+   "reason": "reads a lane mask condition from VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 571,
+   "mnemonic": "V_MUL_I32_I24",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_mul_i32_i24_e32 v1, v2, v3",
+   "words": [
+    "0x12020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 572,
+   "mnemonic": "V_MUL_HI_I32_I24",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_mul_hi_i32_i24_e32 v1, v2, v3",
+   "words": [
+    "0x14020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 573,
+   "mnemonic": "V_MUL_U32_U24",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_mul_u32_u24_e32 v1, v2, v3",
+   "words": [
+    "0x16020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 574,
+   "mnemonic": "V_MUL_HI_U32_U24",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_mul_hi_u32_u24_e32 v1, v2, v3",
+   "words": [
+    "0x18020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 577,
+   "mnemonic": "V_MIN_I32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_min_i32_e32 v1, v2, v3",
+   "words": [
+    "0x22020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 578,
+   "mnemonic": "V_MAX_I32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_max_i32_e32 v1, v2, v3",
+   "words": [
+    "0x24020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 579,
+   "mnemonic": "V_MIN_U32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_min_u32_e32 v1, v2, v3",
+   "words": [
+    "0x26020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 580,
+   "mnemonic": "V_MAX_U32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_max_u32_e32 v1, v2, v3",
+   "words": [
+    "0x28020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 584,
+   "mnemonic": "V_LSHLREV_B32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_lshlrev_b32_e32 v1, v2, v3",
+   "words": [
+    "0x30020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 585,
+   "mnemonic": "V_LSHRREV_B32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_lshrrev_b32_e32 v1, v2, v3",
+   "words": [
+    "0x32020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 586,
+   "mnemonic": "V_ASHRREV_I32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_ashrrev_i32_e32 v1, v2, v3",
+   "words": [
+    "0x34020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 587,
+   "mnemonic": "V_AND_B32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_and_b32_e32 v1, v2, v3",
+   "words": [
+    "0x36020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 588,
+   "mnemonic": "V_OR_B32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_or_b32_e32 v1, v2, v3",
+   "words": [
+    "0x38020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 589,
+   "mnemonic": "V_XOR_B32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_xor_b32_e32 v1, v2, v3",
+   "words": [
+    "0x3a020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 590,
+   "mnemonic": "V_XNOR_B32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_xnor_b32_e32 v1, v2, v3",
+   "words": [
+    "0x3c020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 591,
+   "mnemonic": "V_LSHLREV_B64",
+   "encoding": "VOP2",
+   "shape": "shift64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 592,
+   "mnemonic": "V_ADD_CO_CI_U32",
+   "encoding": "VOP2",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 593,
+   "mnemonic": "V_SUB_CO_CI_U32",
+   "encoding": "VOP2",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 594,
+   "mnemonic": "V_SUBREV_CO_CI_U32",
+   "encoding": "VOP2",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 597,
+   "mnemonic": "V_ADD_NC_U32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_add_nc_u32_e32 v1, v2, v3",
+   "words": [
+    "0x4a020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 598,
+   "mnemonic": "V_SUB_NC_U32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_sub_nc_u32_e32 v1, v2, v3",
+   "words": [
+    "0x4c020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 599,
+   "mnemonic": "V_SUBREV_NC_U32",
+   "encoding": "VOP2",
+   "shape": "binary",
+   "asm": "v_subrev_nc_u32_e32 v1, v2, v3",
+   "words": [
+    "0x4e020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 600,
+   "mnemonic": "V_ADD_NC_U64",
+   "encoding": "VOP2",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 601,
+   "mnemonic": "V_SUB_NC_U64",
+   "encoding": "VOP2",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 602,
+   "mnemonic": "V_MUL_U64",
+   "encoding": "VOP2",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 618,
+   "mnemonic": "V_NOP",
+   "encoding": "VOP3",
+   "shape": "nop",
+   "asm": "v_nop_e64",
+   "words": [
+    "0xd5800000",
+    "0x02010080"
+   ],
+   "status": "covered",
+   "eligible": false,
+   "family": "wNone"
+  },
+  {
+   "cls": 619,
+   "mnemonic": "V_MOV_B32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_mov_b32_e64 v1, v2",
+   "words": [
+    "0xd5810001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 620,
+   "mnemonic": "V_READFIRSTLANE_B32",
+   "encoding": "VOP3",
+   "shape": "readLane",
+   "status": "excluded",
+   "reason": "cross-lane: writes an SGPR from one lane"
+  },
+  {
+   "cls": 644,
+   "mnemonic": "V_PIPEFLUSH",
+   "encoding": "VOP3",
+   "shape": "nop",
+   "asm": "v_pipeflush_e64",
+   "words": [
+    "0xd59b0000",
+    "0x02010080"
+   ],
+   "status": "covered",
+   "eligible": false,
+   "family": "wNone"
+  },
+  {
+   "cls": 645,
+   "mnemonic": "V_MOV_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 646,
+   "mnemonic": "V_MOV_B64",
+   "encoding": "VOP3",
+   "shape": "pairMove",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 665,
+   "mnemonic": "V_NOT_B32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_not_b32_e64 v1, v2",
+   "words": [
+    "0xd5b70001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 666,
+   "mnemonic": "V_BFREV_B32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_bfrev_b32_e64 v1, v2",
+   "words": [
+    "0xd5b80001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 667,
+   "mnemonic": "V_CLZ_I32_U32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_clz_i32_u32_e64 v1, v2",
+   "words": [
+    "0xd5b90001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 668,
+   "mnemonic": "V_CTZ_I32_B32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_ctz_i32_b32_e64 v1, v2",
+   "words": [
+    "0xd5ba0001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 669,
+   "mnemonic": "V_CLS_I32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_cls_i32_e64 v1, v2",
+   "words": [
+    "0xd5bb0001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 675,
+   "mnemonic": "V_MOVRELD_B32",
+   "encoding": "VOP3",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 676,
+   "mnemonic": "V_MOVRELS_B32",
+   "encoding": "VOP3",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 677,
+   "mnemonic": "V_MOVRELSD_B32",
+   "encoding": "VOP3",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 678,
+   "mnemonic": "V_MOVRELSD_2_B32",
+   "encoding": "VOP3",
+   "shape": "movrel",
+   "status": "excluded",
+   "reason": "M0-relative VGPR operands"
+  },
+  {
+   "cls": 679,
+   "mnemonic": "V_PERMLANE16_SWAP_B32",
+   "encoding": "VOP3",
+   "shape": "permlaneSwap",
+   "status": "excluded",
+   "reason": "cross-lane: writes two VGPRs from swapped lane halves"
+  },
+  {
+   "cls": 681,
+   "mnemonic": "V_PRNG_B32",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_prng_b32_e64 v1, v2",
+   "words": [
+    "0xd5cb0001",
+    "0x02010102"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wUnary"
+  },
+  {
+   "cls": 700,
+   "mnemonic": "V_SAT_PK_U8_I16",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_sat_pk_u8_i16_e64 v1.l, v2",
+   "words": [
+    "0xd5e20001",
+    "0x02010102"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [15, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 703,
+   "mnemonic": "V_NOT_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 704,
+   "mnemonic": "V_CVT_I32_I16",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_cvt_i32_i16_e64 v1, v2.l",
+   "words": [
+    "0xd5ea0001",
+    "0x02010102"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [3, 15] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 705,
+   "mnemonic": "V_CVT_U32_U16",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_cvt_u32_u16_e64 v1, v2.l",
+   "words": [
+    "0xd5eb0001",
+    "0x02010102"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [3, 15] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 711,
+   "mnemonic": "V_SAT_PK4_I4_I8",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_sat_pk4_i4_i8_e64 v1.l, v2",
+   "words": [
+    "0xd5f30001",
+    "0x02010102"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [15, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 712,
+   "mnemonic": "V_SAT_PK4_U4_U8",
+   "encoding": "VOP3",
+   "shape": "unary",
+   "asm": "v_sat_pk4_u4_u8_e64 v1.l, v2",
+   "words": [
+    "0xd5f40001",
+    "0x02010102"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [15, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 724,
+   "mnemonic": "V_CNDMASK_B32",
+   "encoding": "VOP3",
+   "shape": "cndmask",
+   "status": "excluded",
+   "reason": "reads a lane mask condition from VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 732,
+   "mnemonic": "V_MUL_I32_I24",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_i32_i24_e64 v1, v2, v3",
+   "words": [
+    "0xd5090001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 733,
+   "mnemonic": "V_MUL_HI_I32_I24",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_hi_i32_i24_e64 v1, v2, v3",
+   "words": [
+    "0xd50a0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 734,
+   "mnemonic": "V_MUL_U32_U24",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_u32_u24_e64 v1, v2, v3",
+   "words": [
+    "0xd50b0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 735,
+   "mnemonic": "V_MUL_HI_U32_U24",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_hi_u32_u24_e64 v1, v2, v3",
+   "words": [
+    "0xd50c0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 738,
+   "mnemonic": "V_MIN_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_min_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd5110001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 739,
+   "mnemonic": "V_MAX_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_max_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd5120001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 740,
+   "mnemonic": "V_MIN_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_min_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd5130001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 741,
+   "mnemonic": "V_MAX_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_max_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd5140001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 745,
+   "mnemonic": "V_LSHLREV_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_lshlrev_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd5180001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 746,
+   "mnemonic": "V_LSHRREV_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_lshrrev_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd5190001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 747,
+   "mnemonic": "V_ASHRREV_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_ashrrev_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd51a0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 748,
+   "mnemonic": "V_AND_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_and_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd51b0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 749,
+   "mnemonic": "V_OR_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_or_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd51c0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 750,
+   "mnemonic": "V_XOR_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_xor_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd51d0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 751,
+   "mnemonic": "V_XNOR_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_xnor_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd51e0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 752,
+   "mnemonic": "V_LSHLREV_B64",
+   "encoding": "VOP3",
+   "shape": "shift64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 753,
+   "mnemonic": "V_ADD_NC_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_add_nc_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd5250001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 754,
+   "mnemonic": "V_SUB_NC_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_sub_nc_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd5260001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 755,
+   "mnemonic": "V_SUBREV_NC_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_subrev_nc_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd5270001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 756,
+   "mnemonic": "V_ADD_NC_U64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 757,
+   "mnemonic": "V_SUB_NC_U64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 758,
+   "mnemonic": "V_MUL_U64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 770,
+   "mnemonic": "V_MAD_I32_I24",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_mad_i32_i24_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd60a0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 771,
+   "mnemonic": "V_MAD_U32_U24",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_mad_u32_u24_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd60b0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 776,
+   "mnemonic": "V_BFE_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_bfe_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6100001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 777,
+   "mnemonic": "V_BFE_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_bfe_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6110001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 778,
+   "mnemonic": "V_BFI_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_bfi_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6120001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 781,
+   "mnemonic": "V_LERP_U8",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_lerp_u8_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6150001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 782,
+   "mnemonic": "V_ALIGNBIT_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_alignbit_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6160001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 783,
+   "mnemonic": "V_ALIGNBYTE_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_alignbyte_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6170001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 785,
+   "mnemonic": "V_MIN3_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_min3_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd61a0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 786,
+   "mnemonic": "V_MIN3_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_min3_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd61b0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 787,
+   "mnemonic": "V_MAX3_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_max3_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd61d0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 788,
+   "mnemonic": "V_MAX3_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_max3_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd61e0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 789,
+   "mnemonic": "V_MED3_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_med3_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6200001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 790,
+   "mnemonic": "V_MED3_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_med3_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6210001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 791,
+   "mnemonic": "V_SAD_U8",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_sad_u8_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6220001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 792,
+   "mnemonic": "V_SAD_HI_U8",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_sad_hi_u8_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6230001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 793,
+   "mnemonic": "V_SAD_U16",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_sad_u16_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6240001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 794,
+   "mnemonic": "V_SAD_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_sad_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6250001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 808,
+   "mnemonic": "V_BITOP3_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 809,
+   "mnemonic": "V_BITOP3_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_bitop3_b32_e64 v1, v2, v3, v4 bitop3:0x6c",
+   "words": [
+    "0xd6340501",
+    "0x8c120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 810,
+   "mnemonic": "V_MAD_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_mad_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6350001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 813,
+   "mnemonic": "V_MSAD_U8",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_msad_u8_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6390001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 814,
+   "mnemonic": "V_QSAD_PK_U16_U8",
+   "encoding": "VOP3",
+   "shape": "qsad",
+   "status": "excluded",
+   "reason": "64-bit and multi-VGPR operands (VGPR pairs, quads)"
+  },
+  {
+   "cls": 815,
+   "mnemonic": "V_MQSAD_PK_U16_U8",
+   "encoding": "VOP3",
+   "shape": "qsad",
+   "status": "excluded",
+   "reason": "64-bit and multi-VGPR operands (VGPR pairs, quads)"
+  },
+  {
+   "cls": 816,
+   "mnemonic": "V_MQSAD_U32_U8",
+   "encoding": "VOP3",
+   "shape": "qsad",
+   "status": "excluded",
+   "reason": "64-bit and multi-VGPR operands (VGPR pairs, quads)"
+  },
+  {
+   "cls": 817,
+   "mnemonic": "V_PERM_PK16_B4_U4",
+   "encoding": "VOP3",
+   "shape": "packedPerm",
+   "status": "excluded",
+   "reason": "multi-VGPR operands (VGPR pairs)"
+  },
+  {
+   "cls": 818,
+   "mnemonic": "V_XOR3_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_xor3_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6400001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 819,
+   "mnemonic": "V_MAD_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 820,
+   "mnemonic": "V_PERM_PK16_B6_U4",
+   "encoding": "VOP3",
+   "shape": "packedPerm",
+   "status": "excluded",
+   "reason": "multi-VGPR operands (VGPR pairs)"
+  },
+  {
+   "cls": 821,
+   "mnemonic": "V_PERM_PK16_B8_U4",
+   "encoding": "VOP3",
+   "shape": "packedPerm",
+   "status": "excluded",
+   "reason": "multi-VGPR operands (VGPR pairs)"
+  },
+  {
+   "cls": 822,
+   "mnemonic": "V_PERM_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_perm_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6440001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 823,
+   "mnemonic": "V_XAD_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_xad_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6450001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 824,
+   "mnemonic": "V_LSHL_ADD_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_lshl_add_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6460001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 825,
+   "mnemonic": "V_ADD_LSHL_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_add_lshl_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6470001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 827,
+   "mnemonic": "V_MIN3_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 828,
+   "mnemonic": "V_MIN3_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 829,
+   "mnemonic": "V_MAX3_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 830,
+   "mnemonic": "V_MAX3_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 831,
+   "mnemonic": "V_MED3_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 832,
+   "mnemonic": "V_MED3_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 833,
+   "mnemonic": "V_LSHL_ADD_U64",
+   "encoding": "VOP3",
+   "shape": "shiftAdd64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 834,
+   "mnemonic": "V_MAD_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 836,
+   "mnemonic": "V_ADD3_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_add3_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6550001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 837,
+   "mnemonic": "V_LSHL_OR_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_lshl_or_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6560001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 838,
+   "mnemonic": "V_AND_OR_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_and_or_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6570001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 839,
+   "mnemonic": "V_OR3_B32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_or3_b32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6580001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 840,
+   "mnemonic": "V_MAD_U32_U16",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_mad_u32_u16_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6590001",
+    "0x04120702"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [3, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 841,
+   "mnemonic": "V_MAD_I32_I16",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_mad_i32_i16_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd65a0001",
+    "0x04120702"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "byte selections [3, 3] (16-bit halves); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 842,
+   "mnemonic": "V_PERMLANE16_B32",
+   "encoding": "VOP3",
+   "shape": "permlane16",
+   "asm": "v_permlane16_b32_e64 v1, v2, s3, s4",
+   "words": [
+    "0xd65b0001",
+    "0x00100702"
+   ],
+   "status": "covered",
+   "eligible": false,
+   "family": "wPerm"
+  },
+  {
+   "cls": 843,
+   "mnemonic": "V_PERMLANEX16_B32",
+   "encoding": "VOP3",
+   "shape": "permlane16",
+   "asm": "v_permlanex16_b32_e64 v1, v2, s3, s4",
+   "words": [
+    "0xd65c0001",
+    "0x00100702"
+   ],
+   "status": "covered",
+   "eligible": false,
+   "family": "wPerm"
+  },
+  {
+   "cls": 844,
+   "mnemonic": "V_CNDMASK_B16",
+   "encoding": "VOP3",
+   "shape": "cndmask",
+   "status": "excluded",
+   "reason": "reads a lane mask condition from VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 845,
+   "mnemonic": "V_ADD_MAX_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_add_max_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd65e0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 846,
+   "mnemonic": "V_ADD_MAX_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_add_max_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd65f0001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 847,
+   "mnemonic": "V_ADD_MIN_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_add_min_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6600001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 848,
+   "mnemonic": "V_ADD_MIN_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_add_min_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6610001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 849,
+   "mnemonic": "V_MAXMIN_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_maxmin_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6620001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 850,
+   "mnemonic": "V_MINMAX_U32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_minmax_u32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6630001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 851,
+   "mnemonic": "V_MAXMIN_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_maxmin_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6640001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 852,
+   "mnemonic": "V_MINMAX_I32",
+   "encoding": "VOP3",
+   "shape": "ternary",
+   "asm": "v_minmax_i32_e64 v1, v2, v3, v4",
+   "words": [
+    "0xd6650001",
+    "0x04120702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wTernary"
+  },
+  {
+   "cls": 861,
+   "mnemonic": "V_PERMLANE_BCAST_B32",
+   "encoding": "VOP3",
+   "shape": "groupPerm",
+   "status": "excluded",
+   "reason": "cross-lane: reads lanes chosen by a selector VGPR"
+  },
+  {
+   "cls": 862,
+   "mnemonic": "V_PERMLANE_UP_B32",
+   "encoding": "VOP3",
+   "shape": "groupPerm",
+   "status": "excluded",
+   "reason": "cross-lane: reads lanes chosen by a selector VGPR"
+  },
+  {
+   "cls": 863,
+   "mnemonic": "V_PERMLANE_DOWN_B32",
+   "encoding": "VOP3",
+   "shape": "groupPerm",
+   "status": "excluded",
+   "reason": "cross-lane: reads lanes chosen by a selector VGPR"
+  },
+  {
+   "cls": 864,
+   "mnemonic": "V_PERMLANE_XOR_B32",
+   "encoding": "VOP3",
+   "shape": "groupPerm",
+   "status": "excluded",
+   "reason": "cross-lane: reads lanes chosen by a selector VGPR"
+  },
+  {
+   "cls": 875,
+   "mnemonic": "V_ASHR_PK_I8_I32",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 876,
+   "mnemonic": "V_ASHR_PK_U8_I32",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 922,
+   "mnemonic": "V_MAD_NC_U64_U32",
+   "encoding": "VOP3",
+   "shape": "mad64nc",
+   "status": "excluded",
+   "reason": "64-bit result (VGPR pair)"
+  },
+  {
+   "cls": 923,
+   "mnemonic": "V_MAD_NC_I64_I32",
+   "encoding": "VOP3",
+   "shape": "mad64nc",
+   "status": "excluded",
+   "reason": "64-bit result (VGPR pair)"
+  },
+  {
+   "cls": 924,
+   "mnemonic": "V_ADD_NC_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 925,
+   "mnemonic": "V_SUB_NC_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 926,
+   "mnemonic": "V_MUL_LO_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 929,
+   "mnemonic": "V_MAX_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 930,
+   "mnemonic": "V_MAX_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 931,
+   "mnemonic": "V_MIN_U16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 932,
+   "mnemonic": "V_MIN_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 933,
+   "mnemonic": "V_ADD_NC_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 934,
+   "mnemonic": "V_SUB_NC_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 935,
+   "mnemonic": "V_PERMLANE16_VAR_B32",
+   "encoding": "VOP3",
+   "shape": "permlane16",
+   "asm": "v_permlane16_var_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd70f0001",
+    "0x02020702"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "lane op with per-lane VGPR selectors; the permlane16 family takes SGPR selectors"
+  },
+  {
+   "cls": 936,
+   "mnemonic": "V_PERMLANEX16_VAR_B32",
+   "encoding": "VOP3",
+   "shape": "permlane16",
+   "asm": "v_permlanex16_var_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd7100001",
+    "0x02020702"
+   ],
+   "status": "excluded",
+   "eligible": false,
+   "reason": "lane op with per-lane VGPR selectors; the permlane16 family takes SGPR selectors"
+  },
+  {
+   "cls": 940,
+   "mnemonic": "V_PERMLANE_IDX_GEN_B32",
+   "encoding": "VOP3",
+   "shape": "permlaneIdx",
+   "status": "excluded",
+   "reason": "cross-lane: reads lanes chosen by a selector VGPR"
+  },
+  {
+   "cls": 941,
+   "mnemonic": "V_MIN_U64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 942,
+   "mnemonic": "V_MAX_U64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 943,
+   "mnemonic": "V_MIN_I64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 944,
+   "mnemonic": "V_MAX_I64",
+   "encoding": "VOP3",
+   "shape": "binary64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 946,
+   "mnemonic": "V_BFM_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_bfm_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd71d0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 947,
+   "mnemonic": "V_BCNT_U32_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_bcnt_u32_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd71e0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 948,
+   "mnemonic": "V_MBCNT_LO_U32_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mbcnt_lo_u32_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd71f0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinaryL"
+  },
+  {
+   "cls": 949,
+   "mnemonic": "V_MBCNT_HI_U32_B32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mbcnt_hi_u32_b32_e64 v1, v2, v3",
+   "words": [
+    "0xd7200001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinaryL"
+  },
+  {
+   "cls": 952,
+   "mnemonic": "V_CVT_PK_U16_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_cvt_pk_u16_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd7230001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 953,
+   "mnemonic": "V_CVT_PK_I16_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_cvt_pk_i16_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd7240001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 954,
+   "mnemonic": "V_SUB_NC_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_sub_nc_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd7250001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 955,
+   "mnemonic": "V_ADD_NC_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_add_nc_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd7260001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 957,
+   "mnemonic": "V_MUL_LO_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_lo_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd72c0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 958,
+   "mnemonic": "V_MUL_HI_U32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_hi_u32_e64 v1, v2, v3",
+   "words": [
+    "0xd72d0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 959,
+   "mnemonic": "V_MUL_HI_I32",
+   "encoding": "VOP3",
+   "shape": "binary",
+   "asm": "v_mul_hi_i32_e64 v1, v2, v3",
+   "words": [
+    "0xd72e0001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "eligible": true,
+   "family": "wBinary"
+  },
+  {
+   "cls": 961,
+   "mnemonic": "V_LSHLREV_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 962,
+   "mnemonic": "V_LSHRREV_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 963,
+   "mnemonic": "V_ASHRREV_I16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 964,
+   "mnemonic": "V_LSHRREV_B64",
+   "encoding": "VOP3",
+   "shape": "shift64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 965,
+   "mnemonic": "V_ASHRREV_I64",
+   "encoding": "VOP3",
+   "shape": "shift64",
+   "status": "excluded",
+   "reason": "64-bit operands (VGPR pairs)"
+  },
+  {
+   "cls": 968,
+   "mnemonic": "V_READLANE_B32",
+   "encoding": "VOP3",
+   "shape": "readLane",
+   "status": "excluded",
+   "reason": "cross-lane: writes an SGPR from one lane"
+  },
+  {
+   "cls": 969,
+   "mnemonic": "V_WRITELANE_B32",
+   "encoding": "VOP3",
+   "shape": "writeLane",
+   "status": "excluded",
+   "reason": "writes one lane chosen by an SGPR"
+  },
+  {
+   "cls": 970,
+   "mnemonic": "V_AND_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 971,
+   "mnemonic": "V_OR_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 972,
+   "mnemonic": "V_XOR_B16",
+   "encoding": "VOP3",
+   "shape": "int16",
+   "status": "excluded",
+   "reason": "16-bit operands (True16 halves, op_sel); the lane-wise families read and write whole 32-bit VGPRs"
+  },
+  {
+   "cls": 989,
+   "mnemonic": "V_CMP_LT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 990,
+   "mnemonic": "V_CMP_EQ_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 991,
+   "mnemonic": "V_CMP_LE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 992,
+   "mnemonic": "V_CMP_GT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 993,
+   "mnemonic": "V_CMP_LG_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 994,
+   "mnemonic": "V_CMP_GE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 995,
+   "mnemonic": "V_CMP_O_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 996,
+   "mnemonic": "V_CMP_U_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 997,
+   "mnemonic": "V_CMP_NGE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 998,
+   "mnemonic": "V_CMP_NLG_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 999,
+   "mnemonic": "V_CMP_NGT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1000,
+   "mnemonic": "V_CMP_NLE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1001,
+   "mnemonic": "V_CMP_NEQ_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1002,
+   "mnemonic": "V_CMP_NLT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1003,
+   "mnemonic": "V_CMP_LT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1004,
+   "mnemonic": "V_CMP_EQ_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1005,
+   "mnemonic": "V_CMP_LE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1006,
+   "mnemonic": "V_CMP_GT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1007,
+   "mnemonic": "V_CMP_LG_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1008,
+   "mnemonic": "V_CMP_GE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1009,
+   "mnemonic": "V_CMP_O_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1010,
+   "mnemonic": "V_CMP_U_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1011,
+   "mnemonic": "V_CMP_NGE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1012,
+   "mnemonic": "V_CMP_NLG_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1013,
+   "mnemonic": "V_CMP_NGT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1014,
+   "mnemonic": "V_CMP_NLE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1015,
+   "mnemonic": "V_CMP_NEQ_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1016,
+   "mnemonic": "V_CMP_NLT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1017,
+   "mnemonic": "V_CMP_LT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1018,
+   "mnemonic": "V_CMP_EQ_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1019,
+   "mnemonic": "V_CMP_LE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1020,
+   "mnemonic": "V_CMP_GT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1021,
+   "mnemonic": "V_CMP_LG_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1022,
+   "mnemonic": "V_CMP_GE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1023,
+   "mnemonic": "V_CMP_O_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1024,
+   "mnemonic": "V_CMP_U_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1025,
+   "mnemonic": "V_CMP_NGE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1026,
+   "mnemonic": "V_CMP_NLG_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1027,
+   "mnemonic": "V_CMP_NGT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1028,
+   "mnemonic": "V_CMP_NLE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1029,
+   "mnemonic": "V_CMP_NEQ_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1030,
+   "mnemonic": "V_CMP_NLT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1031,
+   "mnemonic": "V_CMP_LT_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1032,
+   "mnemonic": "V_CMP_EQ_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1033,
+   "mnemonic": "V_CMP_LE_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1034,
+   "mnemonic": "V_CMP_GT_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1035,
+   "mnemonic": "V_CMP_NE_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1036,
+   "mnemonic": "V_CMP_GE_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1037,
+   "mnemonic": "V_CMP_LT_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1038,
+   "mnemonic": "V_CMP_EQ_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1039,
+   "mnemonic": "V_CMP_LE_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1040,
+   "mnemonic": "V_CMP_GT_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1041,
+   "mnemonic": "V_CMP_NE_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1042,
+   "mnemonic": "V_CMP_GE_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1043,
+   "mnemonic": "V_CMP_LT_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1044,
+   "mnemonic": "V_CMP_EQ_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1045,
+   "mnemonic": "V_CMP_LE_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1046,
+   "mnemonic": "V_CMP_GT_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1047,
+   "mnemonic": "V_CMP_NE_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1048,
+   "mnemonic": "V_CMP_GE_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1049,
+   "mnemonic": "V_CMP_LT_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1050,
+   "mnemonic": "V_CMP_EQ_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1051,
+   "mnemonic": "V_CMP_LE_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1052,
+   "mnemonic": "V_CMP_GT_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1053,
+   "mnemonic": "V_CMP_NE_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1054,
+   "mnemonic": "V_CMP_GE_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1055,
+   "mnemonic": "V_CMP_LT_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1056,
+   "mnemonic": "V_CMP_EQ_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1057,
+   "mnemonic": "V_CMP_LE_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1058,
+   "mnemonic": "V_CMP_GT_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1059,
+   "mnemonic": "V_CMP_NE_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1060,
+   "mnemonic": "V_CMP_GE_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1061,
+   "mnemonic": "V_CMP_LT_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1062,
+   "mnemonic": "V_CMP_EQ_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1063,
+   "mnemonic": "V_CMP_LE_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1064,
+   "mnemonic": "V_CMP_GT_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1065,
+   "mnemonic": "V_CMP_NE_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1066,
+   "mnemonic": "V_CMP_GE_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1067,
+   "mnemonic": "V_CMP_CLASS_F16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1068,
+   "mnemonic": "V_CMP_CLASS_F32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1069,
+   "mnemonic": "V_CMP_CLASS_F64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1070,
+   "mnemonic": "V_CMPX_LT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1071,
+   "mnemonic": "V_CMPX_EQ_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1072,
+   "mnemonic": "V_CMPX_LE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1073,
+   "mnemonic": "V_CMPX_GT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1074,
+   "mnemonic": "V_CMPX_LG_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1075,
+   "mnemonic": "V_CMPX_GE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1076,
+   "mnemonic": "V_CMPX_O_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1077,
+   "mnemonic": "V_CMPX_U_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1078,
+   "mnemonic": "V_CMPX_NGE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1079,
+   "mnemonic": "V_CMPX_NLG_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1080,
+   "mnemonic": "V_CMPX_NGT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1081,
+   "mnemonic": "V_CMPX_NLE_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1082,
+   "mnemonic": "V_CMPX_NEQ_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1083,
+   "mnemonic": "V_CMPX_NLT_F16",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1084,
+   "mnemonic": "V_CMPX_LT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1085,
+   "mnemonic": "V_CMPX_EQ_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1086,
+   "mnemonic": "V_CMPX_LE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1087,
+   "mnemonic": "V_CMPX_GT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1088,
+   "mnemonic": "V_CMPX_LG_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1089,
+   "mnemonic": "V_CMPX_GE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1090,
+   "mnemonic": "V_CMPX_O_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1091,
+   "mnemonic": "V_CMPX_U_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1092,
+   "mnemonic": "V_CMPX_NGE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1093,
+   "mnemonic": "V_CMPX_NLG_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1094,
+   "mnemonic": "V_CMPX_NGT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1095,
+   "mnemonic": "V_CMPX_NLE_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1096,
+   "mnemonic": "V_CMPX_NEQ_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1097,
+   "mnemonic": "V_CMPX_NLT_F32",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1098,
+   "mnemonic": "V_CMPX_LT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1099,
+   "mnemonic": "V_CMPX_EQ_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1100,
+   "mnemonic": "V_CMPX_LE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1101,
+   "mnemonic": "V_CMPX_GT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1102,
+   "mnemonic": "V_CMPX_LG_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1103,
+   "mnemonic": "V_CMPX_GE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1104,
+   "mnemonic": "V_CMPX_O_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1105,
+   "mnemonic": "V_CMPX_U_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1106,
+   "mnemonic": "V_CMPX_NGE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1107,
+   "mnemonic": "V_CMPX_NLG_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1108,
+   "mnemonic": "V_CMPX_NGT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1109,
+   "mnemonic": "V_CMPX_NLE_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1110,
+   "mnemonic": "V_CMPX_NEQ_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1111,
+   "mnemonic": "V_CMPX_NLT_F64",
+   "encoding": "VOP3",
+   "shape": "fcmp",
+   "status": "excluded",
+   "reason": "float compare: writes a lane mask to VCC or an SGPR pair and the FP status (compare/select family, step 2)"
+  },
+  {
+   "cls": 1112,
+   "mnemonic": "V_CMPX_LT_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1113,
+   "mnemonic": "V_CMPX_EQ_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1114,
+   "mnemonic": "V_CMPX_LE_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1115,
+   "mnemonic": "V_CMPX_GT_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1116,
+   "mnemonic": "V_CMPX_NE_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1117,
+   "mnemonic": "V_CMPX_GE_I16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1118,
+   "mnemonic": "V_CMPX_LT_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1119,
+   "mnemonic": "V_CMPX_EQ_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1120,
+   "mnemonic": "V_CMPX_LE_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1121,
+   "mnemonic": "V_CMPX_GT_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1122,
+   "mnemonic": "V_CMPX_NE_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1123,
+   "mnemonic": "V_CMPX_GE_U16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1124,
+   "mnemonic": "V_CMPX_LT_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1125,
+   "mnemonic": "V_CMPX_EQ_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1126,
+   "mnemonic": "V_CMPX_LE_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1127,
+   "mnemonic": "V_CMPX_GT_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1128,
+   "mnemonic": "V_CMPX_NE_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1129,
+   "mnemonic": "V_CMPX_GE_I32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1130,
+   "mnemonic": "V_CMPX_LT_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1131,
+   "mnemonic": "V_CMPX_EQ_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1132,
+   "mnemonic": "V_CMPX_LE_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1133,
+   "mnemonic": "V_CMPX_GT_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1134,
+   "mnemonic": "V_CMPX_NE_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1135,
+   "mnemonic": "V_CMPX_GE_U32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1136,
+   "mnemonic": "V_CMPX_LT_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1137,
+   "mnemonic": "V_CMPX_EQ_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1138,
+   "mnemonic": "V_CMPX_LE_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1139,
+   "mnemonic": "V_CMPX_GT_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1140,
+   "mnemonic": "V_CMPX_NE_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1141,
+   "mnemonic": "V_CMPX_GE_I64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1142,
+   "mnemonic": "V_CMPX_LT_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1143,
+   "mnemonic": "V_CMPX_EQ_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1144,
+   "mnemonic": "V_CMPX_LE_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1145,
+   "mnemonic": "V_CMPX_GT_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1146,
+   "mnemonic": "V_CMPX_NE_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1147,
+   "mnemonic": "V_CMPX_GE_U64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1148,
+   "mnemonic": "V_CMPX_CLASS_F16",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1149,
+   "mnemonic": "V_CMPX_CLASS_F32",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1150,
+   "mnemonic": "V_CMPX_CLASS_F64",
+   "encoding": "VOP3",
+   "shape": "cmp",
+   "status": "excluded",
+   "reason": "integer compare: writes a lane mask to VCC or an SGPR pair (compare/select family, step 2)"
+  },
+  {
+   "cls": 1151,
+   "mnemonic": "V_ADD_CO_CI_U32",
+   "encoding": "VOP3",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 1152,
+   "mnemonic": "V_SUB_CO_CI_U32",
+   "encoding": "VOP3",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 1153,
+   "mnemonic": "V_SUBREV_CO_CI_U32",
+   "encoding": "VOP3",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 1156,
+   "mnemonic": "V_MAD_CO_U64_U32",
+   "encoding": "VOP3",
+   "shape": "mad64",
+   "status": "excluded",
+   "reason": "64-bit result (VGPR pair) and a carry-out lane mask"
+  },
+  {
+   "cls": 1157,
+   "mnemonic": "V_MAD_CO_I64_I32",
+   "encoding": "VOP3",
+   "shape": "mad64",
+   "status": "excluded",
+   "reason": "64-bit result (VGPR pair) and a carry-out lane mask"
+  },
+  {
+   "cls": 1158,
+   "mnemonic": "V_ADD_CO_U32",
+   "encoding": "VOP3",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 1159,
+   "mnemonic": "V_SUB_CO_U32",
+   "encoding": "VOP3",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 1160,
+   "mnemonic": "V_SUBREV_CO_U32",
+   "encoding": "VOP3",
+   "shape": "carry",
+   "status": "excluded",
+   "reason": "carry arithmetic: writes the carry-out lane mask (compare/select family, step 2)"
+  },
+  {
+   "cls": 1303,
+   "mnemonic": "DS_SWIZZLE_B32",
+   "encoding": "VDS",
+   "shape": "dsSwizzle",
+   "status": "excluded",
+   "reason": "cross-lane: LDS swizzle"
+  },
+  {
+   "cls": 1378,
+   "mnemonic": "DS_PERMUTE_B32",
+   "encoding": "VDS",
+   "shape": "dsPermute",
+   "status": "excluded",
+   "reason": "cross-lane: LDS permute (addresses per lane)"
+  },
+  {
+   "cls": 1379,
+   "mnemonic": "DS_BPERMUTE_B32",
+   "encoding": "VDS",
+   "shape": "dsPermute",
+   "status": "excluded",
+   "reason": "cross-lane: LDS permute (addresses per lane)"
+  },
+  {
+   "cls": 1380,
+   "mnemonic": "DS_BPERMUTE_FI_B32",
+   "encoding": "VDS",
+   "shape": "dsPermute",
+   "status": "excluded",
+   "reason": "cross-lane: LDS permute (addresses per lane)"
+  }
+ ]
+}

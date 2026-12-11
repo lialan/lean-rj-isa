@@ -3,17 +3,22 @@
 # Automated gfx1250 region proofs (docs/auto.md), on nod. Reads only the tree:
 #   1. cdna4 unchanged: export_lean.py --arch cdna4 gen --check and v6_report.py --arch cdna4
 #      regenerate the gfx950 modules and reports/v6.md byte for byte;
-#   2. build the automation layer (RjIsa/Logic/Cdna5/Auto, Export/Cdna5/Auto/Adapt);
+#   2. build the automation layer (RjIsa/Logic/Cdna5/Auto, Export/Cdna5/Auto/Adapt), and
+#      auto5_lanes.py --check: the mirror lemmas (Lanes.lean) are byte-identical to a
+#      regeneration;
 #   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries, the index and
-#      the auto5 block of RjIsa.lean are byte-identical to a regeneration, and auto5_v6.py
-#      --check: so are the V6 kernels;
-#   4. build the generated proofs (RjIsa.Logic.Export.Cdna5.Auto);
+#      the auto5 block of RjIsa.lean are byte-identical to a regeneration, auto5_v6.py --check:
+#      so are the V6 kernels, and auto5_cover.py check: so are the VINT coverage
+#      (oracle/isadiff/cdna5/auto/coverage.json) and its instances (Smoke.lean), from the
+#      recorded sample words;
+#   4. build the generated proofs and the coverage instances (RjIsa.Logic.Export.Cdna5.Auto);
 #   5. auto5.py prove over the whole manifest into a temporary status file: every entry has the
 #      committed status and report line (PROVED, or the same FAILED reason), and the generated
 #      modules are unchanged afterwards;
-#   6. auto5.py negative: the three mutated pairs are rj_isa_diff mismatches and their generated
-#      proofs fail with a residual lane goal;
-#   7. the generated theorems depend only on propext, Classical.choice and Quot.sound.
+#   6. auto5.py negative: the mutated pairs are rj_isa_diff mismatches and their generated proofs
+#      fail with a residual lane goal;
+#   7. the generated theorems, the coverage instances, the mirror lemmas and the closer facts
+#      depend only on propext, Classical.choice and Quot.sound.
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -32,10 +37,12 @@ cmp "$tmp/v6.md" reports/v6.md
 step "build the automation layer"
 lake build RjIsa.Logic.Cdna5.Auto.Tactic RjIsa.Logic.Cdna5.Auto.Describe \
   RjIsa.Logic.Export.Cdna5.Auto.Adapt
+python3 -I tools/isadiff/auto5_lanes.py --check
 
-step "regenerate the proofs and kernels (auto5.py gen --check, auto5_v6.py --check)"
+step "regenerate the proofs, kernels and coverage (auto5.py gen --check, auto5_v6.py --check, auto5_cover.py check)"
 python3 -I tools/isadiff/auto5.py gen --check
 python3 -I tools/isadiff/auto5_v6.py --check
+python3 -I tools/isadiff/auto5_cover.py check
 
 step "build the generated proofs"
 lake build RjIsa.Logic.Export.Cdna5.Auto
@@ -60,16 +67,30 @@ after=$(find "${gen[@]}" -type f -name '*.lean' -print0 | sort -z | xargs -0 sha
 step "negative checks (auto5.py negative)"
 python3 -I tools/isadiff/auto5.py negative
 
-step "axioms of the generated theorems"
+step "axioms of the generated theorems, coverage instances, mirror lemmas and closer facts"
 python3 -I - > "$tmp/Axioms.lean" <<'EOF'
 import json
+import re
+import sys
+sys.path.insert(0, "tools/isadiff")
+from auto5_lanes import MIRROR_B, MIRROR_BL, MIRROR_T, MIRROR_U
 m = json.load(open("oracle/isadiff/cdna5/auto/manifest.json"))["entries"]
 s = json.load(open("oracle/isadiff/cdna5/auto/status.json"))
+c = json.load(open("oracle/isadiff/cdna5/auto/coverage.json"))["classes"]
 mods = [e["module"] for e in m if s.get(e["module"], {}).get("status") == "PROVED"]
 print("import RjIsa.Logic.Export.Cdna5.Auto")
 for mod in mods:
     for t in ("equivAt", "equiv", "machine", "goal_holds", "keep_holds"):
         print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.{mod}.{t}")
+for e in c:
+    if e["status"] == "covered":
+        print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.Smoke.c{e['cls']}")
+for table in (MIRROR_U, MIRROR_B, MIRROR_BL, MIRROR_T):
+    for lem, _ in table.values():
+        print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{lem}")
+closer = open("RjIsa/Logic/Cdna5/Auto/Closer.lean").read()
+for t in re.findall(r"^theorem (\w+)", closer, re.M):
+    print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
 EOF
 lake env lean "$tmp/Axioms.lean" > "$tmp/axioms.out" 2>&1
 python3 -I - "$tmp/axioms.out" <<'EOF'

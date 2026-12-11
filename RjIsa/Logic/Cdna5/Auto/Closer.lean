@@ -13,7 +13,8 @@ The rewrite facts `lane_equiv` (RjIsa.Logic.Cdna5.Auto.Tactic) uses on the lane 
   `V_ADD_LSHL`, `V_XAD`, `V_MAD_U32`), `V_NOT_B32`, `V_XNOR_B32`, `V_BFM_B32`;
 * symmetries of the lane functions without a closed form: the operands of `V_MIN/MAX_{I,U}32`
   and of the 24- and 32-bit multiplies commute;
-* BitVec facts the closed forms meet: `x + -x = 0`.
+* BitVec facts the closed forms meet: `x + -x = 0`, and the all-ones literal the simprocs leave
+  (`4294967295#32`) as the unit of `&&&` and the absorbing word of `|||`.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto
@@ -35,6 +36,21 @@ theorem add_neg_self' {n : Nat} (x : BitVec n) : x + -x = 0 := by
 
 theorem neg_add_self' {n : Nat} (x : BitVec n) : -x + x = 0 := by
   rw [BitVec.add_comm, add_neg_self']
+
+/-- The all-ones word as the literal the BitVec simprocs leave (`~~~0#32`, `-1`). -/
+theorem ones32_eq : (4294967295#32 : BitVec 32) = BitVec.allOnes 32 := by decide
+
+theorem ones32_and (x : BitVec 32) : 4294967295#32 &&& x = x := by
+  rw [ones32_eq, BitVec.allOnes_and]
+
+theorem and_ones32 (x : BitVec 32) : x &&& 4294967295#32 = x := by
+  rw [ones32_eq, BitVec.and_allOnes]
+
+theorem ones32_or (x : BitVec 32) : 4294967295#32 ||| x = 4294967295#32 := by
+  rw [ones32_eq, BitVec.allOnes_or]
+
+theorem or_ones32 (x : BitVec 32) : x ||| 4294967295#32 = 4294967295#32 := by
+  rw [ones32_eq, BitVec.or_allOnes]
 
 theorem uminimum_comm {w : Nat} (a b : BitVec w) :
     RjArith.Int.ArithBits.uminimum a b = RjArith.Int.ArithBits.uminimum b a := by

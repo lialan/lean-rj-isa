@@ -185,6 +185,9 @@ def family(i, asm, tag):
         a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
         return (f"(wPerm {cross} {r} {a} {k1} {k2})",
                 f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl rfl", [r])
+    if shape.startswith("permlane16") and shape.endswith("_var"):
+        raise Fail(f"{where}: lane op with per-lane VGPR selectors; the permlane16 family takes "
+                   "SGPR selectors")
     raise Fail(f"{where}: no family lemma for VINT shape {shape} ({entry})")
 
 
@@ -218,9 +221,9 @@ def lanewise(where, shape, entry, v, common, dsts, srcs):
     if shape == "binary" and entry in MIRROR_BL:
         shape = "binaryL"
     nsrc, table, wname, lemma_name = LANEWISE[shape]
+    mv = lane_mods(where, entry, v)
     if entry not in table:
         raise Fail(f"{where}: no lane-wise lemma ({wname[1:]} family) for {entry}")
-    mv = lane_mods(where, entry, v)
     lem, fn = table[entry]
     if entry in MODS_ENTRIES:
         lem, fn = f"({lem} 0x{mv:x}#64 (by decide) (by decide))", f"({fn} 0x{mv:x}#64)"
