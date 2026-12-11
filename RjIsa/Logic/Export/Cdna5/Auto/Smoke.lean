@@ -4,11 +4,11 @@ import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
 
 /-!
-# Automated region proofs on gfx1250: one instance per covered VINT class
+# Automated region proofs on gfx1250: one instance per covered VINT, SALU and VFP class
 
-For every VINT class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the `InstOk` of
-its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for it in a
-corpus pair.
+For every VINT, SALU and VFP class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the
+`InstOk` of its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for
+it in a corpus pair.
 -/
 
 set_option maxRecDepth 100000
@@ -1533,5 +1533,101 @@ theorem c239 (b : BitVec 64) :
   instOk_salu (d := { cls := 239, words := #[0x9a010302#32] }) (by decide) (by decide) (by decide)
     (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_pack_hh_b32_b16
     (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `v_add_f32_e32 v1, v2, v3` (class 565, V_ADD_F32 VOP2) -/
+theorem c565 (b : BitVec 64) :
+    InstOk b #[0x6020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_add_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 565, words := #[0x6020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_add (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_sub_f32_e32 v1, v2, v3` (class 566, V_SUB_F32 VOP2) -/
+theorem c566 (b : BitVec 64) :
+    InstOk b #[0x8020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_sub_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 566, words := #[0x8020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_sub (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_subrev_f32_e32 v1, v2, v3` (class 567, V_SUBREV_F32 VOP2) -/
+theorem c567 (b : BitVec 64) :
+    InstOk b #[0xa020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_subrev_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 567, words := #[0xa020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_subrev (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_min_num_f32_e32 v1, v2, v3` (class 581, V_MIN_NUM_F32 VOP2) -/
+theorem c581 (b : BitVec 64) :
+    InstOk b #[0x2a020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_min_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 581, words := #[0x2a020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_minNum (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_max_num_f32_e32 v1, v2, v3` (class 582, V_MAX_NUM_F32 VOP2) -/
+theorem c582 (b : BitVec 64) :
+    InstOk b #[0x2c020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_max_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 582, words := #[0x2c020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_maxNum (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_add_f32_e64 v1, v2, v3` (class 726, V_ADD_F32 VOP3) -/
+theorem c726 (b : BitVec 64) :
+    InstOk b #[0xd5030001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_add_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 726, words := #[0xd5030001#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorF_add (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_sub_f32_e64 v1, v2, v3` (class 727, V_SUB_F32 VOP3) -/
+theorem c727 (b : BitVec 64) :
+    InstOk b #[0xd5040001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_sub_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 727, words := #[0xd5040001#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorF_sub (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_subrev_f32_e64 v1, v2, v3` (class 728, V_SUBREV_F32 VOP3) -/
+theorem c728 (b : BitVec 64) :
+    InstOk b #[0xd5050001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_subrev_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 728, words := #[0xd5050001#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorF_subrev (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_min_num_f32_e64 v1, v2, v3` (class 742, V_MIN_NUM_F32 VOP3) -/
+theorem c742 (b : BitVec 64) :
+    InstOk b #[0xd5150001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_min_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 742, words := #[0xd5150001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_minNum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_max_num_f32_e64 v1, v2, v3` (class 743, V_MAX_NUM_F32 VOP3) -/
+theorem c743 (b : BitVec 64) :
+    InstOk b #[0xd5160001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_max_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 743, words := #[0xd5160001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_maxNum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_minimum_f32_e64 v1, v2, v3` (class 973, V_MINIMUM_F32 VOP3) -/
+theorem c973 (b : BitVec 64) :
+    InstOk b #[0xd7650001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_minimum_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 973, words := #[0xd7650001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_minimum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_maximum_f32_e64 v1, v2, v3` (class 974, V_MAXIMUM_F32 VOP3) -/
+theorem c974 (b : BitVec 64) :
+    InstOk b #[0xd7660001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_maximum_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 974, words := #[0xd7660001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_maximum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
 
 end RjIsa.Logic.Export.Cdna5.Auto.Smoke

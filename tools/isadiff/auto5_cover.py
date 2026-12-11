@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Which gfx1250 VINT and SALU classes the automated region proofs cover (docs/auto.md).
+"""Which gfx1250 VINT, SALU and VFP classes the automated region proofs cover (docs/auto.md).
 
 Every VINT class (inventory/isa/cdna5/families.json) is listed in
 oracle/isadiff/cdna5/auto/coverage.json, covered or excluded with a reason. A class whose
@@ -15,9 +15,11 @@ it, the refusal being the class's reason), and RjIsa/Logic/Export/Cdna5/Auto/Smo
 and proves the sample's `InstOk`. A class is covered when its instance elaborates. Other shapes
 are excluded by shape. Every SALU class is sampled the same way (`s1` written from `s2`, `s3`,
 or a 64-bit spelling; the SALU family, `RjIsa.Logic.Cdna5.Auto.Salu`) and listed under
-`salu_classes`. `families` counts, per issue family, the classes it covers among those of its
-shapes, and the reasons of the others; the VFP classes are counted with the reason they are
-outside every family.
+`salu_classes`. Every VFP class whose generated body makes the FP32 binary call
+(`arith:execute_float_binary32`, `auto5.vfp_calls`) is sampled as `v1` from `v2`, `v3` (the VFP
+family, `RjIsa.Logic.Cdna5.Auto.Vfp`); the other VFP classes are excluded by call shape; all are
+listed under `vfp_classes`. `families` counts, per issue family, the classes it covers among
+those of its shapes, and the reasons of the others.
 
   auto5_cover.py gen --llvm-bin DIR    assemble the samples, describe, elaborate the instances,
                                        write coverage.json and Smoke.lean
@@ -172,16 +174,33 @@ def salu_classes():
     return [(i, forms[i]["mnemonic"], forms[i]["encoding"]) for i in ids]
 
 
-def vfp_count():
+def vfp_classes():
+    """[(class id, mnemonic, encoding, call shape)] of every VFP class (the call shape of its
+    generated body, `auto5.vfp_calls`)."""
     fam = json.loads(FAMILIES.read_text())["classes"]
-    return sum(1 for v in fam.values() if v == "VFP")
+    forms = {}
+    for line in FORMS.read_text().splitlines():
+        d = json.loads(line)
+        forms[d["id"]] = d
+    calls = auto5.vfp_calls()
+    ids = sorted(int(k) for k, v in fam.items() if v == "VFP")
+    missing = [i for i in ids if i not in calls]
+    if missing:
+        raise Error(f"no generated VFP body for classes {missing[:10]}")
+    return [(i, forms[i]["mnemonic"], forms[i]["encoding"], calls[i]["call"]) for i in ids]
+
+
+def vfp_asms(mn, enc):
+    """Spellings of an FP32 binary VFP sample (`v1` from `v2`, `v3`)."""
+    sfx = ["_e32"] if enc in ("VOP1", "VOP2", "VOPC") else ["_e64", ""]
+    return [f"{mn.lower()}{s} v1, v2, v3" for s in sfx]
 
 
 # Issue families of the shapes (VINT) and the SALU classes, for the per-family counts.
 FAMILY_OF = {"unary": "lanewise", "binary": "lanewise", "ternary": "lanewise",
              "permlane16": "permlane16", "permlane16_x": "permlane16", "nop": "empty",
-             "cmp": "compare", "carry": "carry", "cndmask": "cndmask"}
-VFP_REASON = "VFP: " + auto5.VFP_REASON
+             "cmp": "compare", "carry": "carry", "cndmask": "cndmask", "salu": "salu",
+             "vfp": "vfp"}
 
 
 def assemble_any(llvm_bin, asms):
@@ -258,11 +277,11 @@ import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
 
 /-!
-# Automated region proofs on gfx1250: one instance per covered VINT class
+# Automated region proofs on gfx1250: one instance per covered VINT, SALU and VFP class
 
-For every VINT class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the `InstOk` of
-its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for it in a
-corpus pair.
+For every VINT, SALU and VFP class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the
+`InstOk` of its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for
+it in a corpus pair.
 -/
 
 set_option maxRecDepth 100000
@@ -278,13 +297,13 @@ end RjIsa.Logic.Export.Cdna5.Auto.Smoke
 """
 
 
-def family_counts(vint, salu):
+def family_counts(vint, salu, vfp):
     """{family: {classes, covered, misses: {reason: count}}} over the VINT entries of the shapes
-    with an issue family and the SALU entries."""
+    with an issue family, the SALU entries and the VFP entries."""
     fams = collections.OrderedDict()
-    for name, es in (("vint", vint), ("salu", salu)):
+    for es in (vint, salu, vfp):
         for e in es:
-            f = "salu" if name == "salu" else FAMILY_OF.get(e["shape"])
+            f = FAMILY_OF.get(e["shape"])
             if f is None:
                 continue
             d = fams.setdefault(f, {"classes": 0, "covered": 0, "misses": collections.Counter()})
@@ -297,16 +316,17 @@ def family_counts(vint, salu):
                "misses": [{"reason": r, "classes": n} for r, n in
                           sorted(d["misses"].items(), key=lambda x: (-x[1], x[0]))]}
            for f, d in sorted(fams.items())}
-    out["vfp"] = {"classes": vfp_count(), "covered": 0,
-                  "misses": [{"reason": VFP_REASON, "classes": vfp_count()}]}
     return out
 
 
 def salu_json(srows):
+    """The coverage entries of the SALU or VFP sample rows."""
     out = []
     for r in srows:
         e = {"cls": r["cls"], "mnemonic": r["mnemonic"], "encoding": r["encoding"],
-             "shape": "salu"}
+             "shape": r["shape"]}
+        if "call" in r:
+            e["call"] = r["call"]
         if "words" in r:
             e.update(asm=r["asm"], words=r["words"])
         e["status"] = r["status"]
@@ -318,7 +338,7 @@ def salu_json(srows):
     return out
 
 
-def coverage_json(classes, rows, srows):
+def coverage_json(classes, rows, srows, vfrows):
     by = {r["cls"]: r for r in rows}
     out, fams, total = [], collections.Counter(), collections.Counter()
     eligible = collections.Counter()
@@ -341,7 +361,8 @@ def coverage_json(classes, rows, srows):
         total[e["status"]] += 1
         out.append(e)
     salu = salu_json(srows)
-    for e in salu:
+    vfp = salu_json(vfrows)
+    for e in salu + vfp:
         if e["status"] == "covered":
             fams[e["family"]] += 1
     return {"generated_by": "tools/isadiff/auto5_cover.py", "vint_classes": len(classes),
@@ -350,8 +371,11 @@ def coverage_json(classes, rows, srows):
             "eligible_same_shape_covered": eligible["covered"],
             "salu_classes_total": len(salu),
             "salu_covered": sum(e["status"] == "covered" for e in salu),
+            "vfp_classes_total": len(vfp),
+            "vfp_covered": sum(e["status"] == "covered" for e in vfp),
             "covered_by_family": dict(sorted(fams.items())),
-            "families": family_counts(out, salu), "classes": out, "salu_classes": salu}
+            "families": family_counts(out, salu, vfp), "classes": out, "salu_classes": salu,
+            "vfp_classes": vfp}
 
 
 def sampled_salu(sclasses, recorded=None, llvm_bin=None, reasons=None):
@@ -369,6 +393,34 @@ def sampled_salu(sclasses, recorded=None, llvm_bin=None, reasons=None):
         else:
             try:
                 asm, words = assemble_any(llvm_bin, salu_asms(mn, enc))
+            except Error as ex:
+                rows.append(dict(base, status="excluded", reason=f"no sample instruction ({ex})"))
+                continue
+        rows.append(dict(base, asm=asm, words=words))
+    return rows
+
+
+def sampled_vfp(vclasses, recorded=None, llvm_bin=None, reasons=None):
+    """The sample rows of the VFP classes: those of the FP32 binary call assembled (or as
+    recorded), the others excluded by call shape."""
+    rows = []
+    for cls, mn, enc, call in vclasses:
+        base = {"cls": cls, "mnemonic": mn, "encoding": enc, "shape": "vfp", "call": call}
+        if call != auto5.VFP_CALL:
+            rows.append(dict(base, status="excluded",
+                             reason=f"VFP call {call}; the VFP family takes the FP32 binary call "
+                                    f"({auto5.VFP_CALL})"))
+            continue
+        if recorded is not None:
+            if cls not in recorded:
+                raise Error(f"coverage.json has no VFP sample for class {cls}")
+            if recorded[cls] is None:
+                rows.append(dict(base, status="excluded", reason=reasons[cls]))
+                continue
+            asm, words = recorded[cls]
+        else:
+            try:
+                asm, words = assemble_any(llvm_bin, vfp_asms(mn, enc))
             except Error as ex:
                 rows.append(dict(base, status="excluded", reason=f"no sample instruction ({ex})"))
                 continue
@@ -420,7 +472,8 @@ def cmd_gen(a):
     classes = vint_classes()
     vrows = sampled(classes, llvm_bin=a.llvm_bin)
     srows = sampled_salu(salu_classes(), llvm_bin=a.llvm_bin)
-    rows = vrows + srows
+    frows = sampled_vfp(vfp_classes(), llvm_bin=a.llvm_bin)
+    rows = vrows + srows + frows
     classify(rows, describe_samples(rows))
     SMOKE.write_text(smoke_text(rows))
     ok, out, secs = auto5.run_lean(SMOKE)
@@ -435,42 +488,47 @@ def cmd_gen(a):
         ok, out, secs = auto5.run_lean(SMOKE)
         if not ok:
             raise Error(f"Smoke.lean does not elaborate after dropping {sorted(bad)}: {out[:600]}")
-    cov = coverage_json(classes, vrows, srows)
+    cov = coverage_json(classes, vrows, srows, frows)
     COVERAGE.write_text(json.dumps(cov, indent=1) + "\n")
     fam = ", ".join(f"{f} {d['covered']}/{d['classes']}" for f, d in cov["families"].items())
     print(f"auto5_cover gen: {cov['eligible_same_shape_covered']} of "
           f"{cov['eligible_same_shape']} eligible same-shape classes, {cov['covered']} of "
           f"{cov['vint_classes']} VINT classes, {cov['salu_covered']} of "
-          f"{cov['salu_classes_total']} SALU classes covered ({fam}), Smoke.lean {secs:.0f}s")
+          f"{cov['salu_classes_total']} SALU classes, {cov['vfp_covered']} of "
+          f"{cov['vfp_classes_total']} VFP classes covered ({fam}), Smoke.lean {secs:.0f}s")
     return 0
 
 
 def cmd_check(a):
     classes = vint_classes()
     old = json.loads(COVERAGE.read_text())
-    olds = old.get("salu_classes", [])
+    olds = old.get("salu_classes", []) + old.get("vfp_classes", [])
     recorded = {e["cls"]: (e["asm"], e["words"]) if "words" in e else None
                 for e in old["classes"] + olds if e["shape"] in OPERANDS or e["shape"] in MASK
-                or e["shape"] == "salu"}
+                or e["shape"] in ("salu", "vfp")}
     reasons = {e["cls"]: e.get("reason", "") for e in old["classes"] + olds}
     rows = sampled(classes, recorded=recorded, reasons=reasons)
     srows = sampled_salu(salu_classes(), recorded=recorded, reasons=reasons)
-    classify(rows + srows, describe_samples(rows + srows))
+    frows = sampled_vfp(vfp_classes(), recorded=recorded, reasons=reasons)
+    every = rows + srows + frows
+    classify(every, describe_samples(every))
     # Instances gen dropped because they did not elaborate stay dropped (Smoke is built by CI).
     for e in old["classes"] + olds:
         if e.get("reason", "").startswith("instance does not elaborate"):
-            r = next(r for r in rows + srows if r["cls"] == e["cls"])
+            r = next(r for r in every if r["cls"] == e["cls"])
             r.update(status="excluded", reason=e["reason"])
     bad = []
-    if SMOKE.read_text() != smoke_text(rows + srows):
+    if SMOKE.read_text() != smoke_text(every):
         bad.append(str(SMOKE.relative_to(ROOT)))
-    if COVERAGE.read_text() != json.dumps(coverage_json(classes, rows, srows), indent=1) + "\n":
+    if COVERAGE.read_text() != json.dumps(coverage_json(classes, rows, srows, frows),
+                                          indent=1) + "\n":
         bad.append(str(COVERAGE.relative_to(ROOT)))
     if bad:
         print("auto5_cover check: differs from a regeneration:\n  " + "\n  ".join(bad))
         return 1
     print(f"auto5_cover check: {old['covered']} of {old['vint_classes']} VINT classes, "
-          f"{old['salu_covered']} of {old['salu_classes_total']} SALU classes covered")
+          f"{old['salu_covered']} of {old['salu_classes_total']} SALU classes, "
+          f"{old['vfp_covered']} of {old['vfp_classes_total']} VFP classes covered")
     return 0
 
 

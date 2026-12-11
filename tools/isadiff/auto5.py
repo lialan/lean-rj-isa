@@ -156,11 +156,29 @@ def src_term(o):
     return None
 
 
-# Why no family takes a VFP class (docs/auto.md, "Limits").
-VFP_REASON = ("its entry reports FP exception causes, the plain issue step takes none (BodyOk), "
-              "and with an ALU exception trap enabled (which Ready allows) the issue is a model "
-              "gap, so no Ready-wide issue step exists")
 _FAMILIES = None
+_VFP_CALLS = None
+VFP_GEN = ROOT / "RjIsa/Exec/Families/Cdna5/Gen"
+VFP_CALL = "arith:execute_float_binary32"
+
+# The FP32 binary VFP entries (RjIsa.Logic.Cdna5.Auto.Vfp): entry -> mirror lemma.
+MIRROR_F = {f"rj_arith_v_{op}_f32_w32_gfx1250": f"mirrorF_{lem}"
+            for op, lem in (("add", "add"), ("sub", "sub"), ("subrev", "subrev"),
+                            ("min_num", "minNum"), ("max_num", "maxNum"),
+                            ("minimum", "minimum"), ("maximum", "maximum"))}
+# The FP32 binary entries without a mirror lemma, and why (docs/auto.md, "Limits").
+VFP_ENTRY_REASON = {
+    "rj_arith_v_mul_f32_w32_gfx1250":
+        "V_MUL_F32 on gfx1250 reports range-only FP exception causes under Compatibility "
+        "(binaryPolicy .mul); the VFP family takes entries without causes (the plain issue "
+        "step: BodyOk takes causes = 0)",
+    "rj_arith_v_mul_dx9_zero_f32_w32_gfx1250":
+        "no mirror lemma: the entry (legacyMulRun) returns FpMisc.out1, the VFP lemmas "
+        "(mirrorF_of) take fpBinaryOut entries",
+    "rj_arith_v_ldexp_f32_w32_gfx12":
+        "no mirror lemma: the entry (ldexpF32Entry) returns FpMisc.out1, the VFP lemmas "
+        "(mirrorF_of) take fpBinaryOut entries",
+}
 
 
 def class_family(cls):
@@ -169,6 +187,57 @@ def class_family(cls):
     if _FAMILIES is None:
         _FAMILIES = json.loads((ROOT / "inventory/isa/cdna5/families.json").read_text())["classes"]
     return _FAMILIES.get(str(cls))
+
+
+def vfp_calls():
+    """{class id: {call, entry, guard}} of the generated VFP bodies (RjIsa/Exec/Families/Cdna5/
+    Gen/Vfp*.lean): the call shape (the docstring's tag, e.g. `arith:execute_float_binary32`),
+    the entry of a `floatBinary32` call, and whether the tail starts with the EXEC and
+    semantics guards (`vfpTail`) or calls the helper directly (`vfpTail0`)."""
+    global _VFP_CALLS
+    if _VFP_CALLS is None:
+        _VFP_CALLS = {}
+        pat = re.compile(r"^/-- `\w+::execute_impl` \([\w.]+, class (\d+)\): ([^;\n]*?)[;.\n]"
+                         r".*?-/\ndef \w+ .*?:=\n(.*?)(?=\n/--|\Z)", re.S | re.M)
+        for p in sorted(VFP_GEN.glob("Vfp*.lean")):
+            for m in pat.finditer(p.read_text()):
+                call = re.search(r"^  floatBinary32 c ⟨\"(\w+)\"", m.group(3), re.M)
+                _VFP_CALLS[int(m.group(1))] = {
+                    "call": m.group(2).strip(), "entry": call.group(1) if call else None,
+                    "guard": "if exec == 0 then noOp else" in m.group(3)}
+    return _VFP_CALLS
+
+
+def vfp(where, i, common):
+    """An FP32 binary VFP instance (`instOk_vfpB`, `instOk_vfpB0`): an entry with a mirror lemma,
+    off the DPP path, the VOP3 ABS, NEG, OMOD and CLAMP fields 0, a VGPR destination and two
+    lane sources."""
+    c = vfp_calls().get(i["cls"])
+    if c is None:
+        raise Fail(f"{where}: no generated VFP body for class {i['cls']}")
+    if c["call"] != VFP_CALL:
+        raise Fail(f"{where}: VFP call {c['call']}; the VFP family takes the FP32 binary call "
+                   f"({VFP_CALL})")
+    e = c["entry"]
+    if e not in MIRROR_F:
+        raise Fail(f"{where}: {VFP_ENTRY_REASON.get(e, f'no VFP mirror lemma for {e}')}")
+    f = i.get("vfp") or {}
+    if f.get("modpath"):
+        raise Fail(f"{where}: DPP encoding (modifier path); the VFP family takes the plain "
+                   "encodings")
+    if any(int(x) for x in f.get("fields", [])):
+        raise Fail(f"{where}: ABS/NEG/OMOD/CLAMP fields {f['fields']}; the VFP mirror lemmas take "
+                   "a zero modifier word")
+    dsts, srcs = i["dsts"], i["srcs"]
+    r = dsts[0]["vgpr"] if dsts else None
+    ss = [src_term(o) for o in srcs[:2]]
+    if r is None or len(ss) < 2 or None in ss:
+        raise Fail(f"{where}: operands outside the VFP family (destination not a VGPR or a source "
+                   "not a VGPR, SGPR s0-s101 or constant)")
+    lem = "instOk_vfpB" if c["guard"] else "instOk_vfpB0"
+    return (f"(wVfpB {r} RjArith.Api.{e} 0 {ss[0][0]} {ss[1][0]})",
+            f"{lem} {common} rfl rfl rfl {MIRROR_F[e]} (by vfp_body_rfl) rfl {ss[0][1]} "
+            f"{ss[1][1]}", [("v", r)])
 
 
 def family(i, asm, tag):
@@ -193,7 +262,7 @@ def family(i, asm, tag):
         return salu(where, i["salu"], common)
     v = i.get("vint")
     if v is None and class_family(i["cls"]) == "VFP":
-        raise Fail(f"{where}: VFP form {form.get('name')}: {VFP_REASON}")
+        return vfp(where, i, common)
     if v is None:
         raise Fail(f"{where}: no family lemma for form {form.get('name')} "
                    f"({'SALU' if form.get('salu') else 'not VINT'})")
@@ -522,6 +591,8 @@ def nw_args(w):
         return " rfl rfl _ _ _"
     if parts[0] == "wCarry":
         return " (fun _ => rfl) rfl rfl _ _ _ _ _"
+    if parts[0] == "wVfpB":
+        return " (fun _ => rfl) _ _ _ _"
     raise Fail(f"no footprint lemma for {w}")
 
 

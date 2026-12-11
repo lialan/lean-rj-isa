@@ -353,7 +353,7 @@ theorem exec_binary (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMask
     simp only [run_bindX, run_liftRd, hex, h0', Bool.false_eq_true, ↓reduceIte,
       srcInput32BytesP_F, hva, hvb, List.append_nil, failed_nil, hD,
       RjIsa.Operand.vgprWriteMaskP_run_state, hx, Bool.not_false, Rd.run_pure', run_pureX, bm15,
-      Bool.true_and, Bool.true_or, Option.getD_none, Bool.or_false]
+      Bool.true_and, Option.getD_none, Bool.or_false]
     rw [callMirror_ok hout]
     have hv : vWrites r (execOf s &&& s.vgprWriteMaskView) (outLane out "d") (List.range 32) =
         vWrites r (execOf s) (fun l => F (va l) (vb l)) (List.range 32) := by

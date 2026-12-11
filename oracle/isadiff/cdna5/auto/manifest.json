@@ -116,7 +116,7 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1 --strict-nan. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vfp_add_vop3.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
-   "expect": "FAILED"
+   "expect": "PROVED"
   },
   {
    "case": "oracle/isadiff/cdna5/auto/sub_subrev",

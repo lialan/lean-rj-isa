@@ -21,6 +21,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_salu_add_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vfp_add_vop3
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vfp_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_sub_subrev
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_subrev
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_sub_addneg

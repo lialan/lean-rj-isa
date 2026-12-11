@@ -8,7 +8,7 @@
 #      SaluLanes.lean) are byte-identical to a regeneration;
 #   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries, the index and
 #      the auto5 block of RjIsa.lean are byte-identical to a regeneration, auto5_v6.py --check:
-#      so are the V6 kernels, and auto5_cover.py check: so are the VINT and SALU coverage
+#      so are the V6 kernels, and auto5_cover.py check: so are the VINT, SALU and VFP coverage
 #      (oracle/isadiff/cdna5/auto/coverage.json) and its instances (Smoke.lean), from the
 #      recorded sample words;
 #   4. build the generated proofs and the coverage instances (RjIsa.Logic.Export.Cdna5.Auto);
@@ -18,8 +18,8 @@
 #   6. auto5.py negative: the mutated pairs are rj_isa_diff mismatches and their generated proofs
 #      fail with a residual lane goal;
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
-#      the SALU, select, compare and carry families and the closer facts depend only on propext,
-#      Classical.choice and Quot.sound.
+#      the SALU, select, compare, carry and VFP families and the closer facts depend only on
+#      propext, Classical.choice and Quot.sound.
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -80,7 +80,7 @@ from auto5_lanes import MIRROR_B, MIRROR_BL, MIRROR_T, MIRROR_U
 m = json.load(open("oracle/isadiff/cdna5/auto/manifest.json"))["entries"]
 s = json.load(open("oracle/isadiff/cdna5/auto/status.json"))
 cov = json.load(open("oracle/isadiff/cdna5/auto/coverage.json"))
-c = cov["classes"] + cov.get("salu_classes", [])
+c = cov["classes"] + cov.get("salu_classes", []) + cov.get("vfp_classes", [])
 mods = [e["module"] for e in m if s.get(e["module"], {}).get("status") == "PROVED"]
 print("import RjIsa.Logic.Export.Cdna5.Auto")
 for mod in mods:
@@ -92,7 +92,7 @@ for e in c:
 for table in (MIRROR_U, MIRROR_B, MIRROR_BL, MIRROR_T):
     for lem, _ in table.values():
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{lem}")
-for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry"):
+for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")

@@ -795,9 +795,9 @@
     ]
    ]
   },
-  "line": "FAILED instruction 0 (old) v_add_f32_e32: VFP form v_add_f32_e32: its entry reports FP exception causes, the plain issue step takes none (BodyOk), and with an ALU exception trap enabled (which Ready allows) the issue is a model gap, so no Ready-wide issue step exists",
-  "seconds": 0.0,
-  "status": "FAILED"
+  "line": "PROVED",
+  "seconds": 11.7,
+  "status": "PROVED"
  },
  "Corpus_xor_twice": {
   "forms": {

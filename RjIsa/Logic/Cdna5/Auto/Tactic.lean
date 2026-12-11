@@ -4,6 +4,7 @@ import RjIsa.Logic.Cdna5.Auto.Closer
 import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
+import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -20,7 +21,9 @@ through their closed forms and symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), Bit
 products through commutativity and associativity, differences through `x - y = x + -y`. When it
 cannot close the lane, it fails with the residual goal. The SALU, `V_CNDMASK_B32`, compare and
 carry writes (`wSalu`, `wCnd`, `wCmp`, `wCarry`) go through the same set; `cell_equiv` compares a
-written live-out SGPR, VCC or SCC (the STATUS cell) the same way.
+written live-out SGPR, VCC or SCC (the STATUS cell) the same way. The FP32 binary VFP writes
+(`wVfpB`) keep the entry's lane value (`vfpLane`) and rewrite its inputs (the MODE controls,
+EXEC and the source lanes), so two calls of the same entry on the same inputs compare equal.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto
@@ -104,7 +107,8 @@ macro_rules
       RjArith.Scalar.scc, plainW_cons_iff, plainW_nil, okWrite_sgpr, okWrite_scc,
       BitVec.getElem_not, ite_eq_false_swap, wCmp, wMask, getLsbD_cmpMask, okWrite_vccLo,
       okWrite_vccHi0, icmp_greater_swap, icmp_greaterEqual_swap, icmp_equal_comm,
-      icmp_notEqual_comm, wCarry, plainW_append_iff, cyLane_add_comm, cyLane_subrev, *])
+      icmp_notEqual_comm, wCarry, plainW_append_iff, cyLane_add_comm, cyLane_subrev, wVfpB,
+      vfpFlags, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
 residual goal. -/

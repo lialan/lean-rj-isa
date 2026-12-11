@@ -263,6 +263,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_salu_min_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_shift_mask
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_addneg
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_subrev
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vfp_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add3_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add_reassoc

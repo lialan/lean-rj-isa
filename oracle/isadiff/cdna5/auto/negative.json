@@ -109,6 +109,16 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_carry_sub_swap.json (corpus pair carry_sub_subrev with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_vfp_add_sub",
+   "region": "r0",
+   "module": "Neg_vfp_add_sub",
+   "mutates": "vfp_add_vop3 (the VFP family)",
+   "title": "negative neg_vfp_add_sub (gfx1250): the new side subtracts (V_SUB_F32 e64)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1 --strict-nan. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_vfp_add_sub.json (corpus pair vfp_add_vop3 with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
   }
  ]
 }

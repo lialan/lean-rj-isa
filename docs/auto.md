@@ -107,7 +107,7 @@ Then the theorems:
 ### Families
 
 The families live in `Vint.lean`, `Ternary.lean`, `Perm.lean`, `Family.lean`, `Salu.lean`,
-`Cnd.lean`, `Cmp.lean` and `Carry.lean`. `InstOk b code k n W` says that from every `Ready`
+`Cnd.lean`, `Cmp.lean`, `Carry.lean` and `Vfp.lean`. `InstOk b code k n W` says that from every `Ready`
 wave at word `k`, the instruction issues as `issuePost s (W s) n` with `PlainW (W s)`. The
 family lemmas prove it from decode facts (`rfl`, `decide`) and the class's body. The body is the
 shape's helper on the decoded operands (`body_rfl`: `specBody_off_modifier`, then `rfl`), or for
@@ -125,6 +125,7 @@ SALU the SALU spec's run (below).
 | select | `instOk_cnd` + `MirrorC` | `wCnd r a b x` | `V_CNDMASK_B32`, VOP2 (condition VCC) and VOP3 (VCC_LO or an SGPR s0-s101) |
 | compare | `instOk_cmp` + `MirrorK` | `wCmp x hi P a b` | the 24 32-bit integer compares `V_CMP_{EQ,NE,LT,LE,GT,GE}_{U,I}32`, VOPC (mask to VCC_LO, VCC_HI cleared) and VOP3 (mask to an SGPR s0-s101) |
 | carry | `instOk_carry` + `MirrorY` | `wCarry r x hi op a b wc xc` | the 9 carry ops `V_ADD/SUB/SUBREV_CO_U32` (VOP3) and `V_ADD/SUB/SUBREV_CO_CI_U32` (VOP2, VOP3) without CLAMP: the lane results on EXEC, the carry-out of the EXEC lanes to VCC (VOP2) or an SGPR s0-s101 (VOP3), the carry-in from VCC, VCC_LO or an SGPR |
+| VFP (FP32 binary) | `instOk_vfpB`, `instOk_vfpB0` + `MirrorF` | `wVfpB r m mods a b` | the 12 classes of `V_ADD_F32`, `V_SUB_F32`, `V_SUBREV_F32`, `V_MIN_NUM_F32`, `V_MAX_NUM_F32` (VOP2, VOP3) and `V_MINIMUM_F32`, `V_MAXIMUM_F32` (VOP3), without ABS/NEG/OMOD/CLAMP and off the DPP path: the entry's lane result on EXEC |
 
 `oracle/isadiff/cdna5/auto/coverage.json` lists every class (see "Coverage" below).
 
@@ -169,6 +170,24 @@ SALU the SALU spec's run (below).
   `MirrorC`, `MirrorK` and `MirrorY` state the Wave32 entries: the selected word, the compare
   predicate `icmp` (from `laneCompare`), and the carry lane `cyLane op` (`carryLane` without
   CLAMP) with its carry-out; an empty EXEC writes nothing to the VGPRs and a zero mask.
+* **VFP (`Vfp.lean`).** The VFP classes whose generated tail is the FP32 binary call
+  (`arith:execute_float_binary32`, the glue helper `floatBinary32`). `MirrorF m mods` states, for
+  every FP32 flags word the CU flags (Compatibility, `cfg.arithmeticFlags`) and any MODE give
+  (`FlagsOk`, `flagsOk_mode`: the 32 round, denormal and IEEE cases decided) and every nonempty
+  EXEC, that the entry succeeds, reports no FP exception causes (`outCauses32` is 0) and that its
+  `d` on the EXEC lanes does not depend on the destination's old value (the direct publication
+  hands the entry the stored words, the staged one zeros). So the instruction is a plain issue
+  (`BodyOk` takes causes = 0): no TRAPSTS write, no pending ALU cause, no ALU exception offer.
+  `mirrorF_add`, `_sub`, `_subrev` (`binaryPolicy`: under Compatibility gfx1250 runs the exact FMA
+  model without causes) and `mirrorF_minNum`, `_maxNum`, `_minimum`, `_maximum` (`binaryEntry`)
+  are proved from the entry's definition (`vfp_policy`, `vfp_entry`); `V_MUL_F32` reports causes
+  ("Limits"). The lane value stays the entry's own (`vfpLane`, from the MODE controls `vfpFlags`
+  and the sources on EXEC), so a comparison closes only when both sides call the same entry on
+  the same inputs; no FP identity or commutation is used. `exec_floatBinary32` runs the helper
+  for either publication path (`bulkWritableP`); `vfpTail` is the tail with the EXEC and
+  semantics guards (ADD, SUB, SUBREV), `vfpTail0` the one without (MIN/MAX: the helper writes
+  nothing on an empty EXEC itself); `vfp_body_rfl` rewrites the class body off the modifier path
+  (`kernelOf_off`) and closes by `rfl`.
 
 ### Run (`Prog.lean`)
 
@@ -195,12 +214,13 @@ SALU the SALU spec's run (below).
     5 bits, bfm, bfe_u32, bfi, or3, xor3, and_or, lshl_or, lshl_add, add_lshl, xad, mad_u32) and
     the symmetries of the others (`lane_*_comm`: min/max i32/u32, mul_hi u32/i32, the 24-bit
     multiplies). Each is a rewrite proved once, mostly by `rfl` on the kernel; no `bv_decide`.
-  * for the SALU, select, compare and carry writes: their write lists (`wSalu`, `wCnd`, `wCmp`,
-    `wMask`, `wCarry`), the mask bits (`getLsbD_cmpMask`), and the symmetries proved for the
-    whole lean-rj-arith result, flags included: the SALU carry-out and SCC (`addCoU32_comm`,
-    `addCoCiU32_comm`, `addCoI32_comm`, the min/max and `mul_hi` facts, `integerScc_*`), the
-    compare predicates (`icmp_*_swap`, `icmp_*_comm`) and the carry lane with its carry-out
-    (`cyLane_add_comm`, `cyLane_subrev`).
+  * for the SALU, select, compare, carry and VFP writes: their write lists (`wSalu`, `wCnd`,
+    `wCmp`, `wMask`, `wCarry`, `wVfpB` with `vfpFlags`), the mask bits (`getLsbD_cmpMask`), and
+    the symmetries proved for the whole lean-rj-arith result, flags included: the SALU
+    carry-out and SCC (`addCoU32_comm`, `addCoCiU32_comm`, `addCoI32_comm`, the min/max and
+    `mul_hi` facts, `integerScc_*`), the compare predicates (`icmp_*_swap`, `icmp_*_comm`) and
+    the carry lane with its carry-out (`cyLane_add_comm`, `cyLane_subrev`). The VFP lane
+    (`vfpLane`) has no rewrite: two VFP writes agree when they are the same term.
 
   The case split on the lane's EXEC bit is contextual. On failure it prints the residual goal.
 * `cell_equiv` closes `readCell (runW s P₁) x = readCell (runW s P₂) x` for a written live-out
@@ -221,7 +241,10 @@ SALU the SALU spec's run (below).
     modifier word, the source widths, the condition or carry-in (VCC or a scalar source), the
     commit (VCC, EXEC or an SGPR) and the scalar destination;
   * for a SALU class, its entry, its `SShape`, its body operands, and whether a TTMP
-    destination or a 64-bit selector region is involved (`salu`).
+    destination or a 64-bit selector region is involved (`salu`);
+  * for every class, the DPP path and the VOP3 ABS, NEG, OMOD and CLAMP fields (`vfp`). The VFP
+    entry and call shape come from the generated bodies (`auto5.vfp_calls`, which reads
+    `RjIsa/Exec/Families/Cdna5/Gen/Vfp*.lean`).
 * The generator `#eval`s it, so it decides families with the same decoder the proof uses.
 
 ### Exported goal (`RjIsa/Logic/Export/Cdna5/Auto/Adapt.lean`)
@@ -233,31 +256,34 @@ SALU the SALU spec's run (below).
 * `goal_of_auto'` is `goal_of_auto` for regions that write a live-out cell. `equiv_of_cells`
   admits the cells `xs` that `equivAt` compares (`frameOkC`; a contract `.scc` item through
   STATUS). The `nw_*` lemmas give the footprint of each family's writes (`nw_wSalu`, `nw_wCnd`,
-  `nw_wCmp`, `nw_wMask`, `nw_wCarry`).
+  `nw_wCmp`, `nw_wMask`, `nw_wCarry`, `nw_wVfpB`).
 
 ## Coverage
 
-`tools/isadiff/auto5_cover.py gen --llvm-bin DIR` (on nod) takes every gfx1250 VINT class and
-every SALU class and writes a sample instruction of its shape:
+`tools/isadiff/auto5_cover.py gen --llvm-bin DIR` (on nod) takes every gfx1250 VINT, SALU and
+VFP class and writes a sample instruction of its shape:
 
 * lane-wise: `v_<op> v1, v2[, v3[, v4]]`, with `.l` operands where the plain spelling does not
   assemble;
 * compare: into VCC_LO (VOPC) or `s3` (VOP3);
 * carry: through VCC_LO (VOP2) or `s3`, `s4` (VOP3);
 * select: on VCC_LO or `s3`;
-* SALU: `s1` from `s2`, `s3`, or a 64-bit spelling.
+* SALU: `s1` from `s2`, `s3`, or a 64-bit spelling;
+* VFP: `v1` from `v2`, `v3` (e32 or e64) for the classes whose generated tail is the FP32
+  binary call; the other VFP classes are excluded by call shape (the tag of their generated
+  body, `auto5.vfp_calls`).
 
 It assembles the sample, decodes it with `describe` and classifies it as `auto5.py` would (a
 refusal is the class's reason). It writes:
 
 * `RjIsa/Logic/Export/Cdna5/Auto/Smoke.lean`: one `InstOk` instance theorem `c<cls>` per covered
   class, the family lemma applied to the sample's words. A class counts as covered only when its
-  theorem elaborates (761 s on nod, 8 threads);
+  theorem elaborates (803 s on nod, 8 threads);
 * `oracle/isadiff/cdna5/auto/coverage.json`:
-  * per class (`classes`, `salu_classes`) its mnemonic, encoding, shape, sample and words, and
-    its family or the reason it is excluded;
+  * per class (`classes`, `salu_classes`, `vfp_classes`) its mnemonic, encoding, shape (and for
+    VFP its call shape), sample and words, and its family or the reason it is excluded;
   * `families`: per issue family, the classes of its shapes, how many it covers and the reasons
-    of the others; the VFP classes with the reason no family takes them.
+    of the others.
 
 `auto5_cover.py check` (CI) regenerates both from the recorded words without llvm-mc.
 
@@ -268,7 +294,7 @@ refusal is the class's reason). It writes:
 | same-shape 32-bit lane-wise (unary, binary, ternary) | 99, all covered |
 | excluded | 399 |
 | SALU classes | 201, 60 covered (`wSalu`) |
-| VFP classes | 394, none covered |
+| VFP classes | 394, 12 covered (`wVfpB`) |
 
 Per family, among the classes of its shapes:
 
@@ -281,7 +307,7 @@ Per family, among the classes of its shapes:
 | compare (`cmp`) | 156 | 24 | 104 with 16-bit (52) or 64-bit (48, and 4 64/32-bit) sources; 26 CMPX (commit EXEC); 2 `V_CMP_CLASS_F32` (no compare mirror: a class test) |
 | carry | 9 | 9 | |
 | SALU | 201 | 60 | 129 specs outside the 32-bit shapes (64-bit operands, SCC guard, MODE flags, EXEC argument, 16-bit immediate); 4 with a 16-bit source (`S_SEXT_I32_I16`, `S_PACK_LL/LH/HL_B32_B16`); 7 forms with no generated SALU entry (`S_MOVRELS_B32/B64`, `S_MOVRELD_B32/B64`, `S_MOVRELSD_2_B32`, `S_ROUND_MODE`, `S_DENORM_MODE`); `S_MOV_B64` (not `PlainAlu`: a misaligned-SGPR diagnostic class) |
-| VFP | 394 | 0 | FP exception causes ("Limits") |
+| VFP | 394 | 12 | of the 17 FP32 binary classes (`arith:execute_float_binary32`): `V_MUL_F32` 2 (reports FP causes under Compatibility), `V_MUL_DX9_ZERO_F32` 2 and `V_LDEXP_F32` 1 (no mirror lemma: `FpMisc.out1` entries); 377 of the other call shapes, by call (`unary32` 38, `float_unary16` 34, `wide_scaled_narrow` 30, `cdna_integral_unary` 24, `float_conversion` 24, `binary32` 22, `float_unary64` 20, `ternary32` 20, `float_unary32` 19, `float_binary16` 16, `float_ternary16` 15, hand-written bodies 15, `float_binary64` 10, `float_ternary32` 10, `pseudo_scalar` 10, 70 in 19 smaller call shapes) ("Limits") |
 
 The excluded VINT classes, by shape and reason:
 
@@ -311,7 +337,8 @@ The excluded VINT classes, by shape and reason:
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
-  carry families. A corpus function returns `v0`, so its SALU and mask results reach `v0`
+  carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings). A
+  corpus function returns `v0`, so its SALU and mask results reach `v0`
   through a move or a select; the region rj_isa_diff picks may still end at the SGPR, VCC or
   SCC write, and those cells are then live-outs (column "covers").
 * Commutations are used only where lean-rj-arith's result, flags included, is proved symmetric
@@ -335,7 +362,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_or_sgpr_vop3` | `v_or_b32_e32 v0, s0, v0` → `v_or_b32_e64 v0, v0, s0` | VINT, SGPR source, VOP3 | PROVED | 11.7 s |
 | `Corpus_permlane_uniform_sel` | `v_mov_b32 v0, s0; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s0` | lane op, other selectors | PROVED | 15.8 s |
 | `Corpus_salu_add_commute` | `s_add_co_i32 s0, s0, s1; v_mov_b32 v0, s0` → `s_add_co_i32 s0, s1, s0; ...` | SALU, commuted add with its SCC (`addCoI32_comm`); live-out `s0` | PROVED | 8.9 s |
-| `Corpus_vfp_add_vop3` | `v_add_f32_e32 v0, v0, v1` → `_e64` | VFP, VOP3 | FAILED instruction 0 (old) `v_add_f32_e32`: VFP form: FP exception causes, no Ready-wide issue step ("Limits"); expected | 0 |
+| `Corpus_vfp_add_vop3` | `v_add_f32_e32 v0, v0, v1` → `_e64` | VFP, VOP3 (`instOk_vfpB`, `mirrorF_add`) | PROVED | 11.7 s |
 | `Corpus_xor_twice` | `v_xor_b32 v0, v0, v1` twice → `v_mov_b32 v0, v0` | VINT, lengths differ, `x ^ y ^ y = x` | PROVED | 18.4 s |
 | `Corpus_sub_subrev` | `v_sub_nc_u32_e32 v0, v1, v0` → `v_subrev_nc_u32_e32 v0, v0, v1` | binary, closed forms of sub and subrev | PROVED | 11.4 s |
 | `Corpus_sub_addneg` | `v_sub_nc_u32_e64 v0, v0, 1` → `v_add_nc_u32_e32 v0, -1, v0` | binary, `x - y = x + -y` | PROVED | 12.2 s |
@@ -367,7 +394,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of eleven pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twelve pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -383,6 +410,7 @@ family:
 | `Neg_cndmask_swap` | select: `cndmask_not_cond`, the sources swapped without the `S_NOT_B32` | LOCAL_MISMATCH (1773 cases) | `FAILED compare v0 lane l`: `... if s0[l] then v2 else v1 ... = ... if s0[l] then v1 else v2 ...` |
 | `Neg_cmp_lt_swap` | compare: `cmp_gt_lt_swap`, the operands swapped without the predicate: `v_cmp_lt_u32 vcc_lo, v1, v0` against `v0, v1` | LOCAL_MISMATCH (1594 cases) | `FAILED compare VCC_LO`: `cmpMask ... fun l => icmp false .less v0 v1 = cmpMask ... fun l => icmp false .less v1 v0` |
 | `Neg_carry_sub_swap` | carry: `carry_sub_subrev`, the operands swapped without reversing the subtraction: `v_sub_co_u32 v0, s2, v1, v0` | LOCAL_MISMATCH (1594 cases) | `FAILED compare v0 lane l`: `... (cyLane .sub v0 v1 false).fst ... = ... (cyLane .sub v1 v0 false).fst ...` |
+| `Neg_vfp_add_sub` | VFP: `vfp_add_vop3`, the new side subtracts: `v_sub_f32_e64 v0, v0, v1` | LOCAL_MISMATCH (1289 cases) | `FAILED compare v0 lane l`: `... vfpLane rj_arith_v_add_f32_w32_gfx1250 ... = ... vfpLane rj_arith_v_sub_f32_w32_gfx1250 ...` |
 
 Each is a pair of its own (`corpus/neg_*.json`, through `auto5_corpus.py` like the corpus); each
 failing proof elaborates in 9-17 s.
@@ -442,12 +470,12 @@ nor a written live-out scalar gets no kernel.
    classes) and `Smoke.lean` are byte-identical to a regeneration.
 4. Build the generated proofs and the coverage instances (`RjIsa.Logic.Export.Cdna5.Auto`).
 5. `auto5.py prove` over the manifest into a temporary status file gives the committed status,
-   report line and forms for every entry (with the two expected FAILED entries), and leaves the
+   report line and forms for every entry (with the expected FAILED entry), and leaves the
    generated modules unchanged.
 6. `auto5.py negative`.
-7. The axioms of the generated theorems, the coverage instances (`Smoke.c<cls>`, VINT and SALU),
-   the mirror lemmas, the closer facts and the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp` and
-   `Carry` are only `propext`, `Classical.choice` and `Quot.sound`.
+7. The axioms of the generated theorems, the coverage instances (`Smoke.c<cls>`, VINT, SALU and
+   VFP), the mirror lemmas, the closer facts and the theorems of `Salu`, `SaluLanes`, `Cnd`,
+   `Cmp`, `Carry` and `Vfp` are only `propext`, `Classical.choice` and `Quot.sound`.
 
 The kernels run in `scripts/ci_v5_cdna5.sh` (`v6_kernels5.sh`, `--check-kernels`), and the V6
 verdicts are checked by its `v6_report.py --arch cdna5 --check`.
@@ -483,23 +511,38 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   predicates (`icmp_*`) and the carry lane with its carry-out (`cyLane_add_comm`).
 * **Kernel depth.** `Corpus_carry_add64_commute` (both halves of a 64-bit add commuted, the low
   carry feeding the high add) elaborates (with the kernel check skipped the module is accepted)
-  but the kernel rejects `equivAt` with "deep recursion detected", also with a 256 MiB thread
-  stack (`lean --tstack`). The same region with only one half commuted
-  (`Corpus_carry_hi_commute`) is proved. The entry expects FAILED.
-* **VFP.** No family takes a VFP class, and `Corpus_vfp_add_vop3` (the same `V_ADD_F32` in its
-  e32 and e64 encodings, no commutation needed) stays FAILED. The VFP entries report FP
-  exception causes (`RjIsa/Glue/Cdna5/VfpCore.lean:380-382`: TRAPSTS and the pending ALU
-  causes), while the plain issue step takes none (`BodyOk`,
-  `RjIsa/Logic/Cdna5/Auto/Step.lean:101-102`). Lifting that is not enough: with a cause
-  enabled in the wave's ALU exception trap enables (`RjIsa/State/Access.lean:332-335`,
-  `gfx12TrapCtrl` on gfx1250), the issue is a model gap
-  (`Step.finish`, `RjIsa/Step.lean:190-191`, "ALU exception delivery is not modeled"), and
-  `Ready` (`RjIsa/Logic/Examples/Cdna5/Common.lean:49-53`) does not fix those enables. `Equiv`
-  (`RjIsa/Logic/Equiv.lean:178-181`) asks both sides to reach the exit from every `Ready` wave,
-  so the V5 statement of a VFP region does not hold as stated; it needs a precondition with the
-  trap enables off, outside the generated proofs. lean-rj-arith has no lane-level FP
-  commutativity theorem (only `Exact.add_comm` in its rounding layer), so a commuted FP pair
-  would need one too.
+  but the kernel rejects `equivAt` with "deep recursion detected". The rejection stays with
+  `maxRecDepth` 4000000, a 4 GiB thread stack (`lean --tstack`), an unlimited main-thread stack
+  and `Elab.async` off, so it is not a stack limit. The same region with only one half commuted
+  (`Corpus_carry_hi_commute`) is proved. Splitting `equivAt` per half (one lemma per lane
+  rewrite) is not done; the entry expects FAILED.
+* **VFP.** The VFP family takes the FP32 binary entries that report no FP exception causes
+  under the CU's Compatibility semantics (`MirrorF`); their instructions are plain issues
+  (`BodyOk` takes causes = 0), so they need no precondition on the trap enables. The ALU
+  exception path of the model, for the record: a cdna5 issue whose body reports causes raises
+  them into TRAPSTS and the pending ALU causes, advances the PC, and offers the causes that meet
+  the wave's ALU exception trap enables (`finish`,
+  `RjIsa/Exec/Families/Cdna5Step.lean:282-296`; the enables are TRAP_CTRL[6:0] on gfx1250,
+  `RjIsa/State/Access.lean:332-335`); at the machine
+  level the offer is only recorded and the wave goes on (`RjIsa/Machine/Isa.lean:174-189`,
+  `RjIsa/Machine/Issue.lean:10-15`), and the machine observation is the wave's
+  (`RjIsa/Logic/Cdna5/MachineLift.lean:218`). Two consequences:
+  1. The VFP proofs hold for the model's "ALU exception handler declines or is not installed"
+     path; a handler that accepts the trap is not modelled, so the theorem says nothing about
+     that case.
+  2. The offer log (`obs.aluExceptions`: which instruction offered which causes) is not part of
+     the compared observation, so two regions that raise the same final TRAPSTS/status but offer
+     at different instructions count as equivalent.
+
+  Not taken (each class's reason is in `coverage.json`): `V_MUL_F32` (VOP2, VOP3), whose gfx1250
+  entry reports range-only FP causes under Compatibility (`binaryPolicy .mul`), which the plain
+  issue step does not take; `V_MUL_DX9_ZERO_F32` and `V_LDEXP_F32`, whose entries return
+  `FpMisc.out1` (no mirror lemma here; `mirrorF_of` takes `fpBinaryOut` entries); the ABS, NEG,
+  OMOD and CLAMP modifiers and the DPP path (the mirror lemmas are for a zero modifier word);
+  and every other VFP call shape (unary, ternary, FMA, conversions, 16- and 64-bit, packed,
+  hand-written bodies). FP identities and commutations are not used: lean-rj-arith has no
+  lane-level FP commutativity theorem with NaN payloads and status (only `Exact.add_comm` in its
+  rounding layer), so a VFP comparison closes only on the same entry with the same inputs.
 * **VOPD.** Not attempted: two lane functions per word.
 * **SCTRL.** Only bodies that are empty and have no destination (`s_delay_alu`). Waits
   (`s_wait_*`) are not plain issues: their body has a wait event. That is why the corpus

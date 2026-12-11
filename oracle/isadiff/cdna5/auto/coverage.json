@@ -7,6 +7,8 @@
  "eligible_same_shape_covered": 99,
  "salu_classes_total": 201,
  "salu_covered": 60,
+ "vfp_classes_total": 394,
+ "vfp_covered": 12,
  "covered_by_family": {
   "wBinary": 45,
   "wBinaryL": 2,
@@ -17,7 +19,8 @@
   "wPerm": 2,
   "wSalu": 60,
   "wTernary": 38,
-  "wUnary": 14
+  "wUnary": 14,
+  "wVfpB": 12
  },
  "families": {
   "carry": {
@@ -142,11 +145,155 @@
   },
   "vfp": {
    "classes": 394,
-   "covered": 0,
+   "covered": 12,
    "misses": [
     {
-     "reason": "VFP: its entry reports FP exception causes, the plain issue step takes none (BodyOk), and with an ALU exception trap enabled (which Ready allows) the issue is a model gap, so no Ready-wide issue step exists",
-     "classes": 394
+     "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 38
+    },
+    {
+     "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 34
+    },
+    {
+     "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 30
+    },
+    {
+     "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 24
+    },
+    {
+     "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 24
+    },
+    {
+     "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 22
+    },
+    {
+     "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 20
+    },
+    {
+     "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 20
+    },
+    {
+     "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 19
+    },
+    {
+     "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 16
+    },
+    {
+     "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 15
+    },
+    {
+     "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 15
+    },
+    {
+     "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 10
+    },
+    {
+     "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 10
+    },
+    {
+     "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 10
+    },
+    {
+     "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 8
+    },
+    {
+     "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 7
+    },
+    {
+     "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 6
+    },
+    {
+     "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 6
+    },
+    {
+     "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 6
+    },
+    {
+     "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 6
+    },
+    {
+     "reason": "VFP call arith:execute_packed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 5
+    },
+    {
+     "reason": "VFP call arith:execute_packed_f64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 5
+    },
+    {
+     "reason": "VFP call arith:execute_mixed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 3
+    },
+    {
+     "reason": "VFP call arith:execute_mixed_fma; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 3
+    },
+    {
+     "reason": "VFP call arith:execute_packed_u64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 3
+    },
+    {
+     "reason": "VFP call arith:execute_float64_word; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 2
+    },
+    {
+     "reason": "VFP call arith:execute_fmac64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 2
+    },
+    {
+     "reason": "VFP call arith:execute_literal_fma64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 2
+    },
+    {
+     "reason": "VFP call arith:execute_packed_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 2
+    },
+    {
+     "reason": "V_MUL_F32 on gfx1250 reports range-only FP exception causes under Compatibility (binaryPolicy .mul); the VFP family takes entries without causes (the plain issue step: BodyOk takes causes = 0)",
+     "classes": 2
+    },
+    {
+     "reason": "no mirror lemma: the entry (legacyMulRun) returns FpMisc.out1, the VFP lemmas (mirrorF_of) take fpBinaryOut entries",
+     "classes": 2
+    },
+    {
+     "reason": "VFP call arith:execute_byte_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 1
+    },
+    {
+     "reason": "VFP call arith:execute_exponent_sdwa+execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 1
+    },
+    {
+     "reason": "VFP call arith:execute_float_ternary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 1
+    },
+    {
+     "reason": "VFP call arith:execute_packed_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)",
+     "classes": 1
+    },
+    {
+     "reason": "no mirror lemma: the entry (ldexpF32Entry) returns FpMisc.out1, the VFP lemmas (mirrorF_of) take fpBinaryOut entries",
+     "classes": 1
     }
    ]
   }
@@ -8487,6 +8634,3632 @@
    ],
    "status": "excluded",
    "reason": "SALU spec outside the 32-bit shapes of the SALU family (64-bit operands, SCC guard, MODE flags, EXEC argument or 16-bit immediate)"
+  }
+ ],
+ "vfp_classes": [
+  {
+   "cls": 294,
+   "mnemonic": "V_CVT_I32_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 295,
+   "mnemonic": "V_CVT_F64_I32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 296,
+   "mnemonic": "V_CVT_F32_I32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 297,
+   "mnemonic": "V_CVT_F32_U32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 298,
+   "mnemonic": "V_CVT_U32_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 299,
+   "mnemonic": "V_CVT_I32_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 300,
+   "mnemonic": "V_CVT_F16_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 301,
+   "mnemonic": "V_CVT_F32_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 302,
+   "mnemonic": "V_CVT_NEAREST_I32_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 303,
+   "mnemonic": "V_CVT_FLOOR_I32_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 304,
+   "mnemonic": "V_CVT_OFF_F32_I4",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 305,
+   "mnemonic": "V_CVT_F32_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 306,
+   "mnemonic": "V_CVT_F64_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 307,
+   "mnemonic": "V_CVT_F32_UBYTE0",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 308,
+   "mnemonic": "V_CVT_F32_UBYTE1",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 309,
+   "mnemonic": "V_CVT_F32_UBYTE2",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 310,
+   "mnemonic": "V_CVT_F32_UBYTE3",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 311,
+   "mnemonic": "V_CVT_U32_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 312,
+   "mnemonic": "V_CVT_F64_U32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 313,
+   "mnemonic": "V_TRUNC_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 314,
+   "mnemonic": "V_CEIL_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 315,
+   "mnemonic": "V_RNDNE_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 316,
+   "mnemonic": "V_FLOOR_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 320,
+   "mnemonic": "V_TANH_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 321,
+   "mnemonic": "V_TANH_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 322,
+   "mnemonic": "V_FRACT_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 323,
+   "mnemonic": "V_TRUNC_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 324,
+   "mnemonic": "V_CEIL_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 325,
+   "mnemonic": "V_RNDNE_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 326,
+   "mnemonic": "V_FLOOR_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 327,
+   "mnemonic": "V_EXP_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 328,
+   "mnemonic": "V_LOG_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 329,
+   "mnemonic": "V_RCP_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 330,
+   "mnemonic": "V_RCP_IFLAG_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 331,
+   "mnemonic": "V_RSQ_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 332,
+   "mnemonic": "V_RCP_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 333,
+   "mnemonic": "V_RSQ_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 334,
+   "mnemonic": "V_SQRT_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 335,
+   "mnemonic": "V_SQRT_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 336,
+   "mnemonic": "V_SIN_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 337,
+   "mnemonic": "V_COS_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 343,
+   "mnemonic": "V_FREXP_EXP_I32_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 344,
+   "mnemonic": "V_FREXP_MANT_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 345,
+   "mnemonic": "V_FRACT_F64",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 346,
+   "mnemonic": "V_FREXP_EXP_I32_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_exponent_sdwa+execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_exponent_sdwa+execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 347,
+   "mnemonic": "V_FREXP_MANT_F32",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 353,
+   "mnemonic": "V_TANH_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 355,
+   "mnemonic": "V_CVT_F16_U16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 356,
+   "mnemonic": "V_CVT_F16_I16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 357,
+   "mnemonic": "V_CVT_U16_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 358,
+   "mnemonic": "V_CVT_I16_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 359,
+   "mnemonic": "V_RCP_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 360,
+   "mnemonic": "V_SQRT_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 361,
+   "mnemonic": "V_RSQ_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 362,
+   "mnemonic": "V_LOG_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 363,
+   "mnemonic": "V_EXP_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 364,
+   "mnemonic": "V_FREXP_MANT_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 365,
+   "mnemonic": "V_FREXP_EXP_I16_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 366,
+   "mnemonic": "V_FLOOR_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 367,
+   "mnemonic": "V_CEIL_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 368,
+   "mnemonic": "V_TRUNC_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 369,
+   "mnemonic": "V_RNDNE_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 370,
+   "mnemonic": "V_FRACT_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 371,
+   "mnemonic": "V_SIN_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 372,
+   "mnemonic": "V_COS_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 374,
+   "mnemonic": "V_CVT_NORM_I16_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 375,
+   "mnemonic": "V_CVT_NORM_U16_F16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 383,
+   "mnemonic": "V_CVT_F32_FP8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 384,
+   "mnemonic": "V_CVT_F32_BF8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 385,
+   "mnemonic": "V_CVT_PK_F32_FP8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 386,
+   "mnemonic": "V_CVT_PK_F32_BF8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 387,
+   "mnemonic": "V_CVT_F32_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 390,
+   "mnemonic": "V_CVT_PK_F16_FP8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 391,
+   "mnemonic": "V_CVT_PK_F16_BF8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 392,
+   "mnemonic": "V_CVT_F16_FP8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 393,
+   "mnemonic": "V_CVT_F16_BF8",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 394,
+   "mnemonic": "V_RCP_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 395,
+   "mnemonic": "V_SQRT_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 396,
+   "mnemonic": "V_RSQ_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 397,
+   "mnemonic": "V_LOG_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 398,
+   "mnemonic": "V_EXP_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 399,
+   "mnemonic": "V_SIN_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 400,
+   "mnemonic": "V_COS_BF16",
+   "encoding": "VOP1",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 564,
+   "mnemonic": "V_ADD_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 565,
+   "mnemonic": "V_ADD_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_add_f32_e32 v1, v2, v3",
+   "words": [
+    "0x06020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 566,
+   "mnemonic": "V_SUB_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_sub_f32_e32 v1, v2, v3",
+   "words": [
+    "0x08020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 567,
+   "mnemonic": "V_SUBREV_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_subrev_f32_e32 v1, v2, v3",
+   "words": [
+    "0x0a020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 568,
+   "mnemonic": "V_MUL_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 569,
+   "mnemonic": "V_MUL_DX9_ZERO_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_mul_dx9_zero_f32_e32 v1, v2, v3",
+   "words": [
+    "0x0e020702"
+   ],
+   "status": "excluded",
+   "reason": "no mirror lemma: the entry (legacyMulRun) returns FpMisc.out1, the VFP lemmas (mirrorF_of) take fpBinaryOut entries"
+  },
+  {
+   "cls": 570,
+   "mnemonic": "V_MUL_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_mul_f32_e32 v1, v2, v3",
+   "words": [
+    "0x10020702"
+   ],
+   "status": "excluded",
+   "reason": "V_MUL_F32 on gfx1250 reports range-only FP exception causes under Compatibility (binaryPolicy .mul); the VFP family takes entries without causes (the plain issue step: BodyOk takes causes = 0)"
+  },
+  {
+   "cls": 575,
+   "mnemonic": "V_MIN_NUM_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 576,
+   "mnemonic": "V_MAX_NUM_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 581,
+   "mnemonic": "V_MIN_NUM_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_min_num_f32_e32 v1, v2, v3",
+   "words": [
+    "0x2a020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 582,
+   "mnemonic": "V_MAX_NUM_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_max_num_f32_e32 v1, v2, v3",
+   "words": [
+    "0x2c020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 583,
+   "mnemonic": "V_FMAC_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_fmac64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_fmac64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 595,
+   "mnemonic": "V_FMAMK_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_literal_fma64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_literal_fma64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 596,
+   "mnemonic": "V_FMAAK_F64",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_literal_fma64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_literal_fma64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 603,
+   "mnemonic": "V_FMAC_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 604,
+   "mnemonic": "V_FMAMK_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 605,
+   "mnemonic": "V_FMAAK_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 606,
+   "mnemonic": "V_CVT_PK_RTZ_F16_F32",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 607,
+   "mnemonic": "V_MIN_NUM_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 608,
+   "mnemonic": "V_MAX_NUM_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 609,
+   "mnemonic": "V_ADD_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 610,
+   "mnemonic": "V_SUB_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 611,
+   "mnemonic": "V_SUBREV_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 612,
+   "mnemonic": "V_MUL_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 613,
+   "mnemonic": "V_FMAC_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 614,
+   "mnemonic": "V_FMAMK_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 615,
+   "mnemonic": "V_FMAAK_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 616,
+   "mnemonic": "V_LDEXP_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 617,
+   "mnemonic": "V_PK_FMAC_F16",
+   "encoding": "VOP2",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 621,
+   "mnemonic": "V_CVT_I32_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 622,
+   "mnemonic": "V_CVT_F64_I32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 623,
+   "mnemonic": "V_CVT_F32_I32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 624,
+   "mnemonic": "V_CVT_F32_U32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 625,
+   "mnemonic": "V_CVT_U32_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 626,
+   "mnemonic": "V_CVT_I32_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 627,
+   "mnemonic": "V_CVT_F16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 628,
+   "mnemonic": "V_CVT_F32_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 629,
+   "mnemonic": "V_CVT_NEAREST_I32_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 630,
+   "mnemonic": "V_CVT_FLOOR_I32_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 631,
+   "mnemonic": "V_CVT_OFF_F32_I4",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 632,
+   "mnemonic": "V_CVT_F32_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 633,
+   "mnemonic": "V_CVT_F64_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 634,
+   "mnemonic": "V_CVT_F32_UBYTE0",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 635,
+   "mnemonic": "V_CVT_F32_UBYTE1",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 636,
+   "mnemonic": "V_CVT_F32_UBYTE2",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 637,
+   "mnemonic": "V_CVT_F32_UBYTE3",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 638,
+   "mnemonic": "V_CVT_U32_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 639,
+   "mnemonic": "V_CVT_F64_U32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 640,
+   "mnemonic": "V_TRUNC_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 641,
+   "mnemonic": "V_CEIL_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 642,
+   "mnemonic": "V_RNDNE_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 643,
+   "mnemonic": "V_FLOOR_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 647,
+   "mnemonic": "V_TANH_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 648,
+   "mnemonic": "V_TANH_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 649,
+   "mnemonic": "V_FRACT_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 650,
+   "mnemonic": "V_TRUNC_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 651,
+   "mnemonic": "V_CEIL_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 652,
+   "mnemonic": "V_RNDNE_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 653,
+   "mnemonic": "V_FLOOR_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 654,
+   "mnemonic": "V_EXP_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 655,
+   "mnemonic": "V_LOG_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 656,
+   "mnemonic": "V_RCP_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 657,
+   "mnemonic": "V_RCP_IFLAG_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 658,
+   "mnemonic": "V_RSQ_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 659,
+   "mnemonic": "V_RCP_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 660,
+   "mnemonic": "V_RSQ_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 661,
+   "mnemonic": "V_SQRT_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 662,
+   "mnemonic": "V_SQRT_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 663,
+   "mnemonic": "V_SIN_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 664,
+   "mnemonic": "V_COS_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 670,
+   "mnemonic": "V_FREXP_EXP_I32_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 671,
+   "mnemonic": "V_FREXP_MANT_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 672,
+   "mnemonic": "V_FRACT_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 673,
+   "mnemonic": "V_FREXP_EXP_I32_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 674,
+   "mnemonic": "V_FREXP_MANT_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 680,
+   "mnemonic": "V_TANH_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 682,
+   "mnemonic": "V_CVT_F16_U16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 683,
+   "mnemonic": "V_CVT_F16_I16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 684,
+   "mnemonic": "V_CVT_U16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 685,
+   "mnemonic": "V_CVT_I16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_conversion",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_conversion; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 686,
+   "mnemonic": "V_RCP_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 687,
+   "mnemonic": "V_SQRT_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 688,
+   "mnemonic": "V_RSQ_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 689,
+   "mnemonic": "V_LOG_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 690,
+   "mnemonic": "V_EXP_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 691,
+   "mnemonic": "V_FREXP_MANT_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 692,
+   "mnemonic": "V_FREXP_EXP_I16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 693,
+   "mnemonic": "V_FLOOR_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 694,
+   "mnemonic": "V_CEIL_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 695,
+   "mnemonic": "V_TRUNC_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 696,
+   "mnemonic": "V_RNDNE_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 697,
+   "mnemonic": "V_FRACT_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_cdna_integral_unary",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_cdna_integral_unary; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 698,
+   "mnemonic": "V_SIN_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 699,
+   "mnemonic": "V_COS_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 701,
+   "mnemonic": "V_CVT_NORM_I16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 702,
+   "mnemonic": "V_CVT_NORM_U16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 706,
+   "mnemonic": "V_CVT_F32_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 707,
+   "mnemonic": "V_CVT_F32_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 708,
+   "mnemonic": "V_CVT_PK_F32_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 709,
+   "mnemonic": "V_CVT_PK_F32_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_widen32_to_pair",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_widen32_to_pair; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 710,
+   "mnemonic": "V_CVT_F32_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 713,
+   "mnemonic": "V_CVT_PK_F16_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 714,
+   "mnemonic": "V_CVT_PK_F16_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 715,
+   "mnemonic": "V_CVT_F16_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 716,
+   "mnemonic": "V_CVT_F16_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 717,
+   "mnemonic": "V_RCP_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 718,
+   "mnemonic": "V_SQRT_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 719,
+   "mnemonic": "V_RSQ_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 720,
+   "mnemonic": "V_LOG_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 721,
+   "mnemonic": "V_EXP_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 722,
+   "mnemonic": "V_SIN_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 723,
+   "mnemonic": "V_COS_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_unary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_unary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 725,
+   "mnemonic": "V_ADD_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 726,
+   "mnemonic": "V_ADD_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_add_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5030001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 727,
+   "mnemonic": "V_SUB_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_sub_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5040001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 728,
+   "mnemonic": "V_SUBREV_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_subrev_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5050001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 729,
+   "mnemonic": "V_MUL_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 730,
+   "mnemonic": "V_MUL_DX9_ZERO_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_mul_dx9_zero_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5070001",
+    "0x02020702"
+   ],
+   "status": "excluded",
+   "reason": "no mirror lemma: the entry (legacyMulRun) returns FpMisc.out1, the VFP lemmas (mirrorF_of) take fpBinaryOut entries"
+  },
+  {
+   "cls": 731,
+   "mnemonic": "V_MUL_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_mul_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5080001",
+    "0x02020702"
+   ],
+   "status": "excluded",
+   "reason": "V_MUL_F32 on gfx1250 reports range-only FP exception causes under Compatibility (binaryPolicy .mul); the VFP family takes entries without causes (the plain issue step: BodyOk takes causes = 0)"
+  },
+  {
+   "cls": 736,
+   "mnemonic": "V_MIN_NUM_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 737,
+   "mnemonic": "V_MAX_NUM_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 742,
+   "mnemonic": "V_MIN_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_min_num_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5150001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 743,
+   "mnemonic": "V_MAX_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_max_num_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd5160001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 744,
+   "mnemonic": "V_FMAC_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_fmac64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_fmac64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 759,
+   "mnemonic": "V_FMAC_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 760,
+   "mnemonic": "V_CVT_PK_RTZ_F16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 761,
+   "mnemonic": "V_MIN_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 762,
+   "mnemonic": "V_MAX_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 763,
+   "mnemonic": "V_ADD_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 764,
+   "mnemonic": "V_SUB_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 765,
+   "mnemonic": "V_SUBREV_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 766,
+   "mnemonic": "V_MUL_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 767,
+   "mnemonic": "V_FMAC_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 768,
+   "mnemonic": "V_LDEXP_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 769,
+   "mnemonic": "V_FMA_DX9_ZERO_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 772,
+   "mnemonic": "V_CUBEID_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 773,
+   "mnemonic": "V_CUBESC_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 774,
+   "mnemonic": "V_CUBETC_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 775,
+   "mnemonic": "V_CUBEMA_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 779,
+   "mnemonic": "V_FMA_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 780,
+   "mnemonic": "V_FMA_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 784,
+   "mnemonic": "V_MULLIT_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 795,
+   "mnemonic": "V_CVT_PK_U8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_byte_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_byte_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 796,
+   "mnemonic": "V_DIV_FIXUP_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_division",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 797,
+   "mnemonic": "V_DIV_FIXUP_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_division",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 798,
+   "mnemonic": "V_MIN3_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 799,
+   "mnemonic": "V_MAX3_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 800,
+   "mnemonic": "V_MIN3_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 801,
+   "mnemonic": "V_MAX3_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 802,
+   "mnemonic": "V_MINIMUM3_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 803,
+   "mnemonic": "V_MAXIMUM3_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 804,
+   "mnemonic": "V_MINIMUM3_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 805,
+   "mnemonic": "V_MAXIMUM3_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 806,
+   "mnemonic": "V_MED3_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 807,
+   "mnemonic": "V_MED3_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 811,
+   "mnemonic": "V_DIV_FMAS_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_division",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 812,
+   "mnemonic": "V_DIV_FMAS_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_division",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 826,
+   "mnemonic": "V_FMA_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 835,
+   "mnemonic": "V_DIV_FIXUP_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 853,
+   "mnemonic": "V_MINMAX_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 854,
+   "mnemonic": "V_MAXMIN_NUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 855,
+   "mnemonic": "V_MINMAX_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 856,
+   "mnemonic": "V_MAXMIN_NUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 857,
+   "mnemonic": "V_MINIMUMMAXIMUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 858,
+   "mnemonic": "V_MAXIMUMMINIMUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 859,
+   "mnemonic": "V_MINIMUMMAXIMUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 860,
+   "mnemonic": "V_MAXIMUMMINIMUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_ternary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_ternary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 865,
+   "mnemonic": "V_S_EXP_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 866,
+   "mnemonic": "V_S_EXP_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 867,
+   "mnemonic": "V_S_LOG_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 868,
+   "mnemonic": "V_S_LOG_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 869,
+   "mnemonic": "V_S_RCP_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 870,
+   "mnemonic": "V_S_RCP_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 871,
+   "mnemonic": "V_S_RSQ_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 872,
+   "mnemonic": "V_S_RSQ_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 873,
+   "mnemonic": "V_S_SQRT_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 874,
+   "mnemonic": "V_S_SQRT_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_pseudo_scalar",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_pseudo_scalar; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 877,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_FP4_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 878,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_FP8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 879,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_BF8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 880,
+   "mnemonic": "V_CVT_SCALE_PK8_F16_FP4",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 881,
+   "mnemonic": "V_CVT_SCALE_PK8_BF16_FP4",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 882,
+   "mnemonic": "V_CVT_SCALE_PK8_F32_FP4",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 883,
+   "mnemonic": "V_CVT_SCALE_PK8_F16_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 884,
+   "mnemonic": "V_CVT_SCALE_PK8_BF16_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 885,
+   "mnemonic": "V_CVT_SCALE_PK8_F32_FP8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 886,
+   "mnemonic": "V_CVT_SCALE_PK8_F16_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 887,
+   "mnemonic": "V_CVT_SCALE_PK8_BF16_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 888,
+   "mnemonic": "V_CVT_SCALE_PK8_F32_BF8",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 889,
+   "mnemonic": "V_CVT_SCALEF32_PK8_FP4_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 890,
+   "mnemonic": "V_CVT_SCALEF32_PK8_FP4_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 891,
+   "mnemonic": "V_CVT_SCALEF32_PK8_FP8_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 892,
+   "mnemonic": "V_CVT_SCALEF32_PK8_BF8_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 893,
+   "mnemonic": "V_CVT_SCALEF32_PK8_FP4_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 894,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_FP4_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 895,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_FP4_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 896,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_FP8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 897,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_FP8_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 898,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_BF8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 899,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK8_BF8_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 900,
+   "mnemonic": "V_CVT_SCALEF32_PK8_FP8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 901,
+   "mnemonic": "V_CVT_SCALEF32_PK8_FP8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 902,
+   "mnemonic": "V_CVT_SCALEF32_PK8_BF8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 903,
+   "mnemonic": "V_CVT_SCALEF32_PK8_BF8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 904,
+   "mnemonic": "V_CVT_SCALE_PK16_F16_FP6",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 905,
+   "mnemonic": "V_CVT_SCALE_PK16_BF16_FP6",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 906,
+   "mnemonic": "V_CVT_SCALE_PK16_F32_FP6",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 907,
+   "mnemonic": "V_CVT_SCALE_PK16_F16_BF6",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 908,
+   "mnemonic": "V_CVT_SCALE_PK16_BF16_BF6",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 909,
+   "mnemonic": "V_CVT_SCALE_PK16_F32_BF6",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "hand",
+   "status": "excluded",
+   "reason": "VFP call hand; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 910,
+   "mnemonic": "V_CVT_SCALEF32_PK16_FP6_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 911,
+   "mnemonic": "V_CVT_SCALEF32_PK16_BF6_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 912,
+   "mnemonic": "V_CVT_SCALEF32_PK16_FP6_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 913,
+   "mnemonic": "V_CVT_SCALEF32_PK16_BF6_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 914,
+   "mnemonic": "V_CVT_SCALEF32_PK16_FP6_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 915,
+   "mnemonic": "V_CVT_SCALEF32_PK16_BF6_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 916,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK16_FP6_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 917,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK16_BF6_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 918,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK16_FP6_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 919,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK16_BF6_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 920,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK16_FP6_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 921,
+   "mnemonic": "V_CVT_SCALEF32_SR_PK16_BF6_BF16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_wide_scaled_narrow",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_wide_scaled_narrow; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 927,
+   "mnemonic": "V_CVT_PK_I16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 928,
+   "mnemonic": "V_CVT_PK_U16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 937,
+   "mnemonic": "V_PACK_B32_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 938,
+   "mnemonic": "V_CVT_PK_NORM_I16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 939,
+   "mnemonic": "V_CVT_PK_NORM_U16_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_pack",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_pack; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 945,
+   "mnemonic": "V_LDEXP_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_ldexp_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd71c0001",
+    "0x02020702"
+   ],
+   "status": "excluded",
+   "reason": "no mirror lemma: the entry (ldexpF32Entry) returns FpMisc.out1, the VFP lemmas (mirrorF_of) take fpBinaryOut entries"
+  },
+  {
+   "cls": 950,
+   "mnemonic": "V_CVT_PK_NORM_I16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 951,
+   "mnemonic": "V_CVT_PK_NORM_U16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 956,
+   "mnemonic": "V_LDEXP_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float64_word",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float64_word; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 960,
+   "mnemonic": "V_TRIG_PREOP_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float64_word",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float64_word; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 966,
+   "mnemonic": "V_MINIMUM_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 967,
+   "mnemonic": "V_MAXIMUM_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 973,
+   "mnemonic": "V_MINIMUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_minimum_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd7650001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 974,
+   "mnemonic": "V_MAXIMUM_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary32",
+   "asm": "v_maximum_f32_e64 v1, v2, v3",
+   "words": [
+    "0xd7660001",
+    "0x02020702"
+   ],
+   "status": "covered",
+   "family": "wVfpB"
+  },
+  {
+   "cls": 975,
+   "mnemonic": "V_MINIMUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 976,
+   "mnemonic": "V_MAXIMUM_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_float_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_float_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 977,
+   "mnemonic": "V_CVT_PK_FP8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 978,
+   "mnemonic": "V_CVT_PK_BF8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 979,
+   "mnemonic": "V_CVT_SR_FP8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 980,
+   "mnemonic": "V_CVT_SR_BF8_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 981,
+   "mnemonic": "V_CVT_PK_BF16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 982,
+   "mnemonic": "V_CVT_SR_PK_BF16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 983,
+   "mnemonic": "V_CVT_PK_F16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 984,
+   "mnemonic": "V_CVT_SR_PK_F16_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 985,
+   "mnemonic": "V_CVT_PK_FP8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 986,
+   "mnemonic": "V_CVT_PK_BF8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_unary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_unary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 987,
+   "mnemonic": "V_CVT_SR_FP8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 988,
+   "mnemonic": "V_CVT_SR_BF8_F16",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1154,
+   "mnemonic": "V_DIV_SCALE_F32",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_division",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1155,
+   "mnemonic": "V_DIV_SCALE_F64",
+   "encoding": "VOP3",
+   "shape": "vfp",
+   "call": "arith:execute_division",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_division; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1161,
+   "mnemonic": "V_PK_MAD_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1162,
+   "mnemonic": "V_PK_MUL_LO_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1163,
+   "mnemonic": "V_PK_ADD_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1164,
+   "mnemonic": "V_PK_SUB_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1165,
+   "mnemonic": "V_PK_LSHLREV_B16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1166,
+   "mnemonic": "V_PK_LSHRREV_B16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1167,
+   "mnemonic": "V_PK_ASHRREV_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1168,
+   "mnemonic": "V_PK_MAX_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1169,
+   "mnemonic": "V_PK_MIN_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1170,
+   "mnemonic": "V_PK_MAD_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1171,
+   "mnemonic": "V_PK_ADD_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1172,
+   "mnemonic": "V_PK_SUB_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1173,
+   "mnemonic": "V_PK_MAX_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1174,
+   "mnemonic": "V_PK_MIN_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1175,
+   "mnemonic": "V_PK_FMA_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1176,
+   "mnemonic": "V_PK_ADD_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1177,
+   "mnemonic": "V_PK_MUL_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1178,
+   "mnemonic": "V_PK_FMA_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1179,
+   "mnemonic": "V_PK_ADD_MAX_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1180,
+   "mnemonic": "V_PK_ADD_MAX_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1181,
+   "mnemonic": "V_DOT4_I32_IU8",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1182,
+   "mnemonic": "V_DOT4_U32_U8",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1183,
+   "mnemonic": "V_DOT8_I32_IU4",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1184,
+   "mnemonic": "V_DOT8_U32_U4",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1185,
+   "mnemonic": "V_PK_MIN_NUM_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1186,
+   "mnemonic": "V_PK_MAX_NUM_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1187,
+   "mnemonic": "V_PK_MINIMUM_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1188,
+   "mnemonic": "V_PK_MAXIMUM_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1189,
+   "mnemonic": "V_PK_FMA_F32",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1190,
+   "mnemonic": "V_FMA_MIX_F32",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_mixed_fma",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_mixed_fma; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1191,
+   "mnemonic": "V_FMA_MIXLO_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_mixed_fma",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_mixed_fma; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1192,
+   "mnemonic": "V_FMA_MIXHI_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_mixed_fma",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_mixed_fma; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1193,
+   "mnemonic": "V_PK_ADD_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1194,
+   "mnemonic": "V_PK_MUL_F32",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1195,
+   "mnemonic": "V_PK_ADD_F32",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_binary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_binary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1196,
+   "mnemonic": "V_PK_MUL_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1197,
+   "mnemonic": "V_PK_MIN_NUM_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1198,
+   "mnemonic": "V_PK_MAX_NUM_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1199,
+   "mnemonic": "V_PK_ADD_MIN_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1200,
+   "mnemonic": "V_PK_ADD_MIN_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1201,
+   "mnemonic": "V_PK_MAX3_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1202,
+   "mnemonic": "V_PK_MAX3_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1203,
+   "mnemonic": "V_PK_MIN3_I16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1204,
+   "mnemonic": "V_PK_MIN3_U16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_ternary32",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_ternary32; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1206,
+   "mnemonic": "V_PK_MINIMUM3_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1207,
+   "mnemonic": "V_PK_MAXIMUM3_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1208,
+   "mnemonic": "V_PK_MIN3_NUM_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1209,
+   "mnemonic": "V_PK_MAX3_NUM_F16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_fma16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_fma16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1210,
+   "mnemonic": "V_FMA_MIX_F32_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_mixed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_mixed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1211,
+   "mnemonic": "V_FMA_MIXLO_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_mixed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_mixed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1212,
+   "mnemonic": "V_FMA_MIXHI_BF16",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_mixed_bf16",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_mixed_bf16; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1251,
+   "mnemonic": "V_PK_FMA_F64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_f64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_f64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1252,
+   "mnemonic": "V_PK_MUL_F64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_f64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_f64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1253,
+   "mnemonic": "V_PK_ADD_F64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_f64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_f64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1254,
+   "mnemonic": "V_PK_ADD_NC_U64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_u64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_u64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1255,
+   "mnemonic": "V_PK_SUB_NC_U64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_u64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_u64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1256,
+   "mnemonic": "V_PK_MAX_NUM_F64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_f64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_f64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1257,
+   "mnemonic": "V_PK_MIN_NUM_F64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_f64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_f64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
+  },
+  {
+   "cls": 1258,
+   "mnemonic": "V_PK_LSHL_ADD_U64",
+   "encoding": "VOP3P",
+   "shape": "vfp",
+   "call": "arith:execute_packed_u64",
+   "status": "excluded",
+   "reason": "VFP call arith:execute_packed_u64; the VFP family takes the FP32 binary call (arith:execute_float_binary32)"
   }
  ]
 }

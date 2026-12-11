@@ -9,9 +9,9 @@ instruction start) and prints one JSON object per instruction: its class, words 
 it is a plain ALU class (`PlainAlu`), its form, the VINT descriptor's entry and shape (for the
 unary, binary and ternary shapes also the modifier word and byte selections the shape runs with,
 and whether the encoding takes the DPP/SDWA modifier path), the `V_CNDMASK`, `V_CMP` and carry
-operands (`cndInfo`, `cmpInfo`, `carryInfo`), the SALU entry and shape (`saluInfo`), and for each
-operand the checks the family lemmas take (`vgprOf?`, `sgprOf?`, `ssrcOf?`, `sdstOf?`, a
-state-independent value). `tools/isadiff/auto5.py` runs it to choose each instruction's family;
+operands (`cndInfo`, `cmpInfo`, `carryInfo`), the SALU entry and shape (`saluInfo`), the VFP
+modifier facts (`vfpInfo`), and for each operand the checks the family lemmas take (`vgprOf?`,
+`sgprOf?`, `ssrcOf?`, `sdstOf?`, a state-independent value). `tools/isadiff/auto5.py` runs it to choose each instruction's family;
 every choice is re-checked by the generated proof.
 -/
 
@@ -145,6 +145,12 @@ def saluInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : String :=
       ",\"nottmp\":" ++ jbool (noTtmp i.dsts) ++ "}"
   | none => "null"
 
+/-- The facts the FP32 binary VFP family checks: the modifier path and the VOP3 ABS, NEG, OMOD
+and CLAMP fields (0 for an encoding without them). -/
+def vfpInfo (d : Decode.Cdna5.DecodedInst) : String :=
+  "{\"modpath\":" ++ jbool (Hand.Cdna5.Dpp.isModifierPath d) ++ ",\"fields\":" ++
+    jlist (["abs", "neg", "omod", "clamp"].map fun n => toString (d.get n)) ++ "}"
+
 /-- A state to run state-independent bodies on. -/
 def s0 : WaveState cfg := WaveState.dispatchRaw cfg default 0
 
@@ -167,7 +173,7 @@ def inst (k n : Nat) (d : Decode.Cdna5.DecodedInst) : String :=
   "{\"k\":" ++ toString k ++ ",\"n\":" ++ toString n ++ ",\"cls\":" ++ toString d.cls ++
     ",\"words\":" ++ jlist (d.words.toList.map jhex) ++ ",\"plain\":" ++ jbool (PlainAlu d.cls) ++
     ",\"form\":" ++ form ++ ",\"vint\":" ++ vint ++ ",\"salu\":" ++ saluInfo d i ++
-    ",\"empty\":" ++ jbool empty ++
+    ",\"empty\":" ++ jbool empty ++ ",\"vfp\":" ++ vfpInfo d ++
     ",\"srcs\":" ++ jlist (i.srcs.map opnd) ++ ",\"dsts\":" ++ jlist (i.dsts.map opnd) ++ "}"
 
 /-- One JSON object per instruction of `code` (a decode error ends the list). -/

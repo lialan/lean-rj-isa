@@ -5,6 +5,7 @@ import RjIsa.Logic.Cdna5.Auto.Ternary
 import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
+import RjIsa.Logic.Cdna5.Auto.Vfp
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -57,6 +58,11 @@ theorem nw_wTernary {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
 theorem nw_wBinaryL {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
     (F : Nat → BitVec 32 → BitVec 32 → BitVec 32) (a b : SrcK) :
     ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wBinaryL r F a b s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+theorem nw_wVfpB {W : Footprint} {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (m : RjArith.Mirror) (mods : BitVec 64) (a b : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wVfpB r m mods a b s) :=
   fun _ => nw_vWrites r _ _ _ hW
 
 theorem nw_wPerm {W : Footprint} (cross : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
