@@ -94,6 +94,13 @@ A region entered with memory in flight (below, "Memory in flight at the entry") 
 the wave machine for any inputs); its `goal_holds` / `keep_holds` go through `goal_of_autoI`
 (`goal_of_autoI'`) / `keep_of_autoI`.
 
+A region that waits, or whose goal is over `PreWait` (below, "Waits in the region"), goes through
+the wait layer instead: `InstOkW` instances for its waits (the other instructions' `InstOk`
+lifted by `InstOk.w`), the targets `oldWaits` / `newWaits`, `oldProg_ok : ProgOkW ...`,
+`oldProg_tf` (`ProgTF`), `waits_ok`, and `equivAt` / `equiv` over `ReadyW waits`; `machine` is
+`liftW`, `machineRel` (memory in flight) `mequiv_of_progsW`, and `goal_holds` / `keep_holds` go
+through `goal_of_autoW` / `keep_of_autoW`.
+
 ## The layers
 
 ### Generic step (`RjIsa/Logic/Cdna5/Auto/Step.lean`)
@@ -348,17 +355,18 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 57 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 55 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
-* the 18 #251310 regions ("PR #251310" below);
-* 37 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
+* the 14 #251310 regions ("PR #251310" below);
+* 39 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
-  carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings). A
+  carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), two
+  the wait layer (waits under `Pre`, and a scalar load in flight under `PreWait`). A
   corpus function returns `v0`, so its SALU and mask results reach `v0`
   through a move or a select; the region rj_isa_diff picks may still end at the SGPR, VCC or
   SCC write, and those cells are then live-outs (column "covers").
@@ -411,6 +419,8 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_carry_sel_commute` | `v_add_co_u32 v0, s2, v0, v2; s_delay_alu; v_cndmask_b32_e64 v0, v1, v0, s2` → `v_add_co_u32 v0, s2, v2, v0; ...` | carry-out selecting with `V_CNDMASK_B32`; live-out `s2` | PROVED | 12.7 s |
 | `Corpus_carry_sub_subrev` | `v_sub_co_u32 v0, s2, v0, v1; s_delay_alu; v_cndmask_b32_e64 v0, v0, 0, s2` → `v_subrev_co_u32 v0, s2, v1, v0; ...` | sub as subrev with its borrow (`cyLane_subrev`); live-out `s2` | PROVED | 12.5 s |
 | `Corpus_carry_hi_commute` | `v_add_co_u32 v0, s2, v0, v2; s_delay_alu; v_add_co_ci_u32_e64 v0, s3, v1, v3, s2` → high add `v3, v1` | 64-bit add, the high half commuted, the low carry feeding it | PROVED | 15.6 s |
+| `Corpus_wait_permlane_sel` | `v_mov_b32 v0, s1; v_mov_b32 v0, s0; s_wait_loadcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s1; s_wait_kmcnt 0; v_mov_b32 v0, s0` | waits under `Pre` (two targets), lane op folded | PROVED | 44.0 s |
+| `Corpus_wait_inflight_load` | `s_load_b64 s[4:5], s[0:1], 0x0` in flight; `v_mov_b32 v0, s0; v_mov_b32 v0, s2; s_wait_kmcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s4, s5` → `v_mov_b32 v0, s0; s_wait_kmcnt 0; v_mov_b32 v0, s2` | `PreWait`: a load in flight with destinations s4, s5 read after the wait; `machineRel` | PROVED | 41.6 s |
 | `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
 
 ### PR #251310
@@ -592,12 +602,57 @@ comes before the region-status one (such a region is also `INCONCLUSIVE_MODE`). 
 goes into `contract.mode`, and the generated proofs need its VGPR-MSB field MODE[19:12] to be 0
 (`msb_of_mode`).
 
+## Waits in the region
+
+A gfx1250 wait (`s_wait_loadcnt`, `_storecnt`, `_dscnt`, `_kmcnt`, `_loadcnt_dscnt`,
+`_storecnt_dscnt`, `_asynccnt`, `_tensorcnt`, `s_wait_idle`) is a `PlainAlu` class whose body
+writes nothing and has one event, `waitFor (waitTarget cls SIMM16)`
+(`RjIsa/Glue/Cdna5/ScalarCtrl.lean`, `sWaitSopp`, `waitTarget`). The issue installs the target
+(`WaveState.waitTarget`); the wave goes on when the counters satisfy it
+(`WaitTarget.satisfied`) and stalls in `.waitcnt` otherwise (`Exec.Event.apply`). So a wait is
+not an `InstOk` issue, whose post-state is `issuePost`. `s_wait_alu` and `s_wait_xcnt` have empty
+bodies and stay `instOk_empty`, like `s_delay_alu`.
+
+**The wait layer** (`RjIsa/Logic/Cdna5/Auto/Wait.lean`) lifts the program layer and leaves
+`InstOk`, the family lemmas, `Prog` and `ProgOk` as they are:
+
+* `InstOkW b code k n W g` is `InstOk` for an issue that installs `g : Option WaitTarget`: from
+  every `Ready` wave at word `k` whose counters satisfy `g`, the step is `postW s (W s) n g`
+  (`issuePost`, with the target installed when `g` is `some t`). `InstOk.w` lifts a family
+  instance with `none`. `instOkW_wait` is the wait instance (writes `wNone`, target
+  `some (waitTarget cls SIMM16)`), from `step_wait` / `issue_wait`.
+* `ProgOkW b code k P G`: the program `P`, its issues installing the targets `G`. `ProgTF P`:
+  no write reads the wait target (`fun _ _ => rfl` per instruction). The run `runWW P G s` is
+  then `runW P s` but for the wait target (`readCell_runWW`), so a region's lanes and cells are
+  compared as in `equiv_of_progs`.
+* `ReadyW T s`: `Ready s` and the counters satisfy every target of `T` (`waitsOk`).
+  `regionW T b code` is the region over it. `equiv_of_progsW` is `equiv_of_progs` from
+  `ReadyW T`, when `T` holds every target of both programs: an issue leaves the counters as
+  they were (`wait_postW`), so every wait of the run goes on.
+
+**The precondition.** Under `Pre` every counter is 0 (`idle`), which satisfies every target
+(`readyW_of_pre`): a region that waits needs nothing more than `Pre`, and the goal module notes
+it. With memory in flight at the entry the goal is over `PreWait` (below). The goal module lists
+the targets of both regions as `waits` (old's, then new's, from the export's `WAIT_FIELDS`); the
+proof's `waits_ok` checks by evaluation that the targets the model decodes (`waitTarget cls
+SIMM16`) are among them, so the export's table and the model agree on every wait.
+
+**Machine level.** `machine` is `liftW` (`RjIsa/Logic/Cdna5/Auto/MachineWait.lean`):
+`MEquivW` is `MEquiv` over `ReadyW waits`, for inputs that release no counter. A release at any
+step (`machineRel`, memory in flight) is below.
+
+rj_isa_diff (rocjitsu 043063ea9e97) does not take `s_wait_loadcnt_dscnt` (the region is
+UNSUPPORTED: "operand '0' without a register"); the corpus pair `wait_permlane_sel` waits with
+`s_wait_loadcnt` and `s_wait_kmcnt`.
+
 ## Memory in flight at the entry
 
 rj_isa_diff's contract says `pending_effects` `DISJOINT` when memory operations issued before
 the region may still be outstanding at its entry and none writes a location the region reads or
-writes (rocjitsu `tools/isa_diff/region_planner.cpp` `check_pending`). In the #251310 kernels
-that operation is the gfx1250 entry prologue's `global_prefetch_b8 v0, s[64:65]`.
+writes before a wait retires it (rocjitsu `tools/isa_diff/region_planner.cpp` `check_pending`).
+In the #251310 kernels that operation is the gfx1250 entry prologue's `global_prefetch_b8 v0,
+s[64:65]`; in the #247220 functions the prologue's `s_load_b*` of the kernel arguments is in
+flight too, and the region waits for it (`s_wait_kmcnt 0`) before it reads the loaded SGPRs.
 
 **When the export takes it.** `export_lean.py --arch cdna5` (and so `auto5.py`) exports such a
 region only when:
@@ -607,26 +662,38 @@ region only when:
   `vgpr_dests`, `unknown_effects`, `ops_complete`, and `ops`, every operation that may still be
   outstanding on it with its own `pc`, `asm`, `kind`, `dests`, `vgpr_dests`,
   `unknown_effects`), with exactly the schema's fields;
-* on both sides every counter object and every operation has `dests` and `vgpr_dests` empty and
-  `unknown_effects` false, every counter object has `ops_complete` true, and every operation's
-  mnemonic is in `INFLIGHT_OPS` (now `global_prefetch_b8` and `flat_prefetch_b8`, whose
-  abstraction is shown below: an operation without destinations can still fault, so
-  `noMemTrap` is justified per operation; another one joins only after the same check);
-* no region instruction waits on a counter (no `s_wait*` mnemonic on either side);
-* the rest of the contract is exportable as for `NONE` (in particular no memory reads or writes
-  in the region).
+* on both sides every counter object and every operation has `unknown_effects` false and every
+  counter object has `ops_complete` true;
+* every operation without destinations (`dests` and `vgpr_dests` empty) has a mnemonic in
+  `INFLIGHT_OPS` (now `global_prefetch_b8` and `flat_prefetch_b8`, whose abstraction is shown
+  below: an operation without destinations can still fault, so `noMemTrap` is justified per
+  operation; another one joins only after the same check);
+* every operation with destinations is a load (`kind` `load`) of `INFLIGHT_LOADS`
+  (`s_load_b32` ... `s_load_b512`, `global_load_b32`/`b64`/`b96`/`b128`/`u8`/`i8`/`u16`/`i16`):
+  a load the wave machine completes before the wave issues again (below). A counter's
+  destinations must be written by its operations;
+* when a load with destinations is in flight, `pending_old` and `pending_new` list the same
+  operations (asm and PC): the goal runs both sides from one entry state, which holds the loaded
+  value;
+* the rest of the contract is exportable as for `NONE`. A region with memory reads or writes of
+  its own is refused before the pending state is read (`memory in the region`).
 
 Otherwise the refusal names the failing field (`pending effects DISJOINT:
-pending_old[0].vgpr_dests = 'v5': ...`). Older cases have only the analysis' free text. That
+pending_old[3].ops[1] is 's_buffer_load_b64' (kind 'load') writing s4,s5: ...`, `...: loads in
+flight write registers, but pending_old and pending_new list different operations (old only:
+...)`). Older cases have only the analysis' free text. That
 text lists the SGPR and special-register destinations but never the VGPR ones
 (`describe_pending`, `region_planner.cpp:166-175`, prints `all_dests()`, not `all_vdests()`),
 so it cannot show that an operation writes no register: the export refuses them (`pending
 effects DISJOINT: no structured pending state; ...`). `CONFLICT` and `UNKNOWN` stay refused, and
 so does `NONE` with a structured pending state.
 
-The goal's doc and the `assume` field of `status.json` list, per side, the counters, kinds and
-operations in flight (for the #251310 kernels: every counter `<=1`, kind `prefetch`,
-`global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE` at the prologue's PC).
+The goal's precondition is `PreInflight contract` when nothing in flight writes a register and
+no region instruction waits (the #251310 kernels), else `PreWait contract waits` ("Loads in
+flight and waits" below). The goal's doc and the `assume` field of `status.json` list, per side,
+the counters, kinds and operations in flight (for the #251310 kernels: every counter `<=1`, kind
+`prefetch`, `global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE` at the prologue's PC), and for
+`PreWait` the loads and the targets.
 
 **Issue level (the exported goal).** The goal states `PreInflight contract`
 (`RjIsa/Logic/Export/Cdna5/Inflight.lean`) in place of `Pre contract`:
@@ -699,6 +766,51 @@ So at the region entry of those kernels nothing the model tracks is outstanding 
 prefetch; rj_isa_diff's static analysis still counts it on every counter (`loadcnt<=1 ...
 depctr<=1`), which `PreInflight` allows.
 
+**Loads in flight and waits: `PreWait`.** A region entered with a load in flight, or with memory
+in flight and a wait, states `PreWait contract waits` (`RjIsa/Logic/Export/Cdna5/Wait.lean`):
+
+```lean
+structure PreWait (k : Contract) (ws : List WaitTarget) (s : WaveState cfg) : Prop where
+  inflight : PreInflight k s
+  waits : ∀ t ∈ ws, t.satisfied s.wait = true
+```
+
+`waits` lists the targets of both regions' waits (`[]` when they do not wait). What it assumes
+of the in-flight operations, in the goal's doc and in `assume`: they completed and released their
+counters before the wave issues the region. That is what the gfx1250 wave machine does with the
+wave's own memory requests: `issueRouted1` (`RjIsa/Machine/Cdna5/Mem.lean:48-76`) completes an
+access at its issue and releases its tokens (`:58-64`), or keeps it with the wave in `vmRetry`
+(`:54-57`), not issuable, until `retryStep` (`:227-243`) completes it, releases the tokens and
+sets the wave running (`:237`). So at the region entry a load's destinations hold the loaded
+value, which the goal takes as an input like any other register (equal on both sides where the
+contract says `entry_equal`; the same operations are in flight on both sides), and the counters
+hold only what the inputs still complete, which `PreWait` takes to satisfy the waits' targets.
+`noMemTrap` stays, and no operation in flight writes memory the region reads (none in the
+region). `preWait_sat_of` checks the contract's constraints on `satState`, whose counters are 0
+and satisfy every target; `readyW_of_preWait` gives `ReadyW waits`; `inputs` is
+`InputsOnlyWait`, and `frame` and `keep` are over `PreWait`.
+
+**Machine level with waits (`machineRel`).** `mequiv_of_progsW`
+(`RjIsa/Logic/Cdna5/Auto/MachineWait.lean`) is `mequiv_of_progs` for programs that wait:
+`Logic.Cdna5.Equiv.liftRelW` (`RjIsa/Logic/Cdna5/MachineLiftWait.lean`) lifts the `ReadyW`
+equivalence when the counters satisfy the targets at every step, not only at the entry. A
+release lowers one counter, but `WaitCounters.decrement` wraps a zero counter to 255
+(`RjIsa/State/Types.lean:139-153`, as upstream's release build does), so "releases only lower the
+counters" is not a theorem, and a release at zero would stall a wait that the entry satisfied.
+The machine precondition `MPreW` is therefore `MPre (ReadyW waits)` and `RelDec`: from the
+state's step count on, no release takes a counter above its value at the entry (`relFold`,
+`CntLe`); then every counter state of the run is at most the entry's, and `satisfied_mono`
+keeps the targets satisfied. `machineRel` takes `hq : ∃ n w, waitsOk waits w ∧ RelDec inp n w`
+(the inputs admit such an entry: inputs that release forever admit none). With no releases
+`RelDec` holds of every entry (`relDec_quiet`), and `machine` (`liftW`) needs no `hq`.
+
+**Negative checks of the wait layer** (`negative.json`, `waits` and `refusals`): the goal of
+`Corpus_wait_inflight_load` with `{ kmcnt := 0 }` left out of `waits` (its `S_WAIT_KMCNT 0` then
+stalls on an entry with `kmcnt` above 0, so the goal is false) must fail as `FAILED waits_ok`;
+and the export must refuse that case's contract mutated with an operation of unknown effects, a
+counter with unknown effects, `ops_complete` false, a load of kind `other`, the new side's load
+at another PC, and `pending_effects` `CONFLICT` and `UNKNOWN`.
+
 ## CI: `scripts/ci_auto5.sh`
 
 1. cdna4 is unchanged: `export_lean.py --arch cdna4 gen --check` passes, and `v6_report.py --arch
@@ -712,12 +824,15 @@ depctr<=1`), which `PreInflight` allows.
 5. `auto5.py prove` over the manifest into a temporary status file gives the committed status,
    report line and forms for every entry (with the expected FAILED entry), and leaves the
    generated modules unchanged.
-6. `auto5.py negative`.
+6. `auto5.py negative` (the mutated pairs, the wait target left out of `PreWait`, and the
+   mutated in-flight contracts the export refuses).
 7. The axioms of the generated theorems (`machineRel` of the in-flight entries included), the
    coverage instances (`Smoke.c<cls>`, VINT, SALU and VFP), the mirror lemmas, the closer facts,
-   the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry` and `Vfp`, and those of the
+   the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry` and `Vfp`, those of the
    in-flight layer (`MachineLiftRel`, `Auto/MachineRel`, `Export/Cdna5/Inflight`,
-   `Export/Cdna5/Auto/Inflight`) are only `propext`, `Classical.choice` and `Quot.sound`.
+   `Export/Cdna5/Auto/Inflight`) and those of the wait layer (`MachineLiftWait`, `Auto/Wait`,
+   `Auto/MachineWait`, `Export/Cdna5/Wait`, `Export/Cdna5/Auto/Wait`) are only `propext`,
+   `Classical.choice` and `Quot.sound`.
 
 The kernels run in `scripts/ci_v5_cdna5.sh` (`v6_kernels5.sh`, `--check-kernels`), and the V6
 verdicts are checked by its `v6_report.py --arch cdna5 --check`.
@@ -786,9 +901,14 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   lane-level FP commutativity theorem with NaN payloads and status (only `Exact.add_comm` in its
   rounding layer), so a VFP comparison closes only on the same entry with the same inputs.
 * **VOPD.** Not attempted: two lane functions per word.
-* **SCTRL.** Only bodies that are empty and have no destination (`s_delay_alu`). Waits
-  (`s_wait_*`) are not plain issues: their body has a wait event. That is why the corpus
-  functions have no wait prologue.
+* **SCTRL.** Bodies that are empty and have no destination (`s_delay_alu`, `s_wait_alu`,
+  `s_wait_xcnt`), and the waits with a target ("Waits in the region"). Not taken: the other
+  SCTRL bodies (sleeps, barriers, branches, `s_wait_event`, traps). The older corpus functions
+  have no wait prologue; `wait_permlane_sel` and `wait_inflight_load` wait.
+* **Loads in flight.** Only the loads of `INFLIGHT_LOADS` with the same operations listed on
+  both sides (asm and PC). In the #247220 run 28 regions with an `s_load` in flight list it at
+  different PCs on the two sides (the prologue's layout differs); each of them also has a load of
+  its own and is refused for memory in the region first.
 * **Memory, branches, loops.** These are out of scope. Neither the plain issue step nor
   straight-line runs cover them.
 * **Live-outs.** The VGPR lanes, SGPRs s0-s101, VCC_LO/VCC_HI and SCC that the contract lists as

@@ -1,0 +1,19 @@
+{
+ "name": "wait_inflight_load",
+ "title": "waits, a scalar load in flight at the entry: PERMLANE16 of a uniform value folded",
+ "old": [
+  "s_load_b64 s[4:5], s[0:1], 0x0",
+  "v_mov_b32_e32 v0, s0",
+  "v_mov_b32_e32 v0, s2",
+  "s_wait_kmcnt 0x0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_permlane16_b32 v0, v0, s4, s5"
+ ],
+ "new": [
+  "s_load_b64 s[4:5], s[0:1], 0x0",
+  "v_mov_b32_e32 v0, s0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v0, s2"
+ ],
+ "entry_vgprs": 1
+}

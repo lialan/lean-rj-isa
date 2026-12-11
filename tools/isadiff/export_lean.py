@@ -42,10 +42,16 @@ and the export5 block of RjIsa.lean. The lane-undef contract fields are read too
 `vgpr_undef_inactive_old`/`_new` (inputs; the goal compares exactly) and `vgpr_keep_inactive`
 (the `keep` clause, `KeepsInactive`). A gfx1250 region whose contract says `pending_effects`
 DISJOINT (memory operations in flight at the entry) is exported when its structured pending
-state (`pending_old`/`pending_new`) shows only known operations without destinations, each of a
-mnemonic in `INFLIGHT_OPS`, and no region instruction waits on a counter; its goal states
-`PreInflight` (RjIsa/Logic/Export/Cdna5/Inflight.lean) in place of `Pre` (docs/auto.md, "Memory
-in flight at the entry"). A gfx1250 contract with `mode_unknown_old`/`_new` (MODE bits unknown
+state (`pending_old`/`pending_new`) shows only known operations without unknown effects, each
+either without destinations and of a mnemonic in `INFLIGHT_OPS`, or a load of `INFLIGHT_LOADS`
+(its destinations hold the loaded value at the entry), and, when a load is in flight, both sides
+list the same operations (asm and PC). Its goal states `PreInflight`
+(RjIsa/Logic/Export/Cdna5/Inflight.lean) in place of `Pre` when nothing in flight writes a
+register and no region instruction waits, else `PreWait` (RjIsa/Logic/Export/Cdna5/Wait.lean:
+`PreInflight`, and the counters satisfy the targets `waits` of the regions' waits); docs/auto.md,
+"Memory in flight at the entry". A region may wait on a counter (`s_wait_*`, `WAIT_FIELDS`; the
+module lists the targets as `waits`): under `Pre` every counter is 0, which satisfies every
+target. A gfx1250 contract with `mode_unknown_old`/`_new` (MODE bits unknown
 at the entry) is refused. A cdna5 manifest entry without `region` proves the region rj_isa_diff's
 consumer rule picks (`region_to_prove`: the passing region, or the passing widened region of a
 region that failed).
@@ -121,6 +127,35 @@ PENDING_OP_KEYS = {"pc", "asm", "kind", "dests", "vgpr_dests", "unknown_effects"
 # "Memory in flight at the entry", with the Lean and rocjitsu file:line).
 INFLIGHT_OPS = ("global_prefetch_b8", "flat_prefetch_b8")
 
+# The loads a region may be entered with in flight, writing registers (`kind` "load"): the
+# scalar and global loads, which the gfx1250 wave machine completes before the wave issues again
+# (`issueRouted1`, RjIsa/Machine/Cdna5/Mem.lean:48-76: a completed access releases its tokens at
+# its issue, :58-64; an unavailable one is kept with the wave in `vmRetry`, :54-57, until
+# `retryStep`, :227-243, completes it, releases the tokens and resumes the wave, :237). So at the
+# region entry the destinations hold the loaded value, an input of the goal (docs/auto.md,
+# "Memory in flight at the entry").
+INFLIGHT_LOADS = re.compile(r"s_load_b(32|64|96|128|256|512)|"
+                            r"global_load_(b32|b64|b96|b128|u8|i8|u16|i16)")
+
+# The gfx1250 waits (RjIsa/Glue/Cdna5/ScalarCtrl.lean `waitTarget`, `sWaitSopp`): mnemonic ->
+# the target's fields read from SIMM16 as (field, shift, mask); the other fields keep
+# `WaitTarget`'s defaults. `s_wait_idle` waits for every counter (`waitAll`); `s_wait_alu` and
+# `s_wait_xcnt` have empty bodies (no target).
+WAIT_FIELDS = {
+    "s_wait_loadcnt": (("vmcnt", 0, 63),),
+    "s_wait_storecnt": (("vscnt", 0, 63),),
+    "s_wait_dscnt": (("dscnt", 0, 63),),
+    "s_wait_kmcnt": (("kmcnt", 0, 31),),
+    "s_wait_loadcnt_dscnt": (("vmcnt", 8, 63), ("dscnt", 0, 63)),
+    "s_wait_storecnt_dscnt": (("vscnt", 8, 63), ("dscnt", 0, 63)),
+    "s_wait_asynccnt": (("asynccnt", 0, 63),),
+    "s_wait_tensorcnt": (("tensorcnt", 0, 63),),
+}
+WAIT_ALL = "s_wait_idle"
+WAIT_EMPTY = ("s_wait_alu", "s_wait_xcnt")
+WAIT_COUNTERS = ("vmcnt", "lgkmcnt", "expcnt", "vscnt", "dscnt", "kmcnt", "tensorcnt", "asynccnt",
+                 "samplecnt", "bvhcnt")
+
 # rj_isa_diff's MODE bits unknown at the region entry (present only when some bit is unknown).
 MODE_UNKNOWN_FIELDS = {"mode_unknown_old", "mode_unknown_new"}
 
@@ -142,6 +177,30 @@ INFLIGHT_NOTE = (
     "completing one writes no register (no destination) and no memory the region reads (the "
     "contract has no memory reads or writes in the region), so it only releases counters, on "
     "which no region instruction waits.")
+
+# The note of an exported goal over `PreWait`: loads in flight at the entry, or waits with memory
+# in flight.
+INFLIGHT_WAIT_NOTE = (
+    "Memory in flight at the entry (pending_effects DISJOINT; old: {old}; new: {new}; no unknown "
+    "effects; {loads}): the precondition is `PreWait contract waits`, `PreInflight` (`Pre` "
+    "without `idle`, so the wait counters are arbitrary) where the counters satisfy every target "
+    "of the regions' waits ({targets}). Assumed of the in-flight operations (docs/auto.md, "
+    "\"Memory in flight at the entry\"): they completed and released their counters before the "
+    "wave issues the region, as on the gfx1250 wave machine, which completes the wave's own "
+    "memory request before the wave issues again (`issueRouted1`, "
+    "`RjIsa/Machine/Cdna5/Mem.lean:48-76`: a completed access releases its tokens at its issue, "
+    "`:58-64`; an unavailable one is kept with the wave in `vmRetry`, `:54-57`, until "
+    "`retryStep`, `:227-243`, completes it, releases the tokens and resumes the wave, `:237`). "
+    "So a load's destinations hold the loaded value at the entry, an input of the goal like any "
+    "other register; none raises a memory trap (`noMemTrap` stays), and none writes memory the "
+    "region reads (the contract has no memory reads or writes in the region).")
+
+# The note of an exported goal over `Pre` whose regions wait.
+WAIT_NOTE = (
+    "The regions wait on wait counters ({targets}): the issue installs the target and the wave "
+    "goes on when the counters satisfy it (`WaitTarget.satisfied`), else it stalls. Under `Pre` "
+    "every counter is 0 (`idle`), which satisfies every target, so each wait goes on at once; "
+    "the goal assumes nothing more.")
 
 # frame_preserved entries -> RjIsa.Logic.Export.FrameItem
 FRAME_ITEMS = {
@@ -171,13 +230,15 @@ class Refused(Exception):
 
 
 def pending_side(lst, f):
-    """The text of one side's structured pending state `lst` (field `f`): its counters, kinds and
-    operations; Refused naming the field that fails the in-flight rule (every counter and every
-    operation without destinations, without unknown effects, every operation known and in
-    `INFLIGHT_OPS`)."""
+    """One side's structured pending state `lst` (field `f`): {"text": its counters, kinds and
+    operations, "ops": the set of its operations' (pc, asm), "loads": its loads with
+    destinations}; Refused naming the field that fails the in-flight rule (every counter and
+    every operation without unknown effects, every operation known, each either without
+    destinations and in `INFLIGHT_OPS` or a load of `INFLIGHT_LOADS`, and a counter's
+    destinations written by its operations)."""
     if not isinstance(lst, list):
         raise Refused(f"pending effects DISJOINT: {f} is not a list")
-    cnts, kinds, ops = [], [], []
+    cnts, kinds, ops, keys, loads = [], [], [], set(), []
     for i, p in enumerate(lst):
         w = f"{f}[{i}]"
         if not isinstance(p, dict) or set(p) != PENDING_COUNTER_KEYS:
@@ -192,10 +253,6 @@ def pending_side(lst, f):
                               f"{sorted(op) if isinstance(op, dict) else op!r}, not the schema's")
             items.append((f"{w}.ops[{j}]", op))
         for where, x in items:
-            for k in ("dests", "vgpr_dests"):
-                if x[k] != "":
-                    raise Refused(f"pending effects DISJOINT: {where}.{k} = {x[k]!r}: an in-flight "
-                                  "memory operation writes registers")
             if x["unknown_effects"] is not False:
                 raise Refused(f"pending effects DISJOINT: {where}.unknown_effects = "
                               f"{x['unknown_effects']!r}: an in-flight operation's effects are "
@@ -203,9 +260,19 @@ def pending_side(lst, f):
         if p["ops_complete"] is not True:
             raise Refused(f"pending effects DISJOINT: {w}.ops_complete = {p['ops_complete']!r}: "
                           "not every in-flight operation is known")
+        written = set()
         for j, op in enumerate(p["ops"]):
             mn = (str(op["asm"]).split() or [""])[0]
-            if mn not in INFLIGHT_OPS:
+            dests = locs(op["dests"]) + locs(op["vgpr_dests"])
+            if dests:
+                if op["kind"] != "load" or not INFLIGHT_LOADS.fullmatch(mn):
+                    raise Refused(f"pending effects DISJOINT: {w}.ops[{j}] is {mn!r} (kind "
+                                  f"{op['kind']!r}) writing {','.join(dests)}: an operation in "
+                                  "flight at the entry that writes registers is taken only when "
+                                  "it is a load the wave machine completes before the wave "
+                                  f"issues again ({INFLIGHT_LOADS.pattern}; docs/auto.md)")
+                written.update(dests)
+            elif mn not in INFLIGHT_OPS:
                 raise Refused(f"pending effects DISJOINT: {w}.ops[{j}] is {mn!r}: an operation "
                               "in flight at the entry is taken only when it writes no register, "
                               "has no tracked effect and raises no memory trap, shown for "
@@ -213,25 +280,46 @@ def pending_side(lst, f):
             op_text = f"{op['asm']} at {op['pc']}"
             if op_text not in ops:
                 ops.append(op_text)
+            if dests and op_text not in loads:
+                loads.append(op_text)
+            keys.add((op["pc"], op["asm"]))
+        extra = [x for x in locs(p["dests"]) + locs(p["vgpr_dests"]) if x not in written]
+        if extra:
+            raise Refused(f"pending effects DISJOINT: {w} has destinations {','.join(extra)} "
+                          "that none of its operations writes")
         cnts.append(f"{p['counter']}<={p['count']}")
         kinds += [k for k in p["kinds"] if k not in kinds]
     if not lst:
-        return "nothing"
-    return f"{' '.join(cnts)} ({', '.join(kinds)}: {'; '.join(ops)})"
+        return {"text": "nothing", "ops": keys, "loads": loads}
+    return {"text": f"{' '.join(cnts)} ({', '.join(kinds)}: {'; '.join(ops)})", "ops": keys,
+            "loads": loads}
 
 
 def pending_inflight(c):
-    """The text of the pending state per side ({"old": text, "new": text}) of a gfx1250 contract
-    with pending_effects DISJOINT whose in-flight operations pass the in-flight rule
-    (`pending_side`), or Refused."""
+    """The pending state of a gfx1250 contract with pending_effects DISJOINT whose in-flight
+    operations pass the in-flight rule (`pending_side`): {"old": text, "new": text, "loads": the
+    loads with destinations of either side}, or Refused. When a load is in flight both sides must
+    list the same operations (asm and PC): the goal runs both from one entry state."""
     have = PENDING_FIELDS & set(c)
     if have:
         if have != PENDING_FIELDS:
             raise Refused(f"pending effects DISJOINT: {', '.join(sorted(PENDING_FIELDS - have))} "
                           "missing")
-        out = {side: pending_side(c[f], f) for side, f in PENDING_SIDES.items()}
+        sides = {side: pending_side(c[f], f) for side, f in PENDING_SIDES.items()}
+        out = {side: s["text"] for side, s in sides.items()}
         if out["old"] == out["new"] == "nothing":
             raise Refused("pending effects DISJOINT, but pending_old and pending_new are empty")
+        loads = sides["old"]["loads"] + [x for x in sides["new"]["loads"]
+                                         if x not in sides["old"]["loads"]]
+        o, n = sides["old"]["ops"], sides["new"]["ops"]
+        if loads and o != n:
+            diff = "; ".join(f"{s} only: " + ", ".join(f"{a} at {p}" for p, a in sorted(x))
+                             for s, x in (("old", o - n), ("new", n - o)) if x)
+            raise Refused(f"pending effects DISJOINT: loads in flight write registers, but "
+                          f"pending_old and pending_new list different operations ({diff}): a "
+                          "load in flight is taken only when both sides list the same "
+                          "operations (asm and PC), as the goal runs both from one entry state")
+        out["loads"] = loads
         return out
     # Older cases: the free text of the pending-effects analysis. It lists the in-flight
     # operations' SGPR and special-register destinations only (`describe_pending` prints
@@ -256,6 +344,49 @@ def pending_inflight(c):
 
 def locs(text):
     return [x for x in (text or "").split(",") if x]
+
+
+def wait_target(asm, word):
+    """The target a gfx1250 region instruction (`asm`, first word `word`) installs, as
+    {field: value}; None when it is no wait or a wait without a target (`WAIT_EMPTY`), Refused
+    for a wait without a Lean target (`WAIT_FIELDS`)."""
+    mn = (asm.split() or [""])[0]
+    if not mn.startswith("s_wait") or mn in WAIT_EMPTY:
+        return None
+    if mn == WAIT_ALL:
+        return {f: 0 for f in WAIT_COUNTERS}
+    if mn not in WAIT_FIELDS:
+        raise Refused(f"wait {mn}: no gfx1250 wait target is known for it (WAIT_FIELDS)")
+    simm16 = word & 0xFFFF
+    return {f: (simm16 >> sh) & m for f, sh, m in WAIT_FIELDS[mn]}
+
+
+def lean_target(t):
+    """A wait target as a Lean `WaitTarget` literal."""
+    return "{ " + ", ".join(f"{f} := {v}" for f, v in t.items()) + " }"
+
+
+def region_waits(lines_by_side):
+    """The waits of the two sides [(side, pc, asm, Lean target)] and their distinct targets."""
+    waits = []
+    for side, lines in lines_by_side:
+        for p, ws, asm in lines:
+            t = wait_target(asm, int(ws.split()[0], 16)) if ws else None
+            if t is not None:
+                waits.append((side, p, asm, lean_target(t)))
+    targets = []
+    for w in waits:
+        if w[3] not in targets:
+            targets.append(w[3])
+    return waits, targets
+
+
+def waits_text(waits, targets):
+    """The waits of the two sides per target, for a note."""
+    if not waits:
+        return "no region instruction waits"
+    return "; ".join(f"`{t}`: " + ", ".join(f"{s} `{a}` at {p}" for s, p, a, x in waits if x == t)
+                     for t in targets)
 
 
 def cell(loc):
@@ -404,6 +535,14 @@ def plan(case, results, rid, arch="cdna4"):
     if c.get("mode_old") != c.get("mode_new"):
         raise Refused(f"entry MODE differs ({c.get('mode_old')} vs {c.get('mode_new')}): "
                       "Equiv runs both sides from one state")
+    # Before the pending state: a region with memory of its own is refused whatever is in
+    # flight at its entry.
+    mem = [f for f in ("memory_reads", "memory_writes", "memory_dead_at_exit") if c.get(f)]
+    if mem:
+        raise Refused(f"memory in the region ({', '.join(mem)}): the contract's input domain "
+                      "excludes inputs on which old faults and compares stored bytes over the "
+                      "accessed addresses; the JSON gives neither the address set nor the "
+                      "memory window, so no Lean precondition states it")
     inflight = None
     if arch == "cdna5" and c.get("pending_effects") == "DISJOINT":
         inflight = pending_inflight(c)
@@ -412,12 +551,6 @@ def plan(case, results, rid, arch="cdna4"):
                       "entry")
     elif PENDING_FIELDS & set(c):
         raise Refused("pending effects NONE, but the contract has pending_old/pending_new")
-    mem = [f for f in ("memory_reads", "memory_writes", "memory_dead_at_exit") if c.get(f)]
-    if mem:
-        raise Refused(f"memory in the region ({', '.join(mem)}): the contract's input domain "
-                      "excludes inputs on which old faults and compares stored bytes over the "
-                      "accessed addresses; the JSON gives neither the address set nor the "
-                      "memory window, so no Lean precondition states it")
     if c.get("inline_asm"):
         raise Refused("inline-asm def blocks: per-case values written inside the region")
     exits = c.get("exits") or []
@@ -433,14 +566,15 @@ def plan(case, results, rid, arch="cdna4"):
             raise Refused("the fall-through exit's live-outs differ from the region's")
     old_pc, old_words, old_lines = side_code(reg, "old")
     new_pc, new_words, new_lines = side_code(reg, "new")
+    # The regions' waits (gfx1250). The precondition: `Pre` (every counter 0) without memory in
+    # flight; with memory in flight `PreInflight` (any counters) when nothing in flight writes a
+    # register and no region instruction waits, else `PreWait` (the counters satisfy the targets).
+    waits, targets = ([], [])
+    if arch == "cdna5":
+        waits, targets = region_waits((("old", old_lines), ("new", new_lines)))
+    pre = "Pre"
     if inflight:
-        for side, lines in (("old", old_lines), ("new", new_lines)):
-            for p, _, asm in lines:
-                mn = (asm.split() or [""])[0]
-                if mn.startswith("s_wait"):
-                    raise Refused(f"pending effects DISJOINT: {side} waits on a counter at {p} "
-                                  f"({mn}); the goal does not model the in-flight operations' "
-                                  "completion")
+        pre = "PreWait" if inflight["loads"] or waits else "PreInflight"
 
     res = region_result(results, rid)
     if res is None:
@@ -556,10 +690,22 @@ def plan(case, results, rid, arch="cdna4"):
                          f"({counts.get('undef_lane_masked', 0)} case(s) `undef_lane_masked`), "
                          "so it is at least as strong as the contract.")
         keep = [vgpr(r) for r in locs(c.get("vgpr_keep_inactive"))]
-        if inflight:
+        if pre == "PreInflight":
             notes.append(INFLIGHT_NOTE.format(**inflight))
+        elif pre == "PreWait":
+            loads = ("the loads with destinations " + "; ".join(inflight["loads"]) + ", listed "
+                     "alike by both sides (asm and PC)" if inflight["loads"] else
+                     "no destinations")
+            notes.append(INFLIGHT_WAIT_NOTE.format(old=inflight["old"], new=inflight["new"],
+                                                   loads=loads,
+                                                   targets=waits_text(waits, targets)))
+        elif waits:
+            notes.append(WAIT_NOTE.format(targets=waits_text(waits, targets)))
     return {
         "inflight": inflight,
+        "pre": pre,
+        "waits": waits,
+        "targets": targets,
         "region": rid,
         "old": (old_pc, old_words, old_lines),
         "new": (new_pc, new_words, new_lines),
@@ -750,16 +896,31 @@ def render5(g, module, source):
     if g["vcanary"]:
         con += "\n  vgprCanary := [" + ", ".join(str(r) for r in g["vcanary"]) + "]"
     keep = "[" + ", ".join(str(r) for r in g["keep"]) + "]"
-    # Memory in flight at the entry: the goal over `PreInflight` (any wait counters).
-    fl = bool(g.get("inflight"))
-    imp = "Inflight" if fl else "Basic"
-    pre = "(PreInflight contract)" if fl else "(Pre contract)"
-    inputs = "InputsOnlyInflight" if fl else "InputsOnly"
-    gdoc = ("From every state satisfying the contract's precondition with\n"
-            "memory in flight (`PreInflight`: any wait counters) both regions reach their exit, "
-            "and\nthe exit states permit the same live-out observations." if fl else
-            "From every state satisfying the contract's precondition both regions\n"
-            "reach their exit, and the exit states permit the same live-out observations.")
+    # Memory in flight at the entry: the goal over `PreInflight` (any wait counters), or over
+    # `PreWait` (the counters satisfy the targets `waits` of the regions' waits).
+    kind = g.get("pre", "PreInflight" if g.get("inflight") else "Pre")
+    imp = {"Pre": "Basic", "PreInflight": "Inflight", "PreWait": "Wait"}[kind]
+    pre = {"Pre": "(Pre contract)", "PreInflight": "(PreInflight contract)",
+           "PreWait": "(PreWait contract waits)"}[kind]
+    inputs = {"Pre": "InputsOnly", "PreInflight": "InputsOnlyInflight",
+              "PreWait": "InputsOnlyWait"}[kind]
+    iargs = "contract waits" if kind == "PreWait" else "contract"
+    gdoc = {
+        "Pre": "From every state satisfying the contract's precondition both regions\n"
+               "reach their exit, and the exit states permit the same live-out observations.",
+        "PreInflight": "From every state satisfying the contract's precondition with\n"
+                       "memory in flight (`PreInflight`: any wait counters) both regions reach "
+                       "their exit, and\nthe exit states permit the same live-out observations.",
+        "PreWait": "From every state satisfying the contract's precondition with\n"
+                   "memory in flight, its counters satisfying the targets `waits` (`PreWait`), "
+                   "both regions\nreach their exit, and the exit states permit the same live-out "
+                   "observations."}[kind]
+    wdef = ""
+    if g.get("targets") or kind == "PreWait":
+        wdef = ("\n/-- The targets of the regions' waits (old's, then new's)"
+                + (": under `Pre` every counter is 0,\nwhich satisfies them" if kind == "Pre"
+                   else "") + ". -/\n"
+                f"def waits : List WaitTarget := {lean_list(g.get('targets', []), 4)}\n")
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.{imp}
 
@@ -787,7 +948,7 @@ def newBase : BitVec 64 := 0x{new_pc:x}#64
 /-- The region's contract. -/
 def contract : Contract where
 {con}
-
+{wdef}
 /-- The old region: entered at `oldBase`, left at its end. -/
 def rOld : Region (Array (BitVec 32)) (WaveState cfg) (BitVec 64) :=
   Wave.Region.ofRange oldBase oldCode {pre}
@@ -807,7 +968,7 @@ def goal : Prop := Equiv machine {pre} (Obs contract) rOld rNew
 
 /-- The rest of the contract's entry relation: the old side's observation does not depend on
 the canaries (`relational`). -/
-def inputs : Prop := {inputs} machine contract rOld
+def inputs : Prop := {inputs} machine {iargs} rOld
 
 /-- The contract's frame clause: each side keeps `frameItems`. -/
 def frame : Prop :=
@@ -871,7 +1032,8 @@ def cmd_scan(a):
                     g = plan(case, results, reg["id"], a.arch)
                     rows.append((root, name, reg["id"], "exported",
                                  f"{len(g['old'][1])}/{len(g['new'][1])} words"
-                                 + (" (memory in flight: PreInflight)" if g["inflight"] else "")))
+                                 + (f" (memory in flight: {g['pre']})" if g["inflight"] else
+                                    " (waits)" if g["targets"] else "")))
                 except Refused as e:
                     rows.append((root, name, reg["id"], "refused", str(e)))
     out = ["| run | function | region | export | detail |", "|---|---|---|---|---|"]
@@ -929,7 +1091,7 @@ def cmd_gen(a):
         want[gen_dir / f"{e['module']}.lean"] = render(g, e["module"], src, a.arch)
         modules.append(e["module"])
         if g.get("inflight"):
-            inflight.append(e["module"])
+            inflight.append((e["module"], g["pre"]))
     if a.arch == "cdna5":
         what = "gfx1250 rj_isa_diff goals (`tools/isadiff/export_lean.py --arch cdna5 gen`)"
     else:
@@ -959,8 +1121,10 @@ def cmd_gen(a):
     for b in bad:
         print(b)
     n_ref = sum(1 for e in man["entries"] if "refused" in e)
-    for m in inflight:
-        print(f"{m}: memory in flight at the entry, goal over PreInflight (any wait counters)")
+    for m, pre in inflight:
+        print(f"{m}: memory in flight at the entry, goal over " +
+              ("PreInflight (any wait counters)" if pre == "PreInflight" else
+               "PreWait (the counters satisfy the regions' wait targets)"))
     print(f"{len(modules)} exported module(s), {n_ref} refusal(s) checked, {len(bad)} problem(s)")
     return 1 if bad else 0
 

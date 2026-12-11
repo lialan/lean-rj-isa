@@ -406,6 +406,11 @@ is the gfx950 export above, and its output is unchanged byte for byte.
     The goal compares them exactly, and the module docstring notes it.
   * `vgpr_keep_inactive` becomes `keep`.
   * The target has 106 SGPRs.
+  * `pending_effects` `DISJOINT` with the structured pending state `pending_old`/`pending_new`
+    (memory in flight at the entry) and the regions' waits (`s_wait_*`, listed as `waits`):
+    `docs/auto.md`, "Waits in the region" and "Memory in flight at the entry". The goal is over
+    `PreInflight` (`Export/Cdna5/Inflight.lean`) or `PreWait` (`Export/Cdna5/Wait.lean`) in
+    place of `Pre`. A region with memory of its own is refused before its pending state is read.
 * Proofs: `RjIsa/Logic/Export/Cdna5/Adapt.lean`.
   * `ready_of_pre`: the MODE banks are 0, so `Pre` implies `Ready`.
   * `StepAt` and `Prog` are as on gfx950, with `VgprW` writes.

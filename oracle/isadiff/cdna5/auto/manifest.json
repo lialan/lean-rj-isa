@@ -561,6 +561,28 @@
    ],
    "expect": "PROVED",
    "pr": 251310
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_permlane_sel",
+   "region": "r0",
+   "module": "Corpus_wait_permlane_sel",
+   "title": "corpus wait_permlane_sel (gfx1250): waits: PERMLANE16 of a uniform value folded, the move scheduled past a different wait",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/wait_permlane_sel.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py).",
+    "Waits in the region under `Pre` (nothing in flight): every counter is 0, which satisfies both targets. rj_isa_diff does not take S_WAIT_LOADCNT_DSCNT (UNSUPPORTED: \"operand '0' without a register\"), so the old side waits with S_WAIT_LOADCNT."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "module": "Corpus_wait_inflight_load",
+   "title": "corpus wait_inflight_load (gfx1250): waits, a scalar load in flight at the entry: PERMLANE16 of a uniform value folded",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/wait_inflight_load.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py).",
+    "The S_LOAD_B64 before the region is in flight at its entry (pending_effects DISJOINT, destinations s4, s5, the same operation on both sides); the goal is over `PreWait`."
+   ],
+   "expect": "PROVED"
   }
  ]
 }
