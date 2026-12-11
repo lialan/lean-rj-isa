@@ -18,8 +18,9 @@
 #   6. auto5.py negative: the mutated pairs are rj_isa_diff mismatches and their generated proofs
 #      fail with a residual lane goal;
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
-#      the SALU, select, compare, carry, VFP and VOPD families and the closer facts depend only on
-#      propext, Classical.choice and Quot.sound.
+#      the SALU, select, compare, carry, VFP and VOPD families and of PERMLANE16/X16 with FI or
+#      BOUND_CTRL (PermFb), and the closer facts depend only on propext, Classical.choice and
+#      Quot.sound.
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -100,7 +101,7 @@ for e in cov.get("vopd_slots", []):
 for table in (MIRROR_U, MIRROR_B, MIRROR_BL, MIRROR_T):
     for lem, _ in table.values():
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{lem}")
-for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp", "Vopd"):
+for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp", "Vopd", "PermFb"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
