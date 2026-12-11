@@ -1,0 +1,15 @@
+{
+ "name": "cmp_gt_lt_swap",
+ "title": "VINT compare: V_CMP_GT_U32 (VOPC) as V_CMP_LT_U32 with swapped operands, VCC read by V_CNDMASK_B32",
+ "old": [
+  "v_cmp_gt_u32_e32 vcc_lo, v1, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, 1, vcc_lo"
+ ],
+ "new": [
+  "v_cmp_lt_u32_e32 vcc_lo, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, 1, vcc_lo"
+ ],
+ "entry_vgprs": 2
+}

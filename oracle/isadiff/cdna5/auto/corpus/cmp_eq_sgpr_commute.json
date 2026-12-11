@@ -1,0 +1,15 @@
+{
+ "name": "cmp_eq_sgpr_commute",
+ "title": "VINT compare: V_CMP_EQ_U32 (VOP3, SGPR mask) with commuted operands, read by V_CNDMASK_B32",
+ "old": [
+  "v_cmp_eq_u32_e64 s2, v0, v1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, 1, s2"
+ ],
+ "new": [
+  "v_cmp_eq_u32_e64 s2, v1, v0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_cndmask_b32_e64 v0, 0, 1, s2"
+ ],
+ "entry_vgprs": 2
+}

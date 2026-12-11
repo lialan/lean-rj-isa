@@ -1,0 +1,12 @@
+{
+ "name": "neg_cndmask_swap",
+ "title": "negative check of cndmask_not_cond: the sources swapped without the S_NOT_B32",
+ "old": [
+  "v_cndmask_b32_e64 v0, v1, v2, s0"
+ ],
+ "new": [
+  "v_cndmask_b32_e64 v0, v2, v1, s0"
+ ],
+ "entry_vgprs": 3,
+ "negative": true
+}

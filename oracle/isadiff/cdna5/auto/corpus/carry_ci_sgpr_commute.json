@@ -1,0 +1,11 @@
+{
+ "name": "carry_ci_sgpr_commute",
+ "title": "VINT carry: V_ADD_CO_CI_U32 (VOP3, SGPR carry-in and carry-out) with commuted operands",
+ "old": [
+  "v_add_co_ci_u32_e64 v0, s3, v0, v1, s2"
+ ],
+ "new": [
+  "v_add_co_ci_u32_e64 v0, s3, v1, v0, s2"
+ ],
+ "entry_vgprs": 2
+}

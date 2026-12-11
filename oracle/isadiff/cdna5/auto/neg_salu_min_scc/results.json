@@ -1,0 +1,269 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "7ceeff9ddc86ecbb0e7521ff2897155f88bede34",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "/tmp/tmpps9a1j8f/case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "a8418ad01a1210abea252744a7fc8abbdf0c44ab4b7663e54c62d5443be19b4b",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "f",
+      "text_vaddr": "0x1280",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x10",
+      "kernel_bytes": 16,
+      "reachable_insts": 4,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 1,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 3
+    },
+    "new": {
+      "label": "/tmp/tmpps9a1j8f/case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "5d02a0b09aa7162e13fb9d7e5d454ed0d3c3b807e90db4a0c8355f388f03c771",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "f",
+      "text_vaddr": "0x1280",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x10",
+      "kernel_bytes": 16,
+      "reachable_insts": 4,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 1,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 3
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "/tmp/tmpps9a1j8f/old.s",
+      "input_sha256": "09a1abf3d0a6983f1b36107baafe16b2acbf9c1d9aab76cb66297d750bd2a819",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "/tmp/tmpps9a1j8f/case/artifacts/old.o", "/tmp/tmpps9a1j8f/old.s"],
+          "exit_code": 0,
+          "elapsed_ns": 3915243
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/ld.lld", "-shared", "--emit-relocs", "-o", "/tmp/tmpps9a1j8f/case/artifacts/old.hsaco", "/tmp/tmpps9a1j8f/case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 6406996
+        }
+      ],
+      "compile_ns": 10322239,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-auto6-corpus/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "new": {
+      "input": "/tmp/tmpps9a1j8f/new.s",
+      "input_sha256": "1ec165708f9d44d0ccd021a8a64d431e44d9b24f391621669416822fc5faeebc",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "/tmp/tmpps9a1j8f/case/artifacts/new.o", "/tmp/tmpps9a1j8f/new.s"],
+          "exit_code": 0,
+          "elapsed_ns": 2570449
+        },
+        {
+          "argv": ["/home/nod/rjisa-builds/p9-auto6-corpus/bin/ld.lld", "-shared", "--emit-relocs", "-o", "/tmp/tmpps9a1j8f/case/artifacts/new.hsaco", "/tmp/tmpps9a1j8f/case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 7421174
+        }
+      ],
+      "compile_ns": 9991623,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/home/nod/rjisa-builds/p9-auto6-corpus/bin",
+        "version": "LLVM version 24.0.0git"
+      }
+    },
+    "same_input": false,
+    "same_toolchain": true
+  },
+  "overall": {
+    "test_status": "LOCAL_MISMATCH",
+    "dont_care_masked_cases": 0,
+    "contract_status": "ESTABLISHED",
+    "witness_scope": "LOCAL_ONLY",
+    "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "proof_status": "NOT_RUN",
+    "note": "NO_MISMATCH_FOUND means no counterexample under the given seed, budget and contract; it is not proven equivalence"
+  },
+  "options": {
+    "seed": 1,
+    "cases": 1000,
+    "boundary_sweep": "mandatory",
+    "max_boundary_cases": 250000,
+    "policy": "baseline-v1"
+  },
+  "unresolved": [],
+  "regions": [
+    {
+      "region": "r0",
+      "synthetic": false,
+      "test_status": "LOCAL_MISMATCH",
+      "contract_status": "ESTABLISHED",
+      "witness_scope": "LOCAL_ONLY",
+      "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+      "proof_status": "NOT_RUN",
+      "prepared_key": "1ec62573cc5aa8d1b2c1f704ccb0e957d5e33f6b548b7bec9eceb9f6efd09a54",
+      "pending_effects": "NONE",
+      "composition": "HOLDS",
+      "expansion": {
+        "resolution": "PERSISTS_WITH_CONTEXT",
+        "tried": [
+          {
+            "variant": "r0.ctx-b0f1",
+            "context_before": 0,
+            "context_after": 1,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 89,
+            "mismatches": 1,
+            "first_mismatch": "first observable difference s0: old 0x00000001 new 0x00000000"
+          },
+          {
+            "variant": "r0.ctx-b0f2",
+            "context_before": 0,
+            "context_after": 2,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 89,
+            "mismatches": 1,
+            "first_mismatch": "first observable difference v0 lane 0: old 0x00000001 new 0x00000000 (32 of 64 lanes differ)"
+          }
+        ]
+      },
+      "policy": "baseline-v1",
+      "seed": 1,
+      "comparison": {
+        "nan": "llvm",
+        "poison_filter": ""
+      },
+      "counts": {
+        "attempted": 1948,
+        "accepted": 1614,
+        "executed_pairs": 1614,
+        "valid_pairs": 1614,
+        "mismatches": 1445,
+        "harness_errors": 0,
+        "step_limit_divergences": 0,
+        "step_limit_reruns": 0,
+        "nan_tolerated": 0,
+        "undef_masked": 0,
+        "undef_lane_masked": 0,
+        "dont_care_masked": 0,
+        "rejections": {
+          "boundary constraint: EXEC is zero (exec_nonzero)": 326,
+          "constraint: EXEC is zero (exec_nonzero)": 8
+        },
+        "mismatch_kinds": {
+          "observable": 1445
+        }
+      },
+      "boundary_sweep": {
+        "cases": 940,
+        "accepted": 614,
+        "valid": 614,
+        "mismatches": 512,
+        "mandatory": true,
+        "generated": 1263,
+        "duplicates_dropped": 323,
+        "truncated": false,
+        "valid_by_family": {
+          "bf16": 20,
+          "bf16x2": 12,
+          "bit": 44,
+          "bits": 32,
+          "edge": 52,
+          "f16": 40,
+          "f16x2": 28,
+          "f32": 68,
+          "int": 38,
+          "pair.cross": 123,
+          "pair.targeted": 49,
+          "small": 20,
+          "uniform": 88
+        }
+      },
+      "random_phase": {
+        "cases": 1008,
+        "accepted": 1000,
+        "valid": 1000,
+        "mismatches": 933
+      },
+      "novelty": {
+        "distinct_buckets": 13,
+        "first_seen_in_boundary": 13,
+        "first_seen_in_random": 0
+      },
+      "case_log": "/tmp/tmpps9a1j8f/case/logs/r0.jsonl",
+      "execution": {
+        "old_region_insts": 1,
+        "new_region_insts": 1,
+        "old_insts_executed": 1614,
+        "new_insts_executed": 1614
+      },
+      "timing": {
+        "setup_ns": 646117,
+        "propose_ns": 3384773,
+        "state_load_ns": 1436045,
+        "old_execute_ns": 245028,
+        "new_execute_ns": 169603,
+        "compare_ns": 2655482,
+        "triage_ns": 1442409
+      },
+      "mismatch_locations": "scc",
+      "vgpr_mismatch_locations": "",
+      "first_mismatch": {
+        "case_index": 89,
+        "phase": "boundary",
+        "kind": "observable",
+        "locations": "scc",
+        "detail": "first observable difference scc: old 0x00000001 new 0x00000000"
+      },
+      "counterexamples": ["/tmp/tmpps9a1j8f/case/counterexamples/r0-case89.json", "/tmp/tmpps9a1j8f/case/counterexamples/r0-case90.json", "/tmp/tmpps9a1j8f/case/counterexamples/r0-case92.json"]
+    }
+  ]
+}

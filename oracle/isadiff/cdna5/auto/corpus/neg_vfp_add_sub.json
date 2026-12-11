@@ -1,0 +1,13 @@
+{
+ "name": "neg_vfp_add_sub",
+ "title": "negative check of vfp_add_vop3: the new side subtracts (V_SUB_F32 e64)",
+ "old": [
+  "v_add_f32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_sub_f32_e64 v0, v0, v1"
+ ],
+ "entry_vgprs": 2,
+ "strict_nan": true,
+ "negative": true
+}

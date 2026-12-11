@@ -4,11 +4,11 @@ import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
 
 /-!
-# Automated region proofs on gfx1250: one instance per covered VINT class
+# Automated region proofs on gfx1250: one instance per covered VINT, SALU and VFP class
 
-For every VINT class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the `InstOk` of
-its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for it in a
-corpus pair.
+For every VINT, SALU and VFP class oracle/isadiff/cdna5/auto/coverage.json lists as covered, the
+`InstOk` of its sample instruction, proved by the family lemma tools/isadiff/auto5.py picks for
+it in a corpus pair.
 -/
 
 set_option maxRecDepth 100000
@@ -72,6 +72,97 @@ theorem c354 (b : BitVec 64) :
     InstOk b #[0x7e029702#32] 0 1 (wUnary 1 lane_prng_b32 (.vgpr 2)) :=
   instOk_unary (d := { cls := 354, words := #[0x7e029702#32] }) (by decide) (by decide) (by decide)
     (by rfl) rfl rfl rfl rfl mirrorU_prng_b32 (by body_rfl) rfl (srcIs_reg (by decide))
+
+/-- `v_cmp_lt_i32_e32 vcc_lo, v2, v3` (class 455, V_CMP_LT_I32 VOPC) -/
+theorem c455 (b : BitVec 64) :
+    InstOk b #[0x7c820702#32] 0 1 (wCmp .vccLo true (icmp true .less) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 455, words := #[0x7c820702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_lt_i32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_eq_i32_e32 vcc_lo, v2, v3` (class 456, V_CMP_EQ_I32 VOPC) -/
+theorem c456 (b : BitVec 64) :
+    InstOk b #[0x7c840702#32] 0 1 (wCmp .vccLo true (icmp true .equal) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 456, words := #[0x7c840702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_eq_i32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_le_i32_e32 vcc_lo, v2, v3` (class 457, V_CMP_LE_I32 VOPC) -/
+theorem c457 (b : BitVec 64) :
+    InstOk b #[0x7c860702#32] 0 1 (wCmp .vccLo true (icmp true .lessEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 457, words := #[0x7c860702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_le_i32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_gt_i32_e32 vcc_lo, v2, v3` (class 458, V_CMP_GT_I32 VOPC) -/
+theorem c458 (b : BitVec 64) :
+    InstOk b #[0x7c880702#32] 0 1 (wCmp .vccLo true (icmp true .greater) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 458, words := #[0x7c880702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_gt_i32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_ne_i32_e32 vcc_lo, v2, v3` (class 459, V_CMP_NE_I32 VOPC) -/
+theorem c459 (b : BitVec 64) :
+    InstOk b #[0x7c8a0702#32] 0 1 (wCmp .vccLo true (icmp true .notEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 459, words := #[0x7c8a0702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_ne_i32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_ge_i32_e32 vcc_lo, v2, v3` (class 460, V_CMP_GE_I32 VOPC) -/
+theorem c460 (b : BitVec 64) :
+    InstOk b #[0x7c8c0702#32] 0 1 (wCmp .vccLo true (icmp true .greaterEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 460, words := #[0x7c8c0702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_ge_i32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_lt_u32_e32 vcc_lo, v2, v3` (class 461, V_CMP_LT_U32 VOPC) -/
+theorem c461 (b : BitVec 64) :
+    InstOk b #[0x7c920702#32] 0 1 (wCmp .vccLo true (icmp false .less) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 461, words := #[0x7c920702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_lt_u32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_eq_u32_e32 vcc_lo, v2, v3` (class 462, V_CMP_EQ_U32 VOPC) -/
+theorem c462 (b : BitVec 64) :
+    InstOk b #[0x7c940702#32] 0 1 (wCmp .vccLo true (icmp false .equal) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 462, words := #[0x7c940702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_eq_u32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_le_u32_e32 vcc_lo, v2, v3` (class 463, V_CMP_LE_U32 VOPC) -/
+theorem c463 (b : BitVec 64) :
+    InstOk b #[0x7c960702#32] 0 1 (wCmp .vccLo true (icmp false .lessEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 463, words := #[0x7c960702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_le_u32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_gt_u32_e32 vcc_lo, v2, v3` (class 464, V_CMP_GT_U32 VOPC) -/
+theorem c464 (b : BitVec 64) :
+    InstOk b #[0x7c980702#32] 0 1 (wCmp .vccLo true (icmp false .greater) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 464, words := #[0x7c980702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_gt_u32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_ne_u32_e32 vcc_lo, v2, v3` (class 465, V_CMP_NE_U32 VOPC) -/
+theorem c465 (b : BitVec 64) :
+    InstOk b #[0x7c9a0702#32] 0 1 (wCmp .vccLo true (icmp false .notEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 465, words := #[0x7c9a0702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_ne_u32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cmp_ge_u32_e32 vcc_lo, v2, v3` (class 466, V_CMP_GE_U32 VOPC) -/
+theorem c466 (b : BitVec 64) :
+    InstOk b #[0x7c9c0702#32] 0 1 (wCmp .vccLo true (icmp false .greaterEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 466, words := #[0x7c9c0702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorK_ge_u32 (by body_rfl) (by decide) (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (commitIs_vcc _ rfl _) (by decide)
+
+/-- `v_cndmask_b32_e32 v1, v2, v3, vcc_lo` (class 563, V_CNDMASK_B32 VOP2) -/
+theorem c563 (b : BitVec 64) :
+    InstOk b #[0x2020702#32] 0 1 (wCnd 1 (.vgpr 2) (.vgpr 3) .vccLo) :=
+  instOk_cnd (d := { cls := 563, words := #[0x2020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorC_cndmask (by body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (condIs_vcc _ _)
 
 /-- `v_mul_i32_i24_e32 v1, v2, v3` (class 571, V_MUL_I32_I24 VOP2) -/
 theorem c571 (b : BitVec 64) :
@@ -178,6 +269,27 @@ theorem c590 (b : BitVec 64) :
     (by rfl) rfl rfl rfl rfl mirrorB_xnor_b32 (by body_rfl) rfl (srcIs_reg (by decide))
     (srcIs_reg (by decide))
 
+/-- `v_add_co_ci_u32_e32 v1, vcc_lo, v2, v3, vcc_lo` (class 592, V_ADD_CO_CI_U32 VOP2) -/
+theorem c592 (b : BitVec 64) :
+    InstOk b #[0x40020702#32] 0 1 (wCarry 1 .vccLo true .add (.vgpr 2) (.vgpr 3) true .vccLo) :=
+  instOk_carry (d := { cls := 592, words := #[0x40020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorY_add_ci (by body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (carryInIs_vcc _ _) (commitIs_carry_vcc _ rfl _) (by decide)
+
+/-- `v_sub_co_ci_u32_e32 v1, vcc_lo, v2, v3, vcc_lo` (class 593, V_SUB_CO_CI_U32 VOP2) -/
+theorem c593 (b : BitVec 64) :
+    InstOk b #[0x42020702#32] 0 1 (wCarry 1 .vccLo true .sub (.vgpr 2) (.vgpr 3) true .vccLo) :=
+  instOk_carry (d := { cls := 593, words := #[0x42020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorY_sub_ci (by body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (carryInIs_vcc _ _) (commitIs_carry_vcc _ rfl _) (by decide)
+
+/-- `v_subrev_co_ci_u32_e32 v1, vcc_lo, v2, v3, vcc_lo` (class 594, V_SUBREV_CO_CI_U32 VOP2) -/
+theorem c594 (b : BitVec 64) :
+    InstOk b #[0x44020702#32] 0 1 (wCarry 1 .vccLo true .subrev (.vgpr 2) (.vgpr 3) true .vccLo) :=
+  instOk_carry (d := { cls := 594, words := #[0x44020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorY_subrev_ci (by body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (carryInIs_vcc _ _) (commitIs_carry_vcc _ rfl _) (by decide)
+
 /-- `v_add_nc_u32_e32 v1, v2, v3` (class 597, V_ADD_NC_U32 VOP2) -/
 theorem c597 (b : BitVec 64) :
     InstOk b #[0x4a020702#32] 0 1 (wBinary 1 addNc (.vgpr 2) (.vgpr 3)) :=
@@ -259,6 +371,13 @@ theorem c681 (b : BitVec 64) :
   instOk_unary (d := { cls := 681, words := #[0xd5cb0001#32, 0x2010102#32] }) (by decide)
     (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorU_prng_b32 (by body_rfl) rfl
     (srcIs_reg (by decide))
+
+/-- `v_cndmask_b32_e64 v1, v2, v3, s3` (class 724, V_CNDMASK_B32 VOP3) -/
+theorem c724 (b : BitVec 64) :
+    InstOk b #[0xd5010001#32, 0xe0702#32] 0 2 (wCnd 1 (.vgpr 2) (.vgpr 3) (.sgpr 3)) :=
+  instOk_cnd (d := { cls := 724, words := #[0xd5010001#32, 0xe0702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorC_cndmask (by body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide)) (condIs_scalar _ _ _ (scalarIs_sgpr (by decide)))
 
 /-- `v_mul_i32_i24_e64 v1, v2, v3` (class 732, V_MUL_I32_I24 VOP3) -/
 theorem c732 (b : BitVec 64) :
@@ -780,6 +899,735 @@ theorem c959 (b : BitVec 64) :
     InstOk b #[0xd72e0001#32, 0x2020702#32] 0 2 (wBinary 1 lane_mul_hi_i32 (.vgpr 2) (.vgpr 3)) :=
   instOk_binary (d := { cls := 959, words := #[0xd72e0001#32, 0x2020702#32] }) (by decide)
     (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorB_mul_hi_i32 (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_cmp_lt_i32_e64 s3, v2, v3` (class 1043, V_CMP_LT_I32 VOP3) -/
+theorem c1043 (b : BitVec 64) :
+    InstOk b #[0xd4410003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp true .less) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1043, words := #[0xd4410003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_lt_i32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_eq_i32_e64 s3, v2, v3` (class 1044, V_CMP_EQ_I32 VOP3) -/
+theorem c1044 (b : BitVec 64) :
+    InstOk b #[0xd4420003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp true .equal) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1044, words := #[0xd4420003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_eq_i32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_le_i32_e64 s3, v2, v3` (class 1045, V_CMP_LE_I32 VOP3) -/
+theorem c1045 (b : BitVec 64) :
+    InstOk b #[0xd4430003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp true .lessEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1045, words := #[0xd4430003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_le_i32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_gt_i32_e64 s3, v2, v3` (class 1046, V_CMP_GT_I32 VOP3) -/
+theorem c1046 (b : BitVec 64) :
+    InstOk b #[0xd4440003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp true .greater) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1046, words := #[0xd4440003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_gt_i32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_ne_i32_e64 s3, v2, v3` (class 1047, V_CMP_NE_I32 VOP3) -/
+theorem c1047 (b : BitVec 64) :
+    InstOk b #[0xd4450003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp true .notEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1047, words := #[0xd4450003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_ne_i32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_ge_i32_e64 s3, v2, v3` (class 1048, V_CMP_GE_I32 VOP3) -/
+theorem c1048 (b : BitVec 64) :
+    InstOk b #[0xd4460003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp true .greaterEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1048, words := #[0xd4460003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_ge_i32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_lt_u32_e64 s3, v2, v3` (class 1049, V_CMP_LT_U32 VOP3) -/
+theorem c1049 (b : BitVec 64) :
+    InstOk b #[0xd4490003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp false .less) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1049, words := #[0xd4490003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_lt_u32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_eq_u32_e64 s3, v2, v3` (class 1050, V_CMP_EQ_U32 VOP3) -/
+theorem c1050 (b : BitVec 64) :
+    InstOk b #[0xd44a0003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp false .equal) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1050, words := #[0xd44a0003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_eq_u32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_le_u32_e64 s3, v2, v3` (class 1051, V_CMP_LE_U32 VOP3) -/
+theorem c1051 (b : BitVec 64) :
+    InstOk b #[0xd44b0003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp false .lessEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1051, words := #[0xd44b0003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_le_u32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_gt_u32_e64 s3, v2, v3` (class 1052, V_CMP_GT_U32 VOP3) -/
+theorem c1052 (b : BitVec 64) :
+    InstOk b #[0xd44c0003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp false .greater) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1052, words := #[0xd44c0003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_gt_u32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_ne_u32_e64 s3, v2, v3` (class 1053, V_CMP_NE_U32 VOP3) -/
+theorem c1053 (b : BitVec 64) :
+    InstOk b #[0xd44d0003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp false .notEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1053, words := #[0xd44d0003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_ne_u32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_cmp_ge_u32_e64 s3, v2, v3` (class 1054, V_CMP_GE_U32 VOP3) -/
+theorem c1054 (b : BitVec 64) :
+    InstOk b #[0xd44e0003#32, 0x2020702#32] 0 2
+      (wCmp (.sgpr 3) false (icmp false .greaterEqual) (.vgpr 2) (.vgpr 3)) :=
+  instOk_cmp (d := { cls := 1054, words := #[0xd44e0003#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorK_ge_u32 (by body_rfl) (by decide)
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (commitIs_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_add_co_ci_u32_e64 v1, s3, v2, v3, s4` (class 1151, V_ADD_CO_CI_U32 VOP3) -/
+theorem c1151 (b : BitVec 64) :
+    InstOk b #[0xd5200301#32, 0x120702#32] 0 2
+      (wCarry 1 (.sgpr 3) false .add (.vgpr 2) (.vgpr 3) true (.sgpr 4)) :=
+  instOk_carry (d := { cls := 1151, words := #[0xd5200301#32, 0x120702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorY_add_ci (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+    (carryInIs_scalar _ _ _ (scalarIs_sgpr (by decide))) (commitIs_carry_sdst _ rfl (by decide))
+    (by decide)
+
+/-- `v_sub_co_ci_u32_e64 v1, s3, v2, v3, s4` (class 1152, V_SUB_CO_CI_U32 VOP3) -/
+theorem c1152 (b : BitVec 64) :
+    InstOk b #[0xd5210301#32, 0x120702#32] 0 2
+      (wCarry 1 (.sgpr 3) false .sub (.vgpr 2) (.vgpr 3) true (.sgpr 4)) :=
+  instOk_carry (d := { cls := 1152, words := #[0xd5210301#32, 0x120702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorY_sub_ci (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+    (carryInIs_scalar _ _ _ (scalarIs_sgpr (by decide))) (commitIs_carry_sdst _ rfl (by decide))
+    (by decide)
+
+/-- `v_subrev_co_ci_u32_e64 v1, s3, v2, v3, s4` (class 1153, V_SUBREV_CO_CI_U32 VOP3) -/
+theorem c1153 (b : BitVec 64) :
+    InstOk b #[0xd5220301#32, 0x120702#32] 0 2
+      (wCarry 1 (.sgpr 3) false .subrev (.vgpr 2) (.vgpr 3) true (.sgpr 4)) :=
+  instOk_carry (d := { cls := 1153, words := #[0xd5220301#32, 0x120702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorY_subrev_ci (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+    (carryInIs_scalar _ _ _ (scalarIs_sgpr (by decide))) (commitIs_carry_sdst _ rfl (by decide))
+    (by decide)
+
+/-- `v_add_co_u32_e64 v1, s3, v2, v3` (class 1158, V_ADD_CO_U32 VOP3) -/
+theorem c1158 (b : BitVec 64) :
+    InstOk b #[0xd7000301#32, 0x2020702#32] 0 2
+      (wCarry 1 (.sgpr 3) false .add (.vgpr 2) (.vgpr 3) false .vccLo) :=
+  instOk_carry (d := { cls := 1158, words := #[0xd7000301#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorY_add (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (carryInIs_zero _ _ _)
+    (commitIs_carry_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_sub_co_u32_e64 v1, s3, v2, v3` (class 1159, V_SUB_CO_U32 VOP3) -/
+theorem c1159 (b : BitVec 64) :
+    InstOk b #[0xd7010301#32, 0x2020702#32] 0 2
+      (wCarry 1 (.sgpr 3) false .sub (.vgpr 2) (.vgpr 3) false .vccLo) :=
+  instOk_carry (d := { cls := 1159, words := #[0xd7010301#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorY_sub (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (carryInIs_zero _ _ _)
+    (commitIs_carry_sdst _ rfl (by decide)) (by decide)
+
+/-- `v_subrev_co_u32_e64 v1, s3, v2, v3` (class 1160, V_SUBREV_CO_U32 VOP3) -/
+theorem c1160 (b : BitVec 64) :
+    InstOk b #[0xd7020301#32, 0x2020702#32] 0 2
+      (wCarry 1 (.sgpr 3) false .subrev (.vgpr 2) (.vgpr 3) false .vccLo) :=
+  instOk_carry (d := { cls := 1160, words := #[0xd7020301#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorY_subrev (by body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide)) (carryInIs_zero _ _ _)
+    (commitIs_carry_sdst _ rfl (by decide)) (by decide)
+
+/-- `s_mov_b32 s1, s2` (class 1, S_MOV_B32 SOP1) -/
+theorem c1 (b : BitVec 64) :
+    InstOk b #[0xbe810002#32] 0 1
+      (wSalu (some 1) false (fun a _ _ => (RjArith.Scalar.mov a, 0)) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 1, words := #[0xbe810002#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_mov_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_brev_b32 s1, s2` (class 5, S_BREV_B32 SOP1) -/
+theorem c5 (b : BitVec 64) :
+    InstOk b #[0xbe810402#32] 0 1
+      (wSalu (some 1) false (fun a _ _ => (RjArith.Scalar.brevB32 a, 0)) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 5, words := #[0xbe810402#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_brev_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_ctz_i32_b32 s1, s2` (class 8, S_CTZ_I32_B32 SOP1) -/
+theorem c8 (b : BitVec 64) :
+    InstOk b #[0xbe810802#32] 0 1
+      (wSalu (some 1) false (fun a _ _ => (RjArith.Scalar.ctz a, 0)) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 8, words := #[0xbe810802#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_ctz_i32_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_clz_i32_u32 s1, s2` (class 10, S_CLZ_I32_U32 SOP1) -/
+theorem c10 (b : BitVec 64) :
+    InstOk b #[0xbe810a02#32] 0 1
+      (wSalu (some 1) false (fun a _ _ => (RjArith.Scalar.clz a, 0)) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 10, words := #[0xbe810a02#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_clz_i32_u32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_cls_i32 s1, s2` (class 12, S_CLS_I32 SOP1) -/
+theorem c12 (b : BitVec 64) :
+    InstOk b #[0xbe810c02#32] 0 1
+      (wSalu (some 1) false (fun a _ _ => (RjArith.Scalar.clsI32 a, 0)) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 12, words := #[0xbe810c02#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cls_i32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_sext_i32_i8 s1, s2` (class 14, S_SEXT_I32_I8 SOP1) -/
+theorem c14 (b : BitVec 64) :
+    InstOk b #[0xbe810e02#32] 0 1
+      (wSalu (some 1) false (fun a _ _ => (RjArith.Scalar.sextI32I8 a, 0)) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 14, words := #[0xbe810e02#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_sext_i32_i8
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_abs_i32 s1, s2` (class 21, S_ABS_I32 SOP1) -/
+theorem c21 (b : BitVec 64) :
+    InstOk b #[0xbe811502#32] 0 1
+      (wSalu (some 1) true (fun a _ _ => RjArith.Scalar.absI32 a) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 21, words := #[0xbe811502#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_abs_i32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_bcnt0_i32_b32 s1, s2` (class 22, S_BCNT0_I32_B32 SOP1) -/
+theorem c22 (b : BitVec 64) :
+    InstOk b #[0xbe811602#32] 0 1
+      (wSalu (some 1) true (fun a _ _ => RjArith.Scalar.bcnt0B32 a) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 22, words := #[0xbe811602#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bcnt0_i32_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_bcnt1_i32_b32 s1, s2` (class 24, S_BCNT1_I32_B32 SOP1) -/
+theorem c24 (b : BitVec 64) :
+    InstOk b #[0xbe811802#32] 0 1
+      (wSalu (some 1) true (fun a _ _ => RjArith.Scalar.bcnt1B32 a) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 24, words := #[0xbe811802#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bcnt1_i32_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_quadmask_b32 s1, s2` (class 26, S_QUADMASK_B32 SOP1) -/
+theorem c26 (b : BitVec 64) :
+    InstOk b #[0xbe811a02#32] 0 1
+      (wSalu (some 1) true (fun a _ _ => RjArith.Scalar.quadmask a) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 26, words := #[0xbe811a02#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_quadmask_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_wqm_b32 s1, s2` (class 28, S_WQM_B32 SOP1) -/
+theorem c28 (b : BitVec 64) :
+    InstOk b #[0xbe811c02#32] 0 1
+      (wSalu (some 1) true (fun a _ _ => RjArith.Scalar.wqm a) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 28, words := #[0xbe811c02#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_wqm_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_not_b32 s1, s2` (class 30, S_NOT_B32 SOP1) -/
+theorem c30 (b : BitVec 64) :
+    InstOk b #[0xbe811e02#32] 0 1
+      (wSalu (some 1) true (fun a _ _ => RjArith.Scalar.notB a) (.sgpr 2) (.const 0#32)) :=
+  instOk_salu (d := { cls := 30, words := #[0xbe811e02#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_not_b32
+    (sSrc_sgpr (by decide)) (fun h => absurd h (by decide)) (by decide) rfl
+
+/-- `s_cmp_eq_i32 s2, s3` (class 91, S_CMP_EQ_I32 SOPC) -/
+theorem c91 (b : BitVec 64) :
+    InstOk b #[0xbf000302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc true .equal a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 91, words := #[0xbf000302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_eq_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_lg_i32 s2, s3` (class 92, S_CMP_LG_I32 SOPC) -/
+theorem c92 (b : BitVec 64) :
+    InstOk b #[0xbf010302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc true .notEqual a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 92, words := #[0xbf010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_lg_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_gt_i32 s2, s3` (class 93, S_CMP_GT_I32 SOPC) -/
+theorem c93 (b : BitVec 64) :
+    InstOk b #[0xbf020302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc true .greater a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 93, words := #[0xbf020302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_gt_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_ge_i32 s2, s3` (class 94, S_CMP_GE_I32 SOPC) -/
+theorem c94 (b : BitVec 64) :
+    InstOk b #[0xbf030302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc true .greaterEqual a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 94, words := #[0xbf030302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_ge_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_lt_i32 s2, s3` (class 95, S_CMP_LT_I32 SOPC) -/
+theorem c95 (b : BitVec 64) :
+    InstOk b #[0xbf040302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc true .less a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 95, words := #[0xbf040302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_lt_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_le_i32 s2, s3` (class 96, S_CMP_LE_I32 SOPC) -/
+theorem c96 (b : BitVec 64) :
+    InstOk b #[0xbf050302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc true .lessEqual a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 96, words := #[0xbf050302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_le_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_eq_u32 s2, s3` (class 97, S_CMP_EQ_U32 SOPC) -/
+theorem c97 (b : BitVec 64) :
+    InstOk b #[0xbf060302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc false .equal a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 97, words := #[0xbf060302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_eq_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_lg_u32 s2, s3` (class 98, S_CMP_LG_U32 SOPC) -/
+theorem c98 (b : BitVec 64) :
+    InstOk b #[0xbf070302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc false .notEqual a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 98, words := #[0xbf070302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_lg_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_gt_u32 s2, s3` (class 99, S_CMP_GT_U32 SOPC) -/
+theorem c99 (b : BitVec 64) :
+    InstOk b #[0xbf080302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc false .greater a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 99, words := #[0xbf080302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_gt_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_ge_u32 s2, s3` (class 100, S_CMP_GE_U32 SOPC) -/
+theorem c100 (b : BitVec 64) :
+    InstOk b #[0xbf090302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc false .greaterEqual a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 100, words := #[0xbf090302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_ge_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_lt_u32 s2, s3` (class 101, S_CMP_LT_U32 SOPC) -/
+theorem c101 (b : BitVec 64) :
+    InstOk b #[0xbf0a0302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc false .less a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 101, words := #[0xbf0a0302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_lt_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cmp_le_u32 s2, s3` (class 102, S_CMP_LE_U32 SOPC) -/
+theorem c102 (b : BitVec 64) :
+    InstOk b #[0xbf0b0302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.integerScc false .lessEqual a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 102, words := #[0xbf0b0302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cmp_le_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_bitcmp0_b32 s2, s3` (class 103, S_BITCMP0_B32 SOPC) -/
+theorem c103 (b : BitVec 64) :
+    InstOk b #[0xbf0c0302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.bitScc false a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 103, words := #[0xbf0c0302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bitcmp0_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_bitcmp1_b32 s2, s3` (class 104, S_BITCMP1_B32 SOPC) -/
+theorem c104 (b : BitVec 64) :
+    InstOk b #[0xbf0d0302#32] 0 1
+      (wSalu none true (fun a b _ => (0, RjArith.Scalar.FpCompare.bitScc true a b)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 104, words := #[0xbf0d0302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bitcmp1_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_add_co_u32 s1, s2, s3` (class 189, S_ADD_CO_U32 SOP2) -/
+theorem c189 (b : BitVec 64) :
+    InstOk b #[0x80010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.addCoU32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 189, words := #[0x80010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_add_co_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_sub_co_u32 s1, s2, s3` (class 190, S_SUB_CO_U32 SOP2) -/
+theorem c190 (b : BitVec 64) :
+    InstOk b #[0x80810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.subCoU32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 190, words := #[0x80810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_sub_co_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_add_co_i32 s1, s2, s3` (class 191, S_ADD_CO_I32 SOP2) -/
+theorem c191 (b : BitVec 64) :
+    InstOk b #[0x81010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.addCoI32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 191, words := #[0x81010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_add_co_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_sub_co_i32 s1, s2, s3` (class 192, S_SUB_CO_I32 SOP2) -/
+theorem c192 (b : BitVec 64) :
+    InstOk b #[0x81810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.subCoI32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 192, words := #[0x81810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_sub_co_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_add_co_ci_u32 s1, s2, s3` (class 193, S_ADD_CO_CI_U32 SOP2) -/
+theorem c193 (b : BitVec 64) :
+    InstOk b #[0x82010302#32] 0 1
+      (wSalu (some 1) true (fun a b c => RjArith.Scalar.addCoCiU32 a b (if c then 1 else 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 193, words := #[0x82010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_add_co_ci_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_sub_co_ci_u32 s1, s2, s3` (class 194, S_SUB_CO_CI_U32 SOP2) -/
+theorem c194 (b : BitVec 64) :
+    InstOk b #[0x82810302#32] 0 1
+      (wSalu (some 1) true (fun a b c => RjArith.Scalar.subCoCiU32 a b (if c then 1 else 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 194, words := #[0x82810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_sub_co_ci_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_absdiff_i32 s1, s2, s3` (class 195, S_ABSDIFF_I32 SOP2) -/
+theorem c195 (b : BitVec 64) :
+    InstOk b #[0x83010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.absdiffI32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 195, words := #[0x83010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_absdiff_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_lshl_b32 s1, s2, s3` (class 196, S_LSHL_B32 SOP2) -/
+theorem c196 (b : BitVec 64) :
+    InstOk b #[0x84010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.lshl a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 196, words := #[0x84010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_lshl_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_lshr_b32 s1, s2, s3` (class 198, S_LSHR_B32 SOP2) -/
+theorem c198 (b : BitVec 64) :
+    InstOk b #[0x85010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.lshr a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 198, words := #[0x85010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_lshr_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_ashr_i32 s1, s2, s3` (class 200, S_ASHR_I32 SOP2) -/
+theorem c200 (b : BitVec 64) :
+    InstOk b #[0x86010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.ashr a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 200, words := #[0x86010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_ashr_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_lshl1_add_u32 s1, s2, s3` (class 202, S_LSHL1_ADD_U32 SOP2) -/
+theorem c202 (b : BitVec 64) :
+    InstOk b #[0x87010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.lshlAdd 1 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 202, words := #[0x87010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_lshl1_add_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_lshl2_add_u32 s1, s2, s3` (class 203, S_LSHL2_ADD_U32 SOP2) -/
+theorem c203 (b : BitVec 64) :
+    InstOk b #[0x87810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.lshlAdd 2 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 203, words := #[0x87810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_lshl2_add_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_lshl3_add_u32 s1, s2, s3` (class 204, S_LSHL3_ADD_U32 SOP2) -/
+theorem c204 (b : BitVec 64) :
+    InstOk b #[0x88010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.lshlAdd 3 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 204, words := #[0x88010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_lshl3_add_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_lshl4_add_u32 s1, s2, s3` (class 205, S_LSHL4_ADD_U32 SOP2) -/
+theorem c205 (b : BitVec 64) :
+    InstOk b #[0x88810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.lshlAdd 4 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 205, words := #[0x88810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_lshl4_add_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_min_i32 s1, s2, s3` (class 206, S_MIN_I32 SOP2) -/
+theorem c206 (b : BitVec 64) :
+    InstOk b #[0x89010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.minI32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 206, words := #[0x89010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_min_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_min_u32 s1, s2, s3` (class 207, S_MIN_U32 SOP2) -/
+theorem c207 (b : BitVec 64) :
+    InstOk b #[0x89810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.minU32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 207, words := #[0x89810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_min_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_max_i32 s1, s2, s3` (class 208, S_MAX_I32 SOP2) -/
+theorem c208 (b : BitVec 64) :
+    InstOk b #[0x8a010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.maxI32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 208, words := #[0x8a010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_max_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_max_u32 s1, s2, s3` (class 209, S_MAX_U32 SOP2) -/
+theorem c209 (b : BitVec 64) :
+    InstOk b #[0x8a810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.maxU32 a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 209, words := #[0x8a810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_max_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_and_b32 s1, s2, s3` (class 210, S_AND_B32 SOP2) -/
+theorem c210 (b : BitVec 64) :
+    InstOk b #[0x8b010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.andB a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 210, words := #[0x8b010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_and_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_or_b32 s1, s2, s3` (class 212, S_OR_B32 SOP2) -/
+theorem c212 (b : BitVec 64) :
+    InstOk b #[0x8c010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.orB a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 212, words := #[0x8c010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_or_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_xor_b32 s1, s2, s3` (class 214, S_XOR_B32 SOP2) -/
+theorem c214 (b : BitVec 64) :
+    InstOk b #[0x8d010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.xorB a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 214, words := #[0x8d010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_xor_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_nand_b32 s1, s2, s3` (class 216, S_NAND_B32 SOP2) -/
+theorem c216 (b : BitVec 64) :
+    InstOk b #[0x8e010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.nandB a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 216, words := #[0x8e010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_nand_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_nor_b32 s1, s2, s3` (class 218, S_NOR_B32 SOP2) -/
+theorem c218 (b : BitVec 64) :
+    InstOk b #[0x8f010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.norB a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 218, words := #[0x8f010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_nor_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_xnor_b32 s1, s2, s3` (class 220, S_XNOR_B32 SOP2) -/
+theorem c220 (b : BitVec 64) :
+    InstOk b #[0x90010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.xnorB a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 220, words := #[0x90010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_xnor_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_and_not1_b32 s1, s2, s3` (class 222, S_AND_NOT1_B32 SOP2) -/
+theorem c222 (b : BitVec 64) :
+    InstOk b #[0x91010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.andNot1B a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 222, words := #[0x91010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_and_not1_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_or_not1_b32 s1, s2, s3` (class 224, S_OR_NOT1_B32 SOP2) -/
+theorem c224 (b : BitVec 64) :
+    InstOk b #[0x92010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.orNot1B a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 224, words := #[0x92010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_or_not1_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_bfe_u32 s1, s2, s3` (class 226, S_BFE_U32 SOP2) -/
+theorem c226 (b : BitVec 64) :
+    InstOk b #[0x93010302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.bfeU a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 226, words := #[0x93010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bfe_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_bfe_i32 s1, s2, s3` (class 227, S_BFE_I32 SOP2) -/
+theorem c227 (b : BitVec 64) :
+    InstOk b #[0x93810302#32] 0 1
+      (wSalu (some 1) true (fun a b _ => RjArith.Scalar.bfeI a b) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 227, words := #[0x93810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bfe_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_bfm_b32 s1, s2, s3` (class 230, S_BFM_B32 SOP2) -/
+theorem c230 (b : BitVec 64) :
+    InstOk b #[0x95010302#32] 0 1
+      (wSalu (some 1) false (fun a b _ => (RjArith.Scalar.bfmB32 a b, 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 230, words := #[0x95010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_bfm_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_mul_i32 s1, s2, s3` (class 232, S_MUL_I32 SOP2) -/
+theorem c232 (b : BitVec 64) :
+    InstOk b #[0x96010302#32] 0 1
+      (wSalu (some 1) false (fun a b _ => (RjArith.Scalar.mulI32 a b, 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 232, words := #[0x96010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_mul_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_mul_hi_u32 s1, s2, s3` (class 233, S_MUL_HI_U32 SOP2) -/
+theorem c233 (b : BitVec 64) :
+    InstOk b #[0x96810302#32] 0 1
+      (wSalu (some 1) false (fun a b _ => (RjArith.Scalar.mulHiU32 a b, 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 233, words := #[0x96810302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_mul_hi_u32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_mul_hi_i32 s1, s2, s3` (class 234, S_MUL_HI_I32 SOP2) -/
+theorem c234 (b : BitVec 64) :
+    InstOk b #[0x97010302#32] 0 1
+      (wSalu (some 1) false (fun a b _ => (RjArith.Scalar.mulHiI32 a b, 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 234, words := #[0x97010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_mul_hi_i32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_cselect_b32 s1, s2, s3` (class 235, S_CSELECT_B32 SOP2) -/
+theorem c235 (b : BitVec 64) :
+    InstOk b #[0x98010302#32] 0 1
+      (wSalu (some 1) false (fun a b c => (RjArith.Scalar.cselect (if c then a else 0) (if c then 0 else b) (if c then 1 else 0), 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 235, words := #[0x98010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_cselect_b32
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `s_pack_hh_b32_b16 s1, s2, s3` (class 239, S_PACK_HH_B32_B16 SOP2) -/
+theorem c239 (b : BitVec 64) :
+    InstOk b #[0x9a010302#32] 0 1
+      (wSalu (some 1) false (fun a b _ => (RjArith.Scalar.packHH a b, 0)) (.sgpr 2) (.sgpr 3)) :=
+  instOk_salu (d := { cls := 239, words := #[0x9a010302#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl (by decide) (by decide) rfl rfl mirrorS_s_pack_hh_b32_b16
+    (sSrc_sgpr (by decide)) (fun _ => (sSrc_sgpr (by decide))) (by decide) rfl
+
+/-- `v_add_f32_e32 v1, v2, v3` (class 565, V_ADD_F32 VOP2) -/
+theorem c565 (b : BitVec 64) :
+    InstOk b #[0x6020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_add_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 565, words := #[0x6020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_add (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_sub_f32_e32 v1, v2, v3` (class 566, V_SUB_F32 VOP2) -/
+theorem c566 (b : BitVec 64) :
+    InstOk b #[0x8020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_sub_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 566, words := #[0x8020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_sub (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_subrev_f32_e32 v1, v2, v3` (class 567, V_SUBREV_F32 VOP2) -/
+theorem c567 (b : BitVec 64) :
+    InstOk b #[0xa020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_subrev_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 567, words := #[0xa020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_subrev (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_min_num_f32_e32 v1, v2, v3` (class 581, V_MIN_NUM_F32 VOP2) -/
+theorem c581 (b : BitVec 64) :
+    InstOk b #[0x2a020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_min_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 581, words := #[0x2a020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_minNum (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_max_num_f32_e32 v1, v2, v3` (class 582, V_MAX_NUM_F32 VOP2) -/
+theorem c582 (b : BitVec 64) :
+    InstOk b #[0x2c020702#32] 0 1
+      (wVfpB 1 RjArith.Api.rj_arith_v_max_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 582, words := #[0x2c020702#32] }) (by decide) (by decide) (by decide)
+    (by rfl) rfl rfl rfl rfl mirrorF_maxNum (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_add_f32_e64 v1, v2, v3` (class 726, V_ADD_F32 VOP3) -/
+theorem c726 (b : BitVec 64) :
+    InstOk b #[0xd5030001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_add_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 726, words := #[0xd5030001#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorF_add (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_sub_f32_e64 v1, v2, v3` (class 727, V_SUB_F32 VOP3) -/
+theorem c727 (b : BitVec 64) :
+    InstOk b #[0xd5040001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_sub_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 727, words := #[0xd5040001#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorF_sub (by vfp_body_rfl) rfl (srcIs_reg (by decide))
+    (srcIs_reg (by decide))
+
+/-- `v_subrev_f32_e64 v1, v2, v3` (class 728, V_SUBREV_F32 VOP3) -/
+theorem c728 (b : BitVec 64) :
+    InstOk b #[0xd5050001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_subrev_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB (d := { cls := 728, words := #[0xd5050001#32, 0x2020702#32] }) (by decide) (by decide)
+    (by decide) (by rfl) rfl rfl rfl rfl mirrorF_subrev (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_min_num_f32_e64 v1, v2, v3` (class 742, V_MIN_NUM_F32 VOP3) -/
+theorem c742 (b : BitVec 64) :
+    InstOk b #[0xd5150001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_min_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 742, words := #[0xd5150001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_minNum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_max_num_f32_e64 v1, v2, v3` (class 743, V_MAX_NUM_F32 VOP3) -/
+theorem c743 (b : BitVec 64) :
+    InstOk b #[0xd5160001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_max_num_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 743, words := #[0xd5160001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_maxNum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_minimum_f32_e64 v1, v2, v3` (class 973, V_MINIMUM_F32 VOP3) -/
+theorem c973 (b : BitVec 64) :
+    InstOk b #[0xd7650001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_minimum_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 973, words := #[0xd7650001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_minimum (by vfp_body_rfl) rfl
+    (srcIs_reg (by decide)) (srcIs_reg (by decide))
+
+/-- `v_maximum_f32_e64 v1, v2, v3` (class 974, V_MAXIMUM_F32 VOP3) -/
+theorem c974 (b : BitVec 64) :
+    InstOk b #[0xd7660001#32, 0x2020702#32] 0 2
+      (wVfpB 1 RjArith.Api.rj_arith_v_maximum_f32_w32_gfx1250 0 (.vgpr 2) (.vgpr 3)) :=
+  instOk_vfpB0 (d := { cls := 974, words := #[0xd7660001#32, 0x2020702#32] }) (by decide)
+    (by decide) (by decide) (by rfl) rfl rfl rfl rfl mirrorF_maximum (by vfp_body_rfl) rfl
     (srcIs_reg (by decide)) (srcIs_reg (by decide))
 
 end RjIsa.Logic.Export.Cdna5.Auto.Smoke
