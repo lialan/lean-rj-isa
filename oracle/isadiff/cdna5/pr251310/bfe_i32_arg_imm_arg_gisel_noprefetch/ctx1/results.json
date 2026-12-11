@@ -13,7 +13,7 @@
     "old": {
       "label": "case/artifacts/old.hsaco",
       "kind": "code_object",
-      "sha256": "17b74f8b09a3fdf42315ba614df244f7c4bcb61ee59daf352a5ed394f8505943",
+      "sha256": "6d363e50f6529a7ec128e5bf89d1965ebfb61d74f9fcf87db3be59c97c260f90",
       "target": "gfx1250",
       "wave_size": 32,
       "kernel": "bfe_i32_arg_imm_arg",
@@ -37,7 +37,7 @@
     "new": {
       "label": "case/artifacts/new.hsaco",
       "kind": "code_object",
-      "sha256": "5e913728e9f62cb0f50839c4a814f594e067ee23d417240d8c818110c4ed2280",
+      "sha256": "41c77a474e5f34de9a4d694a22c6812e9830e3f9529fd2fce2f4c239172302aa",
       "target": "gfx1250",
       "wave_size": 32,
       "kernel": "bfe_i32_arg_imm_arg",
@@ -71,23 +71,22 @@
       "side_args": [],
       "commands": [
         {
-          "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
           "exit_code": 0,
-          "elapsed_ns": 2724339
+          "elapsed_ns": 10528894
         },
         {
-          "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
           "exit_code": 0,
-          "elapsed_ns": 7022980
+          "elapsed_ns": 28239184
         }
       ],
-      "compile_ns": 9747319,
+      "compile_ns": 38768078,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
-        "bin_dir": "/opt/rocm/llvm/bin",
-        "version": "AMD LLVM version 22.0.0git",
-        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)"
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
       }
     },
     "new": {
@@ -101,23 +100,22 @@
       "side_args": [],
       "commands": [
         {
-          "argv": ["/opt/rocm/llvm/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
           "exit_code": 0,
-          "elapsed_ns": 2568295
+          "elapsed_ns": 9576491
         },
         {
-          "argv": ["/opt/rocm/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "argv": ["/home/nod/rjisa-builds/p9-pr251310-llc/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
           "exit_code": 0,
-          "elapsed_ns": 7180517
+          "elapsed_ns": 21236277
         }
       ],
-      "compile_ns": 9748812,
+      "compile_ns": 30812768,
       "executed_object": "linked_code_object",
       "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
       "toolchain": {
-        "bin_dir": "/opt/rocm/llvm/bin",
-        "version": "AMD LLVM version 22.0.0git",
-        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)"
+        "bin_dir": "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+        "version": "LLVM version 24.0.0git"
       }
     },
     "same_input": false,
@@ -234,13 +232,13 @@
         "new_insts_executed": 2108
       },
       "timing": {
-        "setup_ns": 498069,
-        "propose_ns": 720243,
-        "state_load_ns": 1201736,
-        "old_execute_ns": 194322,
-        "new_execute_ns": 119669,
-        "compare_ns": 1626864,
-        "triage_ns": 1002519
+        "setup_ns": 3557453,
+        "propose_ns": 731230,
+        "state_load_ns": 4195961,
+        "old_execute_ns": 214967,
+        "new_execute_ns": 116688,
+        "compare_ns": 1609566,
+        "triage_ns": 1011130
       },
       "mismatch_locations": "s3",
       "vgpr_mismatch_locations": "",

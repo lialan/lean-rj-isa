@@ -2,6 +2,9 @@
 """rj_isa_diff analyze + test for every gfx1250 function of the sweep whose body differs.
 
 Usage: regions.py SWEEP_DIR TOOL LLVM_BIN OUT_DIR [--context N] [--only NAME ...]
+LLVM_BIN must hold llc, llvm-mc and ld.lld: without llc, rj_isa_diff silently uses
+/opt/rocm/llvm/bin instead (llvm/llvm_frontend.cpp Toolchain::discover). Here it holds the PR
+base's llc and llvm-mc and ROCm's ld.lld.
 For each differing (selector, file, function) of SWEEP_DIR/diff.json (gfx1250), the case name is
 the function, with `_gisel` for GlobalISel. A function of the same name and selector in a second
 file must have the same before/after bodies; it is listed as an alias of the first.
@@ -33,7 +36,8 @@ MODE: M = 0xf0 for the functions (the caller's MODE, as in docs/v5.md). The kern
 runs `s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, 1), 1` (REPLAY_MODE, LLVM
 SIInsertWaitcnts.cpp) before every region, and rj_isa_diff starts the isolated region run from
 the entry MODE (`mode_old`, region_planner.cpp `initial_mode`), not from the MODE the common
-prefix leaves. So the kernels are analyzed with M = 0x020000f0, the MODE at their region entry.
+prefix leaves. So the kernels are analyzed with M = 0x020000f0, the MODE at their region entry
+(tools/isadiff/auto5.py takes any MODE whose VGPR-MSB field MODE[19:12] is 0).
 """
 
 KERNEL_MODE = "0x020000f0"
@@ -116,11 +120,12 @@ def main():
                     # The same listing without the prologue's prefetch (see NOPREFETCH).
                     cases[case + "_noprefetch"] = {
                         **src, "kernel": kernel, "aliases": [], "noprefetch": True,
+                        "base": case,
                         "sides": {x: [l for l in sides[x] if NOPREFETCH not in l]
                                   for x in sides}}
     for case, c in cases.items():
         if c.get("noprefetch"):
-            c["aliases"] = cases[case[:-len("_noprefetch")]]["aliases"]
+            c["aliases"] = cases[c["base"]]["aliases"]
     rows = {}
     for case, c in cases.items():
         if a.only and case not in a.only:
@@ -147,6 +152,8 @@ def main():
             (d / "test.log").write_text(t_out)
         rows[case] = {k: c[k] for k in ("selector", "file", "function", "kernel", "aliases")}
         rows[case]["noprefetch"] = bool(c.get("noprefetch"))
+        rows[case]["base"] = c.get("base", case)
+        rows[case]["mode"] = mode
         if case in MANUAL:
             # The tool's own window: --context 1, whose r0 mismatches and whose expansion
             # variant r0.ctx-b0f1 is m0's window; m0's contract against the variant's.
@@ -179,7 +186,7 @@ def main():
             }
         if c.get("noprefetch") and (d / "case" / "case.json").exists():
             # Against the faithful case: the region words, and the contract fields that differ.
-            f = json.load(open(out / case[:-len("_noprefetch")] / "case" / "case.json"))
+            f = json.load(open(out / c["base"] / "case" / "case.json"))
             n = json.load(open(d / "case" / "case.json"))
             fr, nr = f["regions"][0], n["regions"][0]
             words = lambda r, x: [i["words"] for i in r[x]["insts"]]

@@ -31,6 +31,10 @@ def main():
         for f in ("case/case.json", "case/results.json", "before.s", "after.s"):
             shutil.copy(src / case / f, d / Path(f).name)
         argv = r["argv"]
+        # The assembler the tool ran is the PR base's llvm-mc, not a fallback toolchain.
+        pv = json.load(open(src / case / "case/case.json"))["provenance"]
+        for s in ("old", "new"):
+            assert pv[s]["commands"][0]["argv"][0].endswith("/p9-pr251310-llc/bin/llvm-mc")
         opts = " ".join(argv[argv.index("--target"):])
         manual = "--manual-region" in argv
         region = "m0" if manual else "r0"
@@ -46,9 +50,21 @@ def main():
             f"{' -global-isel' if r['selector'] == 'gisel' else ''} at llvm/llvm-project "
             f"46df0d77dc50 (old) and eaacf8826750 (new, head of PR #251310), "
             f"{SEL[r['selector']]}, as a standalone listing (before.s/after.s beside the case; "
-            f"assembled by llvm-mc of 46df0d77dc50).",
+            f"assembled by llvm-mc of 46df0d77dc50, linked by ROCm 7.2.3's ld.lld).",
         ]
         if manual:
+            # The lines after the s_bfe, to s_endpgm, in both listings (the same line numbers).
+            after_bfe = []
+            for side in ("before.s", "after.s"):
+                ls = (src / case / side).read_text().splitlines()
+                k = next(i for i, l in enumerate(ls) if l.strip().startswith("s_bfe_"))
+                e = next(i for i, l in enumerate(ls) if l.strip().startswith("s_endpgm"))
+                after_bfe.append([(i + 1, ls[i].split(";", 1)[0].strip())
+                                  for i in range(k + 1, e + 1)])
+            assert after_bfe[0] == after_bfe[1]
+            assert not any("s3" in t or "scc" in t for _, t in after_bfe[0])
+            lines = f"lines {after_bfe[0][0][0]}-{after_bfe[0][-1][0]}"
+            texts = ", ".join(t for _, t in after_bfe[0])
             x = r["ctx1"]
             assert x["variant_words_equal_m0"] and x["r0_test"] == "LOCAL_MISMATCH"
             assert set(x["contract_diff_vs_m0"]) == {"composition", "constraints", "status"}
@@ -63,29 +79,30 @@ def main():
                 "m0's except status ESTABLISHED, composition HOLDS and the entry constraint s3 "
                 "known_zero 0x0000ffff (common_prefix_analysis); export_lean.py reads case "
                 "regions only. s3 is not live after the s_bfe: the instructions after it "
-                "(before.s/after.s lines 18-21: s_delay_alu, v_mov_b32_e32 v0, s2, "
-                "global_store_b32 v1, v0, s[0:1], s_endpgm) do not read s3 or SCC; the "
+                f"(before.s/after.s {lines}: {texts}) do not read s3 or SCC; the "
                 "observable set is s0,s1,s2,exec_lo.")
         else:
             prov.append("--context 0: the region is the changed instruction (--context 1 adds "
                         "the prologue's s_wait_kmcnt, which is not a plain ALU issue).")
         if r["kernel"]:
+            assert r["mode"] == "0x020000f0"
             prov.append(
                 "MODE 0x020000f0: the prologue's s_setreg_imm32_b32 hwreg(HW_REG_WAVE_MODE, 25, "
                 "1), 1 sets MODE bit 25 (REPLAY_MODE) before the region, and the isolated run "
                 "starts from --function-mode (mode_old), so the MODE at the region entry is "
-                "given there.")
+                "given there. Its VGPR-MSB field MODE[19:12] is 0 (msb_of_mode).")
         if r.get("noprefetch"):
-            assert r["words_identical"] and r["contract_diff"] == ["pending_effects", "sources"]
+            assert r["words_identical"]
+            assert set(r["contract_diff"]) == {"pending_effects", "sources"}
             prov.append(
                 "The listings are the kernel's with the one line 'global_prefetch_b8 v0, "
                 "s[64:65] scope:SCOPE_SE' (the gfx1250 entry prologue, no destination) deleted "
                 "on both sides. In the full listing that prefetch is in flight at the region "
                 "entry, so the contract has pending_effects DISJOINT and export_lean.py refuses "
-                f"it (Pr251310_{case[:-len('_noprefetch')]}). Here the region words are "
-                "byte-identical to that case's and the contract differs only in pending_effects "
-                "(NONE) and its sources text (checked). The theorem assumes nothing is in flight "
-                "at the region entry, as the tester's isolated run does.")
+                f"it (Pr251310_{r['base']}). Here the region words are byte-identical to that "
+                "case's and the contract differs only in pending_effects (NONE) and its sources "
+                "text (checked). The theorem assumes nothing is in flight at the region entry, "
+                "as the tester's isolated run does.")
         elif r["kernel"]:
             prov.append(
                 "Expected FAILED: the gfx1250 entry prologue's 'global_prefetch_b8 v0, s[64:65] "

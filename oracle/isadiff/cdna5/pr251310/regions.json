@@ -5,6 +5,9 @@
   "function": "bfe_i32_offset_72_width_8",
   "kernel": false,
   "aliases": [],
+  "noprefetch": false,
+  "base": "bfe_i32_offset_72_width_8",
+  "mode": "0xf0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -50,6 +53,9 @@
   "function": "bfe_u32_offset_72_width_8",
   "kernel": false,
   "aliases": [],
+  "noprefetch": false,
+  "base": "bfe_u32_offset_72_width_8",
+  "mode": "0xf0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -96,6 +102,8 @@
   "kernel": true,
   "aliases": [],
   "noprefetch": false,
+  "base": "s_bfe_i32_offset_72_width_8",
+  "mode": "0x020000f0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -135,12 +143,68 @@
    "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
   ]
  },
+ "s_bfe_i32_offset_72_width_8_noprefetch": {
+  "selector": "sdag",
+  "file": "gisel_sbfe.ll",
+  "function": "s_bfe_i32_offset_72_width_8",
+  "kernel": true,
+  "aliases": [],
+  "noprefetch": true,
+  "base": "s_bfe_i32_offset_72_width_8",
+  "mode": "0x020000f0",
+  "words_identical": true,
+  "contract_diff": [
+   "pending_effects",
+   "sources"
+  ],
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "s_bfe_i32_offset_72_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "0",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "24",
+   "--function-mode",
+   "0x020000f0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1265/1355 attempted, executed insts old 1265 new 1265)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
  "v_bfe_i32_offset_72_width_8": {
   "selector": "sdag",
   "file": "gisel_sbfe.ll",
   "function": "v_bfe_i32_offset_72_width_8",
   "kernel": false,
   "aliases": [],
+  "noprefetch": false,
+  "base": "v_bfe_i32_offset_72_width_8",
+  "mode": "0xf0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -187,6 +251,8 @@
   "kernel": true,
   "aliases": [],
   "noprefetch": false,
+  "base": "s_bfe_u32_offset_72_width_8",
+  "mode": "0x020000f0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -226,12 +292,68 @@
    "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
   ]
  },
+ "s_bfe_u32_offset_72_width_8_noprefetch": {
+  "selector": "sdag",
+  "file": "gisel_ubfe.ll",
+  "function": "s_bfe_u32_offset_72_width_8",
+  "kernel": true,
+  "aliases": [],
+  "noprefetch": true,
+  "base": "s_bfe_u32_offset_72_width_8",
+  "mode": "0x020000f0",
+  "words_identical": true,
+  "contract_diff": [
+   "pending_effects",
+   "sources"
+  ],
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "s_bfe_u32_offset_72_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "0",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "24",
+   "--function-mode",
+   "0x020000f0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1265/1355 attempted, executed insts old 1265 new 1265)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
  "v_bfe_u32_offset_72_width_8": {
   "selector": "sdag",
   "file": "gisel_ubfe.ll",
   "function": "v_bfe_u32_offset_72_width_8",
   "kernel": false,
   "aliases": [],
+  "noprefetch": false,
+  "base": "v_bfe_u32_offset_72_width_8",
+  "mode": "0xf0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -285,6 +407,8 @@
    }
   ],
   "noprefetch": false,
+  "base": "bfe_i32_arg_imm_arg_gisel",
+  "mode": "0x020000f0",
   "ctx1": {
    "r0": [
     "s_delay_alu 1177",
@@ -370,12 +494,121 @@
    "overall: NO_MISMATCH_FOUND, contract ASSUMED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
   ]
  },
+ "bfe_i32_arg_imm_arg_gisel_noprefetch": {
+  "selector": "gisel",
+  "file": "sbfe.ll",
+  "function": "bfe_i32_arg_imm_arg",
+  "kernel": true,
+  "aliases": [
+   {
+    "selector": "gisel",
+    "file": "gisel_sbfe.ll",
+    "function": "bfe_i32_arg_imm_arg",
+    "identical": true
+   }
+  ],
+  "noprefetch": true,
+  "base": "bfe_i32_arg_imm_arg_gisel",
+  "mode": "0x020000f0",
+  "ctx1": {
+   "r0": [
+    "s_delay_alu 1177",
+    "s_or_b32 s3, 59, s3"
+   ],
+   "r0_test": "LOCAL_MISMATCH",
+   "expansion": {
+    "resolution": "RESOLVED_BY_CONTEXT",
+    "resolved_by": "r0.ctx-b0f1",
+    "resolved_contract_status": "ESTABLISHED",
+    "resolved_coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "tried": [
+     {
+      "variant": "r0.ctx-b0f1",
+      "context_before": 0,
+      "context_after": 1,
+      "test_status": "NO_MISMATCH_FOUND",
+      "contract_status": "ESTABLISHED",
+      "valid_pairs": 1255,
+      "mismatches": 0
+     }
+    ]
+   },
+   "variant_words_equal_m0": true,
+   "variant_status": "ESTABLISHED",
+   "contract_diff_vs_m0": {
+    "composition": [
+     "HOLDS",
+     "NOT_CHECKED"
+    ],
+    "constraints": [
+     [
+      {
+       "loc": "s3",
+       "known_zero": "0x0000ffff",
+       "source": "common_prefix_analysis"
+      }
+     ],
+     []
+    ],
+    "status": [
+     "ESTABLISHED",
+     "ASSUMED"
+    ]
+   }
+  },
+  "words_identical": true,
+  "contract_diff": [
+   "pending_effects",
+   "sources"
+  ],
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "bfe_i32_arg_imm_arg",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "0",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "24",
+   "--function-mode",
+   "0x020000f0",
+   "--manual-region",
+   "old:7-10,new:7-10"
+  ],
+  "regions": [
+   "m0 READY old 3 / new 3 insts, contract ASSUMED, composition NOT_CHECKED, pending NONE"
+  ],
+  "overall": [
+   "m0: NO_MISMATCH_FOUND (contract ASSUMED, valid 1736/2062 attempted, executed insts old 5208 new 5208)",
+   "overall: NO_MISMATCH_FOUND, contract ASSUMED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
  "bfe_i32_offset_72_width_8_gisel": {
   "selector": "gisel",
   "file": "sbfe.ll",
   "function": "bfe_i32_offset_72_width_8",
   "kernel": false,
   "aliases": [],
+  "noprefetch": false,
+  "base": "bfe_i32_offset_72_width_8_gisel",
+  "mode": "0xf0",
   "analyze_rc": 0,
   "test_rc": 0,
   "argv": [
@@ -429,6 +662,8 @@
    }
   ],
   "noprefetch": false,
+  "base": "bfe_u32_arg_imm_arg_gisel",
+  "mode": "0x020000f0",
   "ctx1": {
    "r0": [
     "s_delay_alu 1177",
@@ -514,437 +749,6 @@
    "overall: NO_MISMATCH_FOUND, contract ASSUMED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
   ]
  },
- "bfe_u32_offset_72_width_8_gisel": {
-  "selector": "gisel",
-  "file": "ubfe.ll",
-  "function": "bfe_u32_offset_72_width_8",
-  "kernel": false,
-  "aliases": [],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "bfe_u32_offset_72_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "1",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "0",
-   "--function-mode",
-   "0xf0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "v_bfe_i32_offset_32_width_8_gisel": {
-  "selector": "gisel",
-  "file": "gisel_sbfe.ll",
-  "function": "v_bfe_i32_offset_32_width_8",
-  "kernel": false,
-  "aliases": [],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "v_bfe_i32_offset_32_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "1",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "0",
-   "--function-mode",
-   "0xf0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "v_bfe_i32_offset_72_width_8_gisel": {
-  "selector": "gisel",
-  "file": "gisel_sbfe.ll",
-  "function": "v_bfe_i32_offset_72_width_8",
-  "kernel": false,
-  "aliases": [],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "v_bfe_i32_offset_72_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "1",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "0",
-   "--function-mode",
-   "0xf0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "v_bfe_u32_offset_32_width_8_gisel": {
-  "selector": "gisel",
-  "file": "gisel_ubfe.ll",
-  "function": "v_bfe_u32_offset_32_width_8",
-  "kernel": false,
-  "aliases": [],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "v_bfe_u32_offset_32_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "1",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "0",
-   "--function-mode",
-   "0xf0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "v_bfe_u32_offset_72_width_8_gisel": {
-  "selector": "gisel",
-  "file": "gisel_ubfe.ll",
-  "function": "v_bfe_u32_offset_72_width_8",
-  "kernel": false,
-  "aliases": [],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "v_bfe_u32_offset_72_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "1",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "0",
-   "--function-mode",
-   "0xf0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "s_bfe_i32_offset_72_width_8_noprefetch": {
-  "selector": "sdag",
-  "file": "gisel_sbfe.ll",
-  "function": "s_bfe_i32_offset_72_width_8",
-  "kernel": true,
-  "aliases": [],
-  "noprefetch": true,
-  "words_identical": true,
-  "contract_diff": [
-   "pending_effects",
-   "sources"
-  ],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "s_bfe_i32_offset_72_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "0",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "24",
-   "--function-mode",
-   "0x020000f0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1265/1355 attempted, executed insts old 1265 new 1265)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "s_bfe_u32_offset_72_width_8_noprefetch": {
-  "selector": "sdag",
-  "file": "gisel_ubfe.ll",
-  "function": "s_bfe_u32_offset_72_width_8",
-  "kernel": true,
-  "aliases": [],
-  "noprefetch": true,
-  "words_identical": true,
-  "contract_diff": [
-   "pending_effects",
-   "sources"
-  ],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "s_bfe_u32_offset_72_width_8",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "0",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "24",
-   "--function-mode",
-   "0x020000f0",
-   "--context",
-   "0"
-  ],
-  "regions": [
-   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
-  ],
-  "overall": [
-   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1265/1355 attempted, executed insts old 1265 new 1265)",
-   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
- "bfe_i32_arg_imm_arg_gisel_noprefetch": {
-  "selector": "gisel",
-  "file": "sbfe.ll",
-  "function": "bfe_i32_arg_imm_arg",
-  "kernel": true,
-  "aliases": [
-   {
-    "selector": "gisel",
-    "file": "gisel_sbfe.ll",
-    "function": "bfe_i32_arg_imm_arg",
-    "identical": true
-   }
-  ],
-  "noprefetch": true,
-  "ctx1": {
-   "r0": [
-    "s_delay_alu 1177",
-    "s_or_b32 s3, 59, s3"
-   ],
-   "r0_test": "LOCAL_MISMATCH",
-   "expansion": {
-    "resolution": "RESOLVED_BY_CONTEXT",
-    "resolved_by": "r0.ctx-b0f1",
-    "resolved_contract_status": "ESTABLISHED",
-    "resolved_coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
-    "tried": [
-     {
-      "variant": "r0.ctx-b0f1",
-      "context_before": 0,
-      "context_after": 1,
-      "test_status": "NO_MISMATCH_FOUND",
-      "contract_status": "ESTABLISHED",
-      "valid_pairs": 1255,
-      "mismatches": 0
-     }
-    ]
-   },
-   "variant_words_equal_m0": true,
-   "variant_status": "ESTABLISHED",
-   "contract_diff_vs_m0": {
-    "composition": [
-     "HOLDS",
-     "NOT_CHECKED"
-    ],
-    "constraints": [
-     [
-      {
-       "loc": "s3",
-       "known_zero": "0x0000ffff",
-       "source": "common_prefix_analysis"
-      }
-     ],
-     []
-    ],
-    "status": [
-     "ESTABLISHED",
-     "ASSUMED"
-    ]
-   }
-  },
-  "words_identical": true,
-  "contract_diff": [
-   "pending_effects",
-   "sources"
-  ],
-  "analyze_rc": 0,
-  "test_rc": 0,
-  "argv": [
-   "analyze",
-   "--old",
-   "before.s",
-   "--new",
-   "after.s",
-   "--kernel",
-   "bfe_i32_arg_imm_arg",
-   "--out",
-   "case",
-   "--llvm-bin",
-   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
-   "--target",
-   "gfx1250",
-   "--wave-size",
-   "32",
-   "--calling-convention",
-   "c",
-   "--return-vgprs",
-   "0",
-   "--entry-vgprs",
-   "1",
-   "--entry-sgprs",
-   "24",
-   "--function-mode",
-   "0x020000f0",
-   "--manual-region",
-   "old:7-10,new:7-10"
-  ],
-  "regions": [
-   "m0 READY old 3 / new 3 insts, contract ASSUMED, composition NOT_CHECKED, pending NONE"
-  ],
-  "overall": [
-   "m0: NO_MISMATCH_FOUND (contract ASSUMED, valid 1736/2062 attempted, executed insts old 5208 new 5208)",
-   "overall: NO_MISMATCH_FOUND, contract ASSUMED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
-  ]
- },
  "bfe_u32_arg_imm_arg_gisel_noprefetch": {
   "selector": "gisel",
   "file": "ubfe.ll",
@@ -959,6 +763,8 @@
    }
   ],
   "noprefetch": true,
+  "base": "bfe_u32_arg_imm_arg_gisel",
+  "mode": "0x020000f0",
   "ctx1": {
    "r0": [
     "s_delay_alu 1177",
@@ -1047,6 +853,246 @@
   "overall": [
    "m0: NO_MISMATCH_FOUND (contract ASSUMED, valid 1736/2062 attempted, executed insts old 5208 new 5208)",
    "overall: NO_MISMATCH_FOUND, contract ASSUMED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
+ "bfe_u32_offset_72_width_8_gisel": {
+  "selector": "gisel",
+  "file": "ubfe.ll",
+  "function": "bfe_u32_offset_72_width_8",
+  "kernel": false,
+  "aliases": [],
+  "noprefetch": false,
+  "base": "bfe_u32_offset_72_width_8_gisel",
+  "mode": "0xf0",
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "bfe_u32_offset_72_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "1",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "0",
+   "--function-mode",
+   "0xf0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
+ "v_bfe_i32_offset_32_width_8_gisel": {
+  "selector": "gisel",
+  "file": "gisel_sbfe.ll",
+  "function": "v_bfe_i32_offset_32_width_8",
+  "kernel": false,
+  "aliases": [],
+  "noprefetch": false,
+  "base": "v_bfe_i32_offset_32_width_8_gisel",
+  "mode": "0xf0",
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "v_bfe_i32_offset_32_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "1",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "0",
+   "--function-mode",
+   "0xf0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
+ "v_bfe_i32_offset_72_width_8_gisel": {
+  "selector": "gisel",
+  "file": "gisel_sbfe.ll",
+  "function": "v_bfe_i32_offset_72_width_8",
+  "kernel": false,
+  "aliases": [],
+  "noprefetch": false,
+  "base": "v_bfe_i32_offset_72_width_8_gisel",
+  "mode": "0xf0",
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "v_bfe_i32_offset_72_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "1",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "0",
+   "--function-mode",
+   "0xf0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
+ "v_bfe_u32_offset_32_width_8_gisel": {
+  "selector": "gisel",
+  "file": "gisel_ubfe.ll",
+  "function": "v_bfe_u32_offset_32_width_8",
+  "kernel": false,
+  "aliases": [],
+  "noprefetch": false,
+  "base": "v_bfe_u32_offset_32_width_8_gisel",
+  "mode": "0xf0",
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "v_bfe_u32_offset_32_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "1",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "0",
+   "--function-mode",
+   "0xf0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
+  ]
+ },
+ "v_bfe_u32_offset_72_width_8_gisel": {
+  "selector": "gisel",
+  "file": "gisel_ubfe.ll",
+  "function": "v_bfe_u32_offset_72_width_8",
+  "kernel": false,
+  "aliases": [],
+  "noprefetch": false,
+  "base": "v_bfe_u32_offset_72_width_8_gisel",
+  "mode": "0xf0",
+  "analyze_rc": 0,
+  "test_rc": 0,
+  "argv": [
+   "analyze",
+   "--old",
+   "before.s",
+   "--new",
+   "after.s",
+   "--kernel",
+   "v_bfe_u32_offset_72_width_8",
+   "--out",
+   "case",
+   "--llvm-bin",
+   "/home/nod/rjisa-builds/p9-pr251310-llc/bin",
+   "--target",
+   "gfx1250",
+   "--wave-size",
+   "32",
+   "--calling-convention",
+   "c",
+   "--return-vgprs",
+   "1",
+   "--entry-vgprs",
+   "1",
+   "--entry-sgprs",
+   "0",
+   "--function-mode",
+   "0xf0",
+   "--context",
+   "0"
+  ],
+  "regions": [
+   "r0 READY old 1 / new 1 insts, contract ESTABLISHED, composition HOLDS, pending NONE"
+  ],
+  "overall": [
+   "r0: NO_MISMATCH_FOUND (contract ESTABLISHED, valid 1099/1104 attempted, executed insts old 1099 new 1099)",
+   "overall: NO_MISMATCH_FOUND, contract ESTABLISHED, witness NONE, coverage COMPLETE_FOR_DECLARED_SCOPE, proof NOT_RUN"
   ]
  }
 }

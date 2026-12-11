@@ -5,6 +5,7 @@ import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
+import RjIsa.Logic.Cdna5.Auto.Bfe
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -72,7 +73,8 @@ theorem mul_left_comm' {n : Nat} (x y z : BitVec n) : x * (y * z) = y * (x * z) 
 
 /-- The rewrite set of `lane_equiv`: the programs (`runW`), the families' writes and closed
 forms, reads through plain issues and at the region entry, the lane functions' closed forms and
-symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), and the BitVec laws (`addNc_eq`, commutativity and
+symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), the bits the bitfield extracts read
+(`RjIsa.Logic.Cdna5.Auto.Bfe`), and the BitVec laws (`addNc_eq`, commutativity and
 associativity of `+`, `*`, `&&&`, `|||`, `^^^`, `x ^^^ x = 0`, `x - y = x + -y`,
 `x + -x = 0`, the all-ones literal with `&&&` and `|||`). -/
 syntax "lane_simp" : tactic
@@ -108,7 +110,7 @@ macro_rules
       BitVec.getElem_not, ite_eq_false_swap, wCmp, wMask, getLsbD_cmpMask, okWrite_vccLo,
       okWrite_vccHi0, icmp_greater_swap, icmp_greaterEqual_swap, icmp_equal_comm,
       icmp_notEqual_comm, wCarry, plainW_append_iff, cyLane_add_comm, cyLane_subrev, wVfpB,
-      vfpFlags, *])
+      vfpFlags, lane_bfe_i32_eq, bfeU_eq_field, bfeI_eq_field, or_and_field, field_and_or, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the
 residual goal. -/
