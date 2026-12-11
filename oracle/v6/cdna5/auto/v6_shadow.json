@@ -10087,6 +10087,802 @@
    "source": "oracle/v6/cdna5/auto/Corpus_or_sgpr_vop3.hip",
    "source_sha256": "6c1377df6c281120b339fea428d0bf5d5855bcc0189db4b3a8d6ba9982187434"
   },
+  "Corpus_perm_bc_copy": {
+   "classes": {
+    "1": {
+     "compared": {
+      "execute_impl": 3744,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1061": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1145": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "141": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "143": {
+     "compared": {
+      "execute_impl": 4008,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1535": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1539": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "154": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1542": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1543": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1545": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1548": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "156": {
+     "compared": {
+      "execute_impl": 1536,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "157": {
+     "compared": {
+      "execute_impl": 2304,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "158": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "159": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "171": {
+     "compared": {
+      "execute_impl": 456,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "173": {
+     "compared": {
+      "execute_impl": 816,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "175": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "187": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "189": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "193": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "197": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "210": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "212": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "222": {
+     "compared": {
+      "execute_impl": 1584,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "235": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "260": {
+     "compared": {
+      "execute_impl": 864,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "261": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "264": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "265": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "268": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "292": {
+     "compared": {
+      "execute_impl": 1392,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "319": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "32": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "462": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "475": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "591": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "600": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "810": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "833": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "842": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "97": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    }
+   },
+   "report": {
+    "path": "auto/Corpus_perm_bc_copy/shadow/report.json",
+    "schema": "lean-rj-isa/lean-backend-report/v6",
+    "sha256": "56fc3070a3c0aaadd71f673abdb12e012e36955c905fa8c2934edc171b43ba5c"
+   },
+   "source": "oracle/v6/cdna5/auto/Corpus_perm_bc_copy.hip",
+   "source_sha256": "4d88ff2b6e1b87dea9c679ba2c14faf451dedfdc91d39437ec117aa7e28d6a8a"
+  },
+  "Corpus_perm_fi_bc": {
+   "classes": {
+    "1": {
+     "compared": {
+      "execute_impl": 3744,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1061": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1145": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "141": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "143": {
+     "compared": {
+      "execute_impl": 3984,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1535": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1539": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "154": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1542": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1543": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1545": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1548": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "156": {
+     "compared": {
+      "execute_impl": 1536,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "157": {
+     "compared": {
+      "execute_impl": 2304,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "158": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "159": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "171": {
+     "compared": {
+      "execute_impl": 456,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "173": {
+     "compared": {
+      "execute_impl": 816,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "175": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "187": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "189": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "193": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "197": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "210": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "212": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "222": {
+     "compared": {
+      "execute_impl": 1584,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "235": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "260": {
+     "compared": {
+      "execute_impl": 864,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "261": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "264": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "265": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "268": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "292": {
+     "compared": {
+      "execute_impl": 1368,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "319": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "32": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "462": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "475": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "591": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "600": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "810": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "833": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "843": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "97": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    }
+   },
+   "report": {
+    "path": "auto/Corpus_perm_fi_bc/shadow/report.json",
+    "schema": "lean-rj-isa/lean-backend-report/v6",
+    "sha256": "d6edec65f483d17b7ad64f18ec7f8c760e44ef8cead9aaa4362ef3a6e2fe35b3"
+   },
+   "source": "oracle/v6/cdna5/auto/Corpus_perm_fi_bc.hip",
+   "source_sha256": "513e6fed53706ffe07e4d2aec2fbf987eb0b181d2cba21869d22e4169e6b2609"
+  },
   "Corpus_permlane_uniform_sel": {
    "classes": {
     "1": {
@@ -14075,6 +14871,1218 @@
    },
    "source": "oracle/v6/cdna5/auto/Corpus_vfp_add_vop3.hip",
    "source_sha256": "fc251425263d2c6670ccf5acd50f454704ba08f95dc81ec7ddfeccc25f312024"
+  },
+  "Corpus_vopd_bitop2": {
+   "classes": {
+    "0": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1": {
+     "compared": {
+      "execute_impl": 3696,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1061": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1145": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "141": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "143": {
+     "compared": {
+      "execute_impl": 3864,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1535": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1539": {
+     "compared": {
+      "execute_impl": 120,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "154": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1542": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1543": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1545": {
+     "compared": {
+      "execute_impl": 96,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1548": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "156": {
+     "compared": {
+      "execute_impl": 1344,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "157": {
+     "compared": {
+      "execute_impl": 2304,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "158": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "159": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "171": {
+     "compared": {
+      "execute_impl": 288,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "173": {
+     "compared": {
+      "execute_impl": 456,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "175": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "187": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "189": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "193": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "197": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "210": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "212": {
+     "compared": {
+      "execute_impl": 1224,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "222": {
+     "compared": {
+      "execute_impl": 1416,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "235": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "260": {
+     "compared": {
+      "execute_impl": 480,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "261": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "263": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "264": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "265": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "292": {
+     "compared": {
+      "execute_impl": 1584,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "319": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "32": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "462": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "475": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "591": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "600": {
+     "compared": {
+      "execute_impl": 288,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "809": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "810": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "833": {
+     "compared": {
+      "execute_impl": 1224,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "97": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    }
+   },
+   "report": {
+    "path": "auto/Corpus_vopd_bitop2/shadow/report.json",
+    "schema": "lean-rj-isa/lean-backend-report/v6",
+    "sha256": "7c2a49f40b0d431aaaa711e315a8e0a975cff25bab44dcd056cd21cde359efb3"
+   },
+   "source": "oracle/v6/cdna5/auto/Corpus_vopd_bitop2.hip",
+   "source_sha256": "c94973005cb975453b08df4636481e2c02ca08256dafedcaf3fa2086b13a1611"
+  },
+  "Corpus_vopd_mov_pair": {
+   "classes": {
+    "0": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1": {
+     "compared": {
+      "execute_impl": 3744,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1061": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1145": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "141": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "143": {
+     "compared": {
+      "execute_impl": 3984,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1535": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1539": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "154": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1542": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1543": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1545": {
+     "compared": {
+      "execute_impl": 96,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1548": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "156": {
+     "compared": {
+      "execute_impl": 1536,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "157": {
+     "compared": {
+      "execute_impl": 2304,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "158": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "159": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "171": {
+     "compared": {
+      "execute_impl": 456,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "173": {
+     "compared": {
+      "execute_impl": 816,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "175": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "187": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "189": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "193": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "197": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "210": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "212": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "222": {
+     "compared": {
+      "execute_impl": 1584,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "235": {
+     "compared": {
+      "execute_impl": 384,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "260": {
+     "compared": {
+      "execute_impl": 864,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "261": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "264": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "265": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "268": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "292": {
+     "compared": {
+      "execute_impl": 1464,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "319": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "32": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "462": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "475": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "591": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "600": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "810": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "833": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "97": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    }
+   },
+   "report": {
+    "path": "auto/Corpus_vopd_mov_pair/shadow/report.json",
+    "schema": "lean-rj-isa/lean-backend-report/v6",
+    "sha256": "63b046f06c2b3efec0b8b96106dbaced65bbfbab0f88dcaf3ede8822b0814eda"
+   },
+   "source": "oracle/v6/cdna5/auto/Corpus_vopd_mov_pair.hip",
+   "source_sha256": "feb88c7957406b91ce2838a358ef03c6e261420109a964ba3e17f75980a322ce"
+  },
+  "Corpus_vopd_pre_issue_read": {
+   "classes": {
+    "0": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1": {
+     "compared": {
+      "execute_impl": 3648,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1061": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1145": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "141": {
+     "compared": {
+      "execute_impl": 72,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "143": {
+     "compared": {
+      "execute_impl": 3792,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1535": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1539": {
+     "compared": {
+      "execute_impl": 96,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "154": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1542": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1543": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1545": {
+     "compared": {
+      "execute_impl": 96,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "1548": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "156": {
+     "compared": {
+      "execute_impl": 1344,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "157": {
+     "compared": {
+      "execute_impl": 2304,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "158": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "159": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "171": {
+     "compared": {
+      "execute_impl": 264,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "173": {
+     "compared": {
+      "execute_impl": 432,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "175": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "187": {
+     "compared": {
+      "execute_impl": 1176,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "189": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "193": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "197": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "210": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "212": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "222": {
+     "compared": {
+      "execute_impl": 1392,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "235": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "260": {
+     "compared": {
+      "execute_impl": 480,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "261": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "263": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "264": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "265": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "292": {
+     "compared": {
+      "execute_impl": 1536,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "319": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "32": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "462": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "475": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "591": {
+     "compared": {
+      "execute_impl": 48,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "597": {
+     "compared": {
+      "execute_impl": 24,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "600": {
+     "compared": {
+      "execute_impl": 192,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "810": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "833": {
+     "compared": {
+      "execute_impl": 1200,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    },
+    "97": {
+     "compared": {
+      "execute_impl": 1152,
+      "modifier:dpp": 0,
+      "modifier:sdwa": 0
+     },
+     "mismatched": 0,
+     "reports": 1
+    }
+   },
+   "report": {
+    "path": "auto/Corpus_vopd_pre_issue_read/shadow/report.json",
+    "schema": "lean-rj-isa/lean-backend-report/v6",
+    "sha256": "764c34af4b15bff7f0f1e35a364d884eaf2561cc6fac32dd8d175eb4176a7141"
+   },
+   "source": "oracle/v6/cdna5/auto/Corpus_vopd_pre_issue_read.hip",
+   "source_sha256": "e19e09e7f0d60dce96c5a0f73ac023085f415125658c3f3a8d7435a76f16df0c"
   },
   "Corpus_xor_twice": {
    "classes": {
@@ -20807,6 +22815,6 @@
    "source_sha256": "02d4972f66adf4a1853576ef3814fc2d2d6240ef52929f735f15a5615e60c4e2"
   }
  },
- "runs_root": "~/rjisa-builds/p10-export-v6k",
+ "runs_root": "~/rjisa-builds/p11-vopd-v6k",
  "schema": 1
 }
