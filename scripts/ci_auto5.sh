@@ -114,7 +114,7 @@ for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp", "Vopd", "
 # The permlane (SGPR and constant selectors), S_MOVK_I32 and V_READFIRSTLANE_B32 families.
 for f in ("Perm", "PermK", "PermFbK", "Movk", "ReadFirstLane"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
-    for t in re.findall(r"^theorem ([\w']+)", text, re.M):
+    for t in re.findall(r"^theorem ([\w'?]+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
 # The in-flight layer: the release-tolerant machine lift and the PreInflight adapters; the wait
 # layer: the lifted program layer, its machine lift and the PreWait adapters.

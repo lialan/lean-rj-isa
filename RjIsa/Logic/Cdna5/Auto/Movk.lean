@@ -47,9 +47,50 @@ theorem movkSpec_spec {sp : Exec.Cdna5.Salu.Spec} (h : movkSpec sp = true) :
   obtain ⟨⟨⟨⟨⟨hg, hf⟩, hx⟩, hi⟩, ha⟩, ho⟩ := h
   exact ⟨hg, hf, hx, hi, ha, ho⟩
 
-/-- `S_MOVK_I32`'s word: the immediate sign-extended to 32 bits. -/
-theorem movkI32_eq (imm : BitVec 16) : RjArith.Scalar.movkI32 imm = imm.signExtend 32 :=
-  RjArith.Scalar.signedImmediate_eq imm
+/-- `S_MOVK_I32`'s word: the immediate sign-extended to 32 bits. Proved bit by bit:
+`RjArith.Scalar.signedImmediate_eq` closes it by `bv_decide`, whose native axiom
+(`_native.bv_decide.ax_*`) is outside propext, Classical.choice and Quot.sound. -/
+theorem movkI32_eq (imm : BitVec 16) : RjArith.Scalar.movkI32 imm = imm.signExtend 32 := by
+  have hc : ∀ i < 32, (0xffff0000 : BitVec 32).getLsbD i = decide (16 ≤ i) := by decide
+  have hk : ∀ j < 16, (0x8000 : BitVec 16).getLsbD j = decide (j = 15) := by decide
+  have hb : (imm &&& (0x8000 : BitVec 16) != 0) = imm.getLsbD 15 := by
+    cases h15 : imm.getLsbD 15
+    · simp only [bne_eq_false_iff_eq]
+      apply BitVec.eq_of_getLsbD_eq
+      intro j hj
+      have h0 : (0 : BitVec 16).getLsbD j = false := by simp
+      rw [BitVec.getLsbD_and, hk j hj, h0]
+      by_cases hj15 : j = 15
+      · subst hj15
+        rw [h15, Bool.false_and]
+      · simp [hj15]
+    · simp only [bne_iff_ne, ne_eq]
+      intro h0
+      have := congrArg (fun x => x.getLsbD 15) h0
+      simp only [BitVec.getLsbD_and, hk 15 (by omega), h15] at this
+      simp at this
+  unfold RjArith.Scalar.movkI32 RjArith.Scalar.signedImmediate
+  rw [hb]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  rw [BitVec.getLsbD_or, BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend,
+    BitVec.msb_eq_getLsbD_last]
+  have hge : 16 ≤ i → imm.getLsbD i = false := fun h => BitVec.getLsbD_of_ge imm i h
+  cases h15 : imm.getLsbD 15
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    have hz : (0 : BitVec 32).getLsbD i = false := by simp
+    rw [hz, Bool.or_false]
+    by_cases hi16 : i < 16
+    · simp only [hi, hi16, decide_true, Bool.true_and, ↓reduceIte]
+    · simp only [hi, hi16, decide_true, Bool.true_and, ↓reduceIte, hge (by omega)]
+  · simp only [↓reduceIte]
+    rw [hc i hi]
+    by_cases hi16 : i < 16
+    · have h' : ¬ 16 ≤ i := by omega
+      simp only [hi, hi16, h', decide_true, decide_false, Bool.true_and, Bool.or_false,
+        ↓reduceIte]
+    · have h' : 16 ≤ i := by omega
+      simp only [hi, hi16, h', decide_true, Bool.true_and, Bool.or_true, ↓reduceIte, hge h']
 
 /-- The entry on `S_MOVK_I32`'s frame with the immediate `e`. -/
 theorem mirror_movk (e : Nat) :
