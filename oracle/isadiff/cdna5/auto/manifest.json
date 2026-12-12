@@ -563,6 +563,56 @@
    "pr": 251310
   },
   {
+   "case": "oracle/isadiff/cdna5/auto/vopd_mov_pair",
+   "region": "r0",
+   "module": "Corpus_vopd_mov_pair",
+   "title": "corpus vopd_mov_pair (gfx1250): VOPD, VOPDXY dual move vs two V_MOV_B32, both destinations read back",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_mov_pair.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/vopd_bitop2",
+   "region": "r0",
+   "module": "Corpus_vopd_bitop2",
+   "title": "corpus vopd_bitop2 (gfx1250): VOPD3, BITOP2 Y slot (truth table 0xc0) beside a move vs V_BITOP3_B32 with a zero C and V_MOV_B32, both read back",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 5 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_bitop2.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/vopd_pre_issue_read",
+   "region": "r0",
+   "module": "Corpus_vopd_pre_issue_read",
+   "title": "corpus vopd_pre_issue_read (gfx1250): VOPD3, the Y move reads X's destination before X's add writes it",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_pre_issue_read.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/perm_bc_copy",
+   "region": "r0",
+   "module": "Corpus_perm_bc_copy",
+   "title": "corpus perm_bc_copy (gfx1250): PERMLANE16 with BOUND_CTRL of a moved copy vs of the source VGPR",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/perm_bc_copy.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/perm_fi_bc",
+   "region": "r0",
+   "module": "Corpus_perm_fi_bc",
+   "title": "corpus perm_fi_bc (gfx1250): PERMLANEX16 with FI, BOUND_CTRL clear vs set (FI reads every source lane)",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/perm_fi_bc.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
+  },
+  {
    "case": "oracle/isadiff/cdna5/auto/wait_permlane_sel",
    "region": "r0",
    "module": "Corpus_wait_permlane_sel",

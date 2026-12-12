@@ -9,9 +9,9 @@
 #      SaluLanes.lean) are byte-identical to a regeneration;
 #   3. auto5.py gen --check: the generated goals, the proofs of the PROVED entries, the index and
 #      the auto5 block of RjIsa.lean are byte-identical to a regeneration, auto5_v6.py --check:
-#      so are the V6 kernels, and auto5_cover.py check: so are the VINT, SALU and VFP coverage
-#      (oracle/isadiff/cdna5/auto/coverage.json) and its instances (Smoke.lean), from the
-#      recorded sample words;
+#      so are the V6 kernels, and auto5_cover.py check: so are the VINT, SALU, VFP and VOPD slot
+#      coverage (oracle/isadiff/cdna5/auto/coverage.json) and its instances (Smoke.lean), from
+#      the recorded sample words;
 #   4. build the generated proofs and the coverage instances (RjIsa.Logic.Export.Cdna5.Auto);
 #   5. auto5.py prove over the whole manifest into a temporary status file: every entry has the
 #      committed status and report line (PROVED, or the same FAILED reason), and the generated
@@ -21,9 +21,9 @@
 #      without a wait's target fails
 #      (waits_ok); the export refuses the mutated in-flight contracts;
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
-#      the SALU, select, compare, carry and VFP families, the closer facts and the in-flight,
-#      wait and memory layers depend only on propext, Classical.choice and Quot.sound (a memory
-#      goal's module has `goal_holds` only).
+#      the SALU, select, compare, carry, VFP and VOPD families and of PERMLANE16/X16 with FI or
+#      BOUND_CTRL (PermFb), the closer facts and the in-flight, wait and memory layers depend only
+#      on propext, Classical.choice and Quot.sound (a memory goal's module has `goal_holds` only).
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -109,10 +109,13 @@ for mod in mods:
 for e in c:
     if e["status"] == "covered":
         print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.Smoke.c{e['cls']}")
+for e in cov.get("vopd_slots", []):
+    if e["status"] == "covered":
+        print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.Smoke.vopd{e['op']}")
 for table in (MIRROR_U, MIRROR_B, MIRROR_BL, MIRROR_T):
     for lem, _ in table.values():
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{lem}")
-for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp"):
+for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp", "Vopd", "PermFb"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")

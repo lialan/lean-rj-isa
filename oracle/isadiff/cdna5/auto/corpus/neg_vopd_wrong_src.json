@@ -1,0 +1,17 @@
+{
+ "name": "neg_vopd_wrong_src",
+ "title": "negative check of vopd_pre_issue_read: wrong register: the new Y move reads v2 for v0",
+ "old": [
+  "v_mov_b32_e32 v9, v0",
+  "v_add_nc_u32_e32 v0, v1, v2",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v9"
+ ],
+ "new": [
+  "v_dual_add_nc_u32 v0, v1, v2 :: v_dual_mov_b32 v9, v2",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v9"
+ ],
+ "entry_vgprs": 3,
+ "negative": true
+}

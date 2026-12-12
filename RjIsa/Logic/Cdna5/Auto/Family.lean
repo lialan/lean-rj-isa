@@ -10,7 +10,8 @@ The closed-form writes of the families the generator (`tools/isadiff/auto5.py`) 
 
 * `instOk_empty`: a body without writes (`s_delay_alu`, `s_nop`, ... of SCTRL);
 * `instOk_unary`: `execute_unary32` of a lane-wise entry (`MirrorU`) into a VGPR (`wUnary`);
-* `instOk_perm`: `v_permlane16_b32`/`v_permlanex16_b32` without FI and BOUND_CTRL (`wPerm`).
+* `instOk_perm`: `v_permlane16_b32`/`v_permlanex16_b32` without FI and BOUND_CTRL (`wPerm`;
+  with FI or BOUND_CTRL: `RjIsa.Logic.Cdna5.Auto.instOk_permFb`, `wPermFb`).
 
 Sources are VGPRs, SGPRs `s0`-`s101` or state-independent constants (`SrcK`, `srcV`).
 -/

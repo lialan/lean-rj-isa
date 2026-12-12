@@ -1,0 +1,16 @@
+{
+ "name": "vopd_bitop2",
+ "title": "VOPD3, BITOP2 Y slot (truth table 0xc0) beside a move vs V_BITOP3_B32 with a zero C and V_MOV_B32, both read back",
+ "old": [
+  "v_bitop3_b32 v0, v1, v2, 0 bitop3:0xc0",
+  "v_mov_b32_e32 v9, v4",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v9"
+ ],
+ "new": [
+  "v_dual_mov_b32 v9, v4 :: v_dual_bitop2_b32 v0, v1, v2 bitop3:0xc0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v9"
+ ],
+ "entry_vgprs": 5
+}

@@ -121,13 +121,13 @@
    ]
   },
   {
-   "case": "oracle/isadiff/cdna5/auto/neg_mem_store_data",
+   "case": "oracle/isadiff/cdna5/auto/neg_vopd_wrong_src",
    "region": "r0",
-   "module": "Neg_mem_store_data",
-   "mutates": "mem_store_kernarg",
-   "title": "negative neg_mem_store_data (gfx1250): memory: wrong data: the new side stores v2 for v0",
+   "module": "Neg_vopd_wrong_src",
+   "mutates": "vopd_pre_issue_read",
+   "title": "negative neg_vopd_wrong_src (gfx1250): wrong register: the new Y move reads v2 for v0",
    "provenance": [
-    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mem_store_data.json (corpus pair mem_store_kernarg with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_vopd_wrong_src.json (corpus pair vopd_pre_issue_read with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
   }
  ],

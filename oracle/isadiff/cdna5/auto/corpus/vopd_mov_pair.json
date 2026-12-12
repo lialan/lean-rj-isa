@@ -1,0 +1,16 @@
+{
+ "name": "vopd_mov_pair",
+ "title": "VOPD, VOPDXY dual move vs two V_MOV_B32, both destinations read back",
+ "old": [
+  "v_mov_b32_e32 v1, s1",
+  "v_mov_b32_e32 v0, s0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v1"
+ ],
+ "new": [
+  "v_dual_mov_b32 v0, s0 :: v_dual_mov_b32 v1, s1",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v1"
+ ],
+ "entry_vgprs": 2
+}
