@@ -2,6 +2,7 @@
 import RjIsa.Logic.Export.Cdna5.Mem
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Cdna5.Auto.Tactic
+import RjIsa.Logic.Cdna5.Auto.Cmpx
 
 /-!
 # Exported gfx1250 memory goals from generated machine-level programs
@@ -27,6 +28,19 @@ open RjIsa.Logic.Cdna5.MemLift (DataAccess AccessOk Bytes MProg MOk TargetsOk MF
   mrun_reach mrun_frame MCond readCell_withClocks)
 open RjIsa.Logic.Export (Contract Footprint)
 open RjIsa.Logic.Export.Cdna5 (MemPre MemObs MemGoal Pre ready_of_pre agree obs_iff)
+
+/-- The bytes of two runs that each end at a branch to the end when their EXEC is zero: equal
+when both branches are taken (`hTT`), both fall through (`hNN`), and never one without the
+other (`hTN`, `hNT`). -/
+theorem ite_snd_eq {α β : Type} {c₁ c₂ : Prop} [Decidable c₁] [Decidable c₂] {a b c d : α × β}
+    (hTT : c₁ → c₂ → a.2 = c.2) (hTN : c₁ → ¬ c₂ → False) (hNT : ¬ c₁ → c₂ → False)
+    (hNN : ¬ c₁ → ¬ c₂ → b.2 = d.2) :
+    (if c₁ then a else b).2 = (if c₂ then c else d).2 := by
+  by_cases h₁ : c₁ <;> by_cases h₂ : c₂ <;> simp only [h₁, h₂, ↓reduceIte]
+  · exact hTT h₁ h₂
+  · exact (hTN h₁ h₂).elim
+  · exact (hNT h₁ h₂).elim
+  · exact hNN h₁ h₂
 
 /-- Zero counters satisfy every wait target a program installs. -/
 theorem targetsOk_zero : ∀ P : MProg, TargetsOk {} P

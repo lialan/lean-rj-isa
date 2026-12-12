@@ -2114,5 +2114,114 @@
   "line": "PROVED",
   "seconds": 12.6,
   "status": "PROVED"
+ },
+ "Pr247220_x16_convergent_gisel": {
+  "assume": "memory in the region (memory_reads, memory_writes, memory_dead_at_exit private_memory; loads: old `s_load_b96 s[0:2], s[4:5], 0x8 nv`; old `s_load_b64 s[0:1], s[4:5], 0x0 nv`; new `s_load_b96 s[0:2], s[4:5], 0x8 nv`; new `s_load_b64 s[2:3], s[4:5], 0x0 nv`; stores: old `global_store_b32 v0, v1, s[0:1]`; new `global_store_b32 v1, v0, s[2:3]`): goal on the gfx1250 wave machine with memory (MemGoal) for inputs without releases, over MemPre: the contract's Pre (every wait counter 0), an idle wave, both codes loaded (new code at 0x1131c (the case has it at 0x131c, where the old code is)), every access of either side completing in bounds on a data page (neither side faults: stronger than the contract, whose input domain excludes only old's faults); observed: the live-out cells and every data byte; no inputs/frame/keep clause; memory in flight at the entry (pending_effects DISJOINT; old: loadcnt<=1 storecnt<=1 dscnt<=1 kmcnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 kmcnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)) assumed completed before the region issues (idle entry, every counter 0)",
+  "forms": {
+   "new": [
+    [
+     587,
+     2
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     543,
+     1
+    ],
+    [
+     157,
+     1
+    ],
+    [
+     268,
+     2
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     264,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     1545,
+     3
+    ]
+   ],
+   "old": [
+    [
+     268,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     843,
+     2
+    ],
+    [
+     543,
+     1
+    ],
+    [
+     157,
+     1
+    ],
+    [
+     264,
+     2
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     1545,
+     3
+    ]
+   ]
+  },
+  "kind": "mem",
+  "line": "PROVED",
+  "seconds": 65.9,
+  "status": "PROVED"
  }
 }

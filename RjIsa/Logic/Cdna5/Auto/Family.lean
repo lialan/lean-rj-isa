@@ -26,11 +26,12 @@ open RjIsa.Operand (Write readLoc)
 
 /-! ## Sources -/
 
-/-- A source's kind: a VGPR, an SGPR or a constant. -/
+/-- A source's kind: a VGPR, an SGPR, a constant or EXEC_LO (a scalar source). -/
 inductive SrcK where
   | vgpr (r : Nat)
   | sgpr (k : Nat)
   | const (v : BitVec 32)
+  | execLo
   deriving DecidableEq, Repr
 
 /-- The register kind of a source operand, or none. -/
@@ -44,6 +45,7 @@ def srcV (s : WaveState cfg) : SrcK → Nat → BitVec 32
   | .vgpr r, l => s.readCell (.vgpr r l)
   | .sgpr k, _ => s.readCell (.sgpr k)
   | .const v, _ => v
+  | .execLo, _ => s.readCell .execLo
 
 @[simp] theorem srcV_vgpr (s : WaveState cfg) (r l : Nat) :
     srcV s (.vgpr r) l = s.readCell (.vgpr r l) := rfl
@@ -51,6 +53,8 @@ def srcV (s : WaveState cfg) : SrcK → Nat → BitVec 32
     srcV s (.sgpr k) l = s.readCell (.sgpr k) := rfl
 @[simp] theorem srcV_const (s : WaveState cfg) (v : BitVec 32) (l : Nat) :
     srcV s (.const v) l = v := rfl
+@[simp] theorem srcV_execLo (s : WaveState cfg) (l : Nat) :
+    srcV s .execLo l = s.readCell .execLo := rfl
 
 /-- A source operand read as its kind: a register `srcK?` names, or a constant whose read does
 not depend on the state. -/

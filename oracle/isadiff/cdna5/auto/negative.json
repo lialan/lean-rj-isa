@@ -209,6 +209,16 @@
    "provenance": [
     "The region of Pr247220_fi_vss_f64_gisel with a mutated after.s (v_permlane16_b32 v0, v1, s6, s7 op_sel:[1,0] for v0, v0): llvm/llvm-project PR #247220, head b87bcbc7347e, merge base 4bfe5ade4fcd; llvm/test/CodeGen/AMDGPU/llvm.amdgcn.permlane.ll @v_permlane16_b32_vss_fi_f64 compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at both commits; rj_isa_diff 1e8824e185a6 (tool.lock): analyze --kernel v_permlane16_b32_vss_fi_f64 --return-vgprs 0 --function-mode 0xf0 --target gfx1250 --wave-size 32 --calling-convention c --return-sgprs 0 --entry-sgprs 24 --entry-vgprs 1 (before.s/after.s beside the case), then test --seed 1."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_br_cmpx_ne",
+   "region": "r0",
+   "module": "Neg_br_cmpx_ne",
+   "mutates": "Pr247220_x16_convergent_gisel",
+   "title": "negative neg_br_cmpx_ne (gfx1250): wrong lanes: the new side's V_CMPX_EQ_U32 before S_CBRANCH_EXECZ is V_CMPX_NE_U32, so the two sides branch and store on different lanes",
+   "provenance": [
+    "The merged region of Pr247220_x16_convergent_gisel with a mutated after.s (v_cmpx_ne_u32_e32 0, v0 for v_cmpx_eq_u32_e32 0, v0): llvm/llvm-project PR #247220, head b87bcbc7347e, merge base 4bfe5ade4fcd; llvm/test/CodeGen/AMDGPU/llvm.amdgcn.permlane.ll @v_permlanex16_convergent compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at both commits; rj_isa_diff b89bfb4d3b26 (merged regions): analyze --kernel v_permlanex16_convergent --return-vgprs 0 --function-mode 0xf0 --target gfx1250 --wave-size 32 --calling-convention c --return-sgprs 0 --entry-sgprs 24 --entry-vgprs 1 (before.s/after.s beside the case), then test --seed 1: LOCAL_MISMATCH."
+   ]
   }
  ],
  "waits": [

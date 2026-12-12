@@ -73,7 +73,7 @@ def opnd (o : Opnd) : String :=
   "{\"vgpr\":" ++ jnat? (vgprOf? o) ++ ",\"sgpr\":" ++ jnat? (sgprOf? o) ++ ",\"ssrc\":" ++
     jnat? (ssrcOf? o) ++ ",\"const\":" ++ jhex? (constOf? o) ++ ",\"sdst\":" ++
     jnat? (sdstOf? o) ++ ",\"sconst\":" ++ jhex? (sconstOf? o) ++ ",\"vcclo\":" ++
-    jbool (vccLoSrc o) ++ "}"
+    jbool (vccLoSrc o) ++ ",\"execlo\":" ++ jbool (execLoSrc o) ++ "}"
 
 /-- The modifier word (`evalMods`) and byte selections (`bytesEval`) a unary, binary or ternary
 shape runs with off the modifier path (PERMLANE16/X16: the modifier word, no bytes). -/

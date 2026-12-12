@@ -572,6 +572,12 @@ def imm(tok):
     return v & FULL
 
 
+def imm16(s):
+    """A SOPP SIMM16 operand as a signed integer."""
+    v = int(s, 0) & 0xffff
+    return v - 0x10000 if v & 0x8000 else v
+
+
 def lean_int(v):
     return str(v) if v >= 0 else f"({v})"
 
@@ -586,6 +592,8 @@ def mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem):
     sides, accs, reads = {}, [], []
     for side, lines in (("old", old_lines), ("new", new_lines)):
         sg, vg, stored, insts = {}, {}, False, []
+        base = old_pc if side == "old" else new_pc
+        end = base + 4 * sum(len(ws.split()) for _, ws, _ in lines)
 
         def sreg(r):
             if r in sg and sg[r] is None:
@@ -656,11 +664,24 @@ def mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem):
                 raise Refused(f"memory in the region: {side} `{asm}` at {p}: {mn} is not "
                               "supported (supported: s_load_b32/b64/b96/b128 with an immediate "
                               "offset, global_store_b32/b64 with SADDR)")
+            if mn == "s_cbranch_execz":
+                tgt = int(p, 16) + 4 + 4 * imm16(ops[0]) if len(ops) == 1 else None
+                if tgt != end:
+                    raise Refused(f"memory in the region: {side} `{asm}` at {p} branches to "
+                                  f"{tgt if tgt is None else hex(tgt)}, not to the region's end "
+                                  f"0x{end:x} (the memory goal's only exit)")
+                insts.append({"k": k, "kind": "brz", "j": int(ops[0], 0) & 0xffff, "asm": asm})
+                continue
             for h in halves:
                 hm, hops, _ = asm_parts(h)
-                if "exec" in h or hm.startswith("v_cmpx") or "saveexec" in hm:
+                if hm.startswith("v_cmpx") and len(halves) == 1:
+                    # Writes EXEC, which only loses lanes (`Auto.InstOkX`); a store after it uses
+                    # the EXEC of its issue.
+                    continue
+                if "exec" in hm or hm.startswith("v_cmpx") or "saveexec" in hm or (
+                        hops and hops[0].lower().startswith("exec")):
                     raise Refused(f"memory in the region: {side} `{asm}` at {p} writes or may "
-                                  "write EXEC (the stores' lanes are the entry EXEC's)")
+                                  "write EXEC (only V_CMPX may: it removes lanes)")
                 dst = reg_range(hops[0]) if hops else None
                 if not dst:
                     continue

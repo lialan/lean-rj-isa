@@ -101,7 +101,7 @@ syntax "lane_simp" : tactic
 macro_rules
   | `(tactic| lane_simp) => `(tactic| simp +contextual -implicitDefEqProofs [runW_cons,
       runW_nil, wUnary, wBinary, wBinaryL, wTernary, wPerm, wNone, srcV_vgpr, srcV_sgpr,
-      srcV_const, id,
+      srcV_const, srcV_execLo, id,
       readCell_issuePost_eq, execOf_post', plainW_vWrites_range, plainW_nil, readCell_init,
       execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other, permSource_lt,
       cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm, BitVec.add_assoc,

@@ -55,7 +55,7 @@
      "classes": 48
     },
     {
-     "reason": "CMPX commits EXEC (not a plain issue)",
+     "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)",
      "classes": 26
     },
     {
@@ -2028,7 +2028,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 537,
@@ -2041,7 +2041,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 538,
@@ -2054,7 +2054,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 539,
@@ -2067,7 +2067,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 540,
@@ -2080,7 +2080,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 541,
@@ -2093,7 +2093,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 542,
@@ -2106,7 +2106,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 543,
@@ -2119,7 +2119,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 544,
@@ -2132,7 +2132,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 545,
@@ -2145,7 +2145,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 546,
@@ -2158,7 +2158,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 547,
@@ -2171,7 +2171,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 548,
@@ -2353,7 +2353,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 562,
@@ -5824,7 +5824,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1125,
@@ -5838,7 +5838,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1126,
@@ -5852,7 +5852,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1127,
@@ -5866,7 +5866,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1128,
@@ -5880,7 +5880,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1129,
@@ -5894,7 +5894,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1130,
@@ -5908,7 +5908,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1131,
@@ -5922,7 +5922,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1132,
@@ -5936,7 +5936,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1133,
@@ -5950,7 +5950,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1134,
@@ -5964,7 +5964,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1135,
@@ -5978,7 +5978,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1136,
@@ -6174,7 +6174,7 @@
    ],
    "status": "excluded",
    "eligible": false,
-   "reason": "CMPX commits EXEC (not a plain issue)"
+   "reason": "CMPX commits EXEC (not a plain issue; memory programs take it)"
   },
   {
    "cls": 1150,

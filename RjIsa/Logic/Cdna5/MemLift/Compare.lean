@@ -126,3 +126,10 @@ macro "mem_equiv" : tactic => `(tactic| first
   | (lane_simp; done)
   | (try lane_simp
      fail "mem_equiv: the stores may write different bytes; residual goal:"))
+
+/-- Close a mixed case of two runs' branches (one taken, the other not: their EXEC masks at the
+branches differ, `ite_snd_eq`), or fail with the residual goal. -/
+macro "branch_equiv" : tactic => `(tactic| first
+  | (lane_simp; done)
+  | (try lane_simp
+     fail "branch_equiv: the two sides may take their branches on different lanes; residual goal:"))

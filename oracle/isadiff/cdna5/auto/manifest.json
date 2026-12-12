@@ -828,6 +828,18 @@
    ],
    "expect": "PROVED",
    "pr": 247220
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/x16_convergent_gisel",
+   "region": "r0",
+   "module": "Pr247220_x16_convergent_gisel",
+   "title": "PR #247220 v_permlanex16_convergent (gfx1250, GlobalISel): the permlane of a uniform value removed, its load sunk past S_CBRANCH_EXECZ",
+   "provenance": [
+    "isadiff-bot prove 247220: llvm/llvm-project PR #247220, head b87bcbc7347e, merge base 4bfe5ade4fcd; llvm/test/CodeGen/AMDGPU/llvm.amdgcn.permlane.ll @v_permlanex16_convergent compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at both commits; rj_isa_diff b89bfb4d3b26 (merged regions): analyze --kernel v_permlanex16_convergent --function-mode 0xf0 --target gfx1250 --wave-size 32 (before.s/after.s beside the case), then test --seed 1.",
+    "The cut after the old side's permlane has no register mapping (v1 is live after old r0, not after new r0), so rj_isa_diff merges r0 and r1 across the branch into one region with the single exit at the region end, where the branch's target is."
+   ],
+   "expect": "PROVED",
+   "pr": 247220
   }
  ]
 }

@@ -77,6 +77,23 @@ theorem sSrc_const {o : Opnd} {v : BitVec 32}
     SSrc o (.const v) :=
   fun _ => h _
 
+/-- A plain scalar-only source operand that selects EXEC_LO (126). -/
+def execLoSrc (o : Opnd) : Bool :=
+  !o.type.isVgprType && o.readsValue && o.lit64 == none && !o.type.isImmediate &&
+    o.ev == RjIsa.Operand.Sel.execLo
+
+theorem sSrc_execLo {o : Opnd} (h : execLoSrc o = true) : SSrc o .execLo := by
+  intro s
+  simp only [execLoSrc, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  have hf : cfg.family.usesLegacyFlatScratchSgprs = false := rfl
+  have hn : RjIsa.Operand.scalarSelectorIsNull cfg.family 126 = false := rfl
+  simp [readScalar32P, Opnd.isVgpr, h1, readScalarExecP, h2, h3, h4,
+    RjIsa.Operand.resolveSrcScalarP, h5, hf, hn, RjIsa.Operand.Sel.execLo,
+    RjIsa.Operand.Sel.sgprLast, RjIsa.Operand.Sel.vccLo, RjIsa.Operand.Sel.vccHi,
+    RjIsa.Operand.Sel.ttmpFirst, RjIsa.Operand.Sel.ttmpLast, RjIsa.Operand.Cdna5.m0Ev,
+    RjIsa.Operand.Sel.modernM0, RjIsa.Operand.noW, RjIsa.Operand.execRawP]
+
 /-- The first destination is not a TTMP selector, so `lockedBody` does not restore SCC. -/
 def noTtmp : List Opnd → Bool
   | [] => true

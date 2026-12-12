@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Cdna5.MemLift.StoreMachine
 import RjIsa.Logic.Cdna5.Auto.Wait
+import RjIsa.Logic.Cdna5.Auto.Branch
 import RjIsa.Logic.Export.Cdna5.Adapt
 
 /-!
@@ -26,7 +27,8 @@ namespace RjIsa.Logic.Cdna5.MemLift
 
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Logic
 open RjIsa.Logic.Examples.Cdna5 (Ready region exitTest_at execOf)
-open RjIsa.Logic.Cdna5.Auto (InstOkW postW PlainW ready_postW wait_postW pc_postW)
+open RjIsa.Logic.Cdna5.Auto (InstOkW postW PlainW ready_postW wait_postW pc_postW InstOkX BrOk brPost
+  ready_postX ready_brPost wait_brPost readCell_brPost brPost_of_ne brPost_of_eq brTarget_end pc_brTaken readCell_brPost)
 open RjIsa.Verify.MachineMem (Scripted DataOk)
 
 variable {inp : Inputs}
@@ -90,6 +92,11 @@ inductive MI where
   /-- A global store of `cnt` dwords from `v[R ..]` at SADDR `s[S:S+1]` plus the VGPR offset
   `v[V]` plus `ioff`, `v[V]` being `C` on every EXEC lane (`MI.cond`). -/
   | store (n cnt S V R : Nat) (ioff : BitVec 64) (C : BitVec 32)
+  /-- An issue whose writes `W s` may set EXEC, only removing lanes (`Auto.InstOkX`: CMPX). -/
+  | xalu (n : Nat) (W : WaveState cfg → List Write)
+  /-- `S_CBRANCH_EXECZ` of `n` words with SIMM16 `j` to the code's end (`Auto.BrOk`): taken, the
+  run ends. -/
+  | brz (n j : Nat)
 
 /-- A machine-level program. -/
 abbrev MProg := List MI
@@ -99,11 +106,15 @@ def MI.wave : MI → WaveState cfg → Bytes → WaveState cfg
   | .alu n W g, s, _ => postW s (W s) n g
   | .load n D cnt A, s, M => issuePost s (loadW M D cnt (A (readLoc s))) n
   | .store n .., s, _ => issuePost s [] n
+  | .xalu n W, s, _ => issuePost s (W s) n
+  | .brz n j, s, _ => brPost s n j
 
 /-- The bytes after the instruction. -/
 def MI.mem : MI → WaveState cfg → Bytes → Bytes
   | .alu .., _, M => M
   | .load .., _, M => M
+  | .xalu .., _, M => M
+  | .brz .., _, M => M
   | .store _ cnt S _ R ioff C, s, M =>
     storeMem M (execOf s) (stAddr s S C ioff).toNat (4 * cnt) (laneByte s R)
 
@@ -112,32 +123,62 @@ def MI.acc : MI → WaveState cfg → List DataAccess
   | .alu .., _ => []
   | .load _ _ cnt A, s => [⟨.read, A (readLoc s), 4 * cnt⟩]
   | .store _ cnt S _ _ ioff C, s => [⟨.write, stAddr s S C ioff, 4 * cnt⟩]
+  | .xalu .., _ => []
+  | .brz .., _ => []
 
 /-- The wait targets the instruction installs. -/
 def MI.target : MI → Option WaitTarget
   | .alu _ _ g => g
   | .load .. => none
   | .store .. => none
+  | .xalu .. => none
+  | .brz .. => none
 
 /-- The run-time condition of the instruction: a store's VGPR offset is `C` on every EXEC lane. -/
 def MI.cond : MI → WaveState cfg → Prop
   | .store _ _ _ V _ _ C, s => ∀ l < 32, (execOf s).getLsbD l = true → s.readCell (.vgpr V l) = C
   | _, _ => True
 
-/-- The exit state of a program. -/
+/-- The exit state of a program: a taken branch ends it. -/
 def mrun : MProg → WaveState cfg × Bytes → WaveState cfg × Bytes
   | [], x => x
-  | i :: P, (s, M) => mrun P (i.wave s M, i.mem s M)
+  | .alu n W g :: P, (s, M) => mrun P ((MI.alu n W g).wave s M, (MI.alu n W g).mem s M)
+  | .load n D cnt A :: P, (s, M) =>
+    mrun P ((MI.load n D cnt A).wave s M, (MI.load n D cnt A).mem s M)
+  | .store n cnt S V R ioff C :: P, (s, M) =>
+    mrun P ((MI.store n cnt S V R ioff C).wave s M, (MI.store n cnt S V R ioff C).mem s M)
+  | .xalu n W :: P, (s, M) => mrun P ((MI.xalu n W).wave s M, (MI.xalu n W).mem s M)
+  | .brz n j :: P, (s, M) => if execOf s = 0 then (brPost s n j, M) else mrun P (brPost s n j, M)
 
 /-- The data accesses of a program's run. -/
 def macc : MProg → WaveState cfg × Bytes → List DataAccess
   | [], _ => []
-  | i :: P, (s, M) => i.acc s ++ macc P (i.wave s M, i.mem s M)
+  | .alu n W g :: P, (s, M) =>
+    (MI.alu n W g).acc s ++ macc P ((MI.alu n W g).wave s M, (MI.alu n W g).mem s M)
+  | .load n D cnt A :: P, (s, M) =>
+    (MI.load n D cnt A).acc s ++
+      macc P ((MI.load n D cnt A).wave s M, (MI.load n D cnt A).mem s M)
+  | .store n cnt S V R ioff C :: P, (s, M) =>
+    (MI.store n cnt S V R ioff C).acc s ++
+      macc P ((MI.store n cnt S V R ioff C).wave s M, (MI.store n cnt S V R ioff C).mem s M)
+  | .xalu n W :: P, (s, M) =>
+    (MI.xalu n W).acc s ++ macc P ((MI.xalu n W).wave s M, (MI.xalu n W).mem s M)
+  | .brz n j :: P, (s, M) => if execOf s = 0 then [] else macc P (brPost s n j, M)
 
 /-- The run-time conditions of a program's run. -/
 def MCond : MProg → WaveState cfg × Bytes → Prop
   | [], _ => True
-  | i :: P, (s, M) => i.cond s ∧ MCond P (i.wave s M, i.mem s M)
+  | .alu n W g :: P, (s, M) =>
+    (MI.alu n W g).cond s ∧ MCond P ((MI.alu n W g).wave s M, (MI.alu n W g).mem s M)
+  | .load n D cnt A :: P, (s, M) =>
+    (MI.load n D cnt A).cond s ∧
+      MCond P ((MI.load n D cnt A).wave s M, (MI.load n D cnt A).mem s M)
+  | .store n cnt S V R ioff C :: P, (s, M) =>
+    (MI.store n cnt S V R ioff C).cond s ∧
+      MCond P ((MI.store n cnt S V R ioff C).wave s M, (MI.store n cnt S V R ioff C).mem s M)
+  | .xalu n W :: P, (s, M) =>
+    (MI.xalu n W).cond s ∧ MCond P ((MI.xalu n W).wave s M, (MI.xalu n W).mem s M)
+  | .brz n j :: P, (s, M) => execOf s = 0 ∨ MCond P (brPost s n j, M)
 
 /-- Every wait target the program installs is satisfied by the counters `w`. -/
 def TargetsOk (w : WaitCounters) : MProg → Prop
@@ -175,6 +216,8 @@ def MOk (b : BitVec 64) (code : Array (BitVec 32)) : Nat → MProg → Prop
   | k, .alu n W g :: P => InstOkW b code k n W g ∧ MOk b code (k + n) P
   | k, .load n D cnt A :: P => LoadOk b code k n D cnt A ∧ MOk b code (k + n) P
   | k, .store n cnt S V R ioff _ :: P => StoreAt b code k n cnt S V R ioff ∧ MOk b code (k + n) P
+  | k, .xalu n W :: P => InstOkX b code k n W ∧ MOk b code (k + n) P
+  | k, .brz n j :: P => BrOk b code k n j ∧ MOk b code (k + n) P
 
 /-! ## One issue-level step on the machine, with the script -/
 
@@ -370,6 +413,106 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hS.lt) hs]
     simp [Nat.ne_of_lt hS.lt]
 
+  | .xalu n W :: P, k, st, s, M, ⟨⟨hk, hI⟩, hP⟩, ⟨_, hT⟩, hJ, hpc, ⟨_, hcP⟩, hacc => by
+    obtain ⟨hpw, hsh, hst⟩ := hI s hJ.ready hpc
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
+      hJ.idle hJ.loaded
+    have hJ' : MInv inp b code w0 L u (issuePost s (W s) n) M :=
+      ⟨h2, by rw [h6]; exact hJ.mem, ready_postX n hJ.ready hpw hsh,
+        by rw [Auto.wait_issuePost]; exact hJ.wait, h3, h4, fun j => by rw [h7]; exact hJ.script j,
+        by rw [h5]; exact hJ.layout⟩
+    obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
+      (Examples.Cdna5.post_pc b _ n hpc) hcP
+      (fun a ha => hacc a (by simp only [macc, MI.acc, MI.wave, MI.mem]; exact ha))
+    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
+    rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hk) hs]
+    simp [Nat.ne_of_lt hk]
+  | .brz n j :: P, k, st, s, M, ⟨hB, hP⟩, ⟨_, hT⟩, hJ, hpc, hc, hacc => by
+    have hst := hB.2.2 s hJ.ready hpc
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
+      hJ.idle hJ.loaded
+    have hJ' : MInv inp b code w0 L u (brPost s n j) M :=
+      ⟨h2, by rw [h6]; exact hJ.mem, ready_brPost n j hJ.ready,
+        by rw [wait_brPost]; exact hJ.wait, h3, h4, fun j => by rw [h7]; exact hJ.script j,
+        by rw [h5]; exact hJ.layout⟩
+    have hex : (mregion b code.size Pr).exitTest (mmachine cfg Table.forms5 inp) st = false := by
+      rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hB.1) hs]
+      simp [Nat.ne_of_lt hB.1]
+    by_cases h0 : execOf s = 0
+    · have hpcT : (brPost s n j).pc = b + BitVec.ofNat 64 (4 * code.size) := by
+        rw [brPost_of_eq n j h0, pc_brTaken, brTarget_end hB hpc]
+      refine ⟨u, Reach.next hex h1 (Reach.of_ex ?_), ?_, ?_⟩
+      · rw [exitTest_m b code Pr h2, exitTest_at b code code.size hpcT (Nat.le_refl _) hs]
+        simp
+      · simp only [mrun, h0, ↓reduceIte]; exact h2
+      · simp only [mrun, h0, ↓reduceIte]; rw [h6]; exact hJ.mem
+    · have hpcN : (brPost s n j).pc = b + BitVec.ofNat 64 (4 * (k + n)) := by
+        rw [brPost_of_ne n j h0]; exact Examples.Cdna5.post_pc b _ n hpc
+      obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ' hpcN
+        (hc.resolve_left h0) (fun a ha => hacc a (by simp only [macc, h0, ↓reduceIte]; exact ha))
+      refine ⟨v, Reach.next hex h1 hv1, ?_, ?_⟩
+      · simp only [mrun, h0, ↓reduceIte]; exact hv2
+      · simp only [mrun, h0, ↓reduceIte]; exact hv3
+
+/-! ## Branches not taken
+
+`maccN` and `MCondN` follow every branch's fall-through: the accesses of a run are among them
+(`macc_sub`; a taken branch ends the run, with no more accesses), and their conditions give the
+run's (`mcond_of`; a taken branch needs none). -/
+
+/-- The accesses of a program's instructions, each branch not taken. -/
+def maccN : MProg → WaveState cfg × Bytes → List DataAccess
+  | [], _ => []
+  | .alu n W g :: P, (s, M) =>
+    (MI.alu n W g).acc s ++ maccN P ((MI.alu n W g).wave s M, (MI.alu n W g).mem s M)
+  | .load n D cnt A :: P, (s, M) =>
+    (MI.load n D cnt A).acc s ++
+      maccN P ((MI.load n D cnt A).wave s M, (MI.load n D cnt A).mem s M)
+  | .store n cnt S V R ioff C :: P, (s, M) =>
+    (MI.store n cnt S V R ioff C).acc s ++
+      maccN P ((MI.store n cnt S V R ioff C).wave s M, (MI.store n cnt S V R ioff C).mem s M)
+  | .xalu n W :: P, (s, M) =>
+    (MI.xalu n W).acc s ++ maccN P ((MI.xalu n W).wave s M, (MI.xalu n W).mem s M)
+  | .brz n _ :: P, (s, M) => maccN P (issuePost s [] n, M)
+
+/-- The run-time conditions of a program's instructions, each branch not taken. -/
+def MCondN : MProg → WaveState cfg × Bytes → Prop
+  | [], _ => True
+  | .alu n W g :: P, (s, M) =>
+    (MI.alu n W g).cond s ∧ MCondN P ((MI.alu n W g).wave s M, (MI.alu n W g).mem s M)
+  | .load n D cnt A :: P, (s, M) =>
+    (MI.load n D cnt A).cond s ∧
+      MCondN P ((MI.load n D cnt A).wave s M, (MI.load n D cnt A).mem s M)
+  | .store n cnt S V R ioff C :: P, (s, M) =>
+    (MI.store n cnt S V R ioff C).cond s ∧
+      MCondN P ((MI.store n cnt S V R ioff C).wave s M, (MI.store n cnt S V R ioff C).mem s M)
+  | .xalu n W :: P, (s, M) =>
+    (MI.xalu n W).cond s ∧ MCondN P ((MI.xalu n W).wave s M, (MI.xalu n W).mem s M)
+  | .brz n _ :: P, (s, M) => MCondN P (issuePost s [] n, M)
+
+theorem macc_sub : ∀ (P : MProg) (x : WaveState cfg × Bytes) {a : DataAccess},
+    a ∈ macc P x → a ∈ maccN P x
+  | [], _, _, h => h
+  | .alu .. :: P, (s, M), _, h | .load .. :: P, (s, M), _, h | .store .. :: P, (s, M), _, h
+  | .xalu .. :: P, (s, M), _, h => by
+    simp only [macc, maccN, List.mem_append] at h ⊢
+    exact h.imp id (macc_sub P _)
+  | .brz n j :: P, (s, M), _, h => by
+    simp only [macc] at h
+    by_cases h0 : execOf s = 0
+    · simp [h0] at h
+    · simp only [h0, ↓reduceIte, brPost_of_ne n j h0] at h
+      exact macc_sub P _ h
+
+theorem mcond_of : ∀ (P : MProg) (x : WaveState cfg × Bytes), MCondN P x → MCond P x
+  | [], _, h => h
+  | .alu .. :: P, (s, M), h | .load .. :: P, (s, M), h | .store .. :: P, (s, M), h
+  | .xalu .. :: P, (s, M), h => ⟨h.1, mcond_of P _ h.2⟩
+  | .brz n j :: P, (s, M), h => by
+    by_cases h0 : execOf s = 0
+    · exact .inl h0
+    · exact .inr (by rw [brPost_of_ne n j h0]; exact mcond_of P _ h)
+
 /-! ## Frame -/
 
 /-- Every instruction of the program writes inside the footprint `W`. -/
@@ -379,6 +522,9 @@ def MFpOk (W : Cell → Bool) : MProg → Prop
     MFpOk W P
   | .load _ D cnt _ :: P => (∀ i < cnt, W (.sgpr (D + i)) = true) ∧ MFpOk W P
   | .store .. :: P => MFpOk W P
+  | .xalu _ f :: P => (∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (f s)) ∧
+    MFpOk W P
+  | .brz .. :: P => MFpOk W P
 
 theorem writeSet_loadW (f : Bytes) (D n : Nat) (A : BitVec 64) {x : Cell}
     (h : Loc.cell x ∈ writeSet (loadW f D n A)) : ∃ i < n, x = .sgpr (D + i) := by
@@ -420,5 +566,16 @@ theorem mrun_frame {W : Cell → Bool} (hpc : W .pcLo = true ∧ W .pcHi = true)
     rw [mrun_frame hpc P _ _ hP x hx]
     exact readCell_issuePost_of s [] n (by simp [writeSet]) (Export.Cdna5.ne_of_footprint hx hpc.1)
       (Export.Cdna5.ne_of_footprint hx hpc.2)
+  | .xalu n f :: P, s, M, ⟨hf, hP⟩, x, hx => by
+    show (mrun P (issuePost s (f s) n, M)).1.readCell x = _
+    rw [mrun_frame hpc P _ M hP x hx]
+    exact readCell_issuePost_of s (f s) n (hf s x hx) (Export.Cdna5.ne_of_footprint hx hpc.1)
+      (Export.Cdna5.ne_of_footprint hx hpc.2)
+  | .brz n j :: P, s, M, hP, x, hx => by
+    have h := readCell_brPost s n j (Export.Cdna5.ne_of_footprint hx hpc.1)
+      (Export.Cdna5.ne_of_footprint hx hpc.2)
+    by_cases h0 : execOf s = 0
+    · simp only [mrun, h0, ↓reduceIte]; exact h
+    · simp only [mrun, h0, ↓reduceIte]; rw [mrun_frame hpc P _ M hP x hx]; exact h
 
 end RjIsa.Logic.Cdna5.MemLift

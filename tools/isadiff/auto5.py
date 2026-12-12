@@ -363,7 +363,7 @@ def vopd(where, v, common):
             [("v", rx), ("v", ry)])
 
 
-def family(i, asm, tag):
+def family(i, asm, tag, allow_x=False):
     """(writes term, InstOk proof text, written cells) of one described instruction: a written
     cell is ("v", r) for VGPR r, ("s", k) for SGPR k, ("status",) for SCC, ("vcclo",) and
     ("vcchi",) for VCC."""
@@ -398,7 +398,7 @@ def family(i, asm, tag):
     if shape == "cndmask":
         return cndmask(where, entry, v, common)
     if shape == "cmp":
-        return compare(where, entry, v, common)
+        return compare(where, entry, v, common, allow_x)
     if shape == "carry":
         return carry(where, entry, v, common)
     if shape == "readfirstlane":
@@ -517,10 +517,18 @@ MIRROR_K = {
                  ("gt", "greater"), ("ge", "greaterEqual"))
     for t in ("u", "i")
 }
+MIRROR_K.update({
+    f"rj_arith_v_cmpx_{p}_{t}32_w32": (f"mirrorKx_{p}_{t}32",
+                                       f"icmp {'true' if t == 'i' else 'false'} .{q}")
+    for p, q in (("eq", "equal"), ("ne", "notEqual"), ("lt", "less"), ("le", "lessEqual"),
+                 ("gt", "greater"), ("ge", "greaterEqual"))
+    for t in ("u", "i")
+})
 
 
-def compare(where, entry, v, common):
-    """A 32-bit integer compare (`instOk_cmp`): VOPC commits to VCC, VOP3 to an SGPR."""
+def compare(where, entry, v, common, allow_x=False):
+    """A 32-bit integer compare (`instOk_cmp`): VOPC commits to VCC, VOP3 to an SGPR. With
+    `allow_x` (a memory program, `MI.xalu`) a VOPC CMPX commits to EXEC (`instOkX_cmpx`)."""
     c = v.get("cmp") or {}
     if v.get("modpath"):
         raise Fail(f"{where}: DPP/SDWA encoding (modifier path); the compare family takes the "
@@ -533,8 +541,8 @@ def compare(where, entry, v, common):
                    "integer compares")
     if c.get("constant"):
         raise Fail(f"{where}: constant predicate (V_CMP_F/T reads no source)")
-    if c.get("commit") == "exec":
-        raise Fail(f"{where}: CMPX commits EXEC (not a plain issue)")
+    if c.get("commit") == "exec" and not allow_x:
+        raise Fail(f"{where}: CMPX commits EXEC (not a plain issue; memory programs take it)")
     if entry not in MIRROR_K:
         raise Fail(f"{where}: no compare mirror lemma for {entry} (the family takes the 32-bit "
                    "integer EQ/NE/LT/LE/GT/GE entries)")
@@ -551,7 +559,9 @@ def compare(where, entry, v, common):
                        "outside the family)")
         x, hi, pc, cells = f"(.sgpr {k})", "false", "(commitIs_sdst _ rfl (by decide))", [("s", k)]
     else:
-        raise Fail(f"{where}: CMPX commits EXEC (not a plain issue)")
+        return (f"(wCmpx ({pred}) {a[0]} {b[0]})",
+                f"instOkX_cmpx {common} rfl rfl rfl {lem} (by body_rfl) (by decide) {a[1]} "
+                f"{b[1]} (commitX_exec _ rfl _)", [("execlo",), ("exechi",)])
     return (f"(wCmp {x} {hi} ({pred}) {a[0]} {b[0]})",
             f"instOk_cmp {common} rfl rfl rfl {lem} (by body_rfl) (by decide) {a[1]} {b[1]} {pc} "
             "(by decide)", cells)
@@ -631,6 +641,8 @@ def ssrc_term(o):
         return f"(.sgpr {o['ssrc']})", "(sSrc_sgpr (by decide))"
     if o["sconst"] is not None:
         return f"(.const {bv(o['sconst'])})", "(sSrc_const fun _ => rfl)"
+    if o.get("execlo"):
+        return "(.execLo)", "(sSrc_execLo (by decide))"
     return None
 
 
@@ -886,11 +898,15 @@ def footprint(tag, cells):
         text += "  | .vccLo => true\n"
     if "vcchi" in vcc:
         text += "  | .vccHi => true\n"
+    if ("execlo",) in cells:
+        text += "  | .execLo | .execHi => true\n"
     return text + "  | _ => false\n"
 
 
-CELL_TEXT = {"status": ".status", "vcclo": ".vccLo", "vcchi": ".vccHi"}
-CELL_NAME = {"status": "SCC", "vcclo": "VCC_LO", "vcchi": "VCC_HI"}
+CELL_TEXT = {"status": ".status", "vcclo": ".vccLo", "vcchi": ".vccHi", "execlo": ".execLo",
+             "exechi": ".execHi"}
+CELL_NAME = {"status": "SCC", "vcclo": "VCC_LO", "vcchi": "VCC_HI", "execlo": "EXEC_LO",
+             "exechi": "EXEC_HI"}
 
 
 def cell_text(c):
@@ -979,6 +995,13 @@ def mem_side(desc, lines, tag, code, insts):
                      "rfl rfl")
             items.append(f".store {n} {m['cnt']} {m['S']} {m['V']} {m['R']} {m['ioff']} {m['C']}")
             oks.append(f"{name} b")
+        elif m and m["kind"] == "brz":
+            j = m["j"]
+            stmt = f"BrOk b {code} {k} {n} {j}"
+            proof = (f"brOk_of {d} (by decide) (by decide) (by decide) (by rfl) rfl (by decide) "
+                     "(bodyRun_brz rfl (by decide) rfl rfl)")
+            items.append(f".brz {n} {j}")
+            oks.append(f"{name} b")
         else:
             wt = wait_inst(i)
             if wt:
@@ -988,12 +1011,18 @@ def mem_side(desc, lines, tag, code, insts):
                 oks.append(f"{name} b")
                 fps.append("nw_wNone")
             else:
-                w, proof, cs = family(i, asm, tag)
+                w, proof, cs = family(i, asm, tag, allow_x=True)
                 cells.update(cs)
-                stmt = f"InstOk b {code} {k} {n} {w}"
-                items.append(f".alu {n} {w} none")
-                oks.append(f"({name} b).w")
-                fps.append(f"nw_{'wNone' if w == 'wNone' else w.split()[0][1:]}{nw_args(w)}")
+                if w.startswith("(wCmpx "):
+                    stmt = f"InstOkX b {code} {k} {n} {w}"
+                    items.append(f".xalu {n} {w}")
+                    oks.append(f"{name} b")
+                    fps.append("nw_wCmpx rfl rfl _ _ _")
+                else:
+                    stmt = f"InstOk b {code} {k} {n} {w}"
+                    items.append(f".alu {n} {w} none")
+                    oks.append(f"({name} b).w")
+                    fps.append(f"nw_{'wNone' if w == 'wNone' else w.split()[0][1:]}{nw_args(w)}")
         thms.append(f"/-- `{asm}` (class {i.get('cls')}) -/\n"
                     f"theorem {name} (b : BitVec 64) :\n{fill(stmt + ' :=', 4, 6)}\n"
                     f"{fill(proof)}\n")
@@ -1066,6 +1095,23 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     lw = {1: "loadW_one", 2: "loadW_two", 3: "loadW_three", 4: "loadW_four"}
     facts = ["readCell_postW_eq", "execOf_postW", "cellAfter_word", "MemLift.okWrite_sgpr"] + \
         [lw[c] for c in sorted(loads)]
+    br = any(i.startswith(".brz") for i in i_old + i_new)
+    if br:
+        for side in ("old", "new"):
+            kinds = [i["kind"] for i in mp[side]]
+            if kinds.count("brz") != 1:
+                raise Fail(f"compare memory: the {side} side has {kinds.count('brz')} "
+                           "S_CBRANCH_EXECZ; the generated comparison takes one on each side")
+            if "store" in kinds[:kinds.index("brz")]:
+                raise Fail(f"compare memory: a {side} store before the branch (the taken "
+                           "branches' bytes would differ from the entry's)")
+        if rs or xs:
+            raise Fail("compare memory: a branch with compared live-out registers (the "
+                       "generated comparison takes the bytes only)")
+    if br or any(i.startswith(".xalu") for i in i_old + i_new):
+        facts += ["cellAfter_wCmpx", "execOf_wCmpx", "getElem_cmpMask", "getElem_permWr"]
+    if br:
+        facts.append("brPost_of_ne")
     facts_text = "\n".join(f"  have e{j} := @{f}" for j, f in enumerate(facts))
     sat = "[" + ", ".join(f"({r}, 0x{v:x}#32)" for r, v in mp["sat"]) + "]"
     unf = "oldProg, newProg, mrun, MI.wave, MI.mem, sA"
@@ -1080,8 +1126,9 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
                 f"{fill('⟨' + ''.join(p + ', ' for p in fps) + 'trivial⟩' if fps else 'trivial')}\n")
 
     def acc(tag, insts, other):
-        head = (f"  case acc{other} =>\n    intro s M _ a ha\n"
-                f"    simp only [{tag}Prog, macc, mrun, MI.acc, MI.wave, MI.mem, List.mem_append,\n"
+        head = (f"  case acc{other} =>\n    intro s M _ a ha\n" +
+                ("    replace ha := macc_sub _ _ ha\n" if br else "") +
+                f"    simp only [{tag}Prog, {'maccN' if br else 'macc'}, mrun, MI.acc, MI.wave, MI.mem, List.mem_append,\n"
                 "      List.mem_singleton, List.mem_cons, List.mem_nil_iff, or_false, false_or,\n"
                 "      List.nil_append, List.append_nil] at ha\n")
         if not insts:
@@ -1091,8 +1138,9 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
                        "    all_goals (simp only [accesses, stAddr, sA]; lane_simp)\n")
 
     def cond(tag, other):
-        return (f"  case c{other} =>\n    intro s M _\n"
-                f"    (simp only [{tag}Prog, MCond, MI.cond, mrun, MI.wave, MI.mem, sA, true_and,\n"
+        return (f"  case c{other} =>\n    intro s M _\n" +
+                ("    apply mcond_of\n" if br else "") +
+                f"    (simp only [{tag}Prog, {'MCondN' if br else 'MCond'}, MI.cond, mrun, MI.wave, MI.mem, sA, true_and,\n"
                 "      and_true]) <;> lane_simp\n")
 
     if rs:
@@ -1137,7 +1185,13 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
                 f"{p}· -- memory/store{j}/data\n{p}  {data}\n"
                 f"{p}  all_goals (revert he; mem_equiv)\n")
 
-    mem = (f"  case mem =>\n    intro s M _ {hin}\n{shifts}    simp only [{unf}]\n" +
+    # With a branch on each side (`ite_snd_eq`): both taken keep the entry's bytes, one taken
+    # without the other contradicts the equal EXEC masks, both not taken compare the stores.
+    brs = ("    refine ite_snd_eq (fun _ _ => rfl) ?_ ?_ fun h₁ h₂ => ?_\n"
+           "    · -- memory/branch\n      branch_equiv\n"
+           "    · -- memory/branch\n      branch_equiv\n"
+           "    rw [brPost_of_ne _ _ h₁, brPost_of_ne _ _ h₂]\n    clear h₁ h₂\n") if br else ""
+    mem = (f"  case mem =>\n    intro s M _ {hin}\n{shifts}    simp only [{unf}]\n{brs}" +
            (f"    {stores(len(so), 4)}" if so else ""))
     doc = "\n".join([
         f"# Automated proof: {entry['title']}", "",

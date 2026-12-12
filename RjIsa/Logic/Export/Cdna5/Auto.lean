@@ -156,4 +156,6 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr247220_fi_vss_f64_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_fi_vss_f64_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr247220_x16_fi_bc_vss_f64_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_x16_fi_bc_vss_f64_gisel
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr247220_x16_convergent_gisel
+import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_x16_convergent_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Smoke

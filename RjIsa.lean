@@ -210,6 +210,8 @@ import RjIsa.Logic.Export.Cdna5.Gen
 import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlane16_uniform
 import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlanex16_uniform
 -- export5:end
+import RjIsa.Logic.Cdna5.Auto.Branch
+import RjIsa.Logic.Cdna5.Auto.Cmpx
 import RjIsa.Logic.Cdna5.Auto.Step
 import RjIsa.Logic.Cdna5.Auto.Vint
 import RjIsa.Logic.Cdna5.Auto.Perm
@@ -362,6 +364,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_inflight_load
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_permlane_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr247220_fi_vss_f64_gisel
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr247220_x16_convergent_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr247220_x16_fi_bc_vss_f64_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_bfe_i32_arg_imm_arg_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_bfe_i32_offset_72_width_8
@@ -380,6 +383,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_v_bfe_u32_offset_72_width_8_gi
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_fi_vss_f64_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_permlane16_uniform
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_permlanex16_uniform
+import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_x16_convergent_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Pr247220_x16_fi_bc_vss_f64_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Pr251310_bfe_i32_arg_imm_arg_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Pr251310_bfe_i32_offset_72_width_8

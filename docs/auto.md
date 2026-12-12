@@ -442,7 +442,7 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 79 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 80 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
@@ -450,6 +450,8 @@ The excluded VINT classes, by shape and reason:
   and `v_permlanex16_b32_vss_fi_bc_f64`, `oracle/isadiff/cdna5/pr247220/`). Their two sides read
   different undefined lanes outside EXEC, and they prove the refinement goal `goalU`
   ("Undefined inactive lanes");
+* the GlobalISel `v_permlanex16_convergent` region of that run (`pr247220/x16_convergent_gisel`),
+  a memory goal across `S_CBRANCH_EXECZ` ("Branches and CMPX in memory programs");
 * the 14 #251310 regions ("PR #251310" below);
 * 61 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
@@ -486,6 +488,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Pr247220_permlanex16_uniform` | the same with `v_permlanex16_b32` | lane op, VOP3, lengths differ | PROVED | 15.8 s |
 | `Pr247220_fi_vss_f64_gisel` | two `v_permlane16_b32 ... op_sel:[1,0]` (FI) of `v2`, `v3` → of `v0`, `v1` after moves of `s2`, `s3` (kernel, prefetch in flight) | PERMLANE16 with FI, undefined inactive lanes (`goalU`) | PROVED (refinement over undefined inactive lanes) | 49.6 s |
 | `Pr247220_x16_fi_bc_vss_f64_gisel` | the same with `v_permlanex16_b32 ... op_sel:[1,1]` (FI, BOUND_CTRL) | PERMLANEX16 with FI and BOUND_CTRL, undefined inactive lanes (`goalU`) | PROVED (refinement over undefined inactive lanes) | 50.0 s |
+| `Pr247220_x16_convergent_gisel` | `s_load_b96; ...; v_permlanex16_b32 v1, v1, s1, s2; v_cmpx_eq_u32 0, v0; s_cbranch_execz <end>; s_load_b64; ...; global_store_b32 v0, v1` → the permlane dropped, the loads after the branch, `global_store_b32 v1, v0` (rj_isa_diff's merged region) | memory goal with CMPX, `S_CBRANCH_EXECZ` to the end, EXEC_LO as an SALU source | PROVED | 55.7 s |
 | `Corpus_add_reassoc` | `v_add_nc_u32 v0, s0, v0; v_add_nc_u32 v0, s1, v0` → s1 first | VINT, associativity | PROVED | 26.2 s |
 | `Corpus_add_vop3` | `v_add_nc_u32_e32 v0, v1, v0` → `_e64` | VINT, 64-bit (VOP3) encoding | PROVED | 11.6 s |
 | `Corpus_and_commute` | `v_and_b32_e32 v0, 1, v0` → `v_and_b32_e64 v0, v0, 1` | VINT, inline constant, VOP3 | PROVED | 11.9 s |
@@ -630,7 +633,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twenty-one pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twenty-two pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -656,9 +659,10 @@ family:
 | `Neg_mem_store_data` | memory: `mem_store_kernarg`, the new side stores `v2` for `v0` | LOCAL_MISMATCH (1065 cases) | `FAILED compare memory/store1/data`: `exec[l] → v0[l] = v2[l]` |
 | `Neg_mem_load_offset` | memory: `mem_load_offsets`, the new side stores `s7` (offset 12) for `s6` (offset 8) | LOCAL_MISMATCH (1082 cases) | `FAILED compare memory/store1/data`: `exec[l] → wordOf M (smemAddr s0 s1 0 + 8) = wordOf M (smemAddr s0 s1 0 + 12)` |
 | `Neg_mem_load_b32` | memory: `mem_load_b32`, the new side moves `s5` to `v2` and `s4` to `v3` (the dwords swapped) | LOCAL_MISMATCH (1080 cases) | `FAILED compare v2 lane l`: `exec[l] → wordOf M (smemAddr s0 s1 16) = wordOf M (smemAddr s0 s1 16 + 4)` |
+| `Neg_br_cmpx_ne` | branch: `Pr247220_x16_convergent_gisel`, the new side's `v_cmpx_eq_u32 0, v0` is `v_cmpx_ne_u32` | LOCAL_MISMATCH (520 cases) | `FAILED compare memory/branch`: `cmpMask ... icmp .equal 0 (0x3ff &&& v0) = 0 → cmpMask ... icmp .notEqual ... ≠ 0 → False` |
 
 Each is a pair of its own (`corpus/neg_*.json`, through `auto5_corpus.py` like the corpus); each
-failing proof elaborates in 9-32 s.
+failing proof elaborates in 9-56 s.
 
 * **How it runs.** `auto5.py negative` checks the rj_isa_diff verdict in each case's
   `results.json`. It then writes the goal and proof that the exporter and generator would write if
@@ -967,7 +971,8 @@ It refuses, with the reason: any other memory instruction (`s_buffer_*`, `global
 buffer, scratch, LDS, atomics, ...); a load after a store on the same side (it may read the
 stored bytes); an address read from an SGPR that an ALU instruction of the region wrote (the
 accesses are terms of the entry registers and the loaded bytes); a store whose offset VGPR is not
-such a constant; a write of EXEC; `s_getpc`/`s_setpc`/`s_swappc`. Memory in flight at the entry
+such a constant; a write of EXEC other than a VOPC CMPX; a branch other than `S_CBRANCH_EXECZ` to
+the region's end ("Branches and CMPX in memory programs"); `s_getpc`/`s_setpc`/`s_swappc`. Memory in flight at the entry
 is taken by the in-flight rule (`pending_inflight`, "Memory in flight at the entry"), whose
 refusals stand.
 
@@ -1067,6 +1072,51 @@ functions fail the exact goal (FI reads `v2` on old, `v0` on new, outside EXEC);
 `goalU` ("Undefined inactive lanes"). The 2 `v_permlanex16_convergent` functions are not tested:
 rj_isa_diff's region r0 is INCONCLUSIVE (VGPR liveness differs at the region exit, old-only `v1`).
 
+## Branches and CMPX in memory programs
+
+rj_isa_diff cuts a function at block boundaries. Where a cut has no register mapping
+(INCONCLUSIVE_MAPPING: the live registers differ there, and it does not guess a renaming), its
+planner merges the region forward with the next one across the branch (on by default,
+`--no-merge-unmapped` turns it off; `docs/reference.md`, "Merged regions", in rocjitsu). For
+`v_permlanex16_convergent` (#247220) the old side computes the permlane before
+`s_cbranch_execz`, the new side drops it and loads its value after the branch: the merged region
+runs from the first changed instruction to the store, and the branch's target on each side is
+the region's end, its only exit.
+
+A memory program (`MProg`, `RjIsa/Logic/Cdna5/MemLift/Prog.lean`) takes two more items:
+
+* **`MI.xalu n W`**, an issue whose writes `W s` may set EXEC words and that only removes lanes
+  from EXEC (`InstOkX`, `XPlainW`, `Shrinks`; `RjIsa/Logic/Cdna5/Auto/Branch.lean`). It keeps
+  `Ready` (`ready_postX`: EXEC stays inside the VGPR write mask). A 32-bit integer VOPC CMPX is
+  one (`instOkX_cmpx`, `wCmpx`, `RjIsa/Logic/Cdna5/Auto/Cmpx.lean`): its mask is the compare's
+  lanes of EXEC, committed to EXEC_LO, EXEC_HI kept. A store after it writes the lanes of the
+  EXEC of its own issue (`storeMem` reads `execOf` there).
+* **`MI.brz n j`**, `S_CBRANCH_EXECZ` with SIMM16 `j` whose target is the code's end (`BrOk`,
+  `brOk_of`, `bodyRun_brz`). Its step (`step_brz`, through `issue_alu_pc`: `issue_alu` with a PC
+  write) is `brPost`: when EXEC is zero the PC is the target, otherwise the plain issue of
+  nothing. `mrun` ends a run at a taken branch (`if execOf s = 0`), `macc` lists no more
+  accesses and `MCond` asks for no more conditions there; `mrun_reach` runs the machine to the
+  exit in both cases.
+
+The generated proof (`auto5.py`, `mem_side`, `mem_proof_module`) takes one branch on each side,
+no store before it, and no compared live-out register (the convergent region has none; it
+compares the bytes):
+
+* the accesses and conditions are those of every instruction, each branch not taken (`maccN`,
+  `MCondN`; `macc_sub`, `mcond_of`);
+* the bytes split four ways (`ite_snd_eq`): both branches taken keep the entry's bytes; one
+  taken without the other contradicts the two EXEC masks at the branches, which `lane_simp`
+  shows equal (`branch_equiv`, the `memory/branch` cases; the negative `Neg_br_cmpx_ne`
+  fails there); neither taken rewrites the branches away (`brPost_of_ne`) and compares the
+  stores as before.
+
+`s_mov_b32 sN, exec_lo` is an SALU move of the source `SrcK.execLo` (`sSrc_execLo`,
+`execlo` in `Describe`). The proof also uses `cellAfter_wCmpx`, `execOf_wCmpx` and the
+`getElem` forms of the compare mask and of the permlane's written lanes (`getElem_cmpMask`,
+`getElem_permWr`): under a bound in context `simp` reads bits as `x[l]`. That is how the
+convergent pair's data closes: a no-FI PERMLANEX16 writes lane `l` only when EXEC holds `l` and
+its source lane, where `v1` is the loaded value; the store's lanes are inside EXEC.
+
 ## Undefined inactive lanes
 
 rj_isa_diff's contract lists in `vgpr_undef_inactive_old` the VGPRs whose lanes outside the entry
@@ -1149,8 +1199,9 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   modifier word except `V_BITOP3_B32`'s table (CLAMP, ABS/NEG and OP_SEL change the lane
   function).
 * **Compare, select and carry.** The compare family takes the 32-bit integer compares; 16- and
-  64-bit sources, `V_CMP_CLASS_*`, the constant predicates and every CMPX (its commit writes
-  EXEC, which a plain issue may not) are refused. A VOP3 mask destination must be an SGPR
+  64-bit sources, `V_CMP_CLASS_*`, the constant predicates and CMPX outside memory programs (its
+  commit writes EXEC, which a plain issue may not; a memory program takes it, `MI.xalu`) are
+  refused. A VOP3 mask destination must be an SGPR
   s0-s101: VCC_LO as a VOP3 `sdst` is not taken (`sdstOf?`). The carry family takes no CLAMP.
   DPP/SDWA encodings of all three are refused.
 * **`V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`.** Their selectors are per-lane VGPRs;
@@ -1228,7 +1279,8 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   also in the corpus with each VOPD pair written as two `v_mov_b32_e32` (`pr247220_*_split`).
 * **SCTRL.** Bodies that are empty and have no destination (`s_delay_alu`, `s_wait_alu`,
   `s_wait_xcnt`), and the waits with a target ("Waits in the region"). Not taken: the other
-  SCTRL bodies (sleeps, barriers, branches, `s_wait_event`, traps). The older corpus functions
+  SCTRL bodies (sleeps, barriers, branches other than `S_CBRANCH_EXECZ` to the end of a memory
+  program, `s_wait_event`, traps). The older corpus functions
   have no wait prologue; `wait_permlane_sel` and `wait_inflight_load` wait.
 * **Loads in flight.** Only the loads of `INFLIGHT_LOADS`, with the same operations listed on
   both sides in the same order (by asm; the PCs may differ).
@@ -1236,8 +1288,10 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   ("Memory in the region"); no load after a store on the same side; stores pair in order. The
   goal assumes that neither side faults, and states no `inputs`, `frame` or keep-inactive
   clause.
-* **Branches, loops.** These are out of scope. Neither the plain issue step nor straight-line
-  runs cover them.
+* **Branches, loops.** Only `S_CBRANCH_EXECZ` to the region's end, in a memory program, one on
+  each side, with no store before it and no compared live-out register ("Branches and CMPX in
+  memory programs"). Loops, backward branches, branches to elsewhere and the issue-level goals'
+  regions are not covered.
 * **Live-outs.** The VGPR lanes, SGPRs s0-s101, VCC_LO/VCC_HI and SCC that the contract lists as
   live-out and a side writes are compared (`lane_equiv`, `cell_equiv`); the contract's MODE must
   select VGPR-MSB bank 0 (MODE[19:12] = 0). The V6 kernels read written scalar live-outs only
