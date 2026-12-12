@@ -442,21 +442,22 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 76 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 77 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
 * the 14 #251310 regions ("PR #251310" below);
-* 60 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
+* 61 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
   carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), four
   the VOPD family, four PERMLANE16/X16 with FI or BOUND_CTRL (two with constant selectors), two
-  the wait layer (waits under `Pre`, and a scalar load in flight under `PreWait`), and six the
+  the wait layer (waits under `Pre`, and a scalar load in flight under `PreWait`), and seven the
   memory goal (scalar loads and global stores, one with a load in flight at the entry, one
-  reading a dword through two offsets of one base, "Memory in the region"). A corpus
+  reading a dword through two offsets of one base, one `s_load_b32` against `s_load_b64`,
+  "Memory in the region"). A corpus
   function returns `v0`, so its SALU and mask results reach `v0` through a move or a select; the
   region rj_isa_diff picks may still end at the SGPR, VCC or SCC write, and those cells are then
   live-outs (column "covers"). Seven exercise the constant-selector permlane, `S_MOVK_I32` and
@@ -538,6 +539,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_mem_two_loads_store` | `s_load_b64 s[4:5], s[0:1], 0x0; s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal: a loaded dword stored through a loaded pointer | PROVED | 31.6 s |
 | `Corpus_mem_inflight_store` | `s_load_b64 s[4:5], ...` and `s_setreg_imm32_b32` before the region; `s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal with a load in flight at the entry (destinations s4, s5, read after the wait); MODE 0x020000f0 (`msb_of_mode`) | PROVED | 31.7 s |
 | `Corpus_mem_load_offsets` | `s_load_b96 s[4:6], s[0:1], 0x8; s_load_b64 s[8:9], s[0:1], 0x0; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[8:9]` → `s_load_b128 s[4:7], s[0:1], 0x0; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s6; global_store_b32 v1, v2, s[4:5]` | memory goal: the dword at offset 8 read by a load at 8 and as the third dword of a load at 0 (`smemAddr_toNat_shift`) | PROVED | 33.2 s |
+| `Corpus_mem_load_b32` | `s_load_b32 s4, s[0:1], 0x10; s_load_b32 s5, s[0:1], 0x14` → `s_load_b64 s[4:5], s[0:1], 0x10` (then, outside the region, the pointer load, the wait, the moves and a `global_store_b64`) | memory goal: two `s_load_b32` (one KMcnt token each, `kmTok`) against one `s_load_b64` (two), `s4`, `s5` live out; the dword at 20 through `smemAddr_toNat_shift` | PROVED | 9.1 s |
 | `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | PROVED | 27.5 s |
 
 ### PR #251310
@@ -622,7 +624,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of nineteen pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twenty pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -646,6 +648,7 @@ family:
 | `Neg_vfp_add_sub` | VFP: `vfp_add_vop3`, the new side subtracts: `v_sub_f32_e64 v0, v0, v1` | LOCAL_MISMATCH (1289 cases) | `FAILED compare v0 lane l`: `... vfpLane rj_arith_v_add_f32_w32_gfx1250 ... = ... vfpLane rj_arith_v_sub_f32_w32_gfx1250 ...` |
 | `Neg_mem_store_data` | memory: `mem_store_kernarg`, the new side stores `v2` for `v0` | LOCAL_MISMATCH (1065 cases) | `FAILED compare memory/store1/data`: `exec[l] → v0[l] = v2[l]` |
 | `Neg_mem_load_offset` | memory: `mem_load_offsets`, the new side stores `s7` (offset 12) for `s6` (offset 8) | LOCAL_MISMATCH (1082 cases) | `FAILED compare memory/store1/data`: `exec[l] → wordOf M (smemAddr s0 s1 0 + 8) = wordOf M (smemAddr s0 s1 0 + 12)` |
+| `Neg_mem_load_b32` | memory: `mem_load_b32`, the new side moves `s5` to `v2` and `s4` to `v3` (the dwords swapped) | LOCAL_MISMATCH (1080 cases) | `FAILED compare v2 lane l`: `exec[l] → wordOf M (smemAddr s0 s1 16) = wordOf M (smemAddr s0 s1 16 + 4)` |
 
 Each is a pair of its own (`corpus/neg_*.json`, through `auto5_corpus.py` like the corpus); each
 failing proof elaborates in 9-32 s.
@@ -946,7 +949,8 @@ a goal on the gfx1250 wave machine with memory (`RjIsa/Logic/Export/Cdna5/Mem.le
 an issue-level goal. The export (`mem_plan` in `export_lean.py`) takes:
 
 * scalar loads `s_load_b32/b64/b96/b128 sD, s[B:B+1], OFF`: an immediate offset, no SOFFSET, no
-  modifier but `nv`;
+  modifier but `nv` (`s_load_b32` takes one KMcnt token, the wider loads two; `LoadOk` takes
+  either, `kmTok`);
 * global stores `global_store_b32/b64 vV, vR, s[S:S+1] [offset:X]` (SADDR, a VGPR offset) whose
   offset VGPR `vV` a move of the region sets to a constant (`v_mov_b32 vV, C`, either VOPD
   half): the store has one address on every EXEC lane;
@@ -997,7 +1001,8 @@ The goal module's note and the status file's `assume` repeat these assumptions p
 
 **The machine layer** (`RjIsa/Logic/Cdna5/MemLift/`). `machine_step_sload`: a scalar load writes
 `s[D ..]` with the little-endian dwords (`wordOf`) of the backing at its address; the counters
-come back (KMcnt acquired, released at the completion). `machine_step_gstore`: under VGPR-MSB
+come back (KMcnt acquired, once for `s_load_b32` and twice for the wider loads, and released at
+the completion: `kmcnt_roundtrip`). `machine_step_gstore`: under VGPR-MSB
 mode 0, with the VGPR offset `C` on every EXEC lane and the bytes in bounds on a data page, a
 global store writes each EXEC lane's data bytes at `gAddr5`, lane by lane (`storeMem`, a fold
 over the EXEC lanes); `storeMem_congr`: equal EXEC, address and lane bytes give equal memory.

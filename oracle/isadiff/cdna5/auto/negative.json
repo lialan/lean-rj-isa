@@ -189,6 +189,16 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mem_load_offset.json (corpus pair mem_load_offsets with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_mem_load_b32",
+   "region": "r0",
+   "module": "Neg_mem_load_b32",
+   "mutates": "mem_load_b32",
+   "title": "negative neg_mem_load_b32 (gfx1250): memory: swapped dwords: against the two s_load_b32, the new side stores the dwords at offsets 20 and 16 (s5, s4) for 16 and 20",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mem_load_b32.json (corpus pair mem_load_b32 with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
   }
  ],
  "waits": [

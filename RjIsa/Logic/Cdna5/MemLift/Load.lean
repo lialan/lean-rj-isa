@@ -176,7 +176,36 @@ theorem formRequest_memForm {name : String} {b : Mem.Cdna5.MemFn} {i : Cdna5.Ins
   simp only [Mem.Cdna5.formRequest, Mem.Cdna5.formBody, Mem.Cdna5.memForm, Option.map_some,
     Option.bind_some, Mem.Cdna5.runBodyOn, hb]
 
-theorem kmcnt_roundtrip (w : WaitCounters) (hk : w.kmcnt.toNat < 30) (hl : w.lgkmcnt.toNat < 62) :
+/-- The tokens of a scalar load as `Mem.Cdna5.Issue.metaOf` gives them: KMcnt once
+(`s_load_b32`) or twice (`s_load_b64` and wider). -/
+def kmTok (t : List WaitCounterType) : Bool :=
+  t == [.kmcnt] || t == [.kmcnt, .kmcnt]
+
+theorem kmTok_cases {t : List WaitCounterType} (h : kmTok t = true) :
+    t = [.kmcnt] ∨ t = [.kmcnt, .kmcnt] := by
+  simpa [kmTok] using h
+
+theorem kmcnt_roundtrip1 (w : WaitCounters) (hk : w.kmcnt.toNat < 30)
+    (hl : w.lgkmcnt.toNat < 62) :
+    [WaitCounterType.kmcnt].foldl WaitCounters.decrement
+      ([WaitCounterType.kmcnt].foldl WaitCounters.increment w) = w := by
+  have h1 : (1 : BitVec 8).toNat = 1 := rfl
+  have hk' : BitVec.ofNat 8 (min (w.kmcnt.toNat + 1) WaitCounters.kmcntMax) - 1 = w.kmcnt := by
+    apply BitVec.eq_of_toNat_eq
+    have := w.kmcnt.isLt
+    simp only [WaitCounters.kmcntMax, BitVec.toNat_sub, BitVec.toNat_ofNat, h1]
+    omega
+  have hl' : BitVec.ofNat 8 (min (w.lgkmcnt.toNat + 1) WaitCounters.lgkmcntMax) - 1 =
+      w.lgkmcnt := by
+    apply BitVec.eq_of_toNat_eq
+    have := w.lgkmcnt.isLt
+    simp only [WaitCounters.lgkmcntMax, BitVec.toNat_sub, BitVec.toNat_ofNat, h1]
+    omega
+  simp only [List.foldl_cons, List.foldl_nil, WaitCounters.increment, WaitCounters.decrement,
+    WaitCounters.satInc, hk', hl']
+
+theorem kmcnt_roundtrip2 (w : WaitCounters) (hk : w.kmcnt.toNat < 30)
+    (hl : w.lgkmcnt.toNat < 62) :
     [WaitCounterType.kmcnt, .kmcnt].foldl WaitCounters.decrement
       ([WaitCounterType.kmcnt, .kmcnt].foldl WaitCounters.increment w) = w := by
   have h1 : (1 : BitVec 8).toNat = 1 := rfl
@@ -194,6 +223,15 @@ theorem kmcnt_roundtrip (w : WaitCounters) (hk : w.kmcnt.toNat < 30) (hl : w.lgk
     omega
   simp only [List.foldl_cons, List.foldl_nil, WaitCounters.increment, WaitCounters.decrement,
     WaitCounters.satInc, hk', hl']
+
+/-- KMcnt's round trip over a scalar load's tokens (`kmTok`): acquired at the issue, released at
+the completion. -/
+theorem kmcnt_roundtrip {t : List WaitCounterType} (ht : kmTok t = true) (w : WaitCounters)
+    (hk : w.kmcnt.toNat < 30) (hl : w.lgkmcnt.toNat < 62) :
+    t.foldl WaitCounters.decrement (t.foldl WaitCounters.increment w) = w := by
+  rcases kmTok_cases ht with rfl | rfl
+  · exact kmcnt_roundtrip1 w hk hl
+  · exact kmcnt_roundtrip2 w hk hl
 
 theorem writeCell_sgpr_wait (x : WaveState cfg) (i : Nat) (v : BitVec 32) (w : WaitCounters) :
     ({ x with wait := w } : WaveState cfg).writeCell (.sgpr i) v =
@@ -220,19 +258,19 @@ theorem foldl_writeCell_wait_eq (D : Nat) (F : Nat → BitVec 32) :
 
 /-- The post-state of an `s_load` issue is the plain issue of its SGPR writes when the KMcnt round
 trip is the identity. -/
-theorem sload_post (s : WaveState cfg) (D n k : Nat) (F : Nat → BitVec 32) (p : BitVec 64)
-    (hp : p = s.pc + BitVec.ofNat 64 (4 * k))
-    (hkm : s.wait.kmcnt.toNat < 30) (hlg : s.wait.lgkmcnt.toNat < 62) :
+theorem sload_post {t : List WaitCounterType} (s : WaveState cfg) (D n k : Nat)
+    (F : Nat → BitVec 32) (p : BitVec 64) (hp : p = s.pc + BitVec.ofNat 64 (4 * k))
+    (hkm : s.wait.kmcnt.toNat < 30) (hlg : s.wait.lgkmcnt.toNat < 62) (ht : kmTok t = true) :
     ({ Mem.Issue.release ((List.range n).foldl (fun s i => s.writeCell (.sgpr (D + i)) (F i))
-        (Mem.Issue.acquire (issuePre s) [.kmcnt, .kmcnt])) [.kmcnt, .kmcnt] with pc := p } :
+        (Mem.Issue.acquire (issuePre s) t)) t with pc := p } :
         WaveState cfg) =
       issuePost s ((List.range n).map fun i => .word (.sgpr (D + i)) (F i)) k := by
   unfold issuePost
   rw [WaveSctrl.raiseAluCauses_zero, ← foldl_writeCell_eq, hp]
-  have hw := kmcnt_roundtrip s.wait hkm hlg
-  have ha : Mem.Issue.acquire (issuePre s) [.kmcnt, .kmcnt] =
-      { issuePre s with
-        wait := List.foldl WaitCounters.increment (issuePre s).wait [.kmcnt, .kmcnt] } := rfl
+  have hw := kmcnt_roundtrip ht s.wait hkm hlg
+  have ha : Mem.Issue.acquire (issuePre s) t =
+      { issuePre s with wait := List.foldl WaitCounters.increment (issuePre s).wait t } :=
+    rfl
   rw [ha, foldl_writeCell_wait]
   simp only [Mem.Issue.release]
   rw [foldl_writeCell_wait_eq]
@@ -245,7 +283,7 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
     (hsz : d.words.size = k)
     (hform : Table.forms5 d.cls = some (Mem.Cdna5.memForm name (Mem.Cdna5.Smem.load n 4 false)))
     (hmeta : Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d) = some vt)
-    (htok : vt.info.tokens = [.kmcnt, .kmcnt])
+    (htok : kmTok vt.info.tokens = true)
     (hbody : ∀ g, (ExceptT.run (Mem.Cdna5.Smem.load n 4 false cfg
       (Step.Cdna5.instOfDecoded d))).run g =
         .ok { result := { writes := [] }, req := some (.scalar (sloadReq D n mt (Af g))) })
@@ -283,13 +321,12 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
       (Mem.Cdna5.Gen.Meta.classMeta d.cls).isSome) = false := rfl
   simp only [he, hc, hm, Bool.false_eq_true, ↓reduceIte]
   have htk : Mem.Issue.tokensOf (some vt) (.scalar { req := sloadReq D n mt (Af (readLoc s)) }) =
-      [.kmcnt, .kmcnt] := by
-    simp [Mem.Issue.tokensOf, htok]
+      vt.info.tokens := rfl
   simp only [Machine.Cdna5.issueRequest1, hmeta]
   unfold Machine.Cdna5.issueRouted1
   simp only [htk]
   obtain ⟨st', m', hI, i3, i4, i5, i6, i7, -⟩ := initiateScalar_load' (D := D) (mt := mt)
-    (m := Mem.Issue.stamp (Mem.Issue.acquire (issuePre s) [.kmcnt, .kmcnt]) m) hA hn hdata hs hp
+    (m := Mem.Issue.stamp (Mem.Issue.acquire (issuePre s) vt.info.tokens) m) hA hn hdata hs hp
   simp only [Mem.Cdna5.Pipe.initiate, hI]
   have hcu : (VmOutcome.complete == VmOutcome.unavailable) = false := rfl
   have hcc : (VmOutcome.complete == VmOutcome.complete) = true := rfl
@@ -302,7 +339,7 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
   subst hsz
   refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> dsimp only
   · rw [sload_post s D n d.words.size _
-      (s.clearExecError.pc + BitVec.ofNat 64 (4 * (Step.Cdna5.instOfDecoded d).words.size)) rfl hkm hlg]
+      (s.clearExecError.pc + BitVec.ofNat 64 (4 * (Step.Cdna5.instOfDecoded d).words.size)) rfl hkm hlg htok]
     unfold loadW
     congr 1
     apply List.map_congr_left

@@ -150,4 +150,6 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_load_offsets
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_offsets
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_bitop2_and
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_bitop2_and
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_load_b32
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_b32
 import RjIsa.Logic.Export.Cdna5.Auto.Smoke

@@ -535,6 +535,31 @@
   "seconds": 28.7,
   "status": "PROVED"
  },
+ "Corpus_mem_load_b32": {
+  "assume": "memory in the region (memory_reads; loads: old `s_load_b32 s4, s[0:1], 0x10`; old `s_load_b32 s5, s[0:1], 0x14`; new `s_load_b64 s[4:5], s[0:1], 0x10`; stores: none): goal on the gfx1250 wave machine with memory (MemGoal) for inputs without releases, over MemPre: the contract's Pre (every wait counter 0), an idle wave, both codes loaded (new code at 0x11280 (the case has it at 0x1280, where the old code is)), every access of either side completing in bounds on a data page (neither side faults: stronger than the contract, whose input domain excludes only old's faults); observed: the live-out cells and every data byte; no inputs/frame/keep clause",
+  "forms": {
+   "new": [
+    [
+     264,
+     2
+    ]
+   ],
+   "old": [
+    [
+     263,
+     2
+    ],
+    [
+     263,
+     2
+    ]
+   ]
+  },
+  "kind": "mem",
+  "line": "PROVED",
+  "seconds": 9.1,
+  "status": "PROVED"
+ },
  "Corpus_mem_load_extra": {
   "assume": "memory in the region (memory_reads; loads: old `s_load_b64 s[4:5], s[0:1], 0x10`; new `s_load_b96 s[4:6], s[0:1], 0x10`; stores: none): goal on the gfx1250 wave machine with memory (MemGoal) for inputs without releases, over MemPre: the contract's Pre (every wait counter 0), an idle wave, both codes loaded (new code at 0x11280 (the case has it at 0x1280, where the old code is)), every access of either side completing in bounds on a data page (neither side faults: stronger than the contract, whose input domain excludes only old's faults); observed: the live-out cells and every data byte; no inputs/frame/keep clause",
   "forms": {

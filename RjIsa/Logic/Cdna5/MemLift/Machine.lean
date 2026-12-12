@@ -177,7 +177,7 @@ theorem memIssueAll_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst}
     (hsz : d.words.size = k)
     (hform : Table.forms5 d.cls = some (Mem.Cdna5.memForm name (Mem.Cdna5.Smem.load n 4 false)))
     (hmeta : Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d) = some vt)
-    (htok : vt.info.tokens = [.kmcnt, .kmcnt])
+    (htok : kmTok vt.info.tokens = true)
     (hbody : ∀ g, (ExceptT.run (Mem.Cdna5.Smem.load n 4 false cfg
       (Step.Cdna5.instOfDecoded d))).run g =
         .ok { result := { writes := [] }, req := some (.scalar (sloadReq D n mt (Af g))) })
@@ -222,7 +222,7 @@ theorem machine_step_sload (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa.
     (hsz : d.words.size = n) (hm : Machine.Cdna5.isMemClass d.cls = true)
     (hform : Table.forms5 d.cls = some (Mem.Cdna5.memForm name (Mem.Cdna5.Smem.load cnt 4 false)))
     (hmeta : Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d) = some vt)
-    (htok : vt.info.tokens = [.kmcnt, .kmcnt])
+    (htok : kmTok vt.info.tokens = true)
     (hbody : ∀ g, (ExceptT.run (Mem.Cdna5.Smem.load cnt 4 false cfg
       (Step.Cdna5.instOfDecoded d))).run g =
         .ok { result := { writes := [] }, req := some (.scalar (sloadReq D cnt mt (Af g))) })

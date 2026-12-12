@@ -1,0 +1,24 @@
+{
+ "name": "mem_load_b32",
+ "title": "memory: two s_load_b32 at offsets 16 and 20 against one s_load_b64 at 16 (one KMcnt token against two), stored as a b64 through the pointer at offset 0",
+ "old": [
+  "s_load_b32 s4, s[0:1], 0x10",
+  "s_load_b32 s5, s[0:1], 0x14",
+  "s_load_b64 s[8:9], s[0:1], 0x0",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v2, s4",
+  "v_mov_b32_e32 v3, s5",
+  "global_store_b64 v1, v[2:3], s[8:9]"
+ ],
+ "new": [
+  "s_load_b64 s[4:5], s[0:1], 0x10",
+  "s_load_b64 s[8:9], s[0:1], 0x0",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v2, s4",
+  "v_mov_b32_e32 v3, s5",
+  "global_store_b64 v1, v[2:3], s[8:9]"
+ ],
+ "entry_vgprs": 1
+}

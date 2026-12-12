@@ -145,7 +145,7 @@ def TargetsOk (w : WaitCounters) : MProg → Prop
   | i :: P => (i.target.all fun t => t.satisfied w) = true ∧ TargetsOk w P
 
 /-- The scalar load at word `k`: a decoded form of `Smem.load cnt` whose request is the load of
-`s[D .. D + cnt)` from `A`. -/
+`s[D .. D + cnt)` from `A`, with one or two KMcnt tokens (`kmTok`). -/
 structure LoadOk (b : BitVec 64) (code : Array (BitVec 32)) (k n D cnt : Nat)
     (A : (Loc → BitVec 64) → BitVec 64) : Prop where
   lt : k < code.size
@@ -154,7 +154,7 @@ structure LoadOk (b : BitVec 64) (code : Array (BitVec 32)) (k n D cnt : Nat)
       .ok (d, n) ∧ d.words.size = n ∧ Machine.Cdna5.isMemClass d.cls = true ∧
     Table.forms5 d.cls = some (Mem.Cdna5.memForm name (Mem.Cdna5.Smem.load cnt 4 false)) ∧
     Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d) = some vt ∧
-    vt.info.tokens = [.kmcnt, .kmcnt] ∧
+    kmTok vt.info.tokens = true ∧
     ∀ g, (ExceptT.run (Mem.Cdna5.Smem.load cnt 4 false cfg (Step.Cdna5.instOfDecoded d))).run g =
       .ok { result := { writes := [] }, req := some (.scalar (sloadReq D cnt mt (A g))) }
   owns : ownsSgpr cfg D cnt = true

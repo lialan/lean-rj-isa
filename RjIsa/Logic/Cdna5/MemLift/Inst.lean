@@ -29,8 +29,8 @@ theorem loadOk_of {b : BitVec 64} {code : Array (BitVec 32)} {k n D cnt B : Nat}
       .ok (d, n))
     (hsz : d.words.size = n) (hm : Machine.Cdna5.isMemClass d.cls = true)
     (hform : Table.forms5 d.cls = some (Mem.Cdna5.memForm name (Mem.Cdna5.Smem.load cnt 4 false)))
-    (htok : (Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d)).map (·.info.tokens) =
-      some [.kmcnt, .kmcnt])
+    (htok : (Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d)).map
+      (fun v => kmTok v.info.tokens) = some true)
     (hbody : ∀ g, (ExceptT.run (Mem.Cdna5.Smem.load cnt 4 false cfg
       (Step.Cdna5.instOfDecoded d))).run g =
         .ok { result := { writes := [] }, req := some (.scalar (sloadReq D cnt mt (sA B off g))) })
@@ -38,7 +38,7 @@ theorem loadOk_of {b : BitVec 64} {code : Array (BitVec 32)} {k n D cnt B : Nat}
     (hi : ∀ i < cnt, (Cell.sgpr (D + i)).InBounds cfg) :
     LoadOk b code k n D cnt (sA B off) := by
   obtain ⟨vt, hvt, htk⟩ : ∃ vt, Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d) = some vt ∧
-      vt.info.tokens = [.kmcnt, .kmcnt] := by
+      kmTok vt.info.tokens = true := by
     revert htok
     cases Mem.Cdna5.Issue.metaOf (Step.Cdna5.instOfDecoded d) with
     | none => intro h; cases h
