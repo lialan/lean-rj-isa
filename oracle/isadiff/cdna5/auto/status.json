@@ -23,7 +23,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 19.2,
+  "seconds": 19.4,
   "status": "PROVED"
  },
  "Corpus_add_reassoc": {
@@ -58,7 +58,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 26.2,
+  "seconds": 22.1,
   "status": "PROVED"
  },
  "Corpus_add_vop3": {
@@ -77,7 +77,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.6,
+  "seconds": 12.8,
   "status": "PROVED"
  },
  "Corpus_and_commute": {
@@ -96,7 +96,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.9,
+  "seconds": 12.8,
   "status": "PROVED"
  },
  "Corpus_bfe_and": {
@@ -115,7 +115,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.4,
+  "seconds": 13.9,
   "status": "PROVED"
  },
  "Corpus_bfi_zero_mask": {
@@ -134,7 +134,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.1,
+  "seconds": 14.2,
   "status": "PROVED"
  },
  "Corpus_carry_add64_commute": {
@@ -168,9 +168,9 @@
     ]
    ]
   },
-  "line": "FAILED compare live-out lane: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit",
-  "seconds": 60.7,
-  "status": "FAILED"
+  "line": "PROVED",
+  "seconds": 27.5,
+  "status": "PROVED"
  },
  "Corpus_carry_add_commute": {
   "forms": {
@@ -188,7 +188,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.3,
+  "seconds": 14.0,
   "status": "PROVED"
  },
  "Corpus_carry_ci_commute": {
@@ -215,7 +215,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.3,
+  "seconds": 16.5,
   "status": "PROVED"
  },
  "Corpus_carry_ci_sgpr_commute": {
@@ -234,7 +234,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.4,
+  "seconds": 14.7,
   "status": "PROVED"
  },
  "Corpus_carry_cmp_ci_commute": {
@@ -261,7 +261,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.8,
+  "seconds": 16.8,
   "status": "PROVED"
  },
  "Corpus_carry_hi_commute": {
@@ -288,7 +288,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.6,
+  "seconds": 17.1,
   "status": "PROVED"
  },
  "Corpus_carry_sel_commute": {
@@ -307,7 +307,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.7,
+  "seconds": 14.5,
   "status": "PROVED"
  },
  "Corpus_carry_sub_subrev": {
@@ -326,7 +326,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.5,
+  "seconds": 14.6,
   "status": "PROVED"
  },
  "Corpus_cmp_eq_sgpr_commute": {
@@ -345,7 +345,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.2,
+  "seconds": 14.2,
   "status": "PROVED"
  },
  "Corpus_cmp_ge_le_i32_max": {
@@ -364,7 +364,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.7,
+  "seconds": 13.3,
   "status": "PROVED"
  },
  "Corpus_cmp_gt_lt_swap": {
@@ -383,7 +383,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.8,
+  "seconds": 13.4,
   "status": "PROVED"
  },
  "Corpus_cndmask_not_cond": {
@@ -406,7 +406,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.7,
+  "seconds": 17.2,
   "status": "PROVED"
  },
  "Corpus_cndmask_same": {
@@ -425,7 +425,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.9,
+  "seconds": 14.0,
   "status": "PROVED"
  },
  "Corpus_cndmask_vop3": {
@@ -452,7 +452,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.3,
+  "seconds": 16.3,
   "status": "PROVED"
  },
  "Corpus_lshl_add_fold": {
@@ -479,7 +479,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 18.3,
+  "seconds": 17.7,
   "status": "PROVED"
  },
  "Corpus_min_commute": {
@@ -498,7 +498,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.7,
+  "seconds": 12.7,
   "status": "PROVED"
  },
  "Corpus_mov_or_fold": {
@@ -533,7 +533,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 26.6,
+  "seconds": 22.4,
   "status": "PROVED"
  },
  "Corpus_movk_sext": {
@@ -552,7 +552,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.2,
+  "seconds": 11.5,
   "status": "PROVED"
  },
  "Corpus_mul_commute": {
@@ -571,7 +571,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.2,
+  "seconds": 13.6,
   "status": "PROVED"
  },
  "Corpus_or3_fold": {
@@ -598,7 +598,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 19.1,
+  "seconds": 18.7,
   "status": "PROVED"
  },
  "Corpus_or_sgpr_vop3": {
@@ -617,7 +617,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.7,
+  "seconds": 12.7,
   "status": "PROVED"
  },
  "Corpus_perm_bc_const_copy": {
@@ -644,7 +644,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 18.1,
+  "seconds": 17.8,
   "status": "PROVED"
  },
  "Corpus_perm_bc_copy": {
@@ -671,7 +671,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 18.4,
+  "seconds": 18.3,
   "status": "PROVED"
  },
  "Corpus_perm_fi_bc": {
@@ -690,7 +690,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.7,
+  "seconds": 14.4,
   "status": "PROVED"
  },
  "Corpus_perm_fi_bc_const": {
@@ -709,7 +709,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 13.0,
+  "seconds": 13.7,
   "status": "PROVED"
  },
  "Corpus_permlane_const_sel": {
@@ -736,7 +736,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 19.3,
+  "seconds": 19.0,
   "status": "PROVED"
  },
  "Corpus_permlane_uniform_sel": {
@@ -763,7 +763,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.8,
+  "seconds": 18.9,
   "status": "PROVED"
  },
  "Corpus_permlanex16_literal_sel": {
@@ -790,7 +790,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 17.7,
+  "seconds": 18.4,
   "status": "PROVED"
  },
  "Corpus_pr247220_vii_i64_split": {
@@ -837,7 +837,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 46.0,
+  "seconds": 32.3,
   "status": "PROVED"
  },
  "Corpus_pr247220_vll_f64_split": {
@@ -892,7 +892,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 50.8,
+  "seconds": 35.3,
   "status": "PROVED"
  },
  "Corpus_pr247220_vvv_f32_split": {
@@ -946,9 +946,9 @@
     ]
    ]
   },
-  "line": "FAILED compare live-out lane: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit",
-  "seconds": 65.5,
-  "status": "FAILED"
+  "line": "PROVED",
+  "seconds": 34.2,
+  "status": "PROVED"
  },
  "Corpus_readfirstlane_sgpr": {
   "forms": {
@@ -974,7 +974,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 17.3,
+  "seconds": 16.7,
   "status": "PROVED"
  },
  "Corpus_salu_add_commute": {
@@ -993,7 +993,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 8.9,
+  "seconds": 9.6,
   "status": "PROVED"
  },
  "Corpus_salu_addc_commute": {
@@ -1012,7 +1012,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 8.8,
+  "seconds": 10.2,
   "status": "PROVED"
  },
  "Corpus_salu_and_scc": {
@@ -1031,7 +1031,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 9.0,
+  "seconds": 10.9,
   "status": "PROVED"
  },
  "Corpus_salu_cmp_swap": {
@@ -1050,7 +1050,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 8.8,
+  "seconds": 10.1,
   "status": "PROVED"
  },
  "Corpus_salu_min_commute": {
@@ -1069,7 +1069,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 8.8,
+  "seconds": 10.0,
   "status": "PROVED"
  },
  "Corpus_shift_mask": {
@@ -1088,7 +1088,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.7,
+  "seconds": 13.7,
   "status": "PROVED"
  },
  "Corpus_sub_addneg": {
@@ -1107,7 +1107,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 12.2,
+  "seconds": 13.1,
   "status": "PROVED"
  },
  "Corpus_sub_subrev": {
@@ -1126,7 +1126,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.4,
+  "seconds": 12.5,
   "status": "PROVED"
  },
  "Corpus_vfp_add_vop3": {
@@ -1145,7 +1145,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 11.7,
+  "seconds": 12.2,
   "status": "PROVED"
  },
  "Corpus_vopd_bitop2": {
@@ -1168,7 +1168,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 13.0,
+  "seconds": 13.8,
   "status": "PROVED"
  },
  "Corpus_vopd_mov_pair": {
@@ -1191,7 +1191,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.0,
+  "seconds": 12.7,
   "status": "PROVED"
  },
  "Corpus_vopd_pre_issue_read": {
@@ -1214,7 +1214,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.6,
+  "seconds": 12.7,
   "status": "PROVED"
  },
  "Corpus_wait_inflight_load": {
@@ -1258,7 +1258,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 41.6,
+  "seconds": 27.4,
   "status": "PROVED"
  },
  "Corpus_wait_permlane_sel": {
@@ -1301,7 +1301,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 44.0,
+  "seconds": 27.3,
   "status": "PROVED"
  },
  "Corpus_xor_twice": {
@@ -1328,7 +1328,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 18.4,
+  "seconds": 17.2,
   "status": "PROVED"
  },
  "Pr247220_permlane16_uniform": {
@@ -1355,7 +1355,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 16.0,
+  "seconds": 17.2,
   "status": "PROVED"
  },
  "Pr247220_permlanex16_uniform": {
@@ -1382,7 +1382,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.8,
+  "seconds": 17.8,
   "status": "PROVED"
  },
  "Pr251310_bfe_i32_arg_imm_arg_gisel": {
@@ -1410,7 +1410,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 18.8,
+  "seconds": 19.7,
   "status": "PROVED"
  },
  "Pr251310_bfe_i32_offset_72_width_8": {
@@ -1429,7 +1429,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 17.5,
+  "seconds": 13.6,
   "status": "PROVED"
  },
  "Pr251310_bfe_i32_offset_72_width_8_gisel": {
@@ -1448,7 +1448,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.3,
+  "seconds": 13.8,
   "status": "PROVED"
  },
  "Pr251310_bfe_u32_arg_imm_arg_gisel": {
@@ -1476,7 +1476,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 17.7,
+  "seconds": 19.0,
   "status": "PROVED"
  },
  "Pr251310_bfe_u32_offset_72_width_8": {
@@ -1495,7 +1495,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.1,
+  "seconds": 13.8,
   "status": "PROVED"
  },
  "Pr251310_bfe_u32_offset_72_width_8_gisel": {
@@ -1534,7 +1534,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 22.4,
+  "seconds": 12.9,
   "status": "PROVED"
  },
  "Pr251310_s_bfe_u32_offset_72_width_8": {
@@ -1554,7 +1554,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 22.5,
+  "seconds": 13.9,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_i32_offset_32_width_8_gisel": {
@@ -1573,7 +1573,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.1,
+  "seconds": 13.7,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_i32_offset_72_width_8": {
@@ -1592,7 +1592,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 13.9,
+  "seconds": 13.6,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_i32_offset_72_width_8_gisel": {
@@ -1611,7 +1611,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.0,
+  "seconds": 13.4,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_u32_offset_32_width_8_gisel": {
@@ -1630,7 +1630,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.1,
+  "seconds": 13.6,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_u32_offset_72_width_8": {
@@ -1649,7 +1649,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 15.4,
+  "seconds": 14.2,
   "status": "PROVED"
  },
  "Pr251310_v_bfe_u32_offset_72_width_8_gisel": {
@@ -1668,7 +1668,7 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 14.1,
+  "seconds": 13.7,
   "status": "PROVED"
  }
 }

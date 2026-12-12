@@ -275,7 +275,8 @@ SALU the SALU spec's run (below).
 ### Lane comparison (`Tactic.lean`)
 
 * `lane_equiv` closes `readCell (runW s P₁) x = readCell (runW s P₂) x` for a lane
-  `x = .vgpr r l`. It rewrites with `simp +contextual` over:
+  `x = .vgpr r l`. It rewrites with `simp +contextual -implicitDefEqProofs` ("Kernel depth"
+  in "Limits") over:
   * the programs;
   * the families' closed forms (`permWr_getLsbD`, `cellAfter_vWrites_*`);
   * reads at the region entry;
@@ -479,7 +480,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_readfirstlane_sgpr` | `v_readfirstlane_b32 s0, v1; v_mov_b32 v0, s0` → `s1` for `s0` | `V_READFIRSTLANE_B32` (`instOk_rfl`), the first lane through an SGPR to `v0` | PROVED | 17.3 s |
 | `Corpus_pr247220_vll_f64_split` | #247220 SDAG `vll_f64`, VOPD split: `v_mov_b32 v2, 0; v_mov_b32 v1, s3; v_mov_b32 v0, s2; s_movk_i32 s2, 0x1234; v_permlane16_b32 v1, v1, s2, 0xc1d1; v_permlane16_b32 v0, v0, s2, 0xc1d1` → the three moves | `S_MOVK_I32` feeding literal-selector permlanes of uniform VGPRs; live-out lanes of `v0`-`v2` | PROVED | 50.8 s |
 | `Corpus_pr247220_vii_i64_split` | #247220 SDAG `vii_i64`, VOPD split: the three moves, then `v_permlane16_b32 v1, v1, 1, 2; v_permlane16_b32 v0, v0, 1, 2` → the three moves | inline-constant selectors, two permlanes | PROVED | 46.0 s |
-| `Corpus_pr247220_vvv_f32_split` | #247220 SDAG `vvv_f32`, VOPD split, no `s_wait_kmcnt`: `v_and_b32 v1, 0x3ff, v0; v_bfe_u32 v0, v0, 10, 10; v_readfirstlane_b32 s3, v1; v_mov_b32 v1, s2; v_readfirstlane_b32 s2, v0; v_mov_b32 v0, 0; v_permlane16_b32 v1, v1, s3, s2` → `v_mov_b32 v0, 0; v_mov_b32 v1, s2` | `V_READFIRSTLANE_B32` selectors | FAILED: every instance elaborates; the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 65.5 s |
+| `Corpus_pr247220_vvv_f32_split` | #247220 SDAG `vvv_f32`, VOPD split, no `s_wait_kmcnt`: `v_and_b32 v1, 0x3ff, v0; v_bfe_u32 v0, v0, 10, 10; v_readfirstlane_b32 s3, v1; v_mov_b32 v1, s2; v_readfirstlane_b32 s2, v0; v_mov_b32 v0, 0; v_permlane16_b32 v1, v1, s3, s2` → `v_mov_b32 v0, 0; v_mov_b32 v1, s2` | `V_READFIRSTLANE_B32` selectors | PROVED | 34.2 s |
 | `Corpus_salu_add_commute` | `s_add_co_i32 s0, s0, s1; v_mov_b32 v0, s0` → `s_add_co_i32 s0, s1, s0; ...` | SALU, commuted add with its SCC (`addCoI32_comm`); live-out `s0` | PROVED | 8.9 s |
 | `Corpus_vfp_add_vop3` | `v_add_f32_e32 v0, v0, v1` → `_e64` | VFP, VOP3 (`instOk_vfpB`, `mirrorF_add`) | PROVED | 11.7 s |
 | `Corpus_xor_twice` | `v_xor_b32 v0, v0, v1` twice → `v_mov_b32 v0, v0` | VINT, lengths differ, `x ^ y ^ y = x` | PROVED | 18.4 s |
@@ -518,7 +519,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_perm_fi_bc_const` | `v_permlanex16_b32 v0, v1, 3, 0xfedcba98 op_sel:[1,0]` → `op_sel:[1,1]` | lane op, FI with BOUND_CTRL clear and set, an inline-constant and a literal selector (`instOk_permFbK`) | PROVED | 13.0 s |
 | `Corpus_wait_permlane_sel` | `v_mov_b32 v0, s1; v_mov_b32 v0, s0; s_wait_loadcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s1; s_wait_kmcnt 0; v_mov_b32 v0, s0` | waits under `Pre` (two targets), lane op folded | PROVED | 44.0 s |
 | `Corpus_wait_inflight_load` | `s_load_b64 s[4:5], s[0:1], 0x0` in flight; `v_mov_b32 v0, s0; v_mov_b32 v0, s2; s_wait_kmcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s4, s5` → `v_mov_b32 v0, s0; s_wait_kmcnt 0; v_mov_b32 v0, s2` | `PreWait`: a load in flight with destinations s4, s5 read after the wait; `machineRel` | PROVED | 41.6 s |
-| `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
+| `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | PROVED | 27.5 s |
 
 ### PR #251310
 
@@ -924,7 +925,7 @@ at another PC, and `pending_effects` `CONFLICT` and `UNKNOWN`.
    classes, VOPD slot operations) and `Smoke.lean` are byte-identical to a regeneration.
 4. Build the generated proofs and the coverage instances (`RjIsa.Logic.Export.Cdna5.Auto`).
 5. `auto5.py prove` over the manifest into a temporary status file gives the committed status,
-   report line and forms for every entry (with the expected FAILED entry), and leaves the
+   report line and forms for every entry, and leaves the
    generated modules unchanged.
 6. `auto5.py negative` (the mutated pairs, the wait target left out of `PreWait`, and the
    mutated in-flight contracts the export refuses).
@@ -991,19 +992,15 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   where they are proved here for the whole lean-rj-arith result, flags included: the SALU
   carry-out and SCC (`addCoU32_comm`, `addCoCiU32_comm`, `integerScc_*`), the compare
   predicates (`icmp_*`) and the carry lane with its carry-out (`cyLane_add_comm`).
-* **Kernel depth.** `Corpus_carry_add64_commute` (both halves of a 64-bit add commuted, the low
-  carry feeding the high add) elaborates (with the kernel check skipped the module is accepted)
-  but the kernel rejects `equivAt` with "deep recursion detected". The rejection stays with
-  `maxRecDepth` 4000000, a 4 GiB thread stack (`lean --tstack`), an unlimited main-thread stack
-  and `Elab.async` off, so it is not a stack limit. The same region with only one half commuted
-  (`Corpus_carry_hi_commute`) is proved. Splitting `equivAt` per half (one lemma per lane
-  rewrite) is not done; the entry expects FAILED. `Corpus_pr247220_vvv_f32_split` fails the
-  same way, for each of its two live-out VGPRs alone too. The trigger is its
-  `v_bfe_u32 v0, v0, 10, 10`, not the `V_READFIRSTLANE_B32` family: a four-instruction pair
-  `v_and_b32 v1, 0x3ff, v0; v_bfe_u32 v0, v0, 10, 10; v_mov_b32 v1, s2; v_mov_b32 v0, 0` →
-  `v_mov_b32 v0, 0; v_mov_b32 v1, s2` is rejected the same way (also with the bfe closed forms
-  removed from the rewrite set); the region with `s_mov_b32` for the two reads is rejected too,
-  and is proved once its `V_BFE_U32` is also a move. The entry expects FAILED.
+* **Kernel depth.** `lane_simp` passes `-implicitDefEqProofs`: `simp` writes out the proofs
+  of its definitional steps (the `rfl` closed forms, the unfolded writes, its simprocs'
+  literal arithmetic). Left implicit, the kernel re-derives them by unfolding, and on two
+  corpus pairs it stops with "deep recursion detected" at any `maxRecDepth` or stack size:
+  `Corpus_carry_add64_commute` (both halves of a 64-bit add commuted, the low carry feeding
+  the high add) and `Corpus_pr247220_vvv_f32_split`. The latter's trigger is
+  `v_bfe_u32 v0, v0, 10, 10`: a constant width (the mask a literal) sets it off, a constant
+  offset with a register width or register operands do not. Both pairs are proved with the
+  explicit proofs.
 * **VFP.** The VFP family takes the FP32 binary entries that report no FP exception causes
   under the CU's Compatibility semantics (`MirrorF`); their instructions are plain issues
   (`BodyOk` takes causes = 0), so they need no precondition on the trap enables. The ALU

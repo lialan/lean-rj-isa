@@ -244,6 +244,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_and_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_bfe_and
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_bfi_zero_mask
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_carry_add64_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_carry_add_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_carry_ci_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_carry_ci_sgpr_commute
@@ -273,6 +274,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_permlane_uniform_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_permlanex16_literal_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_pr247220_vii_i64_split
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_pr247220_vll_f64_split
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_pr247220_vvv_f32_split
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_readfirstlane_sgpr
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_salu_add_commute
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_salu_addc_commute
