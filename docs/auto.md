@@ -442,10 +442,14 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 77 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 79 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
+* two regions of the `isadiff-bot prove 247220` run (GlobalISel `v_permlane16_b32_vss_fi_f64`
+  and `v_permlanex16_b32_vss_fi_bc_f64`, `oracle/isadiff/cdna5/pr247220/`). Their two sides read
+  different undefined lanes outside EXEC, and they prove the refinement goal `goalU`
+  ("Undefined inactive lanes");
 * the 14 #251310 regions ("PR #251310" below);
 * 61 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
@@ -480,6 +484,8 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 |---|---|---|---|---|
 | `Pr247220_permlane16_uniform` | `v_mov_b32 v0, s0; s_delay_alu; v_permlane16_b32 v0, v0, s1, s2` → `v_mov_b32 v0, s0` | lane op, VOP3, lengths differ, EXEC-dependent writes | PROVED | 16.0 s |
 | `Pr247220_permlanex16_uniform` | the same with `v_permlanex16_b32` | lane op, VOP3, lengths differ | PROVED | 15.8 s |
+| `Pr247220_fi_vss_f64_gisel` | two `v_permlane16_b32 ... op_sel:[1,0]` (FI) of `v2`, `v3` → of `v0`, `v1` after moves of `s2`, `s3` (kernel, prefetch in flight) | PERMLANE16 with FI, undefined inactive lanes (`goalU`) | PROVED (refinement over undefined inactive lanes) | 49.6 s |
+| `Pr247220_x16_fi_bc_vss_f64_gisel` | the same with `v_permlanex16_b32 ... op_sel:[1,1]` (FI, BOUND_CTRL) | PERMLANEX16 with FI and BOUND_CTRL, undefined inactive lanes (`goalU`) | PROVED (refinement over undefined inactive lanes) | 50.0 s |
 | `Corpus_add_reassoc` | `v_add_nc_u32 v0, s0, v0; v_add_nc_u32 v0, s1, v0` → s1 first | VINT, associativity | PROVED | 26.2 s |
 | `Corpus_add_vop3` | `v_add_nc_u32_e32 v0, v1, v0` → `_e64` | VINT, 64-bit (VOP3) encoding | PROVED | 11.6 s |
 | `Corpus_and_commute` | `v_and_b32_e32 v0, 1, v0` → `v_and_b32_e64 v0, v0, 1` | VINT, inline constant, VOP3 | PROVED | 11.9 s |
@@ -624,7 +630,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twenty pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of twenty-one pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -636,6 +642,7 @@ family:
 | `Neg_perm_bc_const_sel` | `perm_bc_const_copy`, wrong lanes: the new side's high selector is `2`, not `1` | LOCAL_MISMATCH (698 cases) | `FAILED compare v0 lane l`: `... v1[permSource ... (selOf 1985229328#32 1#32 l)] ... = ... v1[permSource ... (selOf 1985229328#32 2#32 l)] ...` |
 | `Neg_movk_zext` | `movk_sext`, wrong extension: `s_mov_b32 s0, 0x8001` | LOCAL_MISMATCH (1088 cases) | `FAILED compare s0`: `False` (the two literals differ) |
 | `Neg_readfirstlane_src` | `readfirstlane_sgpr`, wrong source: `v_readfirstlane_b32 s1, v2` | LOCAL_MISMATCH (1081 cases) | `FAILED compare v0 lane l`: `... v1[firstLane (execOf s)] ... = ... v2[firstLane (execOf s)] ...` |
+| `Neg_fi_undef_src` | `Pr247220_fi_vss_f64_gisel`, wrong source: the new side's first FI permlane reads `v1` (EXEC lanes hold `s3`) for `v0` | LOCAL_MISMATCH (2221 cases) | exact goal and `goalU` both fail; `FAILED compare live-out lane` (refill): `if exec[src] then s2 else ... = if exec[src] then s3 else ...` |
 | `Neg_not_bfrev` | unary: `v_not_b32 v0, v0` against `v_bfrev_b32 v0, v0` | LOCAL_MISMATCH (1086 cases) | `FAILED compare v0 lane l`: `... ~~~v0 ... = ... lane_bfrev_b32 v0 ...` |
 | `Neg_sub_swap` | `sub_subrev`, operands swapped: `v_sub_nc_u32 v0, v0, v1` | LOCAL_MISMATCH (1594 cases) | `FAILED compare v0 lane l`: `... -v0 + v1 ... = ... v0 + -v1 ...` |
 | `Neg_lshl_add_order` | `lshl_add_fold` (ternary), shift after the add: `v_add_lshl_u32 v0, v0, v1, 4` | LOCAL_MISMATCH (1350 cases) | `FAILED compare v0 lane l`: `... v0 <<< 4 + v1 ... = ... v0 <<< 4 + v1 <<< 4 ...` |
@@ -1054,6 +1061,43 @@ third of a load at 0); 24 stop at `v_readfirstlane_b32`, 4 at `s_movk_i32` and 4
 prove too, through `lane_bitop3_b32_c0` (their new side's `v_dual_bitop2_b32 ... bitop3:0x40`
 against `v_and_b32`): 18 of the 50.
 
+With the permlane constant selects, `S_MOVK_I32` and `V_READFIRSTLANE_B32` in (`p11-mem`),
+`isadiff-bot prove 247220` proves 102 of the 108 functions. The 4 GlobalISel `vss_fi*_f64`
+functions fail the exact goal (FI reads `v2` on old, `v0` on new, outside EXEC); they prove
+`goalU` ("Undefined inactive lanes"). The 2 `v_permlanex16_convergent` functions are not tested:
+rj_isa_diff's region r0 is INCONCLUSIVE (VGPR liveness differs at the region exit, old-only `v1`).
+
+## Undefined inactive lanes
+
+rj_isa_diff's contract lists in `vgpr_undef_inactive_old` the VGPRs whose lanes outside the entry
+EXEC the function did not define (LLVM `undef`). The tester runs old again with those lanes
+refilled and accepts any value of new where old's output changes (`differential.cpp`,
+`refill_undef`). So the contract claims a refinement, not equality from one entry state.
+
+The export gives such a goal module two more definitions: `undefLanes` (old's undefined VGPRs)
+and `goalU := EquivU machine pre (Obs contract) undefLanes rOld rNew`
+(`RjIsa/Logic/Export/Cdna5/Undef.lean`). `EquivU` states: `pre` can be met, and from every
+entry state `s` that satisfies `pre`, there is a refill `refill U f s` (lane `l` of VGPR
+`r ∈ U` set to `f r l` for each lane outside EXEC) that satisfies `pre`, from which old reaches an
+exit with the observations that new permits from `s`.
+
+`auto5.py prove` first tries the exact goal. When that fails with a lane-comparison residual and
+the region has undefined lanes, it generates a `goalU` proof:
+
+* the witness (`refill_witness`) pairs the FI permlanes (PERMLANE16/X16 with `op_sel[0]`) of the
+  two sides in order. Each pair must have one destination, and an old source `a` that differs
+  from new's source `b` must be in `undefLanes`. The refill of `a` is `s.readCell (.vgpr b l)`;
+* the proof (`refill_module`) runs old from the refill and new from `s` (`RefillRuns`), and closes
+  with `goalU_of_autoI` (in flight) or `goalU_of_auto` (`Auto/Undef.lean`). The refill keeps
+  `Ready`, `Pre` and `PreInflight` (`ready_refill`, `pre_refill`, `preInflight_refill`);
+* the status `kind` is `undef` and the report line `PROVED (refinement over undefined inactive
+  lanes)`. The module has `equivAtU`, `goal_holds : goalU` and `keep_holds`, no `equiv` or
+  `machine` theorem, and no V6 kernel: `auto5_v6.py` and `v6_report.py` skip it, because a
+  native kernel compares the undefined lanes exactly.
+
+`Neg_fi_undef_src` checks that the refill hides no real difference: its mutated source differs
+on the EXEC lanes of the permlane's source, which the refill does not touch, and both goals fail.
+
 ## CI: `scripts/ci_auto5.sh`
 
 1. cdna4 is unchanged: `export_lean.py --arch cdna4 gen --check` passes, and `v6_report.py --arch
@@ -1078,7 +1122,9 @@ against `v_and_b32`): 18 of the 50.
    `Export/Cdna5/Auto/Inflight`) and those of the wait layer (`MachineLiftWait`, `Auto/Wait`,
    `Auto/MachineWait`, `Export/Cdna5/Wait`, `Export/Cdna5/Auto/Wait`) and those of the memory
    layer (`MemLift/*`, `Export/Cdna5/Mem`, `Export/Cdna5/Auto/Mem`; a memory goal's module has
-   `goal_holds` only) are only `propext`, `Classical.choice` and `Quot.sound`.
+   `goal_holds` only) and of the refinement layer (`Export/Cdna5/Auto/Undef`; an `undef` module has
+   `equivAtU`, `goal_holds` and `keep_holds`) are only `propext`, `Classical.choice` and
+   `Quot.sound`.
 
 The kernels run in `scripts/ci_v5_cdna5.sh` (`v6_kernels5.sh`, `--check-kernels`), and the V6
 verdicts are checked by its `v6_report.py --arch cdna5 --check`.
@@ -1110,11 +1156,11 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
 * **`V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`.** Their selectors are per-lane VGPRs;
   the permlane16 families take scalar selectors (SGPRs or constants).
 * **FI reads inactive lanes.** Under FI a permlane takes the source lane's value whether or not
-  that lane is in EXEC. The exported goal quantifies over every entry state, inactive lanes
-  included, so a pair whose two sides read different registers' inactive lanes (the region
-  wrote only the EXEC lanes of the source) is not equivalent in the model, and its lane
-  comparison fails with that residual. rj_isa_diff can report NO_MISMATCH_FOUND for such a
-  pair when its inputs leave the inactive lanes undefined; the Lean goal has no such domain.
+  that lane is in EXEC. A pair whose two sides read different registers' inactive lanes is not
+  equivalent from one entry state, so the exact goal fails. When those lanes are undefined
+  (`vgpr_undef_inactive_old`) the generator proves the refinement goal `goalU` instead
+  ("Undefined inactive lanes"); the witness pairs only FI permlanes of one destination, in
+  order, and only an old source in the undefined set.
 * **`V_READFIRSTLANE_B32`.** The destination must be an SGPR s0-s101 (`sdstOf?`): VCC_LO, M0,
   EXEC, TTMP and NULL destinations are refused. `V_READLANE_B32` (an SGPR lane selector) is
   not taken. The closer has no rewrite for "`firstLane e` is an EXEC lane when EXEC is

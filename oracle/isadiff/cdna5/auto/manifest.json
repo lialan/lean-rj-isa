@@ -804,6 +804,30 @@
     "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/mem_load_b32.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
    "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/fi_vss_f64_gisel",
+   "region": "r0",
+   "module": "Pr247220_fi_vss_f64_gisel",
+   "title": "PR #247220 v_permlane16_b32_vss_fi_f64 (gfx1250, GlobalISel): v_permlane16_b32 with FI reads undefined lanes outside EXEC",
+   "provenance": [
+    "isadiff-bot prove 247220 (lean-rj-isa 5cb4484): llvm/llvm-project PR #247220, head b87bcbc7347e, merge base 4bfe5ade4fcd; llvm/test/CodeGen/AMDGPU/llvm.amdgcn.permlane.ll @v_permlane16_b32_vss_fi_f64 compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at both commits; rj_isa_diff 1e8824e185a6 (tool.lock): analyze --kernel v_permlane16_b32_vss_fi_f64 --return-vgprs 0 --function-mode 0xf0 --target gfx1250 --wave-size 32 --calling-convention c --return-sgprs 0 --entry-sgprs 24 --entry-vgprs 1 (before.s/after.s beside the case), then test --seed 1.",
+    "The two sides read different VGPRs outside EXEC (PERMLANE16/X16 with FI): old v2, v3, new v0, v1. Those lanes are undefined at the kernel's entry (vgpr_undef_inactive_old), so the exact goal does not hold; the proof is of goalU, the contract's refinement over a refill of them."
+   ],
+   "expect": "PROVED",
+   "pr": 247220
+  },
+  {
+   "case": "oracle/isadiff/cdna5/pr247220/x16_fi_bc_vss_f64_gisel",
+   "region": "r0",
+   "module": "Pr247220_x16_fi_bc_vss_f64_gisel",
+   "title": "PR #247220 v_permlanex16_b32_vss_fi_bc_f64 (gfx1250, GlobalISel): v_permlanex16_b32 with FI and BOUND_CTRL reads undefined lanes outside EXEC",
+   "provenance": [
+    "isadiff-bot prove 247220 (lean-rj-isa 5cb4484): llvm/llvm-project PR #247220, head b87bcbc7347e, merge base 4bfe5ade4fcd; llvm/test/CodeGen/AMDGPU/llvm.amdgcn.permlane.ll @v_permlanex16_b32_vss_fi_bc_f64 compiled by llc -mtriple=amdgcn-amd-amdhsa -mcpu=gfx1250 -global-isel at both commits; rj_isa_diff 1e8824e185a6 (tool.lock): analyze --kernel v_permlanex16_b32_vss_fi_bc_f64 --return-vgprs 0 --function-mode 0xf0 --target gfx1250 --wave-size 32 --calling-convention c --return-sgprs 0 --entry-sgprs 24 --entry-vgprs 1 (before.s/after.s beside the case), then test --seed 1.",
+    "The two sides read different VGPRs outside EXEC (PERMLANE16/X16 with FI): old v2, v3, new v0, v1. Those lanes are undefined at the kernel's entry (vgpr_undef_inactive_old), so the exact goal does not hold; the proof is of goalU, the contract's refinement over a refill of them."
+   ],
+   "expect": "PROVED",
+   "pr": 247220
   }
  ]
 }

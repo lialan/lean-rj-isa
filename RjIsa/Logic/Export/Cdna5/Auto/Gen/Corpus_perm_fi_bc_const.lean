@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.Basic
+import RjIsa.Logic.Export.Cdna5.Undef
 
 /-!
 # rj_isa_diff export: corpus perm_fi_bc_const (gfx1250): PERMLANEX16 with FI and constant selectors (an inline constant, a literal), BOUND_CTRL clear vs set
@@ -26,7 +27,8 @@ new (from 0x1280):
 
 Undefined inactive input lanes (old v0,v1; new v0,v1): the goal compares the observed lanes exactly
 whatever the inactive lanes hold (533 case(s) `undef_lane_masked`), so it is at least as strong as
-the contract.
+the contract. `goalU` states the contract's claim: every observation of new is one old makes from a
+refill of the lanes outside the entry EXEC of `undefLanes`, old's undefined VGPRs (`EquivU`).
 -/
 
 namespace RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_fi_bc_const
@@ -98,6 +100,15 @@ def keepInactive : List Nat := [0, 1, 2, 3, 4, 5, 6, 7]
 /-- **The exported goal.** From every state satisfying the contract's precondition both regions
 reach their exit, and the exit states permit the same live-out observations. -/
 def goal : Prop := Equiv machine (Pre contract) (Obs contract) rOld rNew
+
+/-- The contract's `vgpr_undef_inactive_old`: the VGPRs whose lanes outside the entry EXEC are
+undefined. -/
+def undefLanes : List Nat := [0, 1]
+
+/-- **The exported goal over refills of the undefined lanes** (`EquivU`): from every state
+satisfying the precondition, old from some refill of the lanes outside EXEC of `undefLanes`
+and new reach their exits, and the exit states permit the same live-out observations. -/
+def goalU : Prop := EquivU machine (Pre contract) (Obs contract) undefLanes rOld rNew
 
 /-- The rest of the contract's entry relation: the old side's observation does not depend on
 the canaries (`relational`). -/

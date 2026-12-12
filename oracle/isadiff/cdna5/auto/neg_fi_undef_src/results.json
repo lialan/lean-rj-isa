@@ -1,0 +1,314 @@
+{
+  "schema_version": "rj_isa_diff.v1",
+  "identity": {
+    "tool": "rj_isa_diff",
+    "tool_version": "0.1.0-p0",
+    "schema_version": "rj_isa_diff.v1",
+    "rocjitsu_revision": "043063ea9e97a0938914f4dd528b2c2bcfb08ffc",
+    "rocjitsu_version": "0.3.0",
+    "semantics": "RocJITsu ComputeUnitCore::execute_instruction on the contract's target (ISA family, wave size), default arithmetic semantics",
+    "compiler": "13.4.0"
+  },
+  "artifacts": {
+    "old": {
+      "label": "case/artifacts/old.hsaco",
+      "kind": "code_object",
+      "sha256": "dda231f87bd8937c8df52d428aae3cae6743dd108a0ef548259f45718541f5dc",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "v_permlane16_b32_vss_fi_f64",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x74",
+      "kernel_bytes": 116,
+      "reachable_insts": 16,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    },
+    "new": {
+      "label": "case/artifacts/new.hsaco",
+      "kind": "code_object",
+      "sha256": "984ba343bfe5be93d4142d74c3ade48ce276419f3ba4fa37d2cd2503a585e4b9",
+      "target": "gfx1250",
+      "wave_size": 32,
+      "kernel": "v_permlane16_b32_vss_fi_f64",
+      "text_vaddr": "0x1300",
+      "kernel_begin": "0x0",
+      "kernel_end": "0x68",
+      "kernel_bytes": 104,
+      "reachable_insts": 15,
+      "metadata_sha256": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+      "text_relocations": 0,
+      "metadata_parsed": false,
+      "callable_function": {
+        "calling_convention": "AMDGPU C (CC_AMDGPU_Func)",
+        "return": "s_setpc_b64 s[30:31]",
+        "return_vgprs": 0,
+        "entry_mode": "0x000000f0"
+      },
+      "entry_vgprs": 1,
+      "entry_sgprs": 24
+    }
+  },
+  "provenance": {
+    "old": {
+      "input": "before.s",
+      "input_sha256": "b1ed4f7b99327e6f161247c2cb7ef8cb3ca76713d2a23c0d814928de14ab5050",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/isadiff-bot/var/builds/pr-247220/before-build/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/old.o", "before.s"],
+          "exit_code": 0,
+          "elapsed_ns": 2609069
+        },
+        {
+          "argv": ["/opt/rocm-7.2.3/lib/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/old.hsaco", "case/artifacts/old.o"],
+          "exit_code": 0,
+          "elapsed_ns": 7813916
+        }
+      ],
+      "compile_ns": 10422985,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/opt/rocm-7.2.3/lib/llvm/bin",
+        "version": "LLVM version 24.0.0git",
+        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+        "overlay": {
+          "dir": "/home/nod/isadiff-bot/var/builds/pr-247220/before-build/bin",
+          "tools": ["llc", "llvm-mc"],
+          "llvm_mc_version": "LLVM version 24.0.0git"
+        }
+      }
+    },
+    "new": {
+      "input": "after.s",
+      "input_sha256": "7d010258bf2e6b99df448a2a625214a35d751293ab3c55299f70f51ddb36e6fc",
+      "input_kind": "s",
+      "triple": "amdgcn-amd-amdhsa",
+      "mcpu": "gfx1250",
+      "wave_size": 32,
+      "common_args": [],
+      "side_args": [],
+      "commands": [
+        {
+          "argv": ["/home/nod/isadiff-bot/var/builds/pr-247220/after-build/bin/llvm-mc", "-triple=amdgcn-amd-amdhsa", "-mcpu=gfx1250", "-mattr=+wavefrontsize32", "-filetype=obj", "-o", "case/artifacts/new.o", "after.s"],
+          "exit_code": 0,
+          "elapsed_ns": 3031626
+        },
+        {
+          "argv": ["/opt/rocm-7.2.3/lib/llvm/bin/ld.lld", "-shared", "--emit-relocs", "-o", "case/artifacts/new.hsaco", "case/artifacts/new.o"],
+          "exit_code": 0,
+          "elapsed_ns": 6760778
+        }
+      ],
+      "compile_ns": 9792404,
+      "executed_object": "linked_code_object",
+      "note": "executed bytes are the code object linked from the re-assembled source, decoded by RocJITsu; they are not necessarily an original binary emission",
+      "toolchain": {
+        "bin_dir": "/opt/rocm-7.2.3/lib/llvm/bin",
+        "version": "LLVM version 24.0.0git",
+        "revision": "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+        "overlay": {
+          "dir": "/home/nod/isadiff-bot/var/builds/pr-247220/after-build/bin",
+          "tools": ["llc", "llvm-mc"],
+          "llvm_mc_version": "LLVM version 24.0.0git"
+        }
+      }
+    },
+    "same_input": false,
+    "same_toolchain": false
+  },
+  "overall": {
+    "test_status": "LOCAL_MISMATCH",
+    "dont_care_masked_cases": 0,
+    "contract_status": "ESTABLISHED",
+    "witness_scope": "LOCAL_ONLY",
+    "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+    "proof_status": "NOT_RUN",
+    "note": "NO_MISMATCH_FOUND means no counterexample under the given seed, budget and contract; it is not proven equivalence"
+  },
+  "options": {
+    "seed": 1,
+    "cases": 1000,
+    "boundary_sweep": "mandatory",
+    "max_boundary_cases": 250000,
+    "policy": "baseline-v1"
+  },
+  "unresolved": [],
+  "regions": [
+    {
+      "region": "r0",
+      "synthetic": false,
+      "test_status": "LOCAL_MISMATCH",
+      "contract_status": "ESTABLISHED",
+      "witness_scope": "LOCAL_ONLY",
+      "coverage_scope": "COMPLETE_FOR_DECLARED_SCOPE",
+      "proof_status": "NOT_RUN",
+      "prepared_key": "1ce79454f013e11b74e375580a269620a439085e1aaee953f8e135e89919732d",
+      "pending_effects": "DISJOINT",
+      "composition": "HOLDS",
+      "expansion": {
+        "resolution": "PERSISTS_WITH_CONTEXT",
+        "tried": [
+          {
+            "variant": "r0.ctx-b0f1",
+            "context_before": 0,
+            "context_after": 1,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 77,
+            "mismatches": 1,
+            "first_mismatch": "first memory difference at 0x7fffffff00: old 0x00000000 new 0x000000ff (4 stored bytes differ)"
+          },
+          {
+            "variant": "r0.ctx-b1f0",
+            "context_before": 1,
+            "context_after": 0,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 89,
+            "mismatches": 1,
+            "first_mismatch": "first observable difference v0 lane 0: old 0x00000000 new 0xffffffff (32 of 64 lanes differ)"
+          },
+          {
+            "variant": "r0.ctx-b1f1",
+            "context_before": 1,
+            "context_after": 1,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 77,
+            "mismatches": 1,
+            "first_mismatch": "first memory difference at 0x7fffffff00: old 0x00000000 new 0x000000ff (4 stored bytes differ)"
+          },
+          {
+            "variant": "r0.ctx-b2f0",
+            "context_before": 2,
+            "context_after": 0,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 1,
+            "mismatches": 1,
+            "first_mismatch": "first observable difference v0 lane 0: old 0x00000000 new 0xffffffff (32 of 64 lanes differ)"
+          },
+          {
+            "variant": "r0.ctx-b4f0",
+            "context_before": 4,
+            "context_after": 0,
+            "test_status": "LOCAL_MISMATCH",
+            "contract_status": "ESTABLISHED",
+            "valid_pairs": 1,
+            "mismatches": 1,
+            "first_mismatch": "first observable difference v0 lane 0: old 0xc283cda6 new 0x80008000 (32 of 64 lanes differ)"
+          }
+        ]
+      },
+      "policy": "baseline-v1",
+      "seed": 1,
+      "comparison": {
+        "nan": "llvm",
+        "poison_filter": "",
+        "undef_inactive_lanes": "old v0,v1,v2,v3; new v0,v1,v2"
+      },
+      "counts": {
+        "attempted": 2983,
+        "accepted": 2622,
+        "executed_pairs": 2622,
+        "valid_pairs": 2622,
+        "mismatches": 2221,
+        "harness_errors": 0,
+        "step_limit_divergences": 0,
+        "step_limit_reruns": 0,
+        "nan_tolerated": 0,
+        "undef_masked": 182,
+        "undef_lane_masked": 182,
+        "dont_care_masked": 0,
+        "rejections": {
+          "boundary constraint: EXEC is zero (exec_nonzero)": 357,
+          "constraint: EXEC is zero (exec_nonzero)": 4
+        },
+        "mismatch_kinds": {
+          "observable": 2221
+        }
+      },
+      "boundary_sweep": {
+        "cases": 1979,
+        "accepted": 1622,
+        "valid": 1622,
+        "mismatches": 1343,
+        "mandatory": true,
+        "generated": 1979,
+        "duplicates_dropped": 0,
+        "truncated": false,
+        "valid_by_family": {
+          "bf16": 40,
+          "bf16x2": 24,
+          "bit": 88,
+          "bits": 64,
+          "edge": 104,
+          "f16": 80,
+          "f16x2": 56,
+          "f32": 136,
+          "int": 80,
+          "small": 40,
+          "uniform": 88,
+          "vector.exec": 3,
+          "vector.lanes": 18,
+          "vector.scalar_cross": 801
+        }
+      },
+      "random_phase": {
+        "cases": 1004,
+        "accepted": 1000,
+        "valid": 1000,
+        "mismatches": 878
+      },
+      "novelty": {
+        "distinct_buckets": 6,
+        "first_seen_in_boundary": 6,
+        "first_seen_in_random": 0
+      },
+      "case_log": "case/logs/r0.jsonl",
+      "execution": {
+        "old_region_insts": 6,
+        "new_region_insts": 5,
+        "old_insts_executed": 15732,
+        "new_insts_executed": 13110
+      },
+      "timing": {
+        "setup_ns": 374015,
+        "propose_ns": 29101200,
+        "state_load_ns": 9653835,
+        "old_execute_ns": 4397856,
+        "new_execute_ns": 2952723,
+        "compare_ns": 56079301,
+        "triage_ns": 4767970
+      },
+      "mismatch_locations": "",
+      "vgpr_mismatch_locations": "v0",
+      "first_mismatch": {
+        "case_index": 90,
+        "phase": "boundary",
+        "kind": "observable",
+        "locations": "",
+        "vgpr_locations": "v0",
+        "detail": "first observable difference v0 lane 0: old 0x00000000 new 0x00000001 (1 of 64 lanes differ)"
+      },
+      "counterexamples": ["case/counterexamples/r0-case90.json", "case/counterexamples/r0-case91.json", "case/counterexamples/r0-case93.json"]
+    }
+  ]
+}

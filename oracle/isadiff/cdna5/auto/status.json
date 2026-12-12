@@ -1661,6 +1661,63 @@
   "seconds": 16.5,
   "status": "PROVED"
  },
+ "Pr247220_fi_vss_f64_gisel": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT, no destinations; old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)): goal over PreInflight (any wait counters), machineRel for any inputs; goalU (EquivU): new's observations are old's from a refill of the lanes outside the entry EXEC of v0, v1, v2, v3 (rj_isa_diff vgpr_undef_inactive_old); no equiv/machine theorem, no V6 kernel",
+  "forms": {
+   "new": [
+    [
+     0,
+     3
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ],
+    [
+     842,
+     2
+    ]
+   ],
+   "old": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "kind": "undef",
+  "line": "PROVED (refinement over undefined inactive lanes)",
+  "seconds": 49.6,
+  "status": "PROVED"
+ },
  "Pr247220_permlane16_uniform": {
   "forms": {
    "new": [
@@ -1713,6 +1770,63 @@
   },
   "line": "PROVED",
   "seconds": 17.6,
+  "status": "PROVED"
+ },
+ "Pr247220_x16_fi_bc_vss_f64_gisel": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT, no destinations; old: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310); new: loadcnt<=1 storecnt<=1 dscnt<=1 samplecnt<=1 bvhcnt<=1 expcnt<=1 xcnt<=1 asynccnt<=1 tensorcnt<=1 depctr_vm_vsrc<=1 wait_va_vdst<=1 depctr<=1 (prefetch: global_prefetch_b8 v0, s[64:65] scope:SCOPE_SE at 0x1310)): goal over PreInflight (any wait counters), machineRel for any inputs; goalU (EquivU): new's observations are old's from a refill of the lanes outside the entry EXEC of v0, v1, v2, v3 (rj_isa_diff vgpr_undef_inactive_old); no equiv/machine theorem, no V6 kernel",
+  "forms": {
+   "new": [
+    [
+     0,
+     3
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     843,
+     2
+    ],
+    [
+     843,
+     2
+    ]
+   ],
+   "old": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     843,
+     2
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     843,
+     2
+    ]
+   ]
+  },
+  "kind": "undef",
+  "line": "PROVED (refinement over undefined inactive lanes)",
+  "seconds": 50.0,
   "status": "PROVED"
  },
  "Pr251310_bfe_i32_arg_imm_arg_gisel": {

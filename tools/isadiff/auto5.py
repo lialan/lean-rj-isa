@@ -102,6 +102,14 @@ MEM_ASSUME = (
     "every data byte; no inputs/frame/keep clause")
 
 
+# The report line of a region proved over a refill of its undefined inactive input lanes
+# (`goalU`), and its status `assume`.
+REFILL_LINE = "PROVED (refinement over undefined inactive lanes)"
+UNDEF_ASSUME = (
+    "goalU (EquivU): new's observations are old's from a refill of the lanes outside the entry "
+    "EXEC of {undef} (rj_isa_diff vgpr_undef_inactive_old); no equiv/machine theorem, no V6 kernel")
+
+
 class Fail(Exception):
     pass
 
@@ -1190,7 +1198,7 @@ end {NS}.{module}
 """
 
 
-def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
+def proof_module(g, module, entry, goal_ns, goal_import, desc=None, refill=False):
     if g.get("mem"):
         return mem_proof_module(g, module, entry, goal_ns, goal_import, desc)
     (old_pc, old_words, old_lines), (new_pc, new_words, new_lines) = g["old"], g["new"]
@@ -1214,6 +1222,9 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     msb = ("Proofs.Pr247220.msb_f0 rfl" if g["mode"] == 0xF0 else
            f"msb_of_mode (m := 0x{g['mode']:08X}#32) rfl (by decide)")
     mode_import = "" if g["mode"] == 0xF0 else "import RjIsa.Logic.Export.Cdna5.Auto.Mode\n"
+    if refill:
+        return refill_module(g, module, entry, goal_ns, goal_import, d_old, d_new, t_old, p_old,
+                             v_old, t_new, p_new, v_new, rs, xs, msb, mode_import)
     rsl ="[" + ", ".join(str(r) for r in rs) + "]"
     xsl = "[" + ", ".join(cell_text(c) for c in xs) + "]"
     cs = f"(lanesOf {rsl})" if not xs else f"(lanesOf {rsl} ++ {xsl})"
@@ -1395,6 +1406,148 @@ end {NS}.{module}
 """
 
 
+# A PERMLANE16/X16 with FI (`wPermFb`/`wPermFbK` with `fi` true): its destination and source.
+FI_PERM = re.compile(r"\(wPermFbK? (?:true|false) true (\d+) (\d+) ")
+
+
+def refill_witness(g, p_old, p_new):
+    """The refill of old's entry for the `goalU` proof: {old VGPR: new VGPR} on the lanes outside
+    EXEC, from the PERMLANE16/X16 with FI of the two sides (the instructions that read lanes
+    outside EXEC), paired in order by destination. Old's FI source `a` takes new's source `b` of
+    the same destination. None when the two sides' FI permlanes do not pair, or when no source
+    differs."""
+    fo = [m.groups() for _, w, _ in p_old for m in [FI_PERM.match(w)] if m]
+    fn = [m.groups() for _, w, _ in p_new for m in [FI_PERM.match(w)] if m]
+    if not fo or len(fo) != len(fn):
+        return None
+    wit = {}
+    for (ro, a), (rn, b) in zip(fo, fn):
+        if ro != rn:
+            return None
+        a, b = int(a), int(b)
+        if a == b:
+            continue
+        if a not in g["undef"] or wit.get(a, b) != b:
+            return None
+        wit[a] = b
+    return wit or None
+
+
+def refill_module(g, module, entry, goal_ns, goal_import, d_old, d_new, t_old, p_old, v_old,
+                  t_new, p_new, v_new, rs, xs, msb, mode_import):
+    """The proof of the goal `goalU` (`EquivU`, RjIsa/Logic/Export/Cdna5/Undef.lean): old runs
+    from a refill of the lanes outside EXEC of `undefLanes` (`refill_witness`), and the two
+    sides' exit states agree on the live-out lanes in EXEC and on the written live-out cells
+    (`RefillRuns`, `goalU_of_autoI` / `goalU_of_auto`,
+    RjIsa/Logic/Export/Cdna5/Auto/Undef.lean)."""
+    if g.get("pre") not in ("Pre", "PreInflight") or g.get("targets") or g["keep"] \
+            or not g.get("undef"):
+        raise Fail("compare: no refill goal (goalU needs Pre or PreInflight, no waits and no "
+                   "keep-inactive VGPRs)")
+    wit = refill_witness(g, p_old, p_new)
+    if wit is None:
+        raise Fail("compare: no refill witness (the FI permlanes of the two sides do not pair)")
+    fl = g.get("pre") == "PreInflight"
+    sel = "r"
+    for a, b in sorted(wit.items(), reverse=True):
+        sel = f"if r = {a} then {b} else {sel}"
+    reads = ("    obtain ⟨hrv, hre, hrs, hrvl, hrvh, hrst, hrm⟩ := "
+             "refill_reads undefLanes (refillOf s) s")
+    hu = f"    have hu : undefLanes = [{', '.join(str(r) for r in g['undef'])}] := rfl"
+    pick = " | ".join("rfl" for _ in rs)
+    if rs:
+        lanes = f"""(fun s hr r hr' l hl ha => by
+  {hu}
+  {reads}
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
+      rcases hr' with {pick}
+      all_goals (simp only [oldProg, newProg, refillOf, hu] at *; lane_equiv))"""
+    else:
+        lanes = "(fun _ _ _ h => nomatch h)"
+    if xs:
+        cells = "\n".join(f"""      · -- {cell_name(c)}
+        simp only [oldProg, newProg, refillOf, hu] at *
+        cell_equiv""" for c in xs)
+        cellp = f"""(fun s hr x hx => by
+  {hu}
+  {reads}
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+      rcases hx with {" | ".join("rfl" for _ in xs)}
+{cells})"""
+    else:
+        cellp = "(fun _ _ _ h => nomatch h)"
+    rsl = "[" + ", ".join(str(r) for r in rs) + "]"
+    xsl = "[" + ", ".join(cell_text(c) for c in xs) + "]"
+    progs = ("(progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩)\n"
+             "    (progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩)")
+    if fl:
+        goal_pf = (f"  goalU_of_autoI (equivAtU oldBase newBase) "
+                   f"(preInflight_sat_of _ (by decide) rfl)\n"
+                   f"    ({msb}) (by decide) (by decide)\n    {progs} (by decide)")
+    else:
+        goal_pf = (f"  goalU_of_auto (equivAtU oldBase newBase) rfl rfl ({msb})\n"
+                   f"    {progs} (by decide)")
+    wtext = ", ".join(f"`v{a}` takes new's `v{b}`" for a, b in sorted(wit.items()))
+    doc = "\n".join([
+        f"# Automated proof: {entry['title']}", "",
+        *export_lean.wrap(f"Generated by `tools/isadiff/auto5.py` from `{entry['case']}` (region "
+                          f"`{g['region']}`); do not edit. The goal is `{goal_ns}.goalU`."), "",
+        *export_lean.wrap(
+            f"old: {len(d_old)} instruction(s), new: {len(d_new)}. The two sides read different "
+            "VGPRs outside EXEC (PERMLANE16/X16 with FI), whose lanes there are undefined: the "
+            "exact goal `goal` does not hold, and the proof is of `goalU`, the contract's "
+            f"refinement. Old runs from the refill in which, outside EXEC, {wtext}.")])
+    opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase goalU keep undefLanes)", 0, 2)
+    return f"""-- SPDX-License-Identifier: MIT
+import RjIsa.Logic.Export.Cdna5.Auto.Adapt
+import RjIsa.Logic.Export.Cdna5.Auto.Undef
+import RjIsa.Logic.Cdna5.Auto.Tactic
+import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
+{mode_import}import {goal_import}
+
+/-!
+{doc}
+-/
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace {NS}.{module}
+
+open RjIsa RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5 RjIsa.Logic.Cdna5.Auto
+open RjIsa.Logic.Export.Cdna5.Auto
+{opens}
+
+{chr(10).join(t_old)}
+{chr(10).join(t_new)}
+{footprint("old", v_old)}
+{footprint("new", v_new)}
+{prog_text('old', 'oldCode', p_old)}
+{prog_text('new', 'newCode', p_new)}
+/-- The refill of old's entry: outside EXEC, {wtext}. -/
+def refillOf (s : WaveState cfg) (r l : Nat) : BitVec 32 :=
+  s.readCell (.vgpr ({sel}) l)
+
+/-- **V5 over the refill**: from every `Ready` wave `s`, old from `refill undefLanes (refillOf s) s`
+and new from `s` run to their ends on the plain issue machine and agree on the live-out lanes in
+EXEC and on the written live-out cells. -/
+theorem equivAtU (b₁ b₂ : BitVec 64) :
+{fill(f"RefillRuns undefLanes refillOf b₁ oldCode b₂ newCode {rsl} {xsl} :=", 4, 6)}
+  refillRuns_of_progs (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂)
+    {lanes}
+    {cellp}
+
+/-- **The exported goal holds** over refills of the undefined lanes (`goalU`). -/
+theorem goal_holds : goalU :=
+{goal_pf}
+
+/-- **The keep-inactive clause holds** (no VGPRs). -/
+theorem keep_holds : keep := keepsInactive_nil
+
+end {NS}.{module}
+"""
+
+
 def classify(out, text, g):
     """The first failure of an elaboration, as a report line."""
     lines = text.split("\n")
@@ -1421,11 +1574,11 @@ def classify(out, text, g):
                      for c in [re.match(r"\s*case (\S+) =>", lines[j])] if c), None)
         return f"FAILED goal_holds{f' (case {case})' if case else ''}: " + \
             " ".join(msg.split())[:400]
-    if thm in ("equivAt", "goal_holds"):
+    if thm in ("equivAt", "equivAtU", "goal_holds"):
         goal = msg.split("residual goal:", 1)[-1]
-        if thm == "goal_holds" and "⊢" in goal:
-            # The memory proof's context holds its rewrite facts (`have e<j> := ...`): the
-            # residual is the goal alone.
+        if thm in ("goal_holds", "equivAtU") and "⊢" in goal:
+            # The memory proof's context holds its rewrite facts (`have e<j> := ...`), the
+            # refill proof's the reads of the refill: the residual is the goal alone.
             goal = "⊢" + goal.rsplit("⊢", 1)[1]
         lane = re.search(r"Cell\.vgpr (\d+) l", goal)
         where = f"v{lane.group(1)} lane l" if lane else "live-out lane"
@@ -1524,6 +1677,7 @@ def cmd_prove(a):
         path = OUT_DIR / f"{mod}.lean"
         forms = None
         assume = None
+        kind = None
         g = None
         try:
             g = plan_of(e)
@@ -1565,7 +1719,27 @@ def cmd_prove(a):
                 (failed / f"{mod}.lean").write_text(text)
                 (failed / f"{mod}.log").write_text(out)
                 path.unlink()
-        st = "PROVED" if line == "PROVED" else "FAILED"
+                # The exact comparison failed on a region with undefined inactive input lanes:
+                # prove the contract's refinement `goalU` over a refill of them instead.
+                if line.startswith("FAILED compare") and g.get("undef"):
+                    try:
+                        text_u = proof_module(g, mod, e, goal_ns, goal_import, desc, refill=True)
+                    except Fail as ex:
+                        line += f" (refill: {ex})"
+                    else:
+                        path.write_text(text_u)
+                        ok, out_u, secs_u = run_lean(path)
+                        secs += secs_u
+                        if ok:
+                            line, kind = REFILL_LINE, "undef"
+                            assume = (assume + "; " if assume else "") + UNDEF_ASSUME.format(
+                                undef=", ".join(f"v{r}" for r in g["undef"]))
+                        else:
+                            line += " (refill: " + classify(out_u, text_u, g) + ")"
+                            (failed / f"{mod}.refill.lean").write_text(text_u)
+                            (failed / f"{mod}.refill.log").write_text(out_u)
+                            path.unlink()
+        st = "PROVED" if line.startswith("PROVED") else "FAILED"
         if st != e.get("expect", st):
             worst = 1
         status[mod] = {"status": st, "line": line, "seconds": round(secs, 1)}
@@ -1575,6 +1749,8 @@ def cmd_prove(a):
             status[mod]["assume"] = assume
         if g is not None and g.get("mem"):
             status[mod]["kind"] = "mem"
+        if kind is not None:
+            status[mod]["kind"] = kind
         tag = f" [{'memory' if g.get('mem') else 'in flight'}: {g['pre']}]" if assume else ""
         print(f"{mod}: {line} ({secs:.1f}s){tag}", flush=True)
     listed = {e["module"] for e in entries}
@@ -1601,7 +1777,9 @@ def cmd_gen(a):
         if not e.get("goal"):
             want[GEN_DIR / f"{mod}.lean"] = goal_module(g, mod, e)
         if proved:
-            want[OUT_DIR / f"{mod}.lean"] = proof_module(g, mod, e, goal_ns, goal_import)
+            want[OUT_DIR / f"{mod}.lean"] = proof_module(
+                g, mod, e, goal_ns, goal_import,
+                refill=status[mod].get("kind") == "undef")
     want[INDEX] = index_text(entries, status)
     want[ROOT_MODULE] = root_text(entries, status)
     bad = []
@@ -1664,6 +1842,20 @@ def cmd_negative(a):
             ok, out, secs = run_lean(path)
             (NEG_DIR / f"{mod}.log").write_text(out)
             line = "PROVED" if ok else classify(out, neg_file(gm, pm, goal_ns), g)
+            # A region with undefined inactive input lanes: the refinement `goalU` must fail
+            # too (a refill of undefined lanes must not hide the mutation).
+            if line.startswith("FAILED compare ") and g.get("undef"):
+                try:
+                    pm_u = proof_module(g, mod, e, goal_ns, goal_ns, refill=True)
+                except Fail as ex:
+                    line += f" (refill: {ex})"
+                else:
+                    path.write_text(neg_file(gm, pm_u, goal_ns))
+                    ok, out_u, secs_u = run_lean(path)
+                    secs += secs_u
+                    (NEG_DIR / f"{mod}.refill.log").write_text(out_u)
+                    line = REFILL_LINE if ok else \
+                        classify(out_u, neg_file(gm, pm_u, goal_ns), g) + " (refill)"
         if not line.startswith("FAILED compare ") or len(line.split(": ", 1)[-1].strip()) < 8:
             problems.append(f"Lean: {line or 'no result'} (expected FAILED compare with a "
                             "residual)")

@@ -23,8 +23,10 @@
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
 #      the SALU, select, compare, carry, VFP and VOPD families and of PERMLANE16/X16 with FI or
 #      BOUND_CTRL (PermFb), the closer facts (BITOP3 with a zero C: Bitop2) and the in-flight,
-#      wait and memory layers depend only on propext, Classical.choice and Quot.sound (a memory
-#      goal's module has `goal_holds` only); so do the permlane (SGPR and constant selectors,
+#      wait and memory layers and the refinement layer over undefined inactive lanes
+#      (Export/Cdna5/Auto/Undef) depend only on propext, Classical.choice and Quot.sound (a memory
+#      goal's module has `goal_holds` only, an undef module `equivAtU`, `goal_holds` and
+#      `keep_holds`); so do the permlane (SGPR and constant selectors,
 #      with and without FI or BOUND_CTRL), S_MOVK_I32 and V_READFIRSTLANE_B32 family lemmas.
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
@@ -48,7 +50,8 @@ lake build RjIsa.Logic.Cdna5.Auto.Tactic RjIsa.Logic.Cdna5.Auto.Describe \
   RjIsa.Logic.Cdna5.Auto.MachineWait \
   RjIsa.Logic.Export.Cdna5.Wait RjIsa.Logic.Export.Cdna5.Auto.Wait \
   RjIsa.Logic.Cdna5.MemLift.Compare RjIsa.Logic.Export.Cdna5.Mem \
-  RjIsa.Logic.Export.Cdna5.Auto.Mem
+  RjIsa.Logic.Export.Cdna5.Auto.Mem \
+  RjIsa.Logic.Export.Cdna5.Undef RjIsa.Logic.Export.Cdna5.Auto.Undef
 python3 -I tools/isadiff/auto5_lanes.py --check
 python3 -I tools/isadiff/auto5_salu.py --check
 
@@ -101,11 +104,14 @@ print("import RjIsa.Logic.Cdna5.Auto.MachineWait")
 print("import RjIsa.Logic.Export.Cdna5.Auto.Wait")
 print("import RjIsa.Logic.Export.Cdna5.Auto.Mem")
 print("import RjIsa.Logic.Cdna5.MemLift.Compare")
+print("import RjIsa.Logic.Export.Cdna5.Auto.Undef")
 for mod in mods:
     rel = ("machineRel",) if "assume" in s[mod] else ()
     thms = ("equivAt", "equiv", "machine", "goal_holds", "keep_holds") + rel
     if s[mod].get("kind") == "mem":
         thms = ("goal_holds",)
+    if s[mod].get("kind") == "undef":
+        thms = ("equivAtU", "goal_holds", "keep_holds")
     for t in thms:
         print(f"#print axioms RjIsa.Logic.Export.Cdna5.Auto.{mod}.{t}")
 for e in c:
@@ -151,7 +157,9 @@ for path, ns in (("RjIsa/Logic/Cdna5/MachineLiftRel.lean", "RjIsa.Logic.Cdna5"),
                  ("RjIsa/Logic/Cdna5/MemLift/Inst.lean", "RjIsa.Logic.Cdna5.MemLift"),
                  ("RjIsa/Logic/Cdna5/MemLift/Compare.lean", "RjIsa.Logic.Cdna5.MemLift"),
                  ("RjIsa/Logic/Export/Cdna5/Mem.lean", "RjIsa.Logic.Export.Cdna5"),
-                 ("RjIsa/Logic/Export/Cdna5/Auto/Mem.lean", "RjIsa.Logic.Export.Cdna5.Auto")):
+                 ("RjIsa/Logic/Export/Cdna5/Auto/Mem.lean", "RjIsa.Logic.Export.Cdna5.Auto"),
+                 ("RjIsa/Logic/Export/Cdna5/Auto/Undef.lean",
+                  "RjIsa.Logic.Export.Cdna5.Auto")):
     for t in re.findall(r"^theorem ([\w'.]+)", open(path).read(), re.M):
         print(f"#print axioms {ns}.{t}")
 EOF

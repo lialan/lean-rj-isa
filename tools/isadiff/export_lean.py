@@ -898,14 +898,25 @@ def plan(case, results, rid, arch="cdna4"):
                      "`undef_masked`) and no case needed its per-bit don't-care mask, so the "
                      "goal is at least as strong as the contract.")
     keep = []
+    undef_goal = []
     if arch == "cdna5":
         uil = [f"{n} {c[f]}" for f, n in (("vgpr_undef_inactive_old", "old"),
                                           ("vgpr_undef_inactive_new", "new")) if c.get(f)]
+        # The VGPRs whose lanes outside the entry EXEC old's run may take any value
+        # (rj_isa_diff refills them, `refill_undef`): the goal `goalU` (`EquivU`,
+        # RjIsa/Logic/Export/Cdna5/Undef.lean) states the contract's refinement over them.
+        undef = sorted({vgpr(r) for r in locs(c.get("vgpr_undef_inactive_old"))})
+        if undef and pre in ("Pre", "PreInflight"):
+            undef_goal = undef
         if uil:
             notes.append("Undefined inactive input lanes (" + "; ".join(uil) + "): the goal "
                          "compares the observed lanes exactly whatever the inactive lanes hold "
                          f"({counts.get('undef_lane_masked', 0)} case(s) `undef_lane_masked`), "
-                         "so it is at least as strong as the contract.")
+                         "so it is at least as strong as the contract."
+                         + (" `goalU` states the contract's claim: every observation of new is "
+                            "one old makes from a refill of the lanes outside the entry EXEC of "
+                            "`undefLanes`, old's undefined VGPRs (`EquivU`)."
+                            if undef_goal else ""))
         keep = [vgpr(r) for r in locs(c.get("vgpr_keep_inactive"))]
         if pre == "PreInflight":
             notes.append(INFLIGHT_NOTE.format(**inflight))
@@ -943,6 +954,7 @@ def plan(case, results, rid, arch="cdna4"):
         "target": c.get("target"),
         "wave": c.get("wave"),
         "keep": keep,
+        "undef": undef_goal,
     }
 
 
@@ -1143,9 +1155,21 @@ def render5(g, module, source):
                 + (": under `Pre` every counter is 0,\nwhich satisfies them" if kind == "Pre"
                    else "") + ". -/\n"
                 f"def waits : List WaitTarget := {lean_list(g.get('targets', []), 4)}\n")
+    undef = g.get("undef") or []
+    uimp = "import RjIsa.Logic.Export.Cdna5.Undef\n" if undef else ""
+    udef = ""
+    if undef:
+        udef = ("\n/-- The contract's `vgpr_undef_inactive_old`: the VGPRs whose lanes outside the "
+                "entry EXEC are\nundefined. -/\n"
+                f"def undefLanes : List Nat := [{', '.join(str(r) for r in undef)}]\n\n"
+                "/-- **The exported goal over refills of the undefined lanes** (`EquivU`): "
+                "from every state\nsatisfying the precondition, old from some refill of the "
+                "lanes outside EXEC of `undefLanes`\nand new reach their exits, and the exit "
+                "states permit the same live-out observations. -/\n"
+                f"def goalU : Prop := EquivU machine {pre} (Obs contract) undefLanes rOld rNew\n")
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.{imp}
-
+{uimp}
 /-!
 {body}
 -/
@@ -1187,7 +1211,7 @@ def keepInactive : List Nat := {keep}
 
 /-- **The exported goal.** {gdoc} -/
 def goal : Prop := Equiv machine {pre} (Obs contract) rOld rNew
-
+{udef}
 /-- The rest of the contract's entry relation: the old side's observation does not depend on
 the canaries (`relational`). -/
 def inputs : Prop := {inputs} machine {iargs} rOld

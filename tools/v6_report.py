@@ -446,7 +446,8 @@ def kernel_counters(kernels_root):
 def auto_theorems5(root):
     """The theorems of the generated gfx1250 proofs: `equiv` (issue level) and `machine` of every
     entry of `AUTO5_MANIFEST` that `AUTO5_STATUS` lists as PROVED, with its recorded forms (not
-    the memory goals, kind "mem", which have neither theorem)."""
+    the memory goals, kind "mem", and the refinements over undefined inactive lanes, kind
+    "undef", which have neither theorem)."""
     mp, sp = os.path.join(root, AUTO5_MANIFEST), os.path.join(root, AUTO5_STATUS)
     if not (os.path.exists(mp) and os.path.exists(sp)):
         return []
@@ -458,7 +459,7 @@ def auto_theorems5(root):
     for e in entries:
         mod = e["module"]
         st = status.get(mod, {})
-        if st.get("status") != "PROVED" or st.get("kind") == "mem":
+        if st.get("status") != "PROVED" or st.get("kind") in ("mem", "undef"):
             continue
         forms = st.get("forms") or {}
         side = lambda s: [(c, E) for c, _ in forms.get(s, [])]  # noqa: E731

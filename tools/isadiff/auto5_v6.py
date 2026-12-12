@@ -245,12 +245,14 @@ int main() {{
 def proved(root=ROOT):
     """The manifest entries the status file lists as PROVED, but the memory goals (kind
     "mem": their theorem is `goal_holds` on the wave machine with memory, no `equiv`/`machine`
-    theorem to replay)."""
+    theorem to replay) and the refinements over undefined inactive lanes (kind "undef": their
+    theorem is `goal_holds` of `goalU`, and the two sides' native results differ on lanes that
+    read undefined inputs)."""
     entries = json.loads((root / "oracle/isadiff/cdna5/auto/manifest.json").read_text())["entries"]
     sp = root / "oracle/isadiff/cdna5/auto/status.json"
     status = json.loads(sp.read_text()) if sp.exists() else {}
     return [e for e in entries if status.get(e["module"], {}).get("status") == "PROVED"
-            and status[e["module"]].get("kind") != "mem"]
+            and status[e["module"]].get("kind") not in ("mem", "undef")]
 
 
 def main(argv=None):
