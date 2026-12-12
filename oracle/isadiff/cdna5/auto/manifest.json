@@ -156,7 +156,7 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 2 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/pr247220_vvv_f32_split.json (old.s/new.s beside the case); the old and new sides are the region of PR #247220's SDAG test function v_permlane16_b32_vvv_f32 (llvm/llvm-project b87bcbc7, isadiff-bot results pr-247220) with each VOPD pair written as two v_mov_b32_e32 and without s_wait_kmcnt, assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
-   "expect": "FAILED"
+   "expect": "PROVED"
   },
   {
    "case": "oracle/isadiff/cdna5/auto/salu_add_commute",
@@ -406,7 +406,7 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 4 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/carry_add64_commute.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
-   "expect": "FAILED"
+   "expect": "PROVED"
   },
   {
    "case": "oracle/isadiff/cdna5/auto/carry_sub_subrev",

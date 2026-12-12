@@ -87,12 +87,18 @@ forms, reads through plain issues and at the region entry, the lane functions' c
 symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), the bits the bitfield extracts read
 (`RjIsa.Logic.Cdna5.Auto.Bfe`), and the BitVec laws (`addNc_eq`, commutativity and
 associativity of `+`, `*`, `&&&`, `|||`, `^^^`, `x ^^^ x = 0`, `x - y = x + -y`,
-`x + -x = 0`, the all-ones literal with `&&&` and `|||`). -/
+`x + -x = 0`, the all-ones literal with `&&&` and `|||`).
+
+The definitional steps (the `rfl` closed forms, unfolded writes and literal arithmetic) get
+explicit proofs (`-implicitDefEqProofs`): left implicit, the kernel re-derives them by
+unfolding, and on a `V_BFE_U32` with a constant width (the mask a literal) that runs into
+the kernel's deep-recursion limit. -/
 syntax "lane_simp" : tactic
 
 macro_rules
-  | `(tactic| lane_simp) => `(tactic| simp +contextual [runW_cons, runW_nil, wUnary, wBinary,
-      wBinaryL, wTernary, wPerm, wNone, srcV_vgpr, srcV_sgpr, srcV_const, id,
+  | `(tactic| lane_simp) => `(tactic| simp +contextual -implicitDefEqProofs [runW_cons,
+      runW_nil, wUnary, wBinary, wBinaryL, wTernary, wPerm, wNone, srcV_vgpr, srcV_sgpr,
+      srcV_const, id,
       readCell_issuePost_eq, execOf_post', plainW_vWrites_range, plainW_nil, readCell_init,
       execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other, permSource_lt,
       cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm, BitVec.add_assoc,
