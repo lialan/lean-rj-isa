@@ -39,7 +39,7 @@ inactive lanes hold (0 case(s) `undef_lane_masked`), so it is at least as strong
 Memory in flight at the entry (pending_effects DISJOINT; old: kmcnt<=1 (load: s_load_b64 s[4:5],
 s[0:1], 0x0 at 0x1280); new: kmcnt<=1 (load: s_load_b64 s[4:5], s[0:1], 0x0 at 0x1280); no unknown
 effects; the loads with destinations s_load_b64 s[4:5], s[0:1], 0x0 at 0x1280, listed alike by both
-sides (asm and PC)): the precondition is `PreWait contract waits`, `PreInflight` (`Pre` without
+sides (asm, in order)): the precondition is `PreWait contract waits`, `PreInflight` (`Pre` without
 `idle`, so the wait counters are arbitrary) where the counters satisfy every target of the regions'
 waits (`{ kmcnt := 0 }`: old `s_wait_kmcnt 0` at 0x1290, new `s_wait_kmcnt 0` at 0x128c). Assumed of
 the in-flight operations (docs/auto.md, "Memory in flight at the entry"): they completed and

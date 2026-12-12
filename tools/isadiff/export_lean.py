@@ -45,7 +45,8 @@ DISJOINT (memory operations in flight at the entry) is exported when its structu
 state (`pending_old`/`pending_new`) shows only known operations without unknown effects, each
 either without destinations and of a mnemonic in `INFLIGHT_OPS`, or a load of `INFLIGHT_LOADS`
 (its destinations hold the loaded value at the entry), and, when a load is in flight, both sides
-list the same operations (asm and PC). Its goal states `PreInflight`
+list the same operations in the same order (by asm; the PCs may differ). Its goal states
+`PreInflight`
 (RjIsa/Logic/Export/Cdna5/Inflight.lean) in place of `Pre` when nothing in flight writes a
 register and no region instruction waits, else `PreWait` (RjIsa/Logic/Export/Cdna5/Wait.lean:
 `PreInflight`, and the counters satisfy the targets `waits` of the regions' waits); docs/auto.md,
@@ -277,7 +278,7 @@ def pending_side(lst, f):
     destinations written by its operations)."""
     if not isinstance(lst, list):
         raise Refused(f"pending effects DISJOINT: {f} is not a list")
-    cnts, kinds, ops, keys, loads = [], [], [], set(), []
+    cnts, kinds, ops, keys, loads, seq = [], [], [], set(), [], []
     for i, p in enumerate(lst):
         w = f"{f}[{i}]"
         if not isinstance(p, dict) or set(p) != PENDING_COUNTER_KEYS:
@@ -322,6 +323,7 @@ def pending_side(lst, f):
             if dests and op_text not in loads:
                 loads.append(op_text)
             keys.add((op["pc"], op["asm"]))
+        seq.append((p["counter"], tuple(str(op["asm"]) for op in p["ops"])))
         extra = [x for x in locs(p["dests"]) + locs(p["vgpr_dests"]) if x not in written]
         if extra:
             raise Refused(f"pending effects DISJOINT: {w} has destinations {','.join(extra)} "
@@ -329,16 +331,20 @@ def pending_side(lst, f):
         cnts.append(f"{p['counter']}<={p['count']}")
         kinds += [k for k in p["kinds"] if k not in kinds]
     if not lst:
-        return {"text": "nothing", "ops": keys, "loads": loads}
+        return {"text": "nothing", "ops": keys, "loads": loads, "seq": seq}
     return {"text": f"{' '.join(cnts)} ({', '.join(kinds)}: {'; '.join(ops)})", "ops": keys,
-            "loads": loads}
+            "loads": loads, "seq": seq}
 
 
 def pending_inflight(c):
     """The pending state of a gfx1250 contract with pending_effects DISJOINT whose in-flight
     operations pass the in-flight rule (`pending_side`): {"old": text, "new": text, "loads": the
     loads with destinations of either side}, or Refused. When a load is in flight both sides must
-    list the same operations (asm and PC): the goal runs both from one entry state."""
+    list the same operations in the same order, by counter and asm (`seq`); their PCs may differ
+    (in #247220 the prologues' layouts differ by a word). That is enough: the region contract
+    maps the two sides identically at a common cutpoint (`identity_at_common_cutpoint`), so both
+    enter the region from one state, and the same loads with the same destinations complete into
+    it; the goal runs both sides from that state."""
     have = PENDING_FIELDS & set(c)
     if have:
         if have != PENDING_FIELDS:
@@ -350,14 +356,14 @@ def pending_inflight(c):
             raise Refused("pending effects DISJOINT, but pending_old and pending_new are empty")
         loads = sides["old"]["loads"] + [x for x in sides["new"]["loads"]
                                          if x not in sides["old"]["loads"]]
-        o, n = sides["old"]["ops"], sides["new"]["ops"]
+        o, n = sides["old"]["seq"], sides["new"]["seq"]
         if loads and o != n:
-            diff = "; ".join(f"{s} only: " + ", ".join(f"{a} at {p}" for p, a in sorted(x))
-                             for s, x in (("old", o - n), ("new", n - o)) if x)
+            show = lambda q: "; ".join(f"{c}: {', '.join(a)}" for c, a in q) or "nothing"  # noqa: E731
             raise Refused(f"pending effects DISJOINT: loads in flight write registers, but "
-                          f"pending_old and pending_new list different operations ({diff}): a "
-                          "load in flight is taken only when both sides list the same "
-                          "operations (asm and PC), as the goal runs both from one entry state")
+                          f"pending_old and pending_new list different operations (old: "
+                          f"{show(o)}; new: {show(n)}): a load in flight is taken only when "
+                          "both sides list the same operations in the same order (by asm), as "
+                          "the goal runs both from one entry state")
         out["loads"] = loads
         return out
     # Older cases: the free text of the pending-effects analysis. It lists the in-flight
@@ -901,7 +907,7 @@ def plan(case, results, rid, arch="cdna4"):
             notes.append(INFLIGHT_NOTE.format(**inflight))
         elif pre == "PreWait":
             loads = ("the loads with destinations " + "; ".join(inflight["loads"]) + ", listed "
-                     "alike by both sides (asm and PC)" if inflight["loads"] else
+                     "alike by both sides (asm, in order)" if inflight["loads"] else
                      "no destinations")
             notes.append(INFLIGHT_WAIT_NOTE.format(old=inflight["old"], new=inflight["new"],
                                                    loads=loads,

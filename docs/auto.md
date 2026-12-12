@@ -475,9 +475,11 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_perm_fi_bc` | `v_permlanex16_b32 v0, v1, s0, s1 op_sel:[1,0]` → `op_sel:[1,1]` | lane op, FI with BOUND_CTRL clear and set | PROVED | 12.7 s |
 | `Corpus_wait_permlane_sel` | `v_mov_b32 v0, s1; v_mov_b32 v0, s0; s_wait_loadcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s1; s_wait_kmcnt 0; v_mov_b32 v0, s0` | waits under `Pre` (two targets), lane op folded | PROVED | 44.0 s |
 | `Corpus_wait_inflight_load` | `s_load_b64 s[4:5], s[0:1], 0x0` in flight; `v_mov_b32 v0, s0; v_mov_b32 v0, s2; s_wait_kmcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s4, s5` → `v_mov_b32 v0, s0; s_wait_kmcnt 0; v_mov_b32 v0, s2` | `PreWait`: a load in flight with destinations s4, s5 read after the wait; `machineRel` | PROVED | 41.6 s |
-| `Corpus_mem_store_kernarg` | `s_load_b64 s[4:5], s[0:1], 0x10; s_wait_kmcnt 0; v_mov_b32 v1, 0; global_store_b32 v1, v0, s[4:5]` → the pointer in `s[6:7]` | memory goal: a loaded pointer, a store of `v0` through it; new code placed at 0x11280 | PROVED | 22.9 s |
-| `Corpus_mem_store_extra_load` | `s_load_b64 s[4:5], ...; v_mov_b32 v1, 0; s_wait_kmcnt 0; global_store_b64 v1, v[2:3], s[4:5]` → `s_load_b96 s[8:10], ...; ...; s[8:9]` | memory goal: loads of different sizes, a 64-bit store | PROVED | 27.4 s |
-| `Corpus_mem_load_extra` | `s_load_b64 s[4:5], s[0:1], 0x10` → `s_load_b96 s[4:6], ...` | memory goal, loads only; live-outs `s4`, `s5` | PROVED | 7.1 s |
+| `Corpus_mem_store_kernarg` | `s_load_b64 s[4:5], s[0:1], 0x10; s_wait_kmcnt 0; v_mov_b32 v1, 0; global_store_b32 v1, v0, s[4:5]` → the pointer in `s[6:7]` | memory goal: a loaded pointer, a store of `v0` through it; new code placed at 0x11280 | PROVED | 21.9 s |
+| `Corpus_mem_store_extra_load` | `s_load_b64 s[4:5], ...; v_mov_b32 v1, 0; s_wait_kmcnt 0; global_store_b64 v1, v[2:3], s[4:5]` → `s_load_b96 s[8:10], ...; ...; s[8:9]` | memory goal: loads of different sizes, a 64-bit store | PROVED | 23.4 s |
+| `Corpus_mem_load_extra` | `s_load_b64 s[4:5], s[0:1], 0x10` → `s_load_b96 s[4:6], ...` | memory goal, loads only; live-outs `s4`, `s5` | PROVED | 7.4 s |
+| `Corpus_mem_two_loads_store` | `s_load_b64 s[4:5], s[0:1], 0x0; s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal: a loaded dword stored through a loaded pointer | PROVED | 31.6 s |
+| `Corpus_mem_inflight_store` | `s_load_b64 s[4:5], ...` and `s_setreg_imm32_b32` before the region; `s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal with a load in flight at the entry (destinations s4, s5, read after the wait); MODE 0x020000f0 (`msb_of_mode`) | PROVED | 31.7 s |
 | `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
 
 ### PR #251310
@@ -562,7 +564,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of thirteen pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of fourteen pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -732,8 +734,11 @@ region only when:
   a load the wave machine completes before the wave issues again (below). A counter's
   destinations must be written by its operations;
 * when a load with destinations is in flight, `pending_old` and `pending_new` list the same
-  operations (asm and PC): the goal runs both sides from one entry state, which holds the loaded
-  value;
+  operations in the same order (by counter and asm; the PCs may differ: in #247220 the same
+  `s_load` is at 0x1320 on old and 0x131c on new, the prologues' layouts differing by a word).
+  That is enough: the region contract maps the two sides identically at a common cutpoint
+  (`identity_at_common_cutpoint`), so both enter the region from one state, into which the same
+  loads with the same destinations complete; the goal runs both sides from that state;
 * the rest of the contract is exportable as for `NONE`. A region with memory reads or writes of
   its own gets the memory goal ("Memory in the region"), which takes what is in flight as
   completed before the region issues.
@@ -868,8 +873,8 @@ keeps the targets satisfied. `machineRel` takes `hq : ∃ n w, waitsOk waits w �
 `Corpus_wait_inflight_load` with `{ kmcnt := 0 }` left out of `waits` (its `S_WAIT_KMCNT 0` then
 stalls on an entry with `kmcnt` above 0, so the goal is false) must fail as `FAILED waits_ok`;
 and the export must refuse that case's contract mutated with an operation of unknown effects, a
-counter with unknown effects, `ops_complete` false, a load of kind `other`, the new side's load
-at another PC, and `pending_effects` `CONFLICT` and `UNKNOWN`.
+counter with unknown effects, `ops_complete` false, a load of kind `other`, another load on the
+new side (another offset), and `pending_effects` `CONFLICT` and `UNKNOWN`.
 
 ## Memory in the region
 
@@ -961,10 +966,10 @@ Memory goals have no `equiv`/`machine` theorem and no V6 kernel: `auto5_v6.py` a
 
 **In the #247220 run** (the tool-sdag and tool-gisel case dumps of b87bcbc7, exported as if
 the tester had passed): 166 regions have memory. 108 are `UNSUPPORTED` (`s_setreg_imm32_b32`),
-6 are refused before memory (contract `UNRESOLVED`, `INCONCLUSIVE`, widened regions), 28 by the
-in-flight rule (the same `s_load` in flight at PCs four bytes apart on the two sides) and 2 for a
-store through a VGPR offset the region does not set. 22 export, all with memory in flight at the
-entry; each also needs VOPD and the permlane selects, 8 of them `v_readfirstlane_b32`.
+6 are refused before memory (contract `UNRESOLVED`, `INCONCLUSIVE`, widened regions) and 2 for a
+store through a VGPR offset the region does not set. 50 export, all with memory in flight at the
+entry (28 of them with the in-flight `s_load` at PCs four bytes apart on the two sides); each
+also needs VOPD and the permlane selects, 24 of them `v_readfirstlane_b32`.
 
 ## CI: `scripts/ci_auto5.sh`
 
@@ -1076,10 +1081,8 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   `s_wait_xcnt`), and the waits with a target ("Waits in the region"). Not taken: the other
   SCTRL bodies (sleeps, barriers, branches, `s_wait_event`, traps). The older corpus functions
   have no wait prologue; `wait_permlane_sel` and `wait_inflight_load` wait.
-* **Loads in flight.** Only the loads of `INFLIGHT_LOADS` with the same operations listed on
-  both sides (asm and PC). In the #247220 run 28 regions with an `s_load` in flight list it at
-  different PCs on the two sides (the prologue's layout differs); each of them also has memory of
-  its own and is refused by this rule.
+* **Loads in flight.** Only the loads of `INFLIGHT_LOADS`, with the same operations listed on
+  both sides in the same order (by asm; the PCs may differ).
 * **Memory.** Scalar loads without SOFFSET and SADDR global stores with a constant VGPR offset
   ("Memory in the region"); no load after a store on the same side; stores pair in order. The
   goal assumes that neither side faults, and states no `inputs`, `frame` or keep-inactive

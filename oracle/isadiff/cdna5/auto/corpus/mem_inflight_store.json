@@ -1,0 +1,23 @@
+{
+ "name": "mem_inflight_store",
+ "title": "memory, a scalar load in flight at the entry (issued before an S_SETREG_IMM32_B32 the region planner does not take): its dword stored through a pointer loaded into different SGPRs",
+ "old": [
+  "s_load_b64 s[4:5], s[0:1], 0x0",
+  "s_setreg_imm32_b32 hwreg(HW_REG_MODE, 25, 1), 1",
+  "s_load_b64 s[6:7], s[0:1], 0x10",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v2, s4",
+  "global_store_b32 v1, v2, s[6:7]"
+ ],
+ "new": [
+  "s_load_b64 s[4:5], s[0:1], 0x0",
+  "s_setreg_imm32_b32 hwreg(HW_REG_MODE, 25, 1), 1",
+  "s_load_b64 s[8:9], s[0:1], 0x10",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v2, s4",
+  "global_store_b32 v1, v2, s[8:9]"
+ ],
+ "entry_vgprs": 1
+}

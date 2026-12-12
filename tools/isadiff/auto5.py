@@ -1631,8 +1631,8 @@ NEG_MUTATIONS = {
                                  for p, _ in _pending_ops(k, s)],
     "load_kind_other": lambda k: [op.update(kind="other") for s in ("pending_old", "pending_new")
                                   for _, op in _pending_ops(k, s)],
-    "load_pc_new": lambda k: [op.update(pc=f"{int(op['pc'], 16) + 4:#x}")
-                              for _, op in _pending_ops(k, "pending_new")],
+    "load_asm_new": lambda k: [op.update(asm=op["asm"].replace(", 0x0", ", 0x8"))
+                               for _, op in _pending_ops(k, "pending_new")],
     "pending_conflict": lambda k: k.update(pending_effects="CONFLICT"),
     "pending_unknown": lambda k: k.update(pending_effects="UNKNOWN"),
 }
