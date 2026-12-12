@@ -1069,8 +1069,13 @@ against `v_and_b32`): 18 of the 50.
 With the permlane constant selects, `S_MOVK_I32` and `V_READFIRSTLANE_B32` in (`p11-mem`),
 `isadiff-bot prove 247220` proves 102 of the 108 functions. The 4 GlobalISel `vss_fi*_f64`
 functions fail the exact goal (FI reads `v2` on old, `v0` on new, outside EXEC); they prove
-`goalU` ("Undefined inactive lanes"). The 2 `v_permlanex16_convergent` functions are not tested:
-rj_isa_diff's region r0 is INCONCLUSIVE (VGPR liveness differs at the region exit, old-only `v1`).
+`goalU` ("Undefined inactive lanes"). The 2 `v_permlanex16_convergent` functions were not tested:
+rj_isa_diff's region r0 was INCONCLUSIVE (VGPR liveness differs at the region exit, old-only `v1`).
+
+With rj_isa_diff b89bfb4d3b26 (merged regions) and the branch and CMPX items of memory programs
+("Branches and CMPX in memory programs"), lean-rj-isa 207e56c, `isadiff-bot prove 247220` proves
+all 108 changed functions (2154 s wall). The two `v_permlanex16_convergent` functions prove as
+memory goals across `S_CBRANCH_EXECZ` in 51.6 s (SelectionDAG) and 55.8 s (GlobalISel) of Lean.
 
 ## Branches and CMPX in memory programs
 
