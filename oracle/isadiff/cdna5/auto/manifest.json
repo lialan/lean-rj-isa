@@ -684,6 +684,16 @@
     "The S_LOAD_B64 before the S_SETREG_IMM32_B32 (outside the planner's region allowlist, so the region starts after it) is in flight at the region's entry (pending_effects DISJOINT, destinations s4, s5, the same operation on both sides); the memory goal takes it as completed before the region issues."
    ],
    "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/mem_load_offsets",
+   "region": "r0",
+   "module": "Corpus_mem_load_offsets",
+   "title": "corpus mem_load_offsets (gfx1250): memory: a dword read at offset 8 by one load and as the third dword of a load at offset 0, stored through the pointer at offset 0",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/mem_load_offsets.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
   }
  ]
 }

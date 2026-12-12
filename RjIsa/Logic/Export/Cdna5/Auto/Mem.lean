@@ -11,7 +11,8 @@ VGPR-MSB bank 0, the two machine-level programs cover the codes (`MOk`), zero co
 the wait targets they install (`targetsOk_zero`), they write inside their footprints (`MFpOk`),
 the accesses of each run from every `Ready` entry are among the goal's `acc` and meet the stores'
 conditions (`MCond`), and the two runs' exit states agree on the compared live-out cells (`rs`,
-`xs`; the contract's other live-outs lie outside both footprints) and on every byte. The
+`xs`; the contract's other live-outs lie outside both footprints) and on every byte, given that
+the listed accesses do not wrap (`InBounds`, from `MemPre`). The
 generated proofs (`tools/isadiff/auto5.py`, docs/auto.md) discharge each hypothesis by
 evaluation or `lane_simp`.
 -/
@@ -32,10 +33,17 @@ theorem targetsOk_zero : ∀ P : MProg, TargetsOk {} P
   | [] => trivial
   | i :: P => ⟨by cases i.target <;> simp only [Option.all_none, Option.all_some, Auto.satisfied_zero], targetsOk_zero P⟩
 
+/-- Every access of `acc s M` ends below `2 ^ 64` (the first half of `AccessOk`, which `MemPre`
+assumes of each listed access): the address terms of the listed accesses do not wrap. -/
+def InBounds (acc : WaveState cfg → Bytes → List DataAccess) (s : WaveState cfg) (M : Bytes) :
+    Prop :=
+  ∀ kd a z, (⟨kd, a, z⟩ : DataAccess) ∈ acc s M → a.toNat + z ≤ 2 ^ 64
+
 /-- **Exported gfx1250 memory goal from two generated machine-level programs.** The programs
 cover the codes (`MOk`), install wait targets that zero counters satisfy, write inside their
 footprints, their accesses from every `Ready` entry are listed by the goal, and their exit
-states agree on the compared live-out cells and on the bytes. -/
+states agree on the compared live-out cells and on the bytes (given that the listed accesses do
+not wrap, `InBounds`). -/
 theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAccess}
     {b₁ b₂ : BitVec 64} {c₁ c₂ : Array (BitVec 32)} {P₁ P₂ : MProg}
     {rs : List Nat} {xs : List Cell} {W₁ W₂ : Footprint}
@@ -51,10 +59,10 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
     (hc₂ : ∀ s M, Ready s → MCond P₂ ((region b₂ c₂).init (aluMachine cfg) s, M))
     (hf₁ : MFpOk W₁ P₁) (hf₂ : MFpOk W₂ P₂)
     (hpc₁ : W₁ .pcLo = true ∧ W₁ .pcHi = true) (hpc₂ : W₂ .pcLo = true ∧ W₂ .pcHi = true)
-    (hcs : ∀ s M, Ready s → ∀ x ∈ lanesOf rs ++ xs,
+    (hcs : ∀ s M, Ready s → InBounds acc s M → ∀ x ∈ lanesOf rs ++ xs,
       (mrun P₁ ((region b₁ c₁).init (aluMachine cfg) s, M)).1.readCell x =
         (mrun P₂ ((region b₂ c₂).init (aluMachine cfg) s, M)).1.readCell x)
-    (hmem : ∀ s M, Ready s →
+    (hmem : ∀ s M, Ready s → InBounds acc s M →
       (mrun P₁ ((region b₁ c₁).init (aluMachine cfg) s, M)).2 = (mrun P₂ ((region b₂ c₂).init (aluMachine cfg) s, M)).2)
     (hok : k.liveOut.all (frameOkC W₁ W₂ rs xs) = true) :
     MemGoal k acc b₁ c₁ b₂ c₂ := by
@@ -68,6 +76,10 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
   have hroom : ({} : WaitCounters).kmcnt.toNat < 30 ∧ ({} : WaitCounters).lgkmcnt.toNat < 62 ∧
       ({} : WaitCounters).vscnt.toNat < 63 :=
     ⟨by decide, by decide, by decide⟩
+  have hin : InBounds acc (Machine.withClocks inp st.cu.cursor st.slot.wave)
+      st.cu.mem.vm.mem.get := fun kd a z h => by
+    rw [hclk] at h
+    exact (hacc _ h).1
   have hJ : ∀ (b : BitVec 64) (code : Array (BitVec 32)), Loaded b code st →
       MInv inp b code {} st.cu.mem.vm.layout
         ((mregion b code.size (MemPre k acc b₁ c₁ b₂ c₂)).init
@@ -115,11 +127,11 @@ theorem memGoal_of {k : Contract} {acc : WaveState cfg → Bytes → List DataAc
     rw [List.all_eq_true] at hok
     refine agree_of_frameC hfr₁ hfr₂ (fun r hr' l hl => ?_) (fun x hx => ?_) (hok i hi)
     · rw [hc₁, hc₂]
-      exact hcs _ _ hr _ (List.mem_append_left _ (lanesOf_cover rs r hr' l hl))
+      exact hcs _ _ hr hin _ (List.mem_append_left _ (lanesOf_cover rs r hr' l hl))
     · rw [hc₁, hc₂]
-      exact hcs _ _ hr _ (List.mem_append_right _ hx)
+      exact hcs _ _ hr hin _ (List.mem_append_right _ hx)
   have hm : u₁.cu.mem.vm.mem.get = u₂.cu.mem.vm.mem.get := by
-    rw [m₁, m₂]; exact hmem _ _ hr
+    rw [m₁, m₂]; exact hmem _ _ hr hin
   constructor
   · rintro ⟨ho, hb'⟩
     exact ⟨(obs_iff hagree ω.1).1 ho, fun a => by rw [← hm]; exact hb' a⟩

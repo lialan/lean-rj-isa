@@ -115,7 +115,7 @@ theorem goal_holds : goal := by
     (simp only [newProg, MCond, MI.cond, mrun, MI.wave, MI.mem, sA, true_and,
       and_true]) <;> lane_simp
   case cs =>
-    intro s M _ x hx
+    intro s M _ _ x hx
     rcases List.mem_append.1 hx with hx | hx
     · obtain ⟨r, hr', -⟩ := mem_lanesOf hx
       simp at hr'
@@ -128,7 +128,7 @@ theorem goal_holds : goal := by
         simp only [oldProg, newProg, mrun, MI.wave, MI.mem, sA]
         cell_equiv
   case mem =>
-    intro s M _
+    intro s M _ _
     simp only [oldProg, newProg, mrun, MI.wave, MI.mem, sA]
 
 end RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_extra

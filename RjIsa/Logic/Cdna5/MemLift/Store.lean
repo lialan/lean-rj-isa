@@ -54,7 +54,7 @@ theorem go_none_uniform {addrs : Array Nat} {mask A stride : Nat} (hs : 0 < stri
       | true =>
         have := hfull rfl
         rw [e2, this]
-        simp only [Bool.true_and, beq_iff_eq]
+        simp only [Bool.true_and]
         have : stride ≠ 0 := by omega
         simp [this]
     simp only [Lanes.coalescedRuns.go]
@@ -63,7 +63,7 @@ theorem go_none_uniform {addrs : Array Nat} {mask A stride : Nat} (hs : 0 < stri
         (lane != prev + 1 && Lanes.addr addrs lane == Lanes.addr addrs prev + stride)) = true := by
       rw [e1, e2]
       simp [hs]
-    rw [if_pos hc]
+    rw [ite_eq_left hc]
     simp only [hm0, hov, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, Bool.not_true]
 
 theorem lanesOf_nil_of_mod {mask : Nat} (hz : mask % 2 ^ 32 = 0) : Lanes.lanesOf mask 32 = [] := by
@@ -132,7 +132,7 @@ theorem coalescedRuns_uniform {addrs : Array Nat} {mask A stride : Nat} (hs : 0 
     fun l h1 h2 => hu l (mem_lanesOf.2 ⟨h1, h2⟩)
   unfold Lanes.coalescedRuns
   by_cases h : (mask % 2 ^ 32 == 0 || stride == 0) = true
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     have hz : mask % 2 ^ 32 = 0 := by
       simp only [Bool.or_eq_true, beq_iff_eq] at h
       rcases h with h | h
@@ -140,7 +140,7 @@ theorem coalescedRuns_uniform {addrs : Array Nat} {mask A stride : Nat} (hs : 0 
       · omega
     rw [lanesOf_nil_of_mod hz]
     rfl
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     have hfull : (mask % 2 ^ 32 == 2 ^ 32 - 1) = true → Lanes.addr addrs 0 = A := by
       intro h
       apply hu' 0 (by omega)

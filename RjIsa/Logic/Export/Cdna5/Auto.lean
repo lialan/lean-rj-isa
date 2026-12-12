@@ -127,4 +127,6 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_two_loads_store
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_two_loads_store
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_inflight_store
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_inflight_store
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_load_offsets
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_offsets
 import RjIsa.Logic.Export.Cdna5.Auto.Smoke

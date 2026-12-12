@@ -931,6 +931,39 @@ def mem_footprint(tag, cells):
     return text.replace("the PC and the VGPRs it writes", "the PC and the registers it writes")
 
 
+def mem_shifts(reads, ind):
+    """The offset rewrites of a memory proof: for each scalar load of a base at an offset `o`
+    inside another load of that base at a lower offset `m` (the lowest such), the byte index of
+    `o` is the one of `m` plus `o - m` (`smemAddr_toNat_shift`), since the access at `m` does not
+    wrap (`InBounds`, the hypothesis `hin`). Lines at indent `ind`, or [] when no load lies
+    inside another."""
+    lines, j = [], 0
+    groups = {}
+    for r in reads:
+        if r["off"] >= 0:
+            groups.setdefault((r["lo"], r["hi"]), []).append(r)
+    for (lo, hi), rs in groups.items():
+        for src in sorted({r["off"] for r in rs}):
+            o = src & ~3
+            cover = [r for r in rs if (r["off"] & ~3) < o < (r["off"] & ~3) + r["size"]]
+            if not cover:
+                continue
+            c = min(cover, key=lambda r: (r["off"] & ~3, -r["size"]))
+            m, z = c["off"], c["size"]
+            d = o - (m & ~3)
+            lines += [
+                fill(f"have w{j} := hin .read (smemAddr ({lo}) ({hi}) "
+                     f"{export_lean.lean_int(m)}) {z} (by simp [accesses])", ind, ind + 2),
+                fill(f"have o{j} := smemAddr_toNat_shift (lo := {lo}) (hi := {hi}) "
+                     f"(o := {export_lean.lean_int(src)}) (m := {export_lean.lean_int(m)}) "
+                     f"(d := {d}) (by decide) (Nat.lt_of_lt_of_le (Nat.add_lt_add_left "
+                     f"(by decide) _) w{j})", ind, ind + 2)]
+            j += 1
+    if lines:
+        lines.append(" " * ind + "clear hin")
+    return lines
+
+
 def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     """The proof of a memory goal (`MemGoal`, `memGoal_of`): the instance theorems of both sides
     (the loads `loadOk_of`, the stores `storeAt_of`, the waits `instOkW_wait`, the ALU instructions
@@ -938,7 +971,7 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     footprints (`MFpOk`), and `goal_holds`: the witness of `MemPre`, the accesses of each run
     among `accesses`, the stores' run-time conditions (`MCond`), the live-out cells and the
     stores' bytes compared with `lane_simp` (the rewrites of `RjIsa.Logic.Cdna5.MemLift.Compare`
-    in the context)."""
+    in the context, and `mem_shifts`' offset rewrites from the in-bounds hypothesis)."""
     mp = g["mem"]
     (_, _, old_lines), (_, _, new_lines) = g["old"], g["new"]
     d_old, d_new = desc or describe_sides(g)
@@ -1001,7 +1034,9 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
                          "        cell_equiv\n" for c in xs))
     else:
         cells = "    · simp at hx\n"
-    cs = ("  case cs =>\n    intro s M _ x hx\n"
+    shifts = "".join(f"{x}\n" for x in mem_shifts(mp.get("reads", []), 4))
+    hin = "hin" if shifts else "_"
+    cs = (f"  case cs =>\n    intro s M _ {hin} x hx\n{shifts}"
           "    rcases List.mem_append.1 hx with hx | hx\n" + lanes + cells)
 
     so = [i for i in mp["old"] if i["kind"] == "store"]
@@ -1027,7 +1062,7 @@ def mem_proof_module(g, module, entry, goal_ns, goal_import, desc=None):
                 f"{p}· -- memory/store{j}/data\n{p}  {data}\n"
                 f"{p}  all_goals (revert he; mem_equiv)\n")
 
-    mem = (f"  case mem =>\n    intro s M _\n    simp only [{unf}]\n" +
+    mem = (f"  case mem =>\n    intro s M _ {hin}\n{shifts}    simp only [{unf}]\n" +
            (f"    {stores(len(so), 4)}" if so else ""))
     doc = "\n".join([
         f"# Automated proof: {entry['title']}", "",

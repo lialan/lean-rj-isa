@@ -139,6 +139,16 @@
    "provenance": [
     "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mem_store_data.json (corpus pair mem_store_kernarg with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_mem_load_offset",
+   "region": "r0",
+   "module": "Neg_mem_load_offset",
+   "mutates": "mem_load_offsets",
+   "title": "negative neg_mem_load_offset (gfx1250): memory: wrong offset: the new side stores the dword at offset 12 (s7) for the one at offset 8",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_mem_load_offset.json (corpus pair mem_load_offsets with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
   }
  ],
  "waits": [

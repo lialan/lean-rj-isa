@@ -556,6 +556,63 @@
   "seconds": 7.4,
   "status": "PROVED"
  },
+ "Corpus_mem_load_offsets": {
+  "assume": "memory in the region (memory_reads, memory_writes, memory_dead_at_exit frame; loads: old `s_load_b96 s[4:6], s[0:1], 0x8`; old `s_load_b64 s[8:9], s[0:1], 0x0`; new `s_load_b128 s[4:7], s[0:1], 0x0`; stores: old `global_store_b32 v1, v2, s[8:9]`; new `global_store_b32 v1, v2, s[4:5]`): goal on the gfx1250 wave machine with memory (MemGoal) for inputs without releases, over MemPre: the contract's Pre (every wait counter 0), an idle wave, both codes loaded (new code at 0x11280 (the case has it at 0x1280, where the old code is)), every access of either side completing in bounds on a data page (neither side faults: stronger than the contract, whose input domain excludes only old's faults); observed: the live-out cells and every data byte; no inputs/frame/keep clause",
+  "forms": {
+   "new": [
+    [
+     265,
+     2
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     1545,
+     3
+    ]
+   ],
+   "old": [
+    [
+     268,
+     2
+    ],
+    [
+     264,
+     2
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     1545,
+     3
+    ]
+   ]
+  },
+  "kind": "mem",
+  "line": "PROVED",
+  "seconds": 33.2,
+  "status": "PROVED"
+ },
  "Corpus_mem_store_extra_load": {
   "assume": "memory in the region (memory_reads, memory_writes, memory_dead_at_exit frame; loads: old `s_load_b64 s[4:5], s[0:1], 0x10`; new `s_load_b96 s[8:10], s[0:1], 0x10`; stores: old `global_store_b64 v1, v[2:3], s[4:5]`; new `global_store_b64 v1, v[2:3], s[8:9]`): goal on the gfx1250 wave machine with memory (MemGoal) for inputs without releases, over MemPre: the contract's Pre (every wait counter 0), an idle wave, both codes loaded (new code at 0x11280 (the case has it at 0x1280, where the old code is)), every access of either side completing in bounds on a data page (neither side faults: stronger than the contract, whose input domain excludes only old's faults); observed: the live-out cells and every data byte; no inputs/frame/keep clause",
   "forms": {
@@ -704,7 +761,7 @@
   },
   "kind": "mem",
   "line": "PROVED",
-  "seconds": 31.6,
+  "seconds": 38.8,
   "status": "PROVED"
  },
  "Corpus_min_commute": {

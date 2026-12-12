@@ -161,7 +161,7 @@ theorem texelAccess_gstore {c : WaveConfig} (s : WaveState c) {q : Mem.Cdna5.Vec
     { req := q.toVectorReq, pipe := .global, issuePc := pc,
       progress := { requests := ((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray } }
     m (fun r hr => by
-      simp only [List.drop_zero, List.toList_toArray, List.mem_map] at hr
+      simp only [List.drop_zero, List.mem_map] at hr
       obtain ⟨l, hl, rfl⟩ := hr
       have hl32 := (mem_lanesOf.1 hl).1
       have hsz : q.toVectorReq.storeData.size = 32 * (4 * n) := h.size
@@ -174,7 +174,7 @@ theorem texelAccess_gstore {c : WaveConfig} (s : WaveState c) {q : Mem.Cdna5.Vec
     rfl h.isLoad (by simp) rfl hs
   refine ⟨_, _, Prod.ext t1 (Prod.ext rfl rfl), t0, ?_, t3, t4, t5⟩
   · rw [t2]
-    simp only [List.drop_zero, List.toList_toArray]
+    simp only [List.drop_zero]
     unfold storeMem
     exact foldl_laneReq _ _ fun l hl j hj => h.data l hl j hj
 

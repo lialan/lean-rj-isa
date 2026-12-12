@@ -579,10 +579,11 @@ def lean_int(v):
 def mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem):
     """The memory goal of a gfx1250 region with memory instructions: per side the memory
     instructions (`MEM_LOAD`, `MEM_STORE`), the accesses of both sides as Lean terms of the entry
-    wave `s` and bytes `M`, the new side's placement and the satisfiability witness; Refused for
-    any other memory instruction, a load after a store on the same side, or an address the entry
+    wave `s` and bytes `M` (`reads`: the scalar loads' bases, offsets and sizes, for the proof's
+    offset rewrites), the new side's placement and the satisfiability witness; Refused for any
+    other memory instruction, a load after a store on the same side, or an address the entry
     registers and the loaded bytes do not determine."""
-    sides, accs = {}, []
+    sides, accs, reads = {}, [], []
     for side, lines in (("old", old_lines), ("new", new_lines)):
         sg, vg, stored, insts = {}, {}, False, []
 
@@ -613,6 +614,9 @@ def mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem):
                 off = int(ops[2], 0)
                 a = f"smemAddr ({sreg(b[1])}) ({sreg(b[1] + 1)}) {lean_int(off)}"
                 accs.append(f"⟨.read, {a}, {4 * cnt}⟩")
+                r = {"lo": sreg(b[1]), "hi": sreg(b[1] + 1), "off": off, "size": 4 * cnt}
+                if r not in reads:
+                    reads.append(r)
                 for i in range(cnt):
                     sg[d[1] + i] = (f"wordOf M ({a}).toNat" if i == 0 else
                                     f"wordOf M (({a}).toNat + {4 * i})")
@@ -691,8 +695,8 @@ def mem_plan(old_pc, old_lines, new_pc, new_lines, c, mem):
         "placed": (f"0x{placed:x} (the case has it at 0x{new_pc:x}, where the old code is)"
                    if placed != new_pc else f"0x{placed:x}, as in the case"),
     }
-    return {"old": sides["old"], "new": sides["new"], "acc": acc, "placed": placed,
-            "sat": sorted(sat.items()), "note": note}
+    return {"old": sides["old"], "new": sides["new"], "acc": acc, "reads": reads,
+            "placed": placed, "sat": sorted(sat.items()), "note": note}
 
 
 def plan(case, results, rid, arch="cdna4"):

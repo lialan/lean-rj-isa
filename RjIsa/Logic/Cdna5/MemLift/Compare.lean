@@ -11,7 +11,9 @@ a wait target (`readCell_postW_eq`, `execOf_postW`), a scalar load's writes (`lo
 `storeMem_eq'`, `laneByte_eq1`, `laneByte_eq2`): two stores write the same bytes when their EXEC
 masks and addresses are equal and their data VGPRs agree on every EXEC lane. `mem_equiv` closes
 one such fact or fails with the residual goal. (No rewrite with a structure instance on its
-left: up to structure eta it matches every state and loops.)
+left: up to structure eta it matches every state and loops.) `smemAddr_toNat_shift` relates two
+scalar loads of one base at different offsets when the lower one's access does not wrap (the
+goal's in-bounds facts), so the two sides read the same bytes through different offsets.
 -/
 
 set_option maxRecDepth 100000
@@ -102,6 +104,19 @@ theorem laneByte_eq2 {s₁ s₂ : WaveState cfg} {R₁ R₂ l : Nat}
   intro j hj
   rcases (by omega : j / 4 = 0 ∨ j / 4 = 1) with h | h <;>
     simp only [laneByte, h, Nat.add_zero, h0, h1]
+
+/-- Two scalar addresses of one base `hi:lo`: the offset `o` lies `d` bytes past the offset `m`
+(`ho`, closed by evaluation for numeral offsets) and the access at `m` does not wrap past `d`, so
+the byte index of `o` is the one of `m` plus `d`. -/
+theorem smemAddr_toNat_shift {lo hi : BitVec 32} {o m : Int} {d : Nat}
+    (ho : BitVec.ofInt 64 o &&& ~~~(BitVec.ofNat 64 3) =
+      (BitVec.ofInt 64 m &&& ~~~(BitVec.ofNat 64 3)) + BitVec.ofNat 64 d)
+    (hw : (smemAddr lo hi m).toNat + d < 2 ^ 64) :
+    (smemAddr lo hi o).toNat = (smemAddr lo hi m).toNat + d := by
+  have h : smemAddr lo hi o = smemAddr lo hi m + BitVec.ofNat 64 d := by
+    simp only [smemAddr, ho, BitVec.add_assoc]
+  rw [h, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := d) (by omega),
+    Nat.mod_eq_of_lt hw]
 
 end RjIsa.Logic.Cdna5.MemLift
 

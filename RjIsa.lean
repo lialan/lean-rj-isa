@@ -256,6 +256,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_cndmask_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_lshl_add_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_inflight_store
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_extra
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_load_offsets
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_store_extra_load
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_store_kernarg
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_mem_two_loads_store
@@ -305,6 +306,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_cndmask_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_lshl_add_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_inflight_store
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_load_extra
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_load_offsets
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_store_extra_load
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_store_kernarg
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_mem_two_loads_store

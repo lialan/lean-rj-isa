@@ -402,20 +402,21 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 65 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 66 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
 * the 14 #251310 regions ("PR #251310" below);
-* 49 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
+* 50 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
   carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), three
   the VOPD family, two PERMLANE16/X16 with FI or BOUND_CTRL, two the wait layer (waits under
-  `Pre`, and a scalar load in flight under `PreWait`), and five the memory goal (scalar loads and
-  global stores, one with a load in flight at the entry, "Memory in the region"). A corpus
+  `Pre`, and a scalar load in flight under `PreWait`), and six the memory goal (scalar loads and
+  global stores, one with a load in flight at the entry, one reading a dword through two
+  offsets of one base, "Memory in the region"). A corpus
   function returns `v0`, so its SALU and mask results reach `v0` through a move or a select; the
   region rj_isa_diff picks may still end at the SGPR, VCC or SCC write, and those cells are then
   live-outs (column "covers").
@@ -480,6 +481,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_mem_load_extra` | `s_load_b64 s[4:5], s[0:1], 0x10` → `s_load_b96 s[4:6], ...` | memory goal, loads only; live-outs `s4`, `s5` | PROVED | 7.4 s |
 | `Corpus_mem_two_loads_store` | `s_load_b64 s[4:5], s[0:1], 0x0; s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal: a loaded dword stored through a loaded pointer | PROVED | 31.6 s |
 | `Corpus_mem_inflight_store` | `s_load_b64 s[4:5], ...` and `s_setreg_imm32_b32` before the region; `s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal with a load in flight at the entry (destinations s4, s5, read after the wait); MODE 0x020000f0 (`msb_of_mode`) | PROVED | 31.7 s |
+| `Corpus_mem_load_offsets` | `s_load_b96 s[4:6], s[0:1], 0x8; s_load_b64 s[8:9], s[0:1], 0x0; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[8:9]` → `s_load_b128 s[4:7], s[0:1], 0x0; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s6; global_store_b32 v1, v2, s[4:5]` | memory goal: the dword at offset 8 read by a load at 8 and as the third dword of a load at 0 (`smemAddr_toNat_shift`) | PROVED | 33.2 s |
 | `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
 
 ### PR #251310
@@ -564,7 +566,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of fourteen pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of fifteen pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -583,9 +585,10 @@ family:
 | `Neg_vopd_wrong_src` | VOPD: `vopd_pre_issue_read`, the Y move reads `v2` for `v0`: `v_dual_mov_b32 v9, v2` | LOCAL_MISMATCH (1353 cases) | `FAILED compare v9 lane l`: `if exec[l] then v0[l] else v9[l] = if exec[l] then v2[l] else v9[l]` |
 | `Neg_vfp_add_sub` | VFP: `vfp_add_vop3`, the new side subtracts: `v_sub_f32_e64 v0, v0, v1` | LOCAL_MISMATCH (1289 cases) | `FAILED compare v0 lane l`: `... vfpLane rj_arith_v_add_f32_w32_gfx1250 ... = ... vfpLane rj_arith_v_sub_f32_w32_gfx1250 ...` |
 | `Neg_mem_store_data` | memory: `mem_store_kernarg`, the new side stores `v2` for `v0` | LOCAL_MISMATCH (1065 cases) | `FAILED compare memory/store1/data`: `exec[l] → v0[l] = v2[l]` |
+| `Neg_mem_load_offset` | memory: `mem_load_offsets`, the new side stores `s7` (offset 12) for `s6` (offset 8) | LOCAL_MISMATCH (1082 cases) | `FAILED compare memory/store1/data`: `exec[l] → wordOf M (smemAddr s0 s1 0 + 8) = wordOf M (smemAddr s0 s1 0 + 12)` |
 
 Each is a pair of its own (`corpus/neg_*.json`, through `auto5_corpus.py` like the corpus); each
-failing proof elaborates in 9-24 s.
+failing proof elaborates in 9-32 s.
 
 * **How it runs.** `auto5.py negative` checks the rj_isa_diff verdict in each case's
   `results.json`. It then writes the goal and proof that the exporter and generator would write if
@@ -960,6 +963,14 @@ value. A wait after a load goes on at once: the load has completed and released 
   dwords (`laneByte_eq1`/`laneByte_eq2`). Each fact closes with `mem_equiv` (`lane_simp` with the
   rewrites of `MemLift/Compare.lean` in the context) or fails as `FAILED compare
   memory/store<j>/{exec,address,data}` with the residual goal.
+
+`cs` and `mem` also get `InBounds accesses s M`: every listed access ends below 2^64 (the first
+half of `AccessOk`, which `MemPre` assumes). Two scalar loads of one base at different offsets
+read the same bytes through different terms (`s_load_b96 ..., 0x8` against the third dword of
+`s_load_b128 ..., 0x0`). For each load at an offset `o` inside a load of the same base at a
+lower offset `m` (the lowest such), the proof adds `smemAddr_toNat_shift`: the byte index of
+`o` is the one of `m` plus `o - m`, since the access at `m` does not wrap (`mem_shifts` in
+`auto5.py`). Offsets that no load covers stay apart.
 
 Memory goals have no `equiv`/`machine` theorem and no V6 kernel: `auto5_v6.py` and
 `v6_report.py` skip them (status `kind` `mem`).

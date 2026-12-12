@@ -180,7 +180,7 @@ theorem goal_holds : goal := by
     (simp only [newProg, MCond, MI.cond, mrun, MI.wave, MI.mem, sA, true_and,
       and_true]) <;> lane_simp
   case cs =>
-    intro s M _ x hx
+    intro s M _ _ x hx
     rcases List.mem_append.1 hx with hx | hx
     · obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
@@ -188,7 +188,7 @@ theorem goal_holds : goal := by
       all_goals (simp only [oldProg, newProg, mrun, MI.wave, MI.mem, sA]; lane_equiv)
     · simp at hx
   case mem =>
-    intro s M _
+    intro s M _ _
     simp only [oldProg, newProg, mrun, MI.wave, MI.mem, sA]
     apply storeMem_eq'
     · rfl

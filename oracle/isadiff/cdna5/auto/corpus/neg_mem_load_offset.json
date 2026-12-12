@@ -1,0 +1,20 @@
+{
+ "name": "neg_mem_load_offset",
+ "title": "memory: wrong offset: the new side stores the dword at offset 12 (s7) for the one at offset 8",
+ "old": [
+  "s_load_b96 s[4:6], s[0:1], 0x8",
+  "s_load_b64 s[8:9], s[0:1], 0x0",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v2, s4",
+  "global_store_b32 v1, v2, s[8:9]"
+ ],
+ "new": [
+  "s_load_b128 s[4:7], s[0:1], 0x0",
+  "v_mov_b32_e32 v1, 0",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v2, s7",
+  "global_store_b32 v1, v2, s[4:5]"
+ ],
+ "entry_vgprs": 1
+}
