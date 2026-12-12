@@ -1,0 +1,14 @@
+{
+ "name": "neg_movk_zext",
+ "title": "negative check of movk_sext: wrong extension: the new side moves the zero-extended immediate 0x8001",
+ "old": [
+  "s_movk_i32 s0, 0x8001",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "s_mov_b32 s0, 0x8001",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1,
+ "negative": true
+}

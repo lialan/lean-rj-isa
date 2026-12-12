@@ -1,0 +1,11 @@
+{
+ "name": "perm_fi_bc_const",
+ "title": "PERMLANEX16 with FI and constant selectors (an inline constant, a literal), BOUND_CTRL clear vs set",
+ "old": [
+  "v_permlanex16_b32 v0, v1, 3, 0xfedcba98 op_sel:[1,0]"
+ ],
+ "new": [
+  "v_permlanex16_b32 v0, v1, 3, 0xfedcba98 op_sel:[1,1]"
+ ],
+ "entry_vgprs": 2
+}

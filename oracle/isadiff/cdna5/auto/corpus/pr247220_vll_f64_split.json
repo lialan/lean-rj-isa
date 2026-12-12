@@ -1,0 +1,22 @@
+{
+ "name": "pr247220_vll_f64_split",
+ "title": "PR #247220 SDAG v_permlane16_b32_vll_f64 with the VOPD moves split: PERMLANE16 of uniform VGPRs, S_MOVK_I32 and literal selectors",
+ "old": [
+  "v_mov_b32_e32 v2, 0",
+  "v_mov_b32_e32 v1, s3",
+  "v_mov_b32_e32 v0, s2",
+  "s_movk_i32 s2, 0x1234",
+  "s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(VALU_DEP_2)",
+  "v_permlane16_b32 v1, v1, s2, 0xc1d1",
+  "s_delay_alu instid0(VALU_DEP_2)",
+  "v_permlane16_b32 v0, v0, s2, 0xc1d1"
+ ],
+ "new": [
+  "v_mov_b32_e32 v2, 0",
+  "v_mov_b32_e32 v0, s2",
+  "v_mov_b32_e32 v1, s3"
+ ],
+ "entry_vgprs": 1,
+ "entry_sgprs": 4,
+ "return_vgprs": 3
+}

@@ -6,9 +6,12 @@ import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.Bfe
+import RjIsa.Logic.Cdna5.Auto.PermK
+import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
 import RjIsa.Logic.Cdna5.Auto.Vopd
 import RjIsa.Logic.Cdna5.Auto.Bitop2
 import RjIsa.Logic.Cdna5.Auto.PermFb
+import RjIsa.Logic.Cdna5.Auto.PermFbK
 import RjIsa.Verify.Cdna5Vint
 
 /-!
@@ -32,7 +35,10 @@ VOPD pair (`wVopd`) is its two slots' `wBinary` writes, X then Y, with the move 
 functions unfolded (`movL`, `bitop2L`); BITOP3 with a zero third source, and so BITOP2, under a
 literal table is its two-input function in `&&&`, `|||`, `^^^`, `~~~` (`lane_bitop3_b32_c0(')`,
 `bop2`, RjIsa.Logic.Cdna5.Auto.Bitop2). PERMLANE16/X16 with FI or BOUND_CTRL (`wPermFb`) writes
-every EXEC lane with its source lane's value or zero (`permValFb`).
+every EXEC lane with its source lane's value or zero (`permValFb`). PERMLANE16/X16 with constant
+selectors, without (`wPermK`) or with FI or BOUND_CTRL (`wPermFbK`, `permValFbK`), `S_MOVK_I32`
+(`wMovk`, the sign-extended literal) and `V_READFIRSTLANE_B32` (`wRfl`, the source at
+`firstLane` of EXEC, below 32 by `firstLane_lt`) go through the same set.
 -/
 
 namespace RjIsa.Logic.Cdna5.Auto
@@ -84,12 +90,18 @@ forms, reads through plain issues and at the region entry, the lane functions' c
 symmetries (`RjIsa.Logic.Cdna5.Auto.Closer`), the bits the bitfield extracts read
 (`RjIsa.Logic.Cdna5.Auto.Bfe`), and the BitVec laws (`addNc_eq`, commutativity and
 associativity of `+`, `*`, `&&&`, `|||`, `^^^`, `x ^^^ x = 0`, `x - y = x + -y`,
-`x + -x = 0`, the all-ones literal with `&&&` and `|||`). -/
+`x + -x = 0`, the all-ones literal with `&&&` and `|||`).
+
+The definitional steps (the `rfl` closed forms, unfolded writes and literal arithmetic) get
+explicit proofs (`-implicitDefEqProofs`): left implicit, the kernel re-derives them by
+unfolding, and on a `V_BFE_U32` with a constant width (the mask a literal) that runs into
+the kernel's deep-recursion limit. -/
 syntax "lane_simp" : tactic
 
 macro_rules
-  | `(tactic| lane_simp) => `(tactic| simp +contextual [runW_cons, runW_nil, wUnary, wBinary,
-      wBinaryL, wTernary, wPerm, wNone, srcV_vgpr, srcV_sgpr, srcV_const, id,
+  | `(tactic| lane_simp) => `(tactic| simp +contextual -implicitDefEqProofs [runW_cons,
+      runW_nil, wUnary, wBinary, wBinaryL, wTernary, wPerm, wNone, srcV_vgpr, srcV_sgpr,
+      srcV_const, id,
       readCell_issuePost_eq, execOf_post', plainW_vWrites_range, plainW_nil, readCell_init,
       execOf_init, permWr_getLsbD, permSrc, cellAfter_vWrites_other, permSource_lt,
       cellAfter_vWrites_range, cellAfter_nil, addNc_eq, BitVec.add_comm, BitVec.add_assoc,
@@ -119,6 +131,7 @@ macro_rules
       okWrite_vccHi0, icmp_greater_swap, icmp_greaterEqual_swap, icmp_equal_comm,
       icmp_notEqual_comm, wCarry, plainW_append_iff, cyLane_add_comm, cyLane_subrev, wVfpB,
       vfpFlags, lane_bfe_i32_eq, bfeU_eq_field, bfeI_eq_field, or_and_field, field_and_or,
+      wPermK, wMovk, wRfl, firstLane_lt, wPermFbK, permValFbK,
       wVopd, movL, bitop2L, lane_bitop3_b32_c0, lane_bitop3_b32_c0', bop2, wPermFb, permValFb, *])
 
 /-- Close the comparison of a live-out lane at two exit states (`lane_simp`), or fail with the

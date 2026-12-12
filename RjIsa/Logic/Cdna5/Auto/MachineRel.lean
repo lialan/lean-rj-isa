@@ -9,8 +9,11 @@ import RjIsa.Logic.Cdna5.Auto.Cnd
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
+import RjIsa.Logic.Cdna5.Auto.PermK
+import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
 import RjIsa.Logic.Cdna5.Auto.Vopd
 import RjIsa.Logic.Cdna5.Auto.PermFb
+import RjIsa.Logic.Cdna5.Auto.PermFbK
 
 /-!
 # Automated gfx1250 region proofs: the machine lift with memory in flight at the entry
@@ -121,6 +124,20 @@ theorem waitFree_wCarry (r : Nat) (y : Cell) (hi : Bool) (op : RjArith.Int.Carry
 theorem waitFree_wVfpB (r : Nat) (m : RjArith.Mirror) (mods : BitVec 64) (a b : SrcK) :
     WaitFree (wVfpB r m mods a b) := fun s x => by
   simp only [wVfpB, execOf_wait, srcV_wait, vfpFlags_wait]
+
+theorem waitFree_wPermK (cross : Bool) (r a : Nat) (k₁ k₂ : SrcK) :
+    WaitFree (wPermK cross r a k₁ k₂) := fun s x => by
+  simp only [wPermK, execOf_wait, readCell_wait, srcV_wait]
+
+theorem waitFree_wMovk (k : Nat) (v : BitVec 32) : WaitFree (wMovk k v) := fun _ _ => rfl
+
+theorem waitFree_wRfl (k : Nat) (a : SrcK) : WaitFree (wRfl k a) := fun s x => by
+  simp only [wRfl, execOf_wait, srcV_wait]
+
+theorem waitFree_wPermFbK (cross fi : Bool) (r a : Nat) (k₁ k₂ : SrcK) :
+    WaitFree (wPermFbK cross fi r a k₁ k₂) := fun s x => by
+  simp only [wPermFbK, execOf_wait]
+  congr 1
 
 theorem waitFree_wVopd (rx : Nat) (Fx : BitVec 32 → BitVec 32 → BitVec 32) (ax bx : SrcK)
     (ry : Nat) (Fy : BitVec 32 → BitVec 32 → BitVec 32) (ay by' : SrcK) :

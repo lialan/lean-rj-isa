@@ -23,8 +23,9 @@
 #   7. the generated theorems, the coverage instances, the mirror lemmas, the family lemmas of
 #      the SALU, select, compare, carry, VFP and VOPD families and of PERMLANE16/X16 with FI or
 #      BOUND_CTRL (PermFb), the closer facts (BITOP3 with a zero C: Bitop2) and the in-flight,
-#      wait and memory layers depend only
-#      on propext, Classical.choice and Quot.sound (a memory goal's module has `goal_holds` only).
+#      wait and memory layers depend only on propext, Classical.choice and Quot.sound (a memory
+#      goal's module has `goal_holds` only); so do the permlane (SGPR and constant selectors,
+#      with and without FI or BOUND_CTRL), S_MOVK_I32 and V_READFIRSTLANE_B32 family lemmas.
 # The generated kernels run in scripts/ci_v5_cdna5.sh (scripts/v6_kernels5.sh, --check-kernels)
 # and the generated theorems' V6 verdicts in its v6_report.py --arch cdna5 --check.
 set -euo pipefail
@@ -120,6 +121,11 @@ for f in ("Closer", "Salu", "SaluLanes", "Cnd", "Cmp", "Carry", "Vfp", "Vopd", "
           "PermFb"):
     text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
     for t in re.findall(r"^theorem ([\w']+)", text, re.M):
+        print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
+# The permlane (SGPR and constant selectors), S_MOVK_I32 and V_READFIRSTLANE_B32 families.
+for f in ("Perm", "PermK", "PermFbK", "Movk", "ReadFirstLane"):
+    text = open(f"RjIsa/Logic/Cdna5/Auto/{f}.lean").read()
+    for t in re.findall(r"^theorem ([\w'?]+)", text, re.M):
         print(f"#print axioms RjIsa.Logic.Cdna5.Auto.{t}")
 # The in-flight layer: the release-tolerant machine lift and the PreInflight adapters; the wait
 # layer: the lifted program layer, its machine lift and the PreWait adapters; the memory layer:

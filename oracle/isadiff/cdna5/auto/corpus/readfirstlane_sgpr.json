@@ -1,0 +1,13 @@
+{
+ "name": "readfirstlane_sgpr",
+ "title": "lane op: V_READFIRSTLANE_B32 into another SGPR, then a move",
+ "old": [
+  "v_readfirstlane_b32 s0, v1",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "v_readfirstlane_b32 s1, v1",
+  "v_mov_b32_e32 v0, s1"
+ ],
+ "entry_vgprs": 2
+}

@@ -1,0 +1,13 @@
+{
+ "name": "movk_sext",
+ "title": "SALU: S_MOVK_I32 of a negative immediate as S_MOV_B32 of its sign extension",
+ "old": [
+  "s_movk_i32 s0, 0x8001",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "s_mov_b32 s0, 0xffff8001",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}

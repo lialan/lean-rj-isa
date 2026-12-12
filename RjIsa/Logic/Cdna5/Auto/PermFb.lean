@@ -8,6 +8,8 @@ import RjIsa.Logic.Cdna5.Auto.Family
 BOUND_CTRL (`op_sel[1]`) on a `Ready` wave writes every EXEC lane of `vD`
 (`permLanesFb_wr`): `vA` of the source lane when that lane is in EXEC or FI is set, otherwise
 zero (`exec_permlaneFb`, `wPermFb`). With FI an inactive source lane is read as it is.
+`exec_permlaneFbV` takes the selector words as the values of the selector reads, so a selector
+may also be a constant (`PermFbK`).
 -/
 
 set_option maxRecDepth 100000
@@ -187,42 +189,49 @@ theorem plain_wPermFb (cross fi : Bool) {r : Nat} (hr : r < 1024) (a k1 k2 : Nat
     (s : WaveState cfg) : PlainW (wPermFb cross fi r a k1 k2 s) :=
   plainW_vWrites_range hr _ _
 
+/-- `permValFb` on the selector words `L`, `H`. -/
+def permValFbV (cross fi : Bool) (a : Nat) (L H : BitVec 32) (s : WaveState cfg) (l : Nat) :
+    BitVec 32 :=
+  if ((execOf s).getLsbD (permSrc (permKind cross) (selOf L H) l) || fi) = true then
+    s.readCell (.vgpr a (permSrc (permKind cross) (selOf L H) l))
+  else 0
+
 section
 variable {s : WaveState cfg}
 
-/-- PERMLANE16/X16 with FI `fi` or BOUND_CTRL `bc` of `vA` with the selector SGPRs `sLo`, `sHi`
-into `vD` (`wPermFb`). -/
-theorem exec_permlaneFb (cross fi bc : Bool) (hfb : (fi || bc) = true) (hb : s.vgprMsbMode = 0)
-    (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
-    {dst src sel hiSel : Opnd} {r a k1 k2 : Nat}
+/-- PERMLANE16/X16 with FI `fi` or BOUND_CTRL `bc` of `vA` into `vD` with selector words `L`,
+`H` (the reads of `sel`, `hiSel`, without reports): every EXEC lane (`permValFbV`). -/
+theorem exec_permlaneFbV (cross fi bc : Bool) (hfb : (fi || bc) = true)
+    (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
+    {dst src sel hiSel : Opnd} {r a : Nat} {L H : BitVec 32}
     (hd : vgprOf? dst = some r) (ha : vgprOf? src = some a)
-    (h1 : ssrcOf? sel = some k1) (h2 : ssrcOf? hiSel = some k2) :
+    (h1 : (srcScalar32P cfg { o := sel }).run (readLoc s) = (L, []))
+    (h2 : (srcScalar32P cfg { o := hiSel }).run (readLoc s) = (H, [])) :
     (ExceptT.run (Glue.Cdna5.executePermlane16 cfg (plName cross) (plMirror cross) cross false
       (plMods fi bc) dst { o := src } { o := sel } { o := hiSel })).run (readLoc s) =
-      .ok { writes := wPermFb cross fi r a k1 k2 s } := by
+      .ok { writes := vWrites r (execOf s) (permValFbV cross fi a L H s) (List.range 32) } := by
   have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl
   by_cases h0 : execOf s = 0
-  · rw [wPermFb, vWrites_zero _ _ _ _ fun l => by rw [h0]; simp]
+  · rw [vWrites_zero _ _ _ _ fun l => by rw [h0]; simp]
     unfold Glue.Cdna5.executePermlane16
     simp only [run_bindX, run_liftRd, hex, h0]
     rfl
   · have h0' : (execOf s == 0) = false := by simpa using h0
-    obtain ⟨lo, hlo, hloV⟩ := scalar_sel (s := s) h1 (execOf s &&& 0x00ff00ff00ff00ff != 0)
-    obtain ⟨hi, hhi, hhiV⟩ := scalar_sel (s := s) h2 (execOf s &&& 0xff00ff00ff00ff00 != 0)
+    obtain ⟨lo, hlo, hloV⟩ := scalar_selV (s := s) h1 (execOf s &&& 0x00ff00ff00ff00ff != 0)
+    obtain ⟨hi, hhi, hhiV⟩ := scalar_selV (s := s) h2 (execOf s &&& 0xff00ff00ff00ff00 != 0)
     have hfi := plMods_fi fi bc
     have hbc := plMods_bc fi bc
     have hln : cfg.lanes = 32 := rfl
     have hk : (if cross = true then PermKind.x16 else PermKind.perm16) = permKind cross := rfl
-    -- the selectors agree with the SGPRs on the EXEC lanes
-    have hagree : ∀ l < 32, (execOf s).getLsbD l = true →
-        selOf lo hi l = selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2)) l := by
+    -- the guarded reads agree with the selector words on the EXEC lanes
+    have hagree : ∀ l < 32, (execOf s).getLsbD l = true → selOf lo hi l = selOf L H l := by
       intro l hl he
       unfold selOf
       cases h8 : (l &&& 8 != 0)
       · simp only [Bool.false_eq_true, ↓reduceIte, hloV (and_ne_zero he (lowHalf l hl h8))]
       · simp only [↓reduceIte, hhiV (and_ne_zero he (highHalf l hl h8))]
     have hps : ∀ l < 32, (execOf s).getLsbD l = true →
-        permSrc (permKind cross) (selOf (s.readCell (.sgpr k1)) (s.readCell (.sgpr k2))) l =
+        permSrc (permKind cross) (selOf L H) l =
           Glue.Cdna5.permSource (permKind cross) l (selOf lo hi l) 16 32 := by
       intro l hl he
       rw [permSrc, hagree l hl he]
@@ -254,16 +263,28 @@ theorem exec_permlaneFb (cross fi bc : Bool) (hfb : (fi || bc) = true) (hb : s.v
     simp only [hne, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
     simp only [run_bindX, callMirror_ok hm, run_liftRd, run_pureX, writeLanes32P_vgpr hb hd,
       hwm]
-    rw [wPermFb, vWrites_congr r (execOf s) _ (permValFb cross fi a k1 k2 s) (List.range 32) ?_]
+    rw [vWrites_congr r (execOf s) _ (permValFbV cross fi a L H s) (List.range 32) ?_]
     intro l _ hM
     obtain ⟨hl32, hel, hS32, hrS⟩ := hP l hM
     rw [Examples.Cdna5.outLane_out1, lane_mapExec _ _ _ hl32, setWidth_getLsbD hl32, hel]
     simp only [↓reduceIte]
-    rw [permSource_agree cross lo hi hl32, setWidth_getLsbD hS32, permValFb, hps l hl32 hel]
+    rw [permSource_agree cross lo hi hl32, setWidth_getLsbD hS32, permValFbV, hps l hl32 hel]
     by_cases hc : ((execOf s).getLsbD
         (Glue.Cdna5.permSource (permKind cross) l (selOf lo hi l) 16 32) || fi) = true
     · simp only [hc, ↓reduceIte, lane_vgprOf32 _ hS32, hw2 _ hS32 (hrS hc)]
     · simp only [hc, Bool.false_eq_true, ↓reduceIte]
+
+/-- PERMLANE16/X16 with FI `fi` or BOUND_CTRL `bc` of `vA` with the selector SGPRs `sLo`, `sHi`
+into `vD` (`wPermFb`). -/
+theorem exec_permlaneFb (cross fi bc : Bool) (hfb : (fi || bc) = true) (hb : s.vgprMsbMode = 0)
+    (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
+    {dst src sel hiSel : Opnd} {r a k1 k2 : Nat}
+    (hd : vgprOf? dst = some r) (ha : vgprOf? src = some a)
+    (h1 : ssrcOf? sel = some k1) (h2 : ssrcOf? hiSel = some k2) :
+    (ExceptT.run (Glue.Cdna5.executePermlane16 cfg (plName cross) (plMirror cross) cross false
+      (plMods fi bc) dst { o := src } { o := sel } { o := hiSel })).run (readLoc s) =
+      .ok { writes := wPermFb cross fi r a k1 k2 s } :=
+  exec_permlaneFbV cross fi bc hfb hb hwm hd ha (srcScalar_sgpr h1) (srcScalar_sgpr h2)
 end
 
 /-- A PERMLANE16/X16 instruction with FI `fi` or BOUND_CTRL `bc`. -/

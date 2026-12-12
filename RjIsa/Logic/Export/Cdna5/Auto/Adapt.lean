@@ -6,8 +6,11 @@ import RjIsa.Logic.Cdna5.Auto.SaluLanes
 import RjIsa.Logic.Cdna5.Auto.Cmp
 import RjIsa.Logic.Cdna5.Auto.Carry
 import RjIsa.Logic.Cdna5.Auto.Vfp
+import RjIsa.Logic.Cdna5.Auto.PermK
+import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
 import RjIsa.Logic.Cdna5.Auto.Vopd
 import RjIsa.Logic.Cdna5.Auto.PermFb
+import RjIsa.Logic.Cdna5.Auto.PermFbK
 
 /-!
 # Exported gfx1250 goals from generated straight-line programs
@@ -165,6 +168,35 @@ theorem nw_wCarry {W : Footprint} {r : Nat} {x : Cell} {hi : Bool}
   rcases hm with hm | hm
   · exact nw_vWrites r _ _ _ hV y hy hm
   · exact nw_wMask hW hh _ y hy hm
+
+theorem nw_wPermK {W : Footprint} (cross : Bool) {r : Nat} (hW : ∀ l, W (.vgpr r l) = true)
+    (a : Nat) (k₁ k₂ : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wPermK cross r a k₁ k₂ s) :=
+  fun _ => nw_vWrites r _ _ _ hW
+
+/-- One SGPR word inside the footprint. -/
+theorem nw_sgprWord {W : Footprint} {k : Nat} (hW : W (.sgpr k) = true) (v : BitVec 32) :
+    ∀ x, W x = false → Loc.cell x ∉ writeSet [.word (.sgpr k) v] := by
+  intro x hx hm
+  simp only [writeSet, List.flatMap_cons, List.flatMap_nil, List.append_nil, Write.word,
+    Write.locs, List.mem_singleton, Loc.cell.injEq] at hm
+  subst hm
+  rw [hW] at hx
+  cases hx
+
+theorem nw_wMovk {W : Footprint} {k : Nat} (hW : W (.sgpr k) = true) (v : BitVec 32) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wMovk k v s) :=
+  fun _ => nw_sgprWord hW v
+
+theorem nw_wRfl {W : Footprint} {k : Nat} (hW : W (.sgpr k) = true) (a : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false → Loc.cell x ∉ writeSet (wRfl k a s) :=
+  fun _ => nw_sgprWord hW _
+
+theorem nw_wPermFbK {W : Footprint} (cross fi : Bool) {r : Nat}
+    (hW : ∀ l, W (.vgpr r l) = true) (a : Nat) (k₁ k₂ : SrcK) :
+    ∀ (s : WaveState cfg) x, W x = false →
+      Loc.cell x ∉ writeSet (wPermFbK cross fi r a k₁ k₂ s) :=
+  fun _ => nw_vWrites r _ _ _ hW
 
 theorem nw_wVopd {W : Footprint} {rx ry : Nat} (hX : ∀ l, W (.vgpr rx l) = true)
     (hY : ∀ l, W (.vgpr ry l) = true) (Fx : BitVec 32 → BitVec 32 → BitVec 32) (ax bx : SrcK)

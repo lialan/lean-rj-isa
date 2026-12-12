@@ -1,0 +1,14 @@
+{
+ "name": "neg_readfirstlane_src",
+ "title": "negative check of readfirstlane_sgpr: wrong source: the new V_READFIRSTLANE_B32 reads v2 for v1",
+ "old": [
+  "v_readfirstlane_b32 s0, v1",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "new": [
+  "v_readfirstlane_b32 s1, v2",
+  "v_mov_b32_e32 v0, s1"
+ ],
+ "entry_vgprs": 3,
+ "negative": true
+}

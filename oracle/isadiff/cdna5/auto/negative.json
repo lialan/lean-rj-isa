@@ -31,6 +31,46 @@
    ]
   },
   {
+   "case": "oracle/isadiff/cdna5/auto/neg_movk_zext",
+   "region": "r0",
+   "module": "Neg_movk_zext",
+   "mutates": "movk_sext",
+   "title": "negative neg_movk_zext (gfx1250): wrong extension: the new side moves the zero-extended immediate 0x8001",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_movk_zext.json (corpus pair movk_sext with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_readfirstlane_src",
+   "region": "r0",
+   "module": "Neg_readfirstlane_src",
+   "mutates": "readfirstlane_sgpr",
+   "title": "negative neg_readfirstlane_src (gfx1250): wrong source: the new V_READFIRSTLANE_B32 reads v2 for v1",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_readfirstlane_src.json (corpus pair readfirstlane_sgpr with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_permlane_const_swap",
+   "region": "r0",
+   "module": "Neg_permlane_const_swap",
+   "mutates": "permlane_const_sel",
+   "title": "negative neg_permlane_const_swap (gfx1250): wrong lanes: the new side permutes the per-lane entry v0 with the constant selectors swapped",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_permlane_const_swap.json (corpus pair permlane_const_sel with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/neg_perm_bc_const_sel",
+   "region": "r0",
+   "module": "Neg_perm_bc_const_sel",
+   "mutates": "perm_bc_const_copy",
+   "title": "negative neg_perm_bc_const_sel (gfx1250): wrong lanes: the new side's high selector is 2, not 1",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 2 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_perm_bc_const_sel.json (corpus pair perm_bc_const_copy with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ]
+  },
+  {
    "case": "oracle/isadiff/cdna5/auto/neg_not_bfrev",
    "region": "r0",
    "module": "Neg_not_bfrev",

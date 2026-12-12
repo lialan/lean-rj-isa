@@ -1,0 +1,13 @@
+{
+ "name": "permlanex16_literal_sel",
+ "title": "lane op: PERMLANEX16 of a uniform value, an SGPR and a literal selector",
+ "old": [
+  "v_mov_b32_e32 v0, s0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_permlanex16_b32 v0, v0, s1, 0xc1d1"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}

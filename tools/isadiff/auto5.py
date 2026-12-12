@@ -393,18 +393,19 @@ def family(i, asm, tag):
         return compare(where, entry, v, common)
     if shape == "carry":
         return carry(where, entry, v, common)
+    if shape == "readfirstlane":
+        return readfirstlane(where, dsts, srcs, common)
     if shape in ("permlane16", "permlane16_x"):
         cross = "true" if shape.endswith("_x") else "false"
         r = dsts[0]["vgpr"] if dsts else None
-        if r is None or len(srcs) < 3 or srcs[0]["vgpr"] is None or srcs[1]["ssrc"] is None \
-                or srcs[2]["ssrc"] is None:
-            raise Fail(f"{where}: operands outside the permlane16 family (VGPR source and "
-                       "destination, SGPR selectors)")
-        a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
         mv = int(((v.get("mods") or {}).get("mods")) or "0x0", 16)
         if mv & ~3:
             raise Fail(f"{where}: modifier word {mv:#x} beyond FI and BOUND_CTRL; the "
                        "permlane16 family takes FI and BOUND_CTRL only")
+        if r is None or len(srcs) < 3 or srcs[0]["vgpr"] is None or srcs[1]["ssrc"] is None \
+                or srcs[2]["ssrc"] is None:
+            return permlane_k(where, cross, r, srcs, common, mv)
+        a, k1, k2 = srcs[0]["vgpr"], srcs[1]["ssrc"], srcs[2]["ssrc"]
         if mv == 0:
             return (f"(wPerm {cross} {r} {a} {k1} {k2})",
                     f"instOk_perm {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl rfl "
@@ -415,7 +416,7 @@ def family(i, asm, tag):
                 "rfl rfl rfl", [("v", r)])
     if shape.startswith("permlane16") and shape.endswith("_var"):
         raise Fail(f"{where}: lane op with per-lane VGPR selectors; the permlane16 family takes "
-                   "SGPR selectors")
+                   "SGPR or constant selectors")
     raise Fail(f"{where}: no family lemma for VINT shape {shape} ({entry})")
 
 
@@ -628,6 +629,8 @@ def ssrc_term(o):
 def salu(where, s, common):
     """A SALU instance of a 32-bit shape (`instOk_salu`)."""
     entry, sh, ops = s["entry"], s["shape"], s["ops"]
+    if entry == MOVK:
+        return movk(where, s, common)
     if sh is None:
         raise Fail(f"{where}: SALU spec outside the 32-bit shapes of the SALU family (64-bit "
                    "operands, SCC guard, MODE flags, EXEC argument or 16-bit immediate)")
@@ -662,6 +665,67 @@ def salu(where, s, common):
     return (f"(wSalu {d} {c} ({kern}) {a[0]} {b[0]})",
             f"instOk_salu {common} rfl rfl rfl (by decide) (by decide) rfl rfl {lem} {a[1]} {bp} "
             "(by decide) rfl", cells)
+
+
+# PERMLANE16/X16 with constant selectors, S_MOVK_I32 and V_READFIRSTLANE_B32
+# (RjIsa.Logic.Cdna5.Auto.PermK, Movk, ReadFirstLane).
+MOVK = "rj_arith_s_movk_i32"
+
+
+def permlane_k(where, cross, r, srcs, common, mv):
+    """A PERMLANE16/X16 instance whose selectors are SGPRs s0-s101 or constants, at least one a
+    constant: `instOk_permK` for the modifier word `mv` 0, `instOk_permFbK` for FI and/or
+    BOUND_CTRL (two SGPRs take `instOk_perm`, `instOk_permFb`)."""
+    a = srcs[0]["vgpr"] if srcs else None
+    ks = [ssrc_term(o) for o in srcs[1:3]]
+    if r is None or a is None or len(ks) < 2 or None in ks:
+        raise Fail(f"{where}: operands outside the permlane16 family (VGPR source and "
+                   "destination, selectors SGPRs s0-s101 or constants)")
+    if mv == 0:
+        return (f"(wPermK {cross} {r} {a} {ks[0][0]} {ks[1][0]})",
+                f"instOk_permK {cross} {common} rfl rfl rfl (by body_rfl) rfl rfl {ks[0][1]} "
+                f"{ks[1][1]}", [("v", r)])
+    fi, bc = ("true" if mv & 1 else "false"), ("true" if mv & 2 else "false")
+    return (f"(wPermFbK {cross} {fi} {r} {a} {ks[0][0]} {ks[1][0]})",
+            f"instOk_permFbK {cross} {fi} {bc} rfl {common} rfl rfl rfl (by body_rfl) rfl rfl "
+            f"{ks[0][1]} {ks[1][1]}", [("v", r)])
+
+
+def movk(where, s, common):
+    """`S_MOVK_I32` (`instOk_movk`): the sign-extended 16-bit immediate into an SGPR s0-s101."""
+    ops, ev = s["ops"], s.get("ev") or []
+    if s["cross"]:
+        raise Fail(f"{where}: the immediate or the destination is a crossing 64-bit selector "
+                   "number (runForm takes the diagnostics path)")
+    if not s["nottmp"]:
+        raise Fail(f"{where}: TTMP destination (lockedBody restores SCC)")
+    if len(ops) < 2 or ops[1].get("sdst") is None or not ev:
+        raise Fail(f"{where}: destination not an SGPR s0-s101")
+    imm = ev[0] % 0x10000
+    v = imm | 0xFFFF0000 if imm & 0x8000 else imm
+    k = ops[1]["sdst"]
+    return (f"(wMovk {k} 0x{v:x}#32)",
+            f"instOk_movk {common} rfl rfl rfl (by decide) (by decide) (by decide) rfl rfl "
+            "(by decide)", [("s", k)])
+
+
+def readfirstlane(where, dsts, srcs, common):
+    """`V_READFIRSTLANE_B32` (`instOk_rfl`): the source on the first EXEC lane (lane 0 for an
+    empty EXEC) into an SGPR s0-s101."""
+    k = dsts[0]["sdst"] if dsts else None
+    if k is None:
+        raise Fail(f"{where}: destination not an SGPR s0-s101 (VCC_LO, M0, EXEC, TTMP and NULL "
+                   "destinations are not taken)")
+    a = src_term(srcs[0]) if srcs else None
+    if a is None:
+        raise Fail(f"{where}: source not a VGPR, an SGPR s0-s101 or a constant")
+    return (f"(wRfl {k} {a[0]})", f"instOk_rfl {common} rfl rfl rfl (by body_rfl) rfl {a[1]}",
+            [("s", k)])
+
+
+# Their footprint (`nw_`) arguments and `waitFree_` argument counts.
+NW_ARGS_K = {"wPermK": " _ (fun _ => rfl) _ _ _", "wPermFbK": " _ _ (fun _ => rfl) _ _ _",
+             "wMovk": " rfl _", "wRfl": " rfl _"}
 
 
 # The wait classes whose body installs a target (RjIsa/Glue/Cdna5/ScalarCtrl.lean `sWaitSopp`):
@@ -758,12 +822,15 @@ def wf_text(tag, prog):
 WF_ARGS = {"wNone": 0, "wUnary": 3, "wBinary": 4, "wBinaryL": 4, "wTernary": 5, "wPerm": 5,
            "wSalu": 5, "wCnd": 4, "wCmp": 5, "wCarry": 8, "wVfpB": 5, "wVopd": 8,
            "wPermFb": 6}
+WF_ARGS.update({"wPermK": 5, "wPermFbK": 6, "wMovk": 2, "wRfl": 2})
 
 
 def nw_args(w):
     if w == "wNone":
         return ""
     parts = w.strip("()").split()
+    if parts[0] in NW_ARGS_K:
+        return NW_ARGS_K[parts[0]]
     if parts[0] == "wUnary":
         return " (fun _ => rfl) _ _"
     if parts[0] in ("wBinary", "wBinaryL"):

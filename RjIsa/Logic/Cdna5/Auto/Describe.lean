@@ -41,6 +41,7 @@ def shapeTag : Shape → String
   | .carry .. => jstr "carry"
   | .permlane16 _ cross isVar .. =>
     "\"permlane16" ++ (if cross then "_x" else "") ++ (if isVar then "_var" else "") ++ "\""
+  | .readLane first .. => jstr (if first then "readfirstlane" else "readlane")
   | .nop => jstr "nop"
   | _ => jstr "other"
 
@@ -134,15 +135,17 @@ def sshapeTag : SShape → String
   | .s1 => "s1" | .s1c => "s1c" | .s2 => "s2" | .s2c => "s2c" | .scmp => "scmp" | .sci => "sci"
   | .csel => "csel"
 
-/-- A generated SALU class: its entry, `shapeOf` its spec, its body operands (`Entry.ops`),
-whether an operand crosses a 64-bit selector region (`runForm` takes `runUb`) and `noTtmp`. -/
+/-- A generated SALU class: its entry, `shapeOf` its spec, its body operands (`Entry.ops`) and
+their encoding values (`S_MOVK_I32`'s immediate), whether an operand crosses a 64-bit selector
+region (`runForm` takes `runUb`) and `noTtmp`. -/
 def saluInfo (d : Decode.Cdna5.DecodedInst) (i : Inst) : String :=
   match Gen.Cdna5.Salu.entries.find? (·.cls == d.cls) with
   | some e =>
     let ops := e.ops.map (RjIsa.Exec.Cdna5.Salu.Slot.pick i.srcs i.dsts)
     "{\"entry\":" ++ jstr e.spec.entry ++ ",\"shape\":" ++ (match shapeOf e.spec with
       | some sh => jstr (sshapeTag sh)
-      | none => "null") ++ ",\"ops\":" ++ jlist (ops.map opnd) ++ ",\"cross\":" ++
+      | none => "null") ++ ",\"ops\":" ++ jlist (ops.map opnd) ++ ",\"ev\":" ++
+      jlist (ops.map fun o => toString o.ev) ++ ",\"cross\":" ++
       jbool (ops.any fun o => RjIsa.Operand.scalarPairCrossesRegion cfg o.ev) ++
       ",\"nottmp\":" ++ jbool (noTtmp i.dsts) ++ "}"
   | none => "null"

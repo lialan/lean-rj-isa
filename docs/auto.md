@@ -127,10 +127,11 @@ holds `LoadOk`/`StoreAt` instances for the loads and stores, the machine-level p
 ### Families
 
 The families live in `Vint.lean`, `Ternary.lean`, `Perm.lean`, `PermFb.lean`, `Family.lean`,
-`Salu.lean`, `Cnd.lean`, `Cmp.lean`, `Carry.lean`, `Vfp.lean` and `Vopd.lean`.
-`InstOk b code k n W` says that from every `Ready` wave at word `k`, the instruction issues as
-`issuePost s (W s) n` with `PlainW (W s)`. The family lemmas prove it from decode facts
-(`rfl`, `decide`) and the class's body. The body is the
+`Salu.lean`, `Cnd.lean`, `Cmp.lean`, `Carry.lean`, `Vfp.lean`, `Vopd.lean`, `PermK.lean`,
+`PermFbK.lean`, `Movk.lean` and `ReadFirstLane.lean`. `InstOk b code k n W` says that from every
+`Ready` wave at word `k`, the instruction issues as `issuePost s (W s) n` with `PlainW (W s)`.
+The family lemmas prove it from decode facts (`rfl`, `decide`) and the class's body. The body is
+the
 shape's helper on the decoded operands (`body_rfl`: `specBody_off_modifier`, then `rfl`), or for
 SALU the SALU spec's run (below).
 
@@ -141,8 +142,12 @@ SALU the SALU spec's run (below).
 | VINT binary | `instOk_binary` + `MirrorB` | `wBinary r F a c` | 45 classes: add/sub/subrev (u32, i32), the 24- and 32-bit multiplies, min/max, the shifts, and/or/xor/xnor, `V_BFM_B32`, `V_BCNT_U32_B32`, `V_CVT_PK_U16_U32`/`I16_I32`, e32 and e64 |
 | VINT binary, lane-indexed | `instOk_binaryL` + `MirrorBL` | `wBinaryL r F a c` | `V_MBCNT_LO/HI_U32_B32` (the lane function takes the lane index) |
 | VINT ternary | `instOk_ternary` + `MirrorT` | `wTernary r F a b c` | 38 VOP3 classes: mad (24- and 32-bit), bfe/bfi, alignbit/alignbyte, perm, lerp, min3/max3/med3, the add-min/max and min-max forms, SAD (u8, hi_u8, u16, u32, msad), xor3/or3/and_or, lshl_add/add_lshl/lshl_or, xad, add3, `V_BITOP3_B32` (`MirrorT` under its truth-table modifier word) |
-| lane op | `instOk_perm` | `wPerm cross r a k₁ k₂` | `V_PERMLANE16_B32`, `V_PERMLANEX16_B32` (no FI, no BOUND_CTRL) |
+| lane op | `instOk_perm` | `wPerm cross r a k₁ k₂` | `V_PERMLANE16_B32`, `V_PERMLANEX16_B32` (no FI, no BOUND_CTRL), SGPR selectors s0-s101 |
 | lane op, FI or BOUND_CTRL | `instOk_permFb` | `wPermFb cross fi r a k₁ k₂` | the same two with FI (`op_sel[0]`) and/or BOUND_CTRL (`op_sel[1]`): every EXEC lane, the source lane's value when that lane is in EXEC or FI is set, else zero (`permValFb`) |
+| lane op, constant selectors | `instOk_permK` | `wPermK cross r a k₁ k₂` | `instOk_perm` with each selector an SGPR s0-s101 or a constant (inline, or a 32-bit literal), at least one a constant |
+| lane op, constant selectors, FI or BOUND_CTRL | `instOk_permFbK` | `wPermFbK cross fi r a k₁ k₂` | `instOk_permFb` with each selector an SGPR s0-s101 or a constant, at least one a constant (`permValFbK`) |
+| SALU `S_MOVK_I32` | `instOk_movk` | `wMovk k v` | `S_MOVK_I32` into an SGPR s0-s101; `v` is the sign-extended immediate, decided on the instance |
+| lane read | `instOk_rfl` | `wRfl k a` | `V_READFIRSTLANE_B32` (VOP1, VOP3) into an SGPR s0-s101, from a VGPR (an SGPR or a constant also) |
 | SALU | `instOk_salu` + `MirrorS` | `wSalu d c K a b` | 60 SALU classes of the 32-bit shapes of `SShape` (`s1`, `s1c`, `s2`, `s2c`, `scmp`, `sci`, `csel`): moves, bit reversal and counts, sign extension and abs, the bit ops, add/sub with and without carry, absdiff, the shifts and shift-adds, min/max, the bit fields, the multiplies, the compares and bit compares into SCC, `S_CSELECT_B32`, the packs |
 | select | `instOk_cnd` + `MirrorC` | `wCnd r a b x` | `V_CNDMASK_B32`, VOP2 (condition VCC) and VOP3 (VCC_LO or an SGPR s0-s101) |
 | compare | `instOk_cmp` + `MirrorK` | `wCmp x hi P a b` | the 24 32-bit integer compares `V_CMP_{EQ,NE,LT,LE,GT,GE}_{U,I}32`, VOPC (mask to VCC_LO, VCC_HI cleared) and VOP3 (mask to an SGPR s0-s101) |
@@ -211,6 +216,28 @@ SALU the SALU spec's run (below).
   semantics guards (ADD, SUB, SUBREV), `vfpTail0` the one without (MIN/MAX: the helper writes
   nothing on an empty EXEC itself); `vfp_body_rfl` rewrites the class body off the modifier path
   (`kernelOf_off`) and closes by `rfl`.
+* **Constant permlane selectors (`PermK.lean`).** The glue reads the two selectors with
+  `srcScalar32P`; `exec_permlaneV` (`Perm.lean`) runs PERMLANE16/X16 on the selector words as the
+  values of those reads, and `instOk_permK` takes each selector as a SALU scalar source (`SSrc`:
+  an SGPR s0-s101, or a state-independent constant: `v_permlane16_b32 v1, v1, 1, 2`, or
+  `v_permlane16_b32 v1, v1, s2, 0xc1d1`, VOP3 with a literal, three words). `instOk_perm` and
+  `exec_permlane` are the SGPR instances (`wPerm_eq_wPermK`); the generator keeps them for two
+  SGPR selectors, so the committed modules do not change. `PermFbK.lean` does the same under FI
+  or BOUND_CTRL: `exec_permlaneFbV` (`PermFb.lean`) runs on the selector words, `instOk_permFbK`
+  takes `SSrc` selectors, and `exec_permlaneFb`, `instOk_permFb` are the SGPR instances
+  (`wPermFb_eq_wPermFbK`). The generator reads the modifier word first (any bit beyond FI and
+  BOUND_CTRL is refused), then picks the lemma by selectors (SGPRs or not) and modifiers (zero or
+  not).
+* **`S_MOVK_I32` (`Movk.lean`).** Its spec reads the encoded immediate (`In.enc16`, the operand's
+  encoding value), so it is outside `SShape`. `instOk_movk` decides the spec (`movkSpec`), its
+  entry (`rj_arith_s_movk_i32`), the absence of a crossing selector number (as `instOk_salu`) and
+  the word `movkI32 (BitVec.ofNat 16 ev) = v` on the instance, so the writes carry the literal
+  (`movkI32_eq`: the sign extension). No SCC write.
+* **`V_READFIRSTLANE_B32` (`ReadFirstLane.lean`).** The glue reads the source on the lane
+  `firstLane (execOf s)`: the lowest EXEC lane below 32, lane 0 for an empty EXEC (the entry's
+  `firstActiveLane` agrees: `firstActiveLane_eq`), and writes the word to the SGPR, also on an
+  empty EXEC (`wRfl k a`, `exec_rfl`). The closer keeps `firstLane (execOf s)` as an opaque lane
+  below 32 (`firstLane_lt`).
 * **PERMLANE16/X16 with FI or BOUND_CTRL (`PermFb.lean`).** The class body runs
   `executePermlane16` with the modifier word `plMods fi bc` (FI bit 0, BOUND_CTRL bit 1; the
   generator reads it from `describe`, `vint.mods`, and refuses any other bit). With either
@@ -252,7 +279,8 @@ SALU the SALU spec's run (below).
 ### Lane comparison (`Tactic.lean`)
 
 * `lane_equiv` closes `readCell (runW s P₁) x = readCell (runW s P₂) x` for a lane
-  `x = .vgpr r l`. It rewrites with `simp +contextual` over:
+  `x = .vgpr r l`. It rewrites with `simp +contextual -implicitDefEqProofs` ("Kernel depth"
+  in "Limits") over:
   * the programs;
   * the families' closed forms (`permWr_getLsbD`, `cellAfter_vWrites_*`);
   * reads at the region entry;
@@ -305,8 +333,10 @@ SALU the SALU spec's run (below).
   * for `V_CNDMASK`, `V_CMP` and the carry ops, their operands (`cnd`, `cmp`, `carry`): the
     modifier word, the source widths, the condition or carry-in (VCC or a scalar source), the
     commit (VCC, EXEC or an SGPR) and the scalar destination;
-  * for a SALU class, its entry, its `SShape`, its body operands, and whether a TTMP
-    destination or a 64-bit selector region is involved (`salu`);
+  * for a SALU class, its entry, its `SShape`, its body operands and their encoding values
+    (`ev`: `S_MOVK_I32`'s immediate), and whether a TTMP destination or a 64-bit selector region
+    is involved (`salu`);
+  * the VINT `readLane` shape as `readfirstlane` or `readlane`;
   * for every class, the DPP path and the VOP3 ABS, NEG, OMOD and CLAMP fields (`vfp`). The VFP
     entry and call shape come from the generated bodies (`auto5.vfp_calls`, which reads
     `RjIsa/Exec/Families/Cdna5/Gen/Vfp*.lean`);
@@ -323,7 +353,8 @@ SALU the SALU spec's run (below).
 * `goal_of_auto'` is `goal_of_auto` for regions that write a live-out cell. `equiv_of_cells`
   admits the cells `xs` that `equivAt` compares (`frameOkC`; a contract `.scc` item through
   STATUS). The `nw_*` lemmas give the footprint of each family's writes (`nw_wSalu`, `nw_wCnd`,
-  `nw_wCmp`, `nw_wMask`, `nw_wCarry`, `nw_wVfpB`).
+  `nw_wCmp`, `nw_wMask`, `nw_wCarry`, `nw_wVfpB`, `nw_wPermK`, `nw_wPermFbK`, `nw_wMovk`,
+  `nw_wRfl`).
 * MODE. The proofs take one fact from the contract's MODE: it selects VGPR-MSB bank 0 (`hb`),
   i.e. MODE[19:12] is 0. For MODE 0xf0 the generator passes `Proofs.Pr247220.msb_f0`; for any
   other MODE with that field 0 it passes `msb_of_mode` (`Mode.lean`), the field decided on the
@@ -342,7 +373,8 @@ shape:
 * compare: into VCC_LO (VOPC) or `s3` (VOP3);
 * carry: through VCC_LO (VOP2) or `s3`, `s4` (VOP3);
 * select: on VCC_LO or `s3`;
-* SALU: `s1` from `s2`, `s3`, or a 64-bit spelling;
+* lane read (`readLane`): `s1` from `v2` (`V_READLANE_B32`: lane `s3`, spelled without `_e64`);
+* SALU: `s1` from `s2`, `s3`, or a 64-bit spelling (SOPK: `s1, 0x1234`);
 * VFP: `v1` from `v2`, `v3` (e32 or e64) for the classes whose generated tail is the FP32
   binary call; the other VFP classes are excluded by call shape (the tag of their generated
   body, `auto5.vfp_calls`);
@@ -368,10 +400,10 @@ refusal is the class's reason). It writes:
 | | classes |
 |---|---|
 | VINT classes | 539 |
-| covered | 140: `wBinary` 45, `wTernary` 38, `wCmp` 24, `wUnary` 14, `wCarry` 9, `wNone` 4, `wBinaryL` 2, `wCnd` 2, `wPerm` 2 |
+| covered | 141: `wBinary` 45, `wTernary` 38, `wCmp` 24, `wUnary` 14, `wCarry` 9, `wNone` 4, `wBinaryL` 2, `wCnd` 2, `wPerm` 2, `wRfl` 1 |
 | same-shape 32-bit lane-wise (unary, binary, ternary) | 99, all covered |
-| excluded | 399 |
-| SALU classes | 201, 60 covered (`wSalu`) |
+| excluded | 398 |
+| SALU classes | 201, 61 covered (`wSalu` 60, `wMovk` 1) |
 | VFP classes | 394, 12 covered (`wVfpB`) |
 | VOPD slot operations (class 0) | 26, 9 covered (`wVopd`) |
 
@@ -382,10 +414,11 @@ Per family, among the classes of its shapes:
 | lane-wise (unary, binary, ternary) | 111 | 99 | 12 read or write a 16-bit half (byte selections `[15, 3]` 6, `[3, 15]` 4, `[3, 3]` 2) |
 | empty body | 4 | 4 | |
 | permlane16 | 4 | 2 | 2 with per-lane VGPR selectors (`V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`) |
+| lane read (`readLane`) | 3 | 1 | `V_READFIRSTLANE_B32` VOP3 (no sample: llvm-mc assembles no `_e64` spelling); `V_READLANE_B32` (lane from an SGPR: no family lemma) |
 | select (`cndmask`) | 3 | 2 | `V_CNDMASK_B16` (16-bit half) |
 | compare (`cmp`) | 156 | 24 | 104 with 16-bit (52) or 64-bit (48, and 4 64/32-bit) sources; 26 CMPX (commit EXEC); 2 `V_CMP_CLASS_F32` (no compare mirror: a class test) |
 | carry | 9 | 9 | |
-| SALU | 201 | 60 | 129 specs outside the 32-bit shapes (64-bit operands, SCC guard, MODE flags, EXEC argument, 16-bit immediate); 4 with a 16-bit source (`S_SEXT_I32_I16`, `S_PACK_LL/LH/HL_B32_B16`); 7 forms with no generated SALU entry (`S_MOVRELS_B32/B64`, `S_MOVRELD_B32/B64`, `S_MOVRELSD_2_B32`, `S_ROUND_MODE`, `S_DENORM_MODE`); `S_MOV_B64` (not `PlainAlu`: a misaligned-SGPR diagnostic class) |
+| SALU | 201 | 61 | 128 specs outside the 32-bit shapes (64-bit operands, SCC guard, MODE flags, EXEC argument, 16-bit immediate; `S_MOVK_I32` is `wMovk`'s); 4 with a 16-bit source (`S_SEXT_I32_I16`, `S_PACK_LL/LH/HL_B32_B16`); 7 forms with no generated SALU entry (`S_MOVRELS_B32/B64`, `S_MOVRELD_B32/B64`, `S_MOVRELSD_2_B32`, `S_ROUND_MODE`, `S_DENORM_MODE`); `S_MOV_B64` (not `PlainAlu`: a misaligned-SGPR diagnostic class) |
 | VOPD slot operations (class 0) | 26 | 9 | 16 FP slots (11 F32, 5 F64: MODE flags and FP status), `V_DUAL_CNDMASK_B32` (reads VCC or an SGPR lane mask) |
 | VFP | 394 | 12 | of the 17 FP32 binary classes (`arith:execute_float_binary32`): `V_MUL_F32` 2 (reports FP causes under Compatibility), `V_MUL_DX9_ZERO_F32` 2 and `V_LDEXP_F32` 1 (no mirror lemma: `FpMisc.out1` entries); 377 of the other call shapes, by call (`unary32` 38, `float_unary16` 34, `wide_scaled_narrow` 30, `cdna_integral_unary` 24, `float_conversion` 24, `binary32` 22, `float_unary64` 20, `ternary32` 20, `float_unary32` 19, `float_binary16` 16, `float_ternary16` 15, hand-written bodies 15, `float_binary64` 10, `float_ternary32` 10, `pseudo_scalar` 10, 70 in 19 smaller call shapes) ("Limits") |
 
@@ -399,33 +432,40 @@ The excluded VINT classes, by shape and reason:
 | `unary`, `ternary` | 12 | a 16-bit half read or written (byte selections `[15, 3]`, `[3, 15]`, `[3, 3]`): `V_CVT_I32_I16`, `V_CVT_U32_U16`, `V_SAT_PK_U8_I16`, `V_SAT_PK4_I4_I8`, `V_SAT_PK4_U4_U8` (VOP1 and VOP3), `V_MAD_U32_U16`, `V_MAD_I32_I16`; the families read and write whole 32-bit VGPRs |
 | `binary64`, `shift64`, `shiftAdd64`, `pairMove`, `mad64nc` | 19 | 64-bit operands or result (VGPR pairs) |
 | `movrel`, `swaprel` | 9 | M0-relative VGPR operands |
-| cross-lane (`dsPermute`, `dsSwizzle`, `groupPerm`, `permlane64`, `permlaneIdx`, `permlaneSwap`, `readLane`, `writeLane`) | 16 | lanes chosen by a VGPR, an SGPR or LDS addresses; a readlane writes an SGPR |
+| cross-lane (`dsPermute`, `dsSwizzle`, `groupPerm`, `permlane64`, `permlaneIdx`, `permlaneSwap`, `writeLane`) | 13 | lanes chosen by a VGPR, an SGPR or LDS addresses |
+| `readLane` | 2 | `V_READFIRSTLANE_B32` VOP3: no sample instruction (llvm-mc rejects `_e64`); `V_READLANE_B32`: lane from an SGPR, no family lemma |
 | `qsad`, `packedPerm` | 6 | multi-VGPR operands |
 | `mad64` | 2 | 64-bit result and a carry-out lane mask |
 | `swap` | 2 | writes two VGPRs |
-| `permlane16` | 2 | `V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`: per-lane VGPR selectors; the permlane16 family takes SGPR selectors |
+| `permlane16` | 2 | `V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`: per-lane VGPR selectors; the permlane16 families take SGPR or constant selectors |
 | `cndmask` | 1 | `V_CNDMASK_B16`: a 16-bit half; the select family takes the B32 select |
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 67 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 76 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
 * the 14 #251310 regions ("PR #251310" below);
-* 51 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
+* 60 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
   carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), four
-  the VOPD family, two PERMLANE16/X16 with FI or BOUND_CTRL, two the wait layer (waits under
-  `Pre`, and a scalar load in flight under `PreWait`), and six the memory goal (scalar loads and
-  global stores, one with a load in flight at the entry, one reading a dword through two
-  offsets of one base, "Memory in the region"). A corpus
+  the VOPD family, four PERMLANE16/X16 with FI or BOUND_CTRL (two with constant selectors), two
+  the wait layer (waits under `Pre`, and a scalar load in flight under `PreWait`), and six the
+  memory goal (scalar loads and global stores, one with a load in flight at the entry, one
+  reading a dword through two offsets of one base, "Memory in the region"). A corpus
   function returns `v0`, so its SALU and mask results reach `v0` through a move or a select; the
   region rj_isa_diff picks may still end at the SGPR, VCC or SCC write, and those cells are then
-  live-outs (column "covers").
+  live-outs (column "covers"). Seven exercise the constant-selector permlane, `S_MOVK_I32` and
+  `V_READFIRSTLANE_B32` families; three of them are #247220 SDAG regions
+  (`v_permlane16_b32_vll_f64`, `_vii_i64`, `_vvv_f32`, from the isadiff-bot results of PR head
+  b87bcbc7) with each VOPD pair written as two `v_mov_b32_e32` and the `s_wait_kmcnt` dropped
+  (`pr247220_*_split`). Those return `v0`-`v2` and read `s2`, `s3`: a corpus spec may set
+  `return_vgprs` and `entry_sgprs` (default 1 and 3; `auto5_corpus.py` passes them to
+  `rj_isa_diff analyze`).
 * Commutations are used only where lean-rj-arith's result, flags included, is proved symmetric
   here ("Lane comparison").
 
@@ -446,6 +486,13 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_mov_or_fold` | `v_mov_b32 v0, s0; v_or_b32 v0, s1, v0` → s1 and s0 swapped | VINT, EXEC-dependent write read back | PROVED | 26.6 s |
 | `Corpus_or_sgpr_vop3` | `v_or_b32_e32 v0, s0, v0` → `v_or_b32_e64 v0, v0, s0` | VINT, SGPR source, VOP3 | PROVED | 11.7 s |
 | `Corpus_permlane_uniform_sel` | `v_mov_b32 v0, s0; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s0` | lane op, other selectors | PROVED | 15.8 s |
+| `Corpus_permlane_const_sel` | `v_mov_b32 v0, s0; s_delay_alu; v_permlane16_b32 v0, v0, 1, 2` → `v_mov_b32 v0, s0` | lane op, inline-constant selectors (`instOk_permK`) | PROVED | 19.3 s |
+| `Corpus_permlanex16_literal_sel` | `v_mov_b32 v0, s0; s_delay_alu; v_permlanex16_b32 v0, v0, s1, 0xc1d1` → `v_mov_b32 v0, s0` | PERMLANEX16, an SGPR and a literal selector (VOP3 + literal) | PROVED | 17.7 s |
+| `Corpus_movk_sext` | `s_movk_i32 s0, 0x8001` → `s_mov_b32 s0, 0xffff8001` | `S_MOVK_I32` (`instOk_movk`), sign extension; live-out `s0` | PROVED | 12.2 s |
+| `Corpus_readfirstlane_sgpr` | `v_readfirstlane_b32 s0, v1; v_mov_b32 v0, s0` → `s1` for `s0` | `V_READFIRSTLANE_B32` (`instOk_rfl`), the first lane through an SGPR to `v0` | PROVED | 17.3 s |
+| `Corpus_pr247220_vll_f64_split` | #247220 SDAG `vll_f64`, VOPD split: `v_mov_b32 v2, 0; v_mov_b32 v1, s3; v_mov_b32 v0, s2; s_movk_i32 s2, 0x1234; v_permlane16_b32 v1, v1, s2, 0xc1d1; v_permlane16_b32 v0, v0, s2, 0xc1d1` → the three moves | `S_MOVK_I32` feeding literal-selector permlanes of uniform VGPRs; live-out lanes of `v0`-`v2` | PROVED | 50.8 s |
+| `Corpus_pr247220_vii_i64_split` | #247220 SDAG `vii_i64`, VOPD split: the three moves, then `v_permlane16_b32 v1, v1, 1, 2; v_permlane16_b32 v0, v0, 1, 2` → the three moves | inline-constant selectors, two permlanes | PROVED | 46.0 s |
+| `Corpus_pr247220_vvv_f32_split` | #247220 SDAG `vvv_f32`, VOPD split, no `s_wait_kmcnt`: `v_and_b32 v1, 0x3ff, v0; v_bfe_u32 v0, v0, 10, 10; v_readfirstlane_b32 s3, v1; v_mov_b32 v1, s2; v_readfirstlane_b32 s2, v0; v_mov_b32 v0, 0; v_permlane16_b32 v1, v1, s3, s2` → `v_mov_b32 v0, 0; v_mov_b32 v1, s2` | `V_READFIRSTLANE_B32` selectors | PROVED | 34.2 s |
 | `Corpus_salu_add_commute` | `s_add_co_i32 s0, s0, s1; v_mov_b32 v0, s0` → `s_add_co_i32 s0, s1, s0; ...` | SALU, commuted add with its SCC (`addCoI32_comm`); live-out `s0` | PROVED | 8.9 s |
 | `Corpus_vfp_add_vop3` | `v_add_f32_e32 v0, v0, v1` → `_e64` | VFP, VOP3 (`instOk_vfpB`, `mirrorF_add`) | PROVED | 11.7 s |
 | `Corpus_xor_twice` | `v_xor_b32 v0, v0, v1` twice → `v_mov_b32 v0, v0` | VINT, lengths differ, `x ^ y ^ y = x` | PROVED | 18.4 s |
@@ -481,6 +528,8 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_vopd_pre_issue_read` | `v_mov_b32 v9, v0; v_add_nc_u32 v0, v1, v2; s_delay_alu; v_add_nc_u32 v0, v0, v9` → `v_dual_add_nc_u32 v0, v1, v2 :: v_dual_mov_b32 v9, v0; ...` | VOPD (VOPD3), Y reads X's destination before the issue | PROVED | 14.6 s |
 | `Corpus_perm_bc_copy` | `v_mov_b32 v0, v1; s_delay_alu; v_permlane16_b32 v0, v0, s0, s1 op_sel:[0,1]` → `v_permlane16_b32 v0, v1, s0, s1 op_sel:[0,1]` | lane op, BOUND_CTRL (`instOk_permFb`) | PROVED | 18.4 s |
 | `Corpus_perm_fi_bc` | `v_permlanex16_b32 v0, v1, s0, s1 op_sel:[1,0]` → `op_sel:[1,1]` | lane op, FI with BOUND_CTRL clear and set | PROVED | 12.7 s |
+| `Corpus_perm_bc_const_copy` | `v_mov_b32 v0, v1; s_delay_alu; v_permlane16_b32 v0, v0, 0x76543210, 1 op_sel:[0,1]` → `v_permlane16_b32 v0, v1, 0x76543210, 1 op_sel:[0,1]` | lane op, BOUND_CTRL, a literal and an inline-constant selector (`instOk_permFbK`) | PROVED | 18.1 s |
+| `Corpus_perm_fi_bc_const` | `v_permlanex16_b32 v0, v1, 3, 0xfedcba98 op_sel:[1,0]` → `op_sel:[1,1]` | lane op, FI with BOUND_CTRL clear and set, an inline-constant and a literal selector (`instOk_permFbK`) | PROVED | 13.0 s |
 | `Corpus_wait_permlane_sel` | `v_mov_b32 v0, s1; v_mov_b32 v0, s0; s_wait_loadcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s2, s1` → `v_mov_b32 v0, s1; s_wait_kmcnt 0; v_mov_b32 v0, s0` | waits under `Pre` (two targets), lane op folded | PROVED | 44.0 s |
 | `Corpus_wait_inflight_load` | `s_load_b64 s[4:5], s[0:1], 0x0` in flight; `v_mov_b32 v0, s0; v_mov_b32 v0, s2; s_wait_kmcnt 0; s_delay_alu; v_permlane16_b32 v0, v0, s4, s5` → `v_mov_b32 v0, s0; s_wait_kmcnt 0; v_mov_b32 v0, s2` | `PreWait`: a load in flight with destinations s4, s5 read after the wait; `machineRel` | PROVED | 41.6 s |
 | `Corpus_mem_store_kernarg` | `s_load_b64 s[4:5], s[0:1], 0x10; s_wait_kmcnt 0; v_mov_b32 v1, 0; global_store_b32 v1, v0, s[4:5]` → the pointer in `s[6:7]` | memory goal: a loaded pointer, a store of `v0` through it; new code placed at 0x11280 | PROVED | 21.9 s |
@@ -489,7 +538,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_mem_two_loads_store` | `s_load_b64 s[4:5], s[0:1], 0x0; s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal: a loaded dword stored through a loaded pointer | PROVED | 31.6 s |
 | `Corpus_mem_inflight_store` | `s_load_b64 s[4:5], ...` and `s_setreg_imm32_b32` before the region; `s_load_b64 s[6:7], s[0:1], 0x10; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[6:7]` → the pointer in `s[8:9]` | memory goal with a load in flight at the entry (destinations s4, s5, read after the wait); MODE 0x020000f0 (`msb_of_mode`) | PROVED | 31.7 s |
 | `Corpus_mem_load_offsets` | `s_load_b96 s[4:6], s[0:1], 0x8; s_load_b64 s[8:9], s[0:1], 0x0; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s4; global_store_b32 v1, v2, s[8:9]` → `s_load_b128 s[4:7], s[0:1], 0x0; v_mov_b32 v1, 0; s_wait_kmcnt 0; v_mov_b32 v2, s6; global_store_b32 v1, v2, s[4:5]` | memory goal: the dword at offset 8 read by a load at 8 and as the third dword of a load at 0 (`smemAddr_toNat_shift`) | PROVED | 33.2 s |
-| `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | FAILED: the kernel rejects `equivAt` ("deep recursion detected", "Limits"); expected | 60.7 s |
+| `Corpus_carry_add64_commute` | the same → both halves commuted (`v2, v0` and `v3, v1`) | 64-bit add, both halves commuted | PROVED | 27.5 s |
 
 ### PR #251310
 
@@ -573,7 +622,7 @@ These rest on lean-rj-arith's `bitfieldLane` (`b &&& 31`) and `Scalar.extract` (
 
 ## Negative checks
 
-`oracle/isadiff/cdna5/auto/negative.json` mutates one side of fifteen pairs, at least one per
+`oracle/isadiff/cdna5/auto/negative.json` mutates one side of nineteen pairs, at least one per
 family:
 
 | check | mutation | rj_isa_diff | generator |
@@ -581,6 +630,10 @@ family:
 | `Neg_or_wrong_sgpr` | `or_sgpr_vop3`, wrong register: `v_or_b32_e64 v0, v0, s1` | LOCAL_MISMATCH (1801 cases) | `FAILED compare v0 lane l`: `... s0 ||| v0 ... = ... s1 ||| v0 ...` |
 | `Neg_and_wrong_mask` | `and_commute`, wrong mask: `v_and_b32_e64 v0, v0, 3` | LOCAL_MISMATCH (980 cases) | `FAILED compare v0 lane l`: `... 1#32 &&& v0 ... = ... 3#32 &&& v0 ...` |
 | `Neg_permlane_lanes` | `permlane_uniform_sel`, wrong lanes: the uniform move dropped, so the permlane reads the per-lane entry `v0` | LOCAL_MISMATCH (1269 cases) | `FAILED compare v0 lane l`: `exec[l] → s0 = v0[l]` |
+| `Neg_permlane_const_swap` | `permlane_const_sel`, wrong lanes: the new side permutes the per-lane entry `v0` with the selectors swapped (`2, 1`) | LOCAL_MISMATCH (1277 cases) | `FAILED compare v0 lane l`: `... permSource ... (selOf 1#32 2#32 l) ... s0 ... = ... v0[permSource ... (selOf 2#32 1#32 l)] ...` |
+| `Neg_perm_bc_const_sel` | `perm_bc_const_copy`, wrong lanes: the new side's high selector is `2`, not `1` | LOCAL_MISMATCH (698 cases) | `FAILED compare v0 lane l`: `... v1[permSource ... (selOf 1985229328#32 1#32 l)] ... = ... v1[permSource ... (selOf 1985229328#32 2#32 l)] ...` |
+| `Neg_movk_zext` | `movk_sext`, wrong extension: `s_mov_b32 s0, 0x8001` | LOCAL_MISMATCH (1088 cases) | `FAILED compare s0`: `False` (the two literals differ) |
+| `Neg_readfirstlane_src` | `readfirstlane_sgpr`, wrong source: `v_readfirstlane_b32 s1, v2` | LOCAL_MISMATCH (1081 cases) | `FAILED compare v0 lane l`: `... v1[firstLane (execOf s)] ... = ... v2[firstLane (execOf s)] ...` |
 | `Neg_not_bfrev` | unary: `v_not_b32 v0, v0` against `v_bfrev_b32 v0, v0` | LOCAL_MISMATCH (1086 cases) | `FAILED compare v0 lane l`: `... ~~~v0 ... = ... lane_bfrev_b32 v0 ...` |
 | `Neg_sub_swap` | `sub_subrev`, operands swapped: `v_sub_nc_u32 v0, v0, v1` | LOCAL_MISMATCH (1594 cases) | `FAILED compare v0 lane l`: `... -v0 + v1 ... = ... v0 + -v1 ...` |
 | `Neg_lshl_add_order` | `lshl_add_fold` (ternary), shift after the add: `v_add_lshl_u32 v0, v0, v1, 4` | LOCAL_MISMATCH (1350 cases) | `FAILED compare v0 lane l`: `... v0 <<< 4 + v1 ... = ... v0 <<< 4 + v1 <<< 4 ...` |
@@ -1008,14 +1061,14 @@ against `v_and_b32`): 18 of the 50.
    classes, VOPD slot operations) and `Smoke.lean` are byte-identical to a regeneration.
 4. Build the generated proofs and the coverage instances (`RjIsa.Logic.Export.Cdna5.Auto`).
 5. `auto5.py prove` over the manifest into a temporary status file gives the committed status,
-   report line and forms for every entry (with the expected FAILED entry), and leaves the
+   report line and forms for every entry, and leaves the
    generated modules unchanged.
 6. `auto5.py negative` (the mutated pairs, a memory pair among them, the wait target left out
    of `PreWait`, and the mutated in-flight contracts the export refuses).
 7. The axioms of the generated theorems (`machineRel` of the in-flight entries included), the
    coverage instances (`Smoke.c<cls>`, VINT, SALU and VFP; `Smoke.vopd<op>`), the mirror lemmas,
    the closer facts, the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry`, `Vfp`,
-   `Vopd`, `Bitop2` and `PermFb`, those of the
+   `Vopd`, `Bitop2`, `PermFb`, `Perm`, `PermK`, `PermFbK`, `Movk` and `ReadFirstLane`, those of the
    in-flight layer (`MachineLiftRel`, `Auto/MachineRel`, `Export/Cdna5/Inflight`,
    `Export/Cdna5/Auto/Inflight`) and those of the wait layer (`MachineLiftWait`, `Auto/Wait`,
    `Auto/MachineWait`, `Export/Cdna5/Wait`, `Export/Cdna5/Auto/Wait`) and those of the memory
@@ -1030,9 +1083,15 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
 * **SALU.** The SALU family takes the 32-bit shapes of `SShape` (one or two 32-bit sources, an
   SGPR destination s0-s101 and/or SCC, the SCC input of `S_ADDC`/`S_SUBB`/`S_CSELECT`). Not
   taken: 64-bit operands, the SCC-guarded moves, the MODE and EXEC forms, the 16-bit-immediate
-  (SOPK) forms, 16-bit sources (`sgprOf?` takes 32-bit operands: `S_SEXT_I32_I16`,
-  `S_PACK_LL/LH/HL_B32_B16`), the M0-relative moves, `S_DENORM_MODE`/`S_ROUND_MODE`, and a TTMP
-  destination (the locked body restores SCC there, `noTtmp`).
+  (SOPK) forms other than `S_MOVK_I32`, 16-bit sources (`sgprOf?` takes 32-bit operands:
+  `S_SEXT_I32_I16`, `S_PACK_LL/LH/HL_B32_B16`), the M0-relative moves,
+  `S_DENORM_MODE`/`S_ROUND_MODE`, and a TTMP destination (the locked body restores SCC there,
+  `noTtmp`).
+* **`S_MOVK_I32` immediates 105, 107, 123, 127.** `runForm` tests every operand's encoding value
+  against the crossing 64-bit selector numbers (`scalarPairCrossesRegion`), the SOPK immediate's
+  included (`RjIsa/Glue/Cdna5/Scalar.lean:379-380`), so those immediates run `runUb`. Its
+  diagnostics are empty for this spec (no 64-bit read or write), but the family takes the
+  `run` path only and refuses them, as `instOk_salu` does.
 * **16-bit forms.** The lane-wise families read and write whole 32-bit VGPRs. The 12 VINT classes
   of these shapes that select a 16-bit half (byte selections other than 0xF), the `int16`
   shape, the 16-bit compares and `V_CNDMASK_B16` are not covered; neither is any nonzero
@@ -1044,13 +1103,23 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   s0-s101: VCC_LO as a VOP3 `sdst` is not taken (`sdstOf?`). The carry family takes no CLAMP.
   DPP/SDWA encodings of all three are refused.
 * **`V_PERMLANE16_VAR_B32`, `V_PERMLANEX16_VAR_B32`.** Their selectors are per-lane VGPRs;
-  `instOk_perm` and `instOk_permFb` take SGPR selectors.
+  the permlane16 families take scalar selectors (SGPRs or constants).
 * **FI reads inactive lanes.** Under FI a permlane takes the source lane's value whether or not
   that lane is in EXEC. The exported goal quantifies over every entry state, inactive lanes
   included, so a pair whose two sides read different registers' inactive lanes (the region
   wrote only the EXEC lanes of the source) is not equivalent in the model, and its lane
   comparison fails with that residual. rj_isa_diff can report NO_MISMATCH_FOUND for such a
   pair when its inputs leave the inactive lanes undefined; the Lean goal has no such domain.
+* **`V_READFIRSTLANE_B32`.** The destination must be an SGPR s0-s101 (`sdstOf?`): VCC_LO, M0,
+  EXEC, TTMP and NULL destinations are refused. `V_READLANE_B32` (an SGPR lane selector) is
+  not taken. The closer has no rewrite for "`firstLane e` is an EXEC lane when EXEC is
+  nonzero". A pair such as `v_mov_b32 v1, s0; v_readfirstlane_b32 s1, v1` against
+  `s_mov_b32 s1, s0` needs it and holds only for a nonzero EXEC (an empty EXEC reads lane 0,
+  which the move did not write), so it is out of reach; the #247220 regions use the read words
+  only as permlane selectors of a uniform value, where the selector does not matter. llvm-mc
+  (b87bcbc7) assembles no VOP3 spelling (`_e64`: "e64 variant of this instruction is not
+  supported", and its disassembler rejects the VOP3 words), so the VOP3 class has no coverage
+  sample; the family takes it (`describe` decodes class 620 to the same body).
 * **Closer.** `lane_equiv` and `cell_equiv` rewrite; they do not decide bit-vector identities.
   They close a lane or cell when both sides normalize to the same term under the rewrites of
   "Lane comparison": AC of `+`, `*`, `&&&`, `|||`, `^^^`, the closed forms of the lane functions
@@ -1060,13 +1129,15 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   where they are proved here for the whole lean-rj-arith result, flags included: the SALU
   carry-out and SCC (`addCoU32_comm`, `addCoCiU32_comm`, `integerScc_*`), the compare
   predicates (`icmp_*`) and the carry lane with its carry-out (`cyLane_add_comm`).
-* **Kernel depth.** `Corpus_carry_add64_commute` (both halves of a 64-bit add commuted, the low
-  carry feeding the high add) elaborates (with the kernel check skipped the module is accepted)
-  but the kernel rejects `equivAt` with "deep recursion detected". The rejection stays with
-  `maxRecDepth` 4000000, a 4 GiB thread stack (`lean --tstack`), an unlimited main-thread stack
-  and `Elab.async` off, so it is not a stack limit. The same region with only one half commuted
-  (`Corpus_carry_hi_commute`) is proved. Splitting `equivAt` per half (one lemma per lane
-  rewrite) is not done; the entry expects FAILED.
+* **Kernel depth.** `lane_simp` passes `-implicitDefEqProofs`: `simp` writes out the proofs
+  of its definitional steps (the `rfl` closed forms, the unfolded writes, its simprocs'
+  literal arithmetic). Left implicit, the kernel re-derives them by unfolding, and on two
+  corpus pairs it stops with "deep recursion detected" at any `maxRecDepth` or stack size:
+  `Corpus_carry_add64_commute` (both halves of a 64-bit add commuted, the low carry feeding
+  the high add) and `Corpus_pr247220_vvv_f32_split`. The latter's trigger is
+  `v_bfe_u32 v0, v0, 10, 10`: a constant width (the mask a literal) sets it off, a constant
+  offset with a register width or register operands do not. Both pairs are proved with the
+  explicit proofs.
 * **VFP.** The VFP family takes the FP32 binary entries that report no FP exception causes
   under the CU's Compatibility semantics (`MirrorF`); their instructions are plain issues
   (`BodyOk` takes causes = 0), so they need no precondition on the trap enables. The ALU
@@ -1102,6 +1173,8 @@ verdicts are checked by its `v6_report.py --arch cdna5 --check`.
   decode-time operand check (`invalidOperands`, which reports UB). VOPD3's NEG bits are not read
   by the integer and move slots (`runSlot` passes a zero modifier word), so the generator does
   not look at them.
+  The #247220 SDAG regions with constant selectors, `S_MOVK_I32` and `V_READFIRSTLANE_B32` are
+  also in the corpus with each VOPD pair written as two `v_mov_b32_e32` (`pr247220_*_split`).
 * **SCTRL.** Bodies that are empty and have no destination (`s_delay_alu`, `s_wait_alu`,
   `s_wait_xcnt`), and the waits with a target ("Waits in the region"). Not taken: the other
   SCTRL bodies (sleeps, barriers, branches, `s_wait_event`, traps). The older corpus functions
