@@ -980,7 +980,14 @@ the tester had passed): 166 regions have memory. 108 are `UNSUPPORTED` (`s_setre
 6 are refused before memory (contract `UNRESOLVED`, `INCONCLUSIVE`, widened regions) and 2 for a
 store through a VGPR offset the region does not set. 50 export, all with memory in flight at the
 entry (28 of them with the in-flight `s_load` at PCs four bytes apart on the two sides); each
-also needs VOPD and the permlane selects, 24 of them `v_readfirstlane_b32`.
+also needs VOPD and the permlane selects, 24 of them `v_readfirstlane_b32`. Generated and
+elaborated on this branch (VOPD and the wait layer in, the permlane constant selects and
+`v_readfirstlane_b32` not yet): the 16 `vss` regions prove (four of them through
+`smemAddr_toNat_shift`: old loads `s[0:2]` at offset 8, new reads the same dword as the
+third of a load at 0); 24 stop at `v_readfirstlane_b32`, 4 at `s_movk_i32` and 4 at
+`v_permlane16/x16_b32` with constant selectors (no family yet); the 2 gisel `tid_tid` regions
+fail `compare memory/store1/data` on `lane_bitop3_b32 0x40 a b 0` against `a &&& b` (the VOPD
+`v_dual_bitop2_b32 ... bitop3:0x40` has no closed form yet), not on memory.
 
 ## CI: `scripts/ci_auto5.sh`
 
