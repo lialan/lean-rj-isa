@@ -694,6 +694,16 @@
     "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 1 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/mem_load_offsets.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ],
    "expect": "PROVED"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/vopd_bitop2_and",
+   "region": "r0",
+   "module": "Corpus_vopd_bitop2_and",
+   "title": "corpus vopd_bitop2_and (gfx1250): VOPD3, BITOP2 Y slot with the AND table 0x40 (the c = 0 minterm only) beside a move vs V_AND_B32 and V_MOV_B32, both read back",
+   "provenance": [
+    "rj_isa_diff (rocjitsu 043063ea9e97, isadiff-bot tool build 1e8824e185a6): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 5 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/vopd_bitop2_and.json (old.s/new.s beside the case), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
+   ],
+   "expect": "PROVED"
   }
  ]
 }

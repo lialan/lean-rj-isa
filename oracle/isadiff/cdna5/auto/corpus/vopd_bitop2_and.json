@@ -1,0 +1,16 @@
+{
+ "name": "vopd_bitop2_and",
+ "title": "VOPD3, BITOP2 Y slot with the AND table 0x40 (the c = 0 minterm only) beside a move vs V_AND_B32 and V_MOV_B32, both read back",
+ "old": [
+  "v_and_b32_e32 v0, v1, v2",
+  "v_mov_b32_e32 v9, v4",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v9"
+ ],
+ "new": [
+  "v_dual_mov_b32 v9, v4 :: v_dual_bitop2_b32 v0, v1, v2 bitop3:0x40",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_add_nc_u32_e32 v0, v0, v9"
+ ],
+ "entry_vgprs": 5
+}

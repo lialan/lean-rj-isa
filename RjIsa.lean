@@ -230,6 +230,7 @@ import RjIsa.Logic.Cdna5.Auto.Vfp
 import RjIsa.Logic.Cdna5.Auto.Bfe
 import RjIsa.Logic.Cdna5.Auto.PermFb
 import RjIsa.Logic.Cdna5.Auto.Vopd
+import RjIsa.Logic.Cdna5.Auto.Bitop2
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Export.Cdna5.Auto.Mode
 -- auto5:begin (tools/isadiff/auto5.py writes this block)
@@ -278,6 +279,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_addneg
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_sub_subrev
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vfp_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_bitop2
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_bitop2_and
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_mov_pair
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_pre_issue_read
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_wait_inflight_load
@@ -328,6 +330,7 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_sub_addneg
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_sub_subrev
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vfp_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_bitop2
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_bitop2_and
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_mov_pair
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_pre_issue_read
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_inflight_load

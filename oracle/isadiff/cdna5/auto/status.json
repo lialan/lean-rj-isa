@@ -1147,7 +1147,30 @@
    ]
   },
   "line": "PROVED",
-  "seconds": 13.0,
+  "seconds": 14.3,
+  "status": "PROVED"
+ },
+ "Corpus_vopd_bitop2_and": {
+  "forms": {
+   "new": [
+    [
+     0,
+     3
+    ]
+   ],
+   "old": [
+    [
+     587,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 16.8,
   "status": "PROVED"
  },
  "Corpus_vopd_mov_pair": {

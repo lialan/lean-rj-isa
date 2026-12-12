@@ -274,6 +274,12 @@ SALU the SALU spec's run (below).
     (`vfpLane`) has no rewrite: two VFP writes agree when they are the same term.
   * for VOPD, `wVopd` (the two slots' `wBinary`, X first) with `movL` and `bitop2L` unfolded, so
     a dual move compares with `V_MOV_B32` and BITOP2 with `V_BITOP3_B32` on a zero `C`.
+  * BITOP3 with a zero `C` (and so BITOP2) under a literal table: `lane_bitop3_b32_c0` (`Bitop2.lean`)
+    rewrites the lane to `bop2` of the table bits 6, 4, 2, 0 (the values on `(a, b)` = (1, 1),
+    (1, 0), (0, 1), (0, 0); bit `a·4 + b·2 + c` of the table, as `truthTableWords` reads it), and
+    `bop2` of literal bits is the two-input function in `&&&`, `|||`, `^^^`, `~~~`, `0` or the
+    all-ones literal (AND 0x40 or 0xc0 is `a &&& b`, OR 0x54, XOR 0x14, ANDN 0x10 `a &&& ~~~b`,
+    NOT 0x05 `~~~a`). So BITOP2 AND compares with `V_AND_B32`. Proved bit by bit by rewriting.
   * the bits the bitfield extracts read (`Bfe.lean`, #251310): `lane_bfe_i32_eq`, the closed
     form of `V_BFE_I32`'s lane (with `lane_bfe_u32_eq`, a literal offset or width folds to its
     low five bits); `bfeU_eq_field` and `bfeI_eq_field`, the `S_BFE_U32`/`S_BFE_I32` kernels as
@@ -402,17 +408,17 @@ The excluded VINT classes, by shape and reason:
 
 ## The corpus
 
-`oracle/isadiff/cdna5/auto/manifest.json` holds 66 gfx1250 region pairs:
+`oracle/isadiff/cdna5/auto/manifest.json` holds 67 gfx1250 region pairs:
 
 * the two #247220 regions. These are the llc output of the PR (`docs/v5.md`), with the goals of
   the cdna5 export;
 * the 14 #251310 regions ("PR #251310" below);
-* 50 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
+* 51 hand-written function bodies (`corpus/*.json`). Each went through `rj_isa_diff analyze
   --target gfx1250 --wave-size 32 --calling-convention c --context 1` and `test --seed 1`
   (`--strict-nan` for the VFP pair), and the provenance line of each entry says so. Ten exercise
   the lane-wise families: identities that need the closer's closed forms and symmetries, and
   folds of two instructions into one ternary. Seventeen exercise the SALU, select, compare and
-  carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), three
+  carry families, one the VFP family (the same `V_ADD_F32` in its e32 and e64 encodings), four
   the VOPD family, two PERMLANE16/X16 with FI or BOUND_CTRL, two the wait layer (waits under
   `Pre`, and a scalar load in flight under `PreWait`), and six the memory goal (scalar loads and
   global stores, one with a load in flight at the entry, one reading a dword through two
@@ -471,6 +477,7 @@ of the last `auto5.py prove` (`status.json`, 8 threads).
 | `Corpus_carry_hi_commute` | `v_add_co_u32 v0, s2, v0, v2; s_delay_alu; v_add_co_ci_u32_e64 v0, s3, v1, v3, s2` → high add `v3, v1` | 64-bit add, the high half commuted, the low carry feeding it | PROVED | 15.6 s |
 | `Corpus_vopd_mov_pair` | `v_mov_b32 v1, s1; v_mov_b32 v0, s0; s_delay_alu; v_add_nc_u32 v0, v0, v1` → `v_dual_mov_b32 v0, s0 :: v_dual_mov_b32 v1, s1; ...` | VOPD (VOPDXY), two moves from SGPRs | PROVED | 15.0 s |
 | `Corpus_vopd_bitop2` | `v_bitop3_b32 v0, v1, v2, 0 bitop3:0xc0; v_mov_b32 v9, v4; s_delay_alu; v_add_nc_u32 v0, v0, v9` → `v_dual_mov_b32 v9, v4 :: v_dual_bitop2_b32 v0, v1, v2 bitop3:0xc0; ...` | VOPD (VOPD3), BITOP2 against `V_BITOP3_B32` | PROVED | 13.0 s |
+| `Corpus_vopd_bitop2_and` | `v_and_b32 v0, v1, v2; v_mov_b32 v9, v4; s_delay_alu; v_add_nc_u32 v0, v0, v9` → `v_dual_mov_b32 v9, v4 :: v_dual_bitop2_b32 v0, v1, v2 bitop3:0x40; ...` | VOPD (VOPD3), BITOP2 with the AND table of the `c = 0` minterm against `V_AND_B32` (`lane_bitop3_b32_c0`) | PROVED | 16.8 s |
 | `Corpus_vopd_pre_issue_read` | `v_mov_b32 v9, v0; v_add_nc_u32 v0, v1, v2; s_delay_alu; v_add_nc_u32 v0, v0, v9` → `v_dual_add_nc_u32 v0, v1, v2 :: v_dual_mov_b32 v9, v0; ...` | VOPD (VOPD3), Y reads X's destination before the issue | PROVED | 14.6 s |
 | `Corpus_perm_bc_copy` | `v_mov_b32 v0, v1; s_delay_alu; v_permlane16_b32 v0, v0, s0, s1 op_sel:[0,1]` → `v_permlane16_b32 v0, v1, s0, s1 op_sel:[0,1]` | lane op, BOUND_CTRL (`instOk_permFb`) | PROVED | 18.4 s |
 | `Corpus_perm_fi_bc` | `v_permlanex16_b32 v0, v1, s0, s1 op_sel:[1,0]` → `op_sel:[1,1]` | lane op, FI with BOUND_CTRL clear and set | PROVED | 12.7 s |
@@ -985,9 +992,9 @@ elaborated on this branch (VOPD and the wait layer in, the permlane constant sel
 `v_readfirstlane_b32` not yet): the 16 `vss` regions prove (four of them through
 `smemAddr_toNat_shift`: old loads `s[0:2]` at offset 8, new reads the same dword as the
 third of a load at 0); 24 stop at `v_readfirstlane_b32`, 4 at `s_movk_i32` and 4 at
-`v_permlane16/x16_b32` with constant selectors (no family yet); the 2 gisel `tid_tid` regions
-fail `compare memory/store1/data` on `lane_bitop3_b32 0x40 a b 0` against `a &&& b` (the VOPD
-`v_dual_bitop2_b32 ... bitop3:0x40` has no closed form yet), not on memory.
+`v_permlane16/x16_b32` with constant selectors (no family yet). The 2 gisel `tid_tid` regions
+prove too, through `lane_bitop3_b32_c0` (their new side's `v_dual_bitop2_b32 ... bitop3:0x40`
+against `v_and_b32`): 18 of the 50.
 
 ## CI: `scripts/ci_auto5.sh`
 
@@ -1008,7 +1015,7 @@ fail `compare memory/store1/data` on `lane_bitop3_b32 0x40 a b 0` against `a &&&
 7. The axioms of the generated theorems (`machineRel` of the in-flight entries included), the
    coverage instances (`Smoke.c<cls>`, VINT, SALU and VFP; `Smoke.vopd<op>`), the mirror lemmas,
    the closer facts, the theorems of `Salu`, `SaluLanes`, `Cnd`, `Cmp`, `Carry`, `Vfp`,
-   `Vopd` and `PermFb`, those of the
+   `Vopd`, `Bitop2` and `PermFb`, those of the
    in-flight layer (`MachineLiftRel`, `Auto/MachineRel`, `Export/Cdna5/Inflight`,
    `Export/Cdna5/Auto/Inflight`) and those of the wait layer (`MachineLiftWait`, `Auto/Wait`,
    `Auto/MachineWait`, `Export/Cdna5/Wait`, `Export/Cdna5/Auto/Wait`) and those of the memory
