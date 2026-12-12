@@ -13,7 +13,10 @@ Lean describe helper (`RjIsa.Logic.Cdna5.Auto.Describe`), picks each instruction
                                                     programs, the V5 `equivAt`/`equiv`, the
                                                     machine theorem, `goal_holds`, `keep_holds`
                                                     (memory in flight at the entry: the goal
-                                                    over `PreInflight`, and `machineRel`)
+                                                    over `PreInflight` or `PreWait`, and
+                                                    `machineRel`; a region that waits: the
+                                                    wait layer, `InstOkW`, `ProgOkW`,
+                                                    `ReadyW waits`)
 
 and keeps the index RjIsa/Logic/Export/Cdna5/Auto.lean and the `auto5` block of RjIsa.lean (the
 index and every generated module: isalint and scripts/ci_logic.sh cover them through it).
@@ -36,6 +39,9 @@ Commands (run on nod, from the repository root):
       proof the generator writes for the goal the exporter would state for a passing pair (the
       region and contract of the case) must fail with `FAILED compare <live-out>: <residual
       goal>`. The goal and proof go to one file under .lake/auto5-neg/ (never into the tree).
+      Its `waits` entries state a case's goal over `PreWait` without one wait target, which
+      the proof must fail to show (`FAILED waits_ok`); its `refusals` entries mutate a case's
+      in-flight contract (`NEG_MUTATIONS`), which the export must refuse.
 
 The status file also records each entry's forms (class id and length in words of every
 instruction of the two sides, from the describe helper): tools/v6_report.py --arch cdna5
@@ -73,6 +79,17 @@ NS = "RjIsa.Logic.Export.Cdna5.Auto"
 
 # The mirror lemmas and lane functions of the same-shape VINT entries (entry -> (lemma, lane
 # function), per shape) are tools/isadiff/auto5_lanes.py's tables.
+
+# The status file's `assume` of an entry whose goal is over `PreWait` (docs/auto.md, "Memory in
+# flight at the entry").
+WAIT_ASSUME = (
+    "memory in flight at the entry (pending_effects DISJOINT; old: {old}; new: {new}; loads "
+    "with destinations: {loads}): goal over PreWait (PreInflight, and the wait counters satisfy "
+    "the regions' wait targets: {targets}), assuming the in-flight operations completed and "
+    "released their counters before the wave issues the region, as the wave machine completes "
+    "the wave's own request before it issues again (RjIsa/Machine/Cdna5/Mem.lean:48-76, "
+    ":227-243); machineRel for inputs whose completions raise no counter above its entry value "
+    "(RelDec)")
 
 
 class Fail(Exception):
@@ -701,17 +718,43 @@ NW_ARGS_K = {"wPermK": " _ (fun _ => rfl) _ _ _", "wPermFbK": " _ _ (fun _ => rf
              "wMovk": " rfl _", "wRfl": " rfl _"}
 
 
+# The wait classes whose body installs a target (RjIsa/Glue/Cdna5/ScalarCtrl.lean `sWaitSopp`):
+# s_wait_idle (145), s_wait_loadcnt ... s_wait_tensorcnt (171-179 but s_wait_xcnt, 173, whose
+# body is empty).
+WAIT_CLASSES = {145, 171, 172, 174, 175, 176, 177, 178, 179}
+
+
+def wait_inst(i):
+    """(InstOkW proof text, target term) of a wait (`instOkW_wait`: a `PlainAlu` class whose body
+    has no writes and installs `waitTarget cls SIMM16`), or None when `i` is no such wait."""
+    if "error" in i or not i.get("plain") or i.get("empty") or i.get("cls") not in WAIT_CLASSES:
+        return None
+    words = ", ".join(f"{bv(w)}" for w in i["words"])
+    d = f"(d := {{ cls := {i['cls']}, words := #[{words}] }})"
+    t = f"(Glue.Cdna5.ScalarCtrl.waitTarget {i['cls']} {int(i['words'][0], 16) & 0xFFFF})"
+    return (f"instOkW_wait {d} (by decide) (by decide) (by decide) (by rfl) rfl (fun _ => rfl)",
+            t)
+
+
+def waits_of(desc):
+    """The target term each instruction of a described side installs (None: no wait)."""
+    return [(wait_inst(i) or (None, None))[1] for i in desc]
+
+
 def side(desc, lines, tag, code):
     """The instance theorems, program and footprint of one side."""
     asms = [a for _, _, a in lines]
     thms, prog, vg = [], [], set()
     for idx, i in enumerate(desc):
         asm = asms[idx] if idx < len(asms) else ""
-        w, proof, cells = family(i, asm, tag)
+        wt = wait_inst(i)
+        w, proof, cells = ("wNone", wt[0], []) if wt else family(i, asm, tag)
         vg.update(cells)
+        ok = fill(f"InstOkW b {code} {i['k']} {i['n']} {w} (some {wt[1]}) :=", 4, 6) if wt \
+            else f"    InstOk b {code} {i['k']} {i['n']} {w} :="
         thms.append(f"/-- `{asm}` (class {i['cls']}) -/\n"
                     f"theorem {tag}{i['k']} (b : BitVec 64) :\n"
-                    f"    InstOk b {code} {i['k']} {i['n']} {w} :=\n{fill(proof)}\n")
+                    f"{ok}\n{fill(proof)}\n")
         prog.append((i["n"], w, f"{tag}{i['k']}"))
     return thms, prog, vg
 
@@ -732,6 +775,28 @@ def prog_text(tag, code, prog):
             f"{fill(f'⟨{oks}rfl⟩' if prog else 'rfl')}\n\n"
             f"theorem {tag}Prog_fp : FpOk {tag}Fp {tag}Prog :=\n"
             f"{fp}\n")
+
+
+def progw_text(tag, code, prog, waits):
+    """The program of a side, its issues installing the targets `waits` (the wait layer,
+    RjIsa/Logic/Cdna5/Auto/Wait.lean): `<tag>Waits`, `ProgOkW` (a plain instruction's `InstOk`
+    lifted by `InstOk.w`), `ProgTF` (no write reads the wait target) and `prog_text`'s
+    footprint."""
+    text = prog_text(tag, code, prog)
+    head, rest = text.split(f"theorem {tag}Prog_ok ", 1)
+    fp = rest[rest.index(f"theorem {tag}Prog_fp "):]
+    items = [f"some {t}" if t else "none" for t in waits]
+    lhs = f"def {tag}Waits : List (Option WaitTarget) := "
+    lst = "[" + ", ".join(items) + "]"
+    if len(lhs) + len(lst) > 100:
+        lst = export_lean.lean_list(items, 4)
+    oks = "".join(f"{t} b, " if w else f"({t} b).w, " for (_, _, t), w in zip(prog, waits))
+    tf = [f"{'  ' * (j + 1)}(progTF_cons (fun _ _ => rfl)" for j in range(len(prog))]
+    tf = ("\n".join(tf) + " progTF_nil" + ")" * len(prog)) if prog else "  progTF_nil"
+    return (f"{head}/-- The targets the {tag} program's issues install. -/\n{lhs}{lst}\n\n"
+            f"theorem {tag}Prog_ok (b : BitVec 64) : ProgOkW b {code} 0 {tag}Prog {tag}Waits :=\n"
+            f"{fill(f'⟨{oks}rfl⟩' if prog else 'rfl')}\n\n"
+            f"theorem {tag}Prog_tf : ProgTF {tag}Prog :=\n{tf}\n\n{fp}")
 
 
 def wf_text(tag, prog):
@@ -869,6 +934,10 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
     d_old, d_new = desc or describe_sides(g)
     t_old, p_old, v_old = side(d_old, old_lines, "old", "oldCode")
     t_new, p_new, v_new = side(d_new, new_lines, "new", "newCode")
+    # Regions that wait, or a goal over `PreWait`: the wait layer (`InstOkW`, `ProgOkW`, the V5
+    # theorems over `ReadyW waits`, RjIsa/Logic/Cdna5/Auto/Wait.lean; `waits` is the goal
+    # module's list of the regions' targets).
+    wl = g.get("pre") == "PreWait" or bool(g.get("targets"))
     rs = lane_regs(g)
     written = v_old | v_new
     xs = [c for c in out_cells(g) if c in written]
@@ -895,9 +964,13 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
             ([f"live-out lanes of {', '.join('v' + str(r) for r in rs)}"] if rs else []) +
             ([f"written live-out cells {', '.join(cell_name(c) for c in xs)}"] if xs else [])) +
             ".")])
-    opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase goal keep)", 0, 2)
+    opens = fill(f"open {goal_ns} (oldCode newCode oldBase newBase goal keep"
+                 f"{' waits' if wl else ''})", 0, 2)
     progs = ("(progA_of (oldProg_ok oldBase) oldProg_fp (by decide) ⟨rfl, rfl⟩) "
              "(progA_of (newProg_ok newBase) newProg_fp (by decide) ⟨rfl, rfl⟩)")
+    if wl:
+        progs = ("(progAW_of (oldProg_ok oldBase) oldProg_fp waits_ok.1 (by decide) ⟨rfl, rfl⟩) "
+                 "(progAW_of (newProg_ok newBase) newProg_fp waits_ok.2 (by decide) ⟨rfl, rfl⟩)")
     # Memory in flight at the entry: the goal over `PreInflight` (`goal_of_autoI`, ...) and the
     # machine theorem for any inputs (`machineRel`).
     fl = bool(g.get("inflight"))
@@ -917,9 +990,50 @@ def proof_module(g, module, entry, goal_ns, goal_import, desc=None):
                        f"(fun _ hx => List.mem_append_right _ hx) {progs} (by decide)")
         keep_pf = fill(f"{ka} (ks := {keep}) (equivAt oldBase newBase) "
                        f"({msb}) (lanesOf_cover' _ _) {progs} (by decide)")
+    if wl:
+        # The goal's precondition (`Pre`, or `PreWait contract waits`) is satisfiable and implies
+        # `ReadyW waits` (`Pre`: every counter is 0).
+        pw = g.get("pre") == "PreWait"
+        sat = "(preWait_sat_of _ _ (by decide) rfl)" if pw else "(pre_sat _ rfl rfl)"
+        hpre = (f"(fun _ hs => readyW_of_preWait (fun _ h => h) ({msb}) hs)" if pw else
+                f"(fun _ hs => readyW_of_pre ({msb}) hs)")
+        cover = "(lanesOf_cover' _ _)" if xs else "(lanesOf_cover _)"
+        hxs = "(fun _ hx => List.mem_append_right _ hx)" if xs else "(fun _ h => nomatch h)"
+        goal_pf = fill(f"goal_of_autoW (xs := {xsl}) (equivAt oldBase newBase) {sat} {hpre} "
+                       f"{cover} {hxs} {progs} (by decide)")
+        keep_pf = fill(f"keep_of_autoW (ks := {keep}) (equivAt oldBase newBase) {hpre} {cover} "
+                       f"{progs} (by decide)")
     fl_import = ("import RjIsa.Logic.Export.Cdna5.Auto.Inflight\n"
                  "import RjIsa.Logic.Cdna5.Auto.MachineRel\n") if fl else ""
     wf = f"\n{wf_text('old', p_old)}\n{wf_text('new', p_new)}" if fl else ""
+    w_import = ("import RjIsa.Logic.Export.Cdna5.Auto.Wait\n"
+                "import RjIsa.Logic.Cdna5.Auto.MachineWait\n") if wl else ""
+    if wl:
+        progs_text = (f"{progw_text('old', 'oldCode', p_old, waits_of(d_old))}\n"
+                      f"{progw_text('new', 'newCode', p_new, waits_of(d_new))}")
+        wf += ("\n/-- The targets the two programs install are among the goal's `waits`. -/\n"
+               "theorem waits_ok :\n"
+               "    (∀ t ∈ targets oldWaits, t ∈ waits) ∧ (∀ t ∈ targets newWaits, t ∈ waits) :=\n"
+               "  by decide\n")
+        pre_alu, rg = "(ReadyW waits)", "regionW waits"
+        eq_doc = ("/-- **V5**: from every `Ready` wave whose wait counters satisfy `waits` "
+                  "(`ReadyW`) the two sides\nat `b₁`, `b₂` run to their ends on the plain issue "
+                  "machine and agree on the live-out lanes. -/")
+        eq_call = ("  equiv_of_progsW (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) "
+                   "oldProg_tf newProg_tf\n    waits_ok fun s hr x hx => by")
+        mstmt = fill(f"MEquivW inp waits {cs} b₁ oldCode b₂ newCode :=", 4, 6)
+        mpf, mdoc = "  liftW hrel hp (equivAt b₁ b₂)", "`RjIsa.Logic.Cdna5.Auto.liftW`"
+    else:
+        progs_text = (f"{prog_text('old', 'oldCode', p_old)}\n"
+                      f"{prog_text('new', 'newCode', p_new)}")
+        pre_alu, rg = "Ready", "region"
+        eq_doc = ("/-- **V5**: from every `Ready` wave the two sides at `b₁`, `b₂` run to their "
+                  "ends on the plain\nissue machine and agree on the live-out lanes. -/")
+        eq_call = ("  equiv_of_progs (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) "
+                   "fun s hr x hx => by")
+        mstmt = fill(f"Examples.Cdna5.Machine.MEquiv inp {cs} b₁ oldCode b₂ newCode :=", 4, 6)
+        mpf = "  Examples.Cdna5.Machine.lift hrel hp (equivAt b₁ b₂)"
+        mdoc = "`RjIsa.Logic.Examples.Cdna5.Machine.lift`"
     mrel = f"""
 
 /-- V5 on the gfx1250 wave machine for any inputs: the memory operations in flight at the entry
@@ -929,6 +1043,18 @@ theorem machineRel {{inp : RjIsa.Machine.Inputs}} (b₁ b₂ : BitVec 64)
 {fill(f"Examples.Cdna5.Machine.MEquiv inp {cs} b₁ oldCode b₂ newCode :=", 4, 6)}
 {fill("mequiv_of_progs hp (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) oldProg_wf "
       "newProg_wf (equivAt b₁ b₂)")}""" if fl else ""
+    if fl and wl:
+        mrel = f"""
+
+/-- V5 on the gfx1250 wave machine for inputs whose completions raise no wait counter above its
+value at the entry (`hq`: such an entry satisfies `waits`): the memory operations in flight at
+the entry may complete at any step (`RjIsa.Logic.Cdna5.Auto.mequiv_of_progsW`). -/
+theorem machineRel {{inp : RjIsa.Machine.Inputs}} (b₁ b₂ : BitVec 64)
+    (hp : Examples.Cdna5.Machine.Placed b₁ oldCode.size b₂ newCode.size)
+    (hq : ∃ n w, waitsOk waits w = true ∧ Logic.Cdna5.RelDec inp n w) :
+{fill(f"MEquivRelW inp waits {cs} b₁ oldCode b₂ newCode :=", 4, 6)}
+{fill("mequiv_of_progsW hp (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) oldProg_wf "
+      "newProg_wf waits_ok hq (equivAt b₁ b₂)")}"""
     if not xs:
         compare = f"""    obtain ⟨r, hr', l, hl, rfl⟩ := mem_lanesOf hx
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr'
@@ -953,7 +1079,7 @@ theorem machineRel {{inp : RjIsa.Machine.Inputs}} (b₁ b₂ : BitVec 64)
 {cells}"""
     return f"""-- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
-{fl_import}import RjIsa.Logic.Cdna5.Auto.Tactic
+{fl_import}{w_import}import RjIsa.Logic.Cdna5.Auto.Tactic
 import RjIsa.Logic.Examples.Cdna5.Machine
 import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
 {mode_import}import {goal_import}
@@ -975,26 +1101,24 @@ open RjIsa.Logic.Export.Cdna5.Auto
 {chr(10).join(t_new)}
 {footprint("old", v_old)}
 {footprint("new", v_new)}
-{prog_text("old", "oldCode", p_old)}
-{prog_text("new", "newCode", p_new)}{wf}
-/-- **V5**: from every `Ready` wave the two sides at `b₁`, `b₂` run to their ends on the plain
-issue machine and agree on the live-out lanes. -/
+{progs_text}{wf}
+{eq_doc}
 theorem equivAt (b₁ b₂ : BitVec 64) :
-{fill(f"Equiv (aluMachine cfg) Ready (obs {cs}) (region b₁ oldCode) (region b₂ newCode) :=", 4, 6)}
-  equiv_of_progs (by decide) (by decide) (oldProg_ok b₁) (newProg_ok b₂) fun s hr x hx => by
+{fill(f"Equiv (aluMachine cfg) {pre_alu} (obs {cs}) ({rg} b₁ oldCode) ({rg} b₂ newCode) :=", 4, 6)}
+{eq_call}
 {compare}
 
 /-- V5 on the cdna5 issue machine, both sides at `b`. -/
 theorem equiv (b : BitVec 64) :
-{fill(f"Equiv (Logic.Cdna5.machine cfg) Ready (obs {cs}) (region b oldCode) "
-       "(region b newCode) :=", 4, 6)}
+{fill(f"Equiv (Logic.Cdna5.machine cfg) {pre_alu} (obs {cs}) ({rg} b oldCode) "
+       f"({rg} b newCode) :=", 4, 6)}
   Logic.Cdna5.Equiv.of_alu (equivAt b b)
 
-/-- V5 on the gfx1250 wave machine (`RjIsa.Logic.Examples.Cdna5.Machine.lift`). -/
+/-- V5 on the gfx1250 wave machine ({mdoc}). -/
 theorem machine {{inp : RjIsa.Machine.Inputs}} (hrel : ∀ k, inp.releases k = [])
     (b₁ b₂ : BitVec 64) (hp : Examples.Cdna5.Machine.Placed b₁ oldCode.size b₂ newCode.size) :
-{fill(f"Examples.Cdna5.Machine.MEquiv inp {cs} b₁ oldCode b₂ newCode :=", 4, 6)}
-  Examples.Cdna5.Machine.lift hrel hp (equivAt b₁ b₂){mrel}
+{mstmt}
+{mpf}{mrel}
 
 /-- **The exported goal holds.** -/
 theorem goal_holds : goal :=
@@ -1129,7 +1253,12 @@ def cmd_prove(a):
         assume = None
         try:
             g = plan_of(e)
-            if g.get("inflight"):
+            if g.get("pre") == "PreWait":
+                assume = WAIT_ASSUME.format(
+                    old=g["inflight"]["old"], new=g["inflight"]["new"],
+                    loads="; ".join(g["inflight"]["loads"]) or "none",
+                    targets=", ".join(g["targets"]) or "none")
+            elif g.get("inflight"):
                 assume = ("memory in flight at the entry (pending_effects DISJOINT, no "
                           "destinations; old: {old}; new: {new}): goal over PreInflight (any "
                           "wait counters), machineRel for any inputs").format(**g["inflight"])
@@ -1164,8 +1293,8 @@ def cmd_prove(a):
             status[mod]["forms"] = forms
         if assume is not None:
             status[mod]["assume"] = assume
-        print(f"{mod}: {line} ({secs:.1f}s){' [in flight: PreInflight]' if assume else ''}",
-              flush=True)
+        print(f"{mod}: {line} ({secs:.1f}s)"
+              f"{' [in flight: ' + g['pre'] + ']' if assume else ''}", flush=True)
     listed = {e["module"] for e in entries}
     status = {m: v for m, v in status.items() if m in listed}
     status_path.write_text(json.dumps(status, indent=1, sort_keys=True) + "\n")
@@ -1260,7 +1389,92 @@ def cmd_negative(a):
         print(f"{mod} (mutates {e.get('mutates')}): rj_isa_diff {ts} ({mism} mismatching "
               f"case(s)); Lean {line} ({secs:.1f}s): {verdict}", flush=True)
         worst |= bool(problems)
+    data = json.loads(Path(a.negative).read_text())
+    for e in data.get("waits", []):
+        worst |= neg_wait(e)
+    for e in data.get("refusals", []):
+        worst |= neg_refusal(e)
     return int(worst)
+
+
+def neg_wait(e):
+    """A wait whose target the precondition does not give: the goal over `PreWait` of a passing
+    case with the target `drop` left out of `waits`, which the generated proof must fail to
+    show (`FAILED waits_ok`: a wait of the region installs a target `waits` lacks)."""
+    mod, rid = e["module"], e.get("region", "r0")
+    case, results = export_lean.load(ROOT / e["case"])
+    problems, line, secs = [], "", 0.0
+    try:
+        g = export_lean.plan(case, results, rid, "cdna5")
+        if g["pre"] != "PreWait" or e["drop"] not in g["targets"]:
+            problems.append(f"the goal is over {g['pre']} with the targets {g['targets']}, not "
+                            f"over PreWait with {e['drop']}")
+        g["targets"] = [t for t in g["targets"] if t != e["drop"]]
+        goal_ns = f"{NS}.Gen.{mod}"
+        gm = goal_module(g, mod, e).replace(
+            "rj_isa_diff test: NO_MISMATCH_FOUND",
+            f"rj_isa_diff test: NO_MISMATCH_FOUND (negative check: `waits` leaves out {e['drop']})")
+        pm = proof_module(g, mod, e, goal_ns, goal_ns)
+    except (Fail, export_lean.Refused) as ex:
+        line = f"FAILED {ex}"
+    else:
+        path = NEG_DIR / f"{mod}.lean"
+        path.write_text(neg_file(gm, pm, goal_ns))
+        ok, out, secs = run_lean(path)
+        (NEG_DIR / f"{mod}.log").write_text(out)
+        line = "PROVED" if ok else classify(out, neg_file(gm, pm, goal_ns), g)
+    if not line.startswith("FAILED waits_ok"):
+        problems.append(f"Lean: {line or 'no result'} (expected FAILED waits_ok)")
+    verdict = "ok" if not problems else "BAD: " + "; ".join(problems)
+    print(f"{mod} (precondition without the wait target {e['drop']}): Lean {line[:200]} "
+          f"({secs:.1f}s): {verdict}", flush=True)
+    return bool(problems)
+
+
+def _pending_ops(k, side, dests_only=True):
+    for p in k.get(side, []):
+        for op in p["ops"]:
+            if not dests_only or op["dests"] or op["vgpr_dests"]:
+                yield p, op
+
+
+# The mutations of a contract the in-flight rule must refuse (negative.json `refusals`).
+NEG_MUTATIONS = {
+    "op_unknown_effects": lambda k: [op.update(unknown_effects=True)
+                                     for s in ("pending_old", "pending_new")
+                                     for _, op in _pending_ops(k, s)],
+    "counter_unknown_effects": lambda k: [p.update(unknown_effects=True)
+                                          for s in ("pending_old", "pending_new")
+                                          for p, _ in _pending_ops(k, s)],
+    "ops_incomplete": lambda k: [p.update(ops_complete=False)
+                                 for s in ("pending_old", "pending_new")
+                                 for p, _ in _pending_ops(k, s)],
+    "load_kind_other": lambda k: [op.update(kind="other") for s in ("pending_old", "pending_new")
+                                  for _, op in _pending_ops(k, s)],
+    "load_pc_new": lambda k: [op.update(pc=f"{int(op['pc'], 16) + 4:#x}")
+                              for _, op in _pending_ops(k, "pending_new")],
+    "pending_conflict": lambda k: k.update(pending_effects="CONFLICT"),
+    "pending_unknown": lambda k: k.update(pending_effects="UNKNOWN"),
+}
+
+
+def neg_refusal(e):
+    """A contract the in-flight rule must refuse: the case's region with the contract mutated
+    (`NEG_MUTATIONS`), whose plan must raise a refusal containing `refused`."""
+    rid = e.get("region", "r0")
+    case, results = export_lean.load(ROOT / e["case"])
+    reg = next(r for r in export_lean.all_regions(case) if r.get("id") == rid)
+    NEG_MUTATIONS[e["mutate"]](reg["contract"])
+    try:
+        export_lean.plan(case, results, rid, "cdna5")
+        got = None
+    except export_lean.Refused as ex:
+        got = str(ex)
+    ok = got is not None and e["refused"] in got
+    print(f"{e['case'].split('/')[-1]} {rid} mutated {e['mutate']}: "
+          f"{'refused: ' + got[:160] if got else 'exported'}: "
+          f"{'ok' if ok else 'BAD: expected a refusal with ' + repr(e['refused'])}", flush=True)
+    return not ok
 
 
 def main(argv=None):

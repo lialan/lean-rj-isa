@@ -170,5 +170,58 @@
     "rj_isa_diff (rocjitsu 7ceeff9ddc86, isadiff-bot tool build d5fbd6abb014): analyze --target gfx1250 --wave-size 32 --calling-convention c --return-vgprs 1 --entry-sgprs 3 --entry-vgprs 3 --function-mode 0xf0 --context 1, then test --seed 1. Inputs: the hand-written gfx1250 function bodies of oracle/isadiff/cdna5/auto/corpus/neg_vopd_wrong_src.json (corpus pair vopd_pre_issue_read with a mutated new side), assembled by llvm-mc of llvm/llvm-project b87bcbc7 (tools/isadiff/auto5_corpus.py)."
    ]
   }
+ ],
+ "waits": [
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "module": "NegW_wait_inflight_load",
+   "drop": "{ kmcnt := 0 }",
+   "title": "negative wait_inflight_load (gfx1250): the precondition does not give the target of the region's S_WAIT_KMCNT 0"
+  }
+ ],
+ "refusals": [
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "op_unknown_effects",
+   "refused": "unknown_effects = True: an in-flight operation's effects are unknown"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "counter_unknown_effects",
+   "refused": "unknown_effects = True: an in-flight operation's effects are unknown"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "ops_incomplete",
+   "refused": "ops_complete = False: not every in-flight operation is known"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "load_kind_other",
+   "refused": "(kind 'other') writing s4,s5"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "load_pc_new",
+   "refused": "list different operations"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "pending_conflict",
+   "refused": "pending effects CONFLICT"
+  },
+  {
+   "case": "oracle/isadiff/cdna5/auto/wait_inflight_load",
+   "region": "r0",
+   "mutate": "pending_unknown",
+   "refused": "pending effects UNKNOWN"
+  }
  ]
 }

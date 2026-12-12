@@ -126,6 +126,10 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_bc_copy
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_bc_copy
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_fi_bc
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_fi_bc
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_permlane_sel
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_wait_permlane_sel
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_inflight_load
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_wait_inflight_load
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_bc_const_copy
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_perm_bc_const_copy
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_perm_fi_bc_const

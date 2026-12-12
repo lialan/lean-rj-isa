@@ -286,6 +286,8 @@ import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vfp_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_bitop2
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_mov_pair
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_vopd_pre_issue_read
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_wait_inflight_load
+import RjIsa.Logic.Export.Cdna5.Auto.Corpus_wait_permlane_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add3_fold
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_add_reassoc
@@ -337,6 +339,8 @@ import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vfp_add_vop3
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_bitop2
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_mov_pair
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_vopd_pre_issue_read
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_inflight_load
+import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_wait_permlane_sel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Corpus_xor_twice
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_bfe_i32_arg_imm_arg_gisel
 import RjIsa.Logic.Export.Cdna5.Auto.Gen.Pr251310_bfe_i32_offset_72_width_8

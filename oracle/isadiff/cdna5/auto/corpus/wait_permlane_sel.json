@@ -1,0 +1,17 @@
+{
+ "name": "wait_permlane_sel",
+ "title": "waits: PERMLANE16 of a uniform value folded, the move scheduled past a different wait",
+ "old": [
+  "v_mov_b32_e32 v0, s1",
+  "v_mov_b32_e32 v0, s0",
+  "s_wait_loadcnt 0x0",
+  "s_delay_alu instid0(VALU_DEP_1)",
+  "v_permlane16_b32 v0, v0, s2, s1"
+ ],
+ "new": [
+  "v_mov_b32_e32 v0, s1",
+  "s_wait_kmcnt 0x0",
+  "v_mov_b32_e32 v0, s0"
+ ],
+ "entry_vgprs": 1
+}

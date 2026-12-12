@@ -1217,6 +1217,93 @@
   "seconds": 14.6,
   "status": "PROVED"
  },
+ "Corpus_wait_inflight_load": {
+  "assume": "memory in flight at the entry (pending_effects DISJOINT; old: kmcnt<=1 (load: s_load_b64 s[4:5], s[0:1], 0x0 at 0x1280); new: kmcnt<=1 (load: s_load_b64 s[4:5], s[0:1], 0x0 at 0x1280); loads with destinations: s_load_b64 s[4:5], s[0:1], 0x0 at 0x1280): goal over PreWait (PreInflight, and the wait counters satisfy the regions' wait targets: { kmcnt := 0 }), assuming the in-flight operations completed and released their counters before the wave issues the region, as the wave machine completes the wave's own request before it issues again (RjIsa/Machine/Cdna5/Mem.lean:48-76, :227-243); machineRel for inputs whose completions raise no counter above its entry value (RelDec)",
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 41.6,
+  "status": "PROVED"
+ },
+ "Corpus_wait_permlane_sel": {
+  "forms": {
+   "new": [
+    [
+     292,
+     1
+    ],
+    [
+     175,
+     1
+    ],
+    [
+     292,
+     1
+    ]
+   ],
+   "old": [
+    [
+     292,
+     1
+    ],
+    [
+     292,
+     1
+    ],
+    [
+     171,
+     1
+    ],
+    [
+     143,
+     1
+    ],
+    [
+     842,
+     2
+    ]
+   ]
+  },
+  "line": "PROVED",
+  "seconds": 44.0,
+  "status": "PROVED"
+ },
  "Corpus_xor_twice": {
   "forms": {
    "new": [
