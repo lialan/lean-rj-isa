@@ -237,6 +237,15 @@ import RjIsa.Logic.Cdna5.Auto.PermK
 import RjIsa.Logic.Cdna5.Auto.Movk
 import RjIsa.Logic.Cdna5.Auto.ReadFirstLane
 import RjIsa.Logic.Cdna5.Auto.PermFbK
+import RjIsa.Logic.Cdna5.Lift.MachineSteps
+import RjIsa.Logic.Cdna5.Lift.Compose
+import RjIsa.Logic.Cdna5.Lift.LaneRuns
+import RjIsa.Logic.Cdna5.Lift.LaneStore
+import RjIsa.Logic.Cdna5.Lift.LaneProg
+import RjIsa.Logic.Cdna5.Lift.LaneLoad
+import RjIsa.Logic.Cdna5.Lift.RegionSummary
+import RjIsa.Logic.Cdna5.Lift.LaunchImage
+import RjIsa.Logic.Cdna5.Lift.LaunchBuffers
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Export.Cdna5.Auto.Mode
 -- auto5:begin (tools/isadiff/auto5.py writes this block)
