@@ -19,6 +19,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP readLoc)
@@ -30,7 +37,7 @@ lanes and `d` elsewhere. -/
 def MirrorT (m : RjArith.Mirror) (mv : BitVec 64)
     (F : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) : Prop :=
   ∀ (e : BitVec 64) (d a b c : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-    ∃ out, m (frame32 cfg.arithmeticFlags mv e [("d", lanes32 d), ("a", lanes32 a),
+    ∃ out, m (frame32 (cfg).arithmeticFlags mv e [("d", lanes32 d), ("a", lanes32 a),
       ("b", lanes32 b), ("c", lanes32 c)]) = .ok out ∧
       ∀ l < 32, outLane out "d" l = if (e.setWidth 32).getLsbD l then F (a l) (b l) (c l) else d l
 
@@ -38,7 +45,7 @@ def MirrorT (m : RjArith.Mirror) (mv : BitVec 64)
 theorem mirrorT_of {m : RjArith.Mirror} {mv : BitVec 64}
     {F : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
     (h : ∀ (e : BitVec 64) (d a b c : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-      m (frame32 cfg.arithmeticFlags mv e [("d", lanes32 d), ("a", lanes32 a),
+      m (frame32 (cfg).arithmeticFlags mv e [("d", lanes32 d), ("a", lanes32 a),
         ("b", lanes32 b), ("c", lanes32 c)]) =
         .ok (RjArith.MirrorOut.vgpr "d" .int (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
           fun i => F ((vgprOf32 a)[i]) ((vgprOf32 b)[i]) ((vgprOf32 c)[i])))) :
@@ -58,7 +65,7 @@ theorem exec_ternary (hb : s.vgprMsbMode = 0)
     {mv : BitVec 64} {F : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32} {dst a b c : Opnd}
     {r : Nat} {va vb vc : Nat → BitVec 32} (hd : vgprOf? dst = some r) (ha : LaneSrc s a va)
     (hbs : LaneSrc s b vb) (hcs : LaneSrc s c vc) (hm : MirrorT m mv F) :
-    (ExceptT.run (Glue.Cdna5.executeTernary32 cfg name m cfg.arithmeticFlags mv dst { o := a }
+    (ExceptT.run (Glue.Cdna5.executeTernary32 cfg name m (cfg).arithmeticFlags mv dst { o := a }
       { o := b } { o := c } 0xF 0xF)).run (readLoc s) =
         .ok { writes :=
           vWrites r (execOf s) (fun l => F (va l) (vb l) (vc l)) (List.range 32) } := by
@@ -116,14 +123,14 @@ end
 /-- A two-source Wave32 entry whose `d` is `F l a b` on EXEC lane `l` and `d` elsewhere. -/
 def MirrorBL (m : RjArith.Mirror) (F : Nat → BitVec 32 → BitVec 32 → BitVec 32) : Prop :=
   ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-    ∃ out, m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+    ∃ out, m (frame32 (cfg).arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
       ("b", lanes32 b)]) = .ok out ∧
       ∀ l < 32, outLane out "d" l = if (e.setWidth 32).getLsbD l then F l (a l) (b l) else d l
 
 /-- An entry whose result is the integer VGPR `d` of `mapExec` with `F` at the lane index. -/
 theorem mirrorBL_of {m : RjArith.Mirror} {F : Nat → BitVec 32 → BitVec 32 → BitVec 32}
     (h : ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-      m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+      m (frame32 (cfg).arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
         ("b", lanes32 b)]) =
         .ok (RjArith.MirrorOut.vgpr "d" .int (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
           fun i => F i.val ((vgprOf32 a)[i]) ((vgprOf32 b)[i])))) :
@@ -143,7 +150,7 @@ theorem exec_binaryL (hb : s.vgprMsbMode = 0)
     {F : Nat → BitVec 32 → BitVec 32 → BitVec 32} {dst a b : Opnd} {r : Nat}
     {va vb : Nat → BitVec 32} (hd : vgprOf? dst = some r) (ha : LaneSrc s a va)
     (hbs : LaneSrc s b vb) (hm : MirrorBL m F) :
-    (ExceptT.run (Glue.Cdna5.executeBinary32 cfg name m cfg.arithmeticFlags 0 dst { o := a }
+    (ExceptT.run (Glue.Cdna5.executeBinary32 cfg name m (cfg).arithmeticFlags 0 dst { o := a }
       { o := b } 0xF 0xF false)).run (readLoc s) =
         .ok { writes := vWrites r (execOf s) (fun l => F l (va l) (vb l)) (List.range 32) } := by
   have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl
@@ -229,7 +236,7 @@ theorem instOk_ternary {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
     (hsz : d.words.size = n) (hf : Table.forms5 d.cls = some f) (hkern : f.kernel = .body bd)
     (hsalu : f.isSalu = false) (hm : MirrorT m mv F)
     (hbody : bd cfg (Step.Cdna5.instOfDecoded d) =
-      Glue.Cdna5.executeTernary32 cfg name m cfg.arithmeticFlags mv dst { o := a } { o := c }
+      Glue.Cdna5.executeTernary32 cfg name m (cfg).arithmeticFlags mv dst { o := a } { o := c }
         { o := e } 0xF 0xF)
     (hdst : vgprOf? dst = some r) (ha : SrcIs a ka) (hc : SrcIs c kc) (he : SrcIs e ke) :
     InstOk b code k n (wTernary r F ka kc ke) :=
@@ -251,7 +258,7 @@ theorem instOk_binaryL {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
     (hsz : d.words.size = n) (hf : Table.forms5 d.cls = some f) (hkern : f.kernel = .body bd)
     (hsalu : f.isSalu = false) (hm : MirrorBL m F)
     (hbody : bd cfg (Step.Cdna5.instOfDecoded d) =
-      Glue.Cdna5.executeBinary32 cfg name m cfg.arithmeticFlags 0 dst { o := a } { o := c } 0xF
+      Glue.Cdna5.executeBinary32 cfg name m (cfg).arithmeticFlags 0 dst { o := a } { o := c } 0xF
         0xF false)
     (hdst : vgprOf? dst = some r) (ha : SrcIs a ka) (hc : SrcIs c kc) :
     InstOk b code k n (wBinaryL r F ka kc) :=

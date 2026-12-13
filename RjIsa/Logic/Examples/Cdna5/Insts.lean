@@ -2,6 +2,7 @@
 import RjIsa.Logic.Examples.Cdna5.Common
 import RjIsa.Verify.ExecPilot
 import RjIsa.Verify.Cdna5Vint
+import RjIsa.Logic.CfgDecide
 
 /-!
 # V5 case studies on gfx1250: the instructions
@@ -25,6 +26,13 @@ wave (`WaveConfig.gfx1250Full`, VGPR-MSB banks 0):
 set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Examples.Cdna5
+
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
 
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5
@@ -73,14 +81,14 @@ theorem msb0 (hb : s.vgprMsbMode = 0) (r : VgprMsbRole) : s.vgprMsbForRole r = 0
 
 theorem sgpr_scalar (s : WaveState cfg) {k : Nat} (hk : k ≤ 101) :
     (resolveSrcScalarP cfg k m0Ev).run (readLoc s) = (s.readCell (.sgpr k), []) := by
-  have hf : cfg.family.isCdna4OrLower = false := rfl
+  have hf : (cfg).family.isCdna4OrLower = false := rfl
   have h1 : k ≤ RjIsa.Operand.Sel.sgprLast := by
     simp only [RjIsa.Operand.Sel.sgprLast]; omega
   have h2 : scalarGprOutOfRange cfg k 1 = false := by
     simp [scalarGprOutOfRange, RjIsa.Operand.exceedsRoundedSgprAllocation, hf]
   have ho : RjIsa.Operand.ownsSgpr cfg k 1 = true := by
-    have hb : 102 ≤ cfg.sgprBlock := by decide
-    have hn : cfg.numSgprs ≠ 0 := by decide
+    have hb : 102 ≤ (cfg).sgprBlock := by cfg_decide
+    have hn : (cfg).numSgprs ≠ 0 := by cfg_decide
     simp [RjIsa.Operand.ownsSgpr, RegAllocation.contains, hn]
     omega
   simp [resolveSrcScalarP, IsaFamily.usesLegacyFlatScratchSgprs, hf, h1, h2, noW, readSgprP, ho]
@@ -113,7 +121,7 @@ theorem writeLane_vD0 (hb : s.vgprMsbMode = 0) (l : Nat) (v : BitVec 32) :
   have h := writeLane32P_banked (o := vD0) (off := 0) rfl s l v rfl rfl rfl rfl rfl rfl
   rw [msb0 hb] at h
   rw [h]
-  have ho : ownsVgpr cfg 0 1 = true := by decide
+  have ho : ownsVgpr cfg 0 1 = true := by cfg_decide
   simp [ho]
 
 theorem writeLanesAux_vD0 (hb : s.vgprMsbMode = 0) (lanes : BitVec 64) (vals : Nat → BitVec 32) :
@@ -169,8 +177,9 @@ end
 
 /-! ## The mirrors -/
 
-theorem flags5 : RjArith.resolveAndValidate cfg.arithmeticFlags RjArith.semStrict = .ok 0x20000#64 := by
-  rfl
+theorem flags5 : RjArith.resolveAndValidate (cfg).arithmeticFlags RjArith.semStrict = .ok 0x20000#64 := by
+  have h : (cfg).arithmeticFlags = WaveConfig.gfx1250Full.arithmeticFlags := rfl
+  rw [h]; rfl
 
 theorem readExec32 {e : BitVec 64} (he : e.toNat < 2 ^ 32) :
     RjArith.Frame.readExec (some e.toNat) 32 = .ok (e.setWidth 32) := by
@@ -180,7 +189,7 @@ theorem mw0 (x : BitVec 32) : RjArith.Lane.movB32Word 0#64 x = x := RjIsa.Exec.m
 
 theorem mov_mirror (e : BitVec 64) (d a : Nat → BitVec 32) (he : e.toNat < 2 ^ 32)
     (hne : e.setWidth 32 ≠ 0#32) :
-    RjArith.Api.rj_arith_v_mov_b32_w32 (frame32 cfg.arithmeticFlags 0 e
+    RjArith.Api.rj_arith_v_mov_b32_w32 (frame32 (cfg).arithmeticFlags 0 e
       [("d", lanes32 d), ("a", lanes32 a)]) =
       .ok (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
         fun i => (vgprOf32 a)[i])) := by
@@ -203,7 +212,7 @@ def mSrc (cross : Bool) (lo hi : BitVec 32) (i : Nat) : Nat :=
 
 theorem perm_mirror (cross : Bool) (e : BitVec 64) (a : Nat → BitVec 32) (lo hi : BitVec 32)
     (he : e.toNat < 2 ^ 32) (hne : e.setWidth 32 ≠ 0#32) :
-    plMirror cross (frame32 cfg.arithmeticFlags 0 e
+    plMirror cross (frame32 (cfg).arithmeticFlags 0 e
       [("d", zeros32 1), ("a", lanes32 a), ("lo", .ofWord lo), ("hi", .ofWord hi)]) =
       .ok (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 fun _ => 0)
         fun i => if (e.setWidth 32).getLsbD (mSrc cross lo hi i.val) then

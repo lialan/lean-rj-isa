@@ -13,6 +13,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Examples.Cdna5
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5
 open RjIsa.Exec.Cdna5.Vint (PermKind)
@@ -116,7 +123,7 @@ theorem exec_perm (cross : Bool) (hb : s.vgprMsbMode = 0)
     obtain ⟨hi, hhi⟩ := scalar_ite s (!false && execOf s &&& 0xff00ff00ff00ff00 != 0) 2 (by decide)
     have hfi : BitVec.getLsbD (0 : BitVec 64) 0 = false := rfl
     have hbc : BitVec.getLsbD (0 : BitVec 64) 1 = false := rfl
-    have hln : cfg.lanes = 32 := rfl
+    have hln : (cfg).lanes = 32 := rfl
     have hk : (if cross = true then PermKind.x16 else PermKind.perm16) = permKind cross := rfl
     unfold Glue.Cdna5.executePermlane16
     simp only [run_bindX, run_liftRd, hex, h0', Bool.false_eq_true, ↓reduceIte, hlo, hhi,

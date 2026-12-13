@@ -10,7 +10,10 @@ import RjIsaLint.Fixture
 
 * no `sorry`, no declared axioms, no `opaque`/`partial`/`unsafe`, no `@[extern]` and no
   non-internal `@[implemented_by]` (unchecked execution shortcuts);
-* no host floating point (`Float`, `Float32`);
+* no host floating point (`Float`, `Float32`); a tactic implementation (a constant of type
+  `Lean.Elab.Tactic.Tactic`, such as `cfg_decide`'s elaborator) is exempt from this rule only: it
+  runs at elaboration time, no statement or proof term mentions it, and the kernel checks every
+  proof it builds;
 * the transitive axioms of every constant are checked against `allowlist`, the Lean-core axioms
   accepted for this toolchain (versioned below); anything else is an error, including the
   native certificates of `bv_decide` and `native_decide` (`Lean.ofReduceBool`);
@@ -92,8 +95,10 @@ def main : IO UInt32 := do
     if let some impl := Compiler.implementedByAttr.getParam? env n then
       unless impl.isInternal do errors := errors.push s!"@[implemented_by {impl}]: {n}"
     let cl := closure env n
+    let tacticImpl := ci.type == mkConst ``Lean.Elab.Tactic.Tactic
     for f in forbidden do
-      if cl.contains f then errors := errors.push s!"{n} reaches forbidden {f}"
+      if cl.contains f && !(tacticImpl && (f == ``Float || f == ``Float32)) then
+        errors := errors.push s!"{n} reaches forbidden {f}"
     for a in cl.toList do
       if let some (.axiomInfo _) := env.find? a then
         unless allowlist.contains a do

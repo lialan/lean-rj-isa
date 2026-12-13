@@ -15,6 +15,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.MemLift
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Glue.Mem
 open RjIsa.Verify.MachineMem (Scripted DataOk mem_lanesOf)
 
@@ -62,7 +69,7 @@ theorem gaddr_run (env : Mem.Cdna5.Flat.Env) (F : Mem.Cdna5.Flat.Fields) (s : Wa
     resolveScalarRegisterRangeP, hF.res, readScalarRegister64P, readSgpr64P, hF.own,
     Mem.Cdna5.Flat.hasSaddr, hF.ne, hF.scale, Vint.execMaskP_readLoc, htr, hV, foldl_keep,
     gaddrReq]
-  rfl
+  with_unfolding_all rfl
 
 set_option maxHeartbeats 1000000 in
 /-- **The body of a GLOBAL store with SADDR**: the request of `gaddrReq` with the store payload
@@ -158,7 +165,7 @@ theorem regionLanesP_run5 (s : WaveState cfg) (R count : Nat) (E : BitVec 64) (r
     exact hE0
   simp only [regionLanesP, hlv, ↓reduceIte]
   rw [Verify.MachineMem.readVgprLanesP_run]
-  have : l ∈ List.range cfg.lanes := by
+  have : l ∈ List.range (cfg).lanes := by
     rw [List.mem_range]; exact hl
   simp [this]
 

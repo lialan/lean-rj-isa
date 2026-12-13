@@ -39,6 +39,13 @@ open RjIsa.Logic.Examples.V5 (fetch_at pc_add)
 /-- The gfx1250 wave of the case studies. -/
 abbrev cfg : WaveConfig := WaveConfig.gfx1250Full
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 /-! ## Regions, precondition, observation -/
 
 /-- EXEC as the VALU bodies read it. -/
@@ -71,11 +78,11 @@ theorem mem_lanes {r : Nat} {x : Cell} (h : x ∈ lanes r) : ∃ l < 32, x = .vg
 
 /-- A dispatched wave (MODE 0, running) is `Ready`. -/
 theorem ready_sat : ∃ s : WaveState cfg, Ready s := by
-  refine ⟨WaveState.dispatchRaw cfg default 0, ⟨by rfl, by rfl, fun l hl => ?_, rfl⟩⟩
-  have h1 : (WaveState.dispatchRaw cfg default 0).vgprWriteMaskView = cfg.laneMask := by
+  refine ⟨WaveState.dispatchRaw cfg default 0, ⟨by with_unfolding_all rfl, by with_unfolding_all rfl, fun l hl => ?_, rfl⟩⟩
+  have h1 : (WaveState.dispatchRaw cfg default 0).vgprWriteMaskView = (cfg).laneMask := by
     simp [WaveState.vgprWriteMaskView, WaveState.dispatchRaw]
   have hl' : ((RjIsa.Operand.execRawP).run (readLoc (WaveState.dispatchRaw cfg default 0)) &&&
-      cfg.laneMask).getLsbD l = true := hl
+      (cfg).laneMask).getLsbD l = true := hl
   rw [h1]
   rw [BitVec.getLsbD_and, Bool.and_eq_true] at hl'
   exact hl'.2
@@ -206,7 +213,7 @@ theorem readCell_vWrites_of (u : WaveState cfg) {r : Nat} {m : BitVec 64} {f : N
 
 /-- A written lane reads its value. -/
 theorem readCell_vWrites_self (u : WaveState cfg) (r : Nat) (m : BitVec 64) (f : Nat → BitVec 32)
-    (hr : r < cfg.vgprBlock) :
+    (hr : r < (cfg).vgprBlock) :
     ∀ ls : List Nat, ls.Nodup → ∀ l ∈ ls, l < 32 → m.getLsbD l = true →
       (applyWrites u (vWrites r m f ls)).readCell (.vgpr r l) = f l
   | [], _, l, hl, _, _ => by cases hl
@@ -230,7 +237,7 @@ theorem readCell_vWrites_self (u : WaveState cfg) (r : Nat) (m : BitVec 64) (f :
 
 /-- Lane `l < 32` of VGPR `r` after `vWrites` over the 32 lanes. -/
 theorem readCell_vWrites (u : WaveState cfg) (r : Nat) (m : BitVec 64) (f : Nat → BitVec 32)
-    (hr : r < cfg.vgprBlock) {l : Nat} (hl : l < 32) :
+    (hr : r < (cfg).vgprBlock) {l : Nat} (hl : l < 32) :
     (applyWrites u (vWrites r m f (List.range 32))).readCell (.vgpr r l) =
       if m.getLsbD l then f l else u.readCell (.vgpr r l) := by
   by_cases hm : m.getLsbD l = true

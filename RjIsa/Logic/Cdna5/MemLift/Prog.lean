@@ -25,6 +25,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.MemLift
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Logic
 open RjIsa.Logic.Examples.Cdna5 (Ready region exitTest_at execOf)
 open RjIsa.Logic.Cdna5.Auto (InstOkW postW PlainW ready_postW wait_postW pc_postW InstOkX BrOk brPost

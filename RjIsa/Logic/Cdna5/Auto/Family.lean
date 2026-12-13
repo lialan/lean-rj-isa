@@ -20,6 +20,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Operand (Write readLoc)
@@ -155,7 +162,7 @@ theorem instOk_unary {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
     (hsz : d.words.size = n) (hf : Table.forms5 d.cls = some f) (hkern : f.kernel = .body bd)
     (hsalu : f.isSalu = false) (hm : MirrorU m F)
     (hbody : bd cfg (Step.Cdna5.instOfDecoded d) =
-      Glue.Cdna5.executeUnary32 cfg name m cfg.arithmeticFlags 0 dst { o := a } 0xF 0xF)
+      Glue.Cdna5.executeUnary32 cfg name m (cfg).arithmeticFlags 0 dst { o := a } 0xF 0xF)
     (hdst : vgprOf? dst = some r) (ha : SrcIs a ka) :
     InstOk b code k n (wUnary r F ka) :=
   instOk_of_body hp hk hs hd hsz
@@ -175,7 +182,7 @@ theorem instOk_binary {b : BitVec 64} {code : Array (BitVec 32)} {k n : Nat}
     (hsz : d.words.size = n) (hf : Table.forms5 d.cls = some f) (hkern : f.kernel = .body bd)
     (hsalu : f.isSalu = false) (hm : MirrorB m F)
     (hbody : bd cfg (Step.Cdna5.instOfDecoded d) =
-      Glue.Cdna5.executeBinary32 cfg name m cfg.arithmeticFlags 0 dst { o := a } { o := c } 0xF
+      Glue.Cdna5.executeBinary32 cfg name m (cfg).arithmeticFlags 0 dst { o := a } { o := c } 0xF
         0xF false)
     (hdst : vgprOf? dst = some r) (ha : SrcIs a ka) (hc : SrcIs c kc) :
     InstOk b code k n (wBinary r F ka kc) :=

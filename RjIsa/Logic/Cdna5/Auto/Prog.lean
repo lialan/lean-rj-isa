@@ -14,6 +14,13 @@ live-out cells into the V5 equivalence over `Logic.Cdna5.aluMachine`.
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Logic.Examples.V5 (fetch_at)
 open RjIsa.Operand (Write)

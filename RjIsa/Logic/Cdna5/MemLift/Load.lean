@@ -25,6 +25,13 @@ open RjIsa.Verify.MachineMem (Scripted DataOk)
 
 abbrev cfg : WaveConfig := WaveConfig.gfx1250Full
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 /-- The locked pre-state of a memory body: the error and the setreg latch cleared. -/
 theorem executeLocked_memForm {name : String} {b : Mem.Cdna5.MemFn} {i : Cdna5.Inst}
     {s : WaveState cfg} {q : Mem.Cdna5.MemRequest}

@@ -18,6 +18,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.MemLift
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Glue.Mem
 open RjIsa.Verify.MachineMem (Scripted DataOk mem_lanesOf)
 
@@ -189,7 +196,7 @@ theorem routeVector5_global (s : WaveState cfg) (vt : Option Variant) (d : Mem.V
   unfold Mem.Cdna5.Pipe.routeVector
   simp only [hv]
   simp (config := { decide := true }) only [↓reduceIte]
-  have hz : Mem.lanesOf (0#64) cfg.waveSize.lanes = [] := by
+  have hz : Mem.lanesOf (0#64) (cfg).waveSize.lanes = [] := by
     simp [Mem.lanesOf, Lanes.lanesOf]
   simp [hz]
   rfl
@@ -299,7 +306,7 @@ theorem memIssue_gstore {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {
       (Mem.Cdna5.memForm name bf).memAt.isNone &&
       (Mem.Cdna5.Gen.Meta.classMeta d.cls).isSome) = false := rfl
   simp only [he, hc, hm, Bool.false_eq_true, ↓reduceIte]
-  have hlsd : Mem.Cdna5.Pipe.ldsSourceData cfg.waveSize.lanes (issuePre s).exec m.lds q = q := by
+  have hlsd : Mem.Cdna5.Pipe.ldsSourceData (cfg).waveSize.lanes (issuePre s).exec m.lds q = q := by
     simp [Mem.Cdna5.Pipe.ldsSourceData, hq.ldsSrc]
   have hun : Mem.Cdna5.Pipe.unmodeled (issuePre s).ident.clusterSize.toNat q = none := by
     simp [Mem.Cdna5.Pipe.unmodeled, hq.cluster]

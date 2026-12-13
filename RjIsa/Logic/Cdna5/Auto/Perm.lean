@@ -18,6 +18,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Exec.Cdna5.Vint (PermKind)
@@ -198,7 +205,7 @@ theorem exec_permlaneV (cross : Bool) (hb : s.vgprMsbMode = 0)
     obtain ⟨hi, hhi, hhiV⟩ := scalar_selV (s := s) h2 (execOf s &&& 0xff00ff00ff00ff00 != 0)
     have hfi : BitVec.getLsbD (0 : BitVec 64) 0 = false := rfl
     have hbc : BitVec.getLsbD (0 : BitVec 64) 1 = false := rfl
-    have hln : cfg.lanes = 32 := rfl
+    have hln : (cfg).lanes = 32 := rfl
     have hk : (if cross = true then PermKind.x16 else PermKind.perm16) = permKind cross := rfl
     -- the selectors agree with `L`, `H` on the EXEC lanes
     have hagree : ∀ l < 32, (execOf s).getLsbD l = true →

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Examples.Cdna5.Perm
+import RjIsa.Logic.CfgDecide
 
 /-!
 # V5 case studies on gfx1250: bodies and issue steps
@@ -13,6 +14,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Examples.Cdna5
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5
 open RjIsa.Operand (Rd Write failed execMaskP execRawP vgprWriteMaskP readLoc applyWrites writeSet
@@ -22,18 +30,18 @@ open RjIsa.Logic.WavePilot (PcLoc)
 /-! ## EXEC on a wave32 -/
 
 theorem execOf_eq (s : WaveState cfg) :
-    execOf s = pack (s.readCell .execHi) (s.readCell .execLo) &&& cfg.laneMask := by
+    execOf s = pack (s.readCell .execHi) (s.readCell .execLo) &&& (cfg).laneMask := by
   simp only [execOf, execMaskP, execRawP, Rd.run_map, Rd.run_bind, getCell_run, Rd.run_pure']
 
 theorem execOf_lt (s : WaveState cfg) : (execOf s).toNat < 2 ^ 32 := by
-  rw [execOf_eq, BitVec.toNat_and]
+  rw [execOf_eq, BitVec.toNat_and, WaveConfig.gfx1250With_laneMask]
   exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
 
 theorem execOf_ge (s : WaveState cfg) {l : Nat} (hl : 32 ≤ l) : (execOf s).getLsbD l = false := by
   rw [execOf_eq, BitVec.getLsbD_and]
-  have : cfg.laneMask.getLsbD l = false := by
+  have : (cfg).laneMask.getLsbD l = false := by
     by_cases h64 : l < 64
-    · have key : ∀ k < 64, 32 ≤ k → cfg.laneMask.getLsbD k = false := by decide
+    · have key : ∀ k < 64, 32 ≤ k → (cfg).laneMask.getLsbD k = false := by cfg_decide
       exact key l h64 hl
     · exact BitVec.getLsbD_of_ge _ _ (by omega)
   rw [this, Bool.and_false]
@@ -108,7 +116,7 @@ def movWrites (s : WaveState cfg) : List Write :=
 theorem exec_mov (hb : s.vgprMsbMode = 0)
     (hwm : execOf s &&& s.vgprWriteMaskView = execOf s) :
     (ExceptT.run (Glue.Cdna5.executeUnary32 cfg "rj_arith_v_mov_b32_w32"
-      RjArith.Api.rj_arith_v_mov_b32_w32 cfg.arithmeticFlags 0 vD0 { o := sS0 } 0xF 0xF)).run
+      RjArith.Api.rj_arith_v_mov_b32_w32 (cfg).arithmeticFlags 0 vD0 { o := sS0 } 0xF 0xF)).run
         (readLoc s) = .ok { writes := movWrites s } := by
   have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl
   by_cases h0 : execOf s = 0
@@ -262,7 +270,7 @@ theorem post_v0 (s : WaveState cfg) (m : BitVec 64) (f : Nat → BitVec 32) (n :
     (hl : l < 32) :
     (issuePost s (vWrites 0 m f (List.range 32)) n).readCell (.vgpr 0 l) =
       if m.getLsbD l then f l else s.readCell (.vgpr 0 l) := by
-  rw [readCell_issuePost _ _ _ (by simp) (by simp), readCell_vWrites _ 0 m f (by decide) hl,
+  rw [readCell_issuePost _ _ _ (by simp) (by simp), readCell_vWrites _ 0 m f (by cfg_decide) hl,
     readCell_issuePre]
 
 /-- VGPR-only writes keep `Ready`. -/

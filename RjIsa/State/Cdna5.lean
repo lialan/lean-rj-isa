@@ -41,16 +41,38 @@ AccVGPR split, Compatibility semantics, baseline CPU.
 
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/isa/arch/amdgpu/cdna5/isa.h:74-79 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/config/config_loader.cpp:253-265 @ e74d2436 -/
-def WaveConfig.gfx1250Full : WaveConfig where
+def WaveConfig.gfx1250With (nS nV : Nat) : WaveConfig where
   arch := .gfx1250
   waveSize := .w32
-  numSgprs := 106
-  numVgprs := 1024
+  numSgprs := nS + 1
+  numVgprs := nV + 1
   accumOffset := 0
   semantics := .compatibility
   hostFlags := 0
+  sgprsPerWf := some 128
+
+/-- The register counts of a gfx1250 wave the proofs of `RjIsa.Logic.Cdna5` are generic over:
+`nS + 1` SGPRs and `nV + 1` VGPRs. A proof that names no counts uses the global instance
+(`gfx1250Full`'s counts); a proof about a launched wave supplies the dispatch's counts as a local
+instance. -/
+class Gfx1250Regs where
+  nS : Nat
+  nV : Nat
+
+/-- The counts of `gfx1250Full`. -/
+instance Gfx1250Regs.full : Gfx1250Regs := ⟨105, 1023⟩
+
+/-- The gfx1250 configuration of the instance's register counts. -/
+abbrev WaveConfig.gfx1250R [Gfx1250Regs] : WaveConfig :=
+  WaveConfig.gfx1250With Gfx1250Regs.nS Gfx1250Regs.nV
+
+/-- The full gfx1250 configuration: 106 SGPRs, 1024 VGPRs. It is `gfx1250R` at the global
+instance, so a lemma generic over `Gfx1250Regs` rewrites a goal about `gfx1250Full` syntactically. -/
+abbrev WaveConfig.gfx1250Full : WaveConfig := @WaveConfig.gfx1250R Gfx1250Regs.full
 
 theorem WaveConfig.gfx1250Full_valid : WaveConfig.gfx1250Full.Valid := by decide
+
+
 
 /-- The field of a role in the padded selector byte `vgpr_msb_mode_ << 2`: `None` reads the two
 zero padding bits, `Src0` .. `Dst` the fields of the `S_SET_VGPR_MSB` layout (src0 bits 1:0,
@@ -126,4 +148,9 @@ example : Arch.gfx1250.setregVgprMsbFixup = true ∧ Arch.gfx1251.setregVgprMsbF
 example : vgprMsbBank 0x42 .src0 = 2 ∧ vgprMsbBank 0x42 .dst = 1 ∧ vgprMsbBank 0x42 .src1 = 0 ∧
     vgprMsbBank 0x42 .none = 0 := by decide
 
+/-- The lane mask of any `gfx1250With` configuration: the 32 lanes of a wave32. -/
+theorem WaveConfig.gfx1250With_laneMask (nS nV : Nat) :
+    (WaveConfig.gfx1250With nS nV).laneMask = 0x00000000FFFFFFFF#64 := rfl
+
 end RjIsa
+

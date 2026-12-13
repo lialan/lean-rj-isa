@@ -23,6 +23,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa.Operand RjIsa.Exec RjIsa.Logic.WavePilot
 
 variable {c : WaveConfig} {table : Nat → Option Cdna5.Form}
@@ -88,6 +95,12 @@ theorem issue_alu_pc {w : Array (BitVec 32)} {s : WaveState c} {d : Decode.Cdna5
 end RjIsa.Logic.Cdna5
 
 namespace RjIsa.Logic.Cdna5.Auto
+
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
 
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Operand (Rd Write Loc failed readLoc applyWrite applyWrites writeSet readCell_applyWrites

@@ -16,6 +16,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Operand (Rd Write failed execMaskP readLoc resolveSrcScalarP ownsVgpr)
@@ -64,7 +71,7 @@ theorem vgprOf?_spec {o : Opnd} {r : Nat} (h : vgprOf? o = some r) :
 
 theorem vgprOf?_lt {o : Opnd} {r : Nat} (h : vgprOf? o = some r) : r < 1024 := by
   have ho := (vgprOf?_spec h).2.2.2.2.2.2
-  have hb : cfg.vgprBlock = 1024 := rfl
+  have hb : (cfg).vgprBlock = 1024 := rfl
   simp [ownsVgpr, RegAllocation.contains] at ho
   omega
 
@@ -172,7 +179,7 @@ end
 /-- A unary Wave32 entry that writes `F a` on the EXEC lanes and keeps `d` elsewhere. -/
 def MirrorU (m : RjArith.Mirror) (F : BitVec 32 → BitVec 32) : Prop :=
   ∀ (e : BitVec 64) (d a : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-    m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a)]) =
+    m (frame32 (cfg).arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a)]) =
       .ok (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
         fun i => F ((vgprOf32 a)[i])))
 
@@ -195,7 +202,7 @@ destination. -/
 theorem exec_unary (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMaskView = execOf s)
     {name : String} {m : RjArith.Mirror} {F : BitVec 32 → BitVec 32} {dst a : Opnd} {r : Nat}
     {va : Nat → BitVec 32} (hd : vgprOf? dst = some r) (ha : LaneSrc s a va) (hm : MirrorU m F) :
-    (ExceptT.run (Glue.Cdna5.executeUnary32 cfg name m cfg.arithmeticFlags 0 dst { o := a } 0xF
+    (ExceptT.run (Glue.Cdna5.executeUnary32 cfg name m (cfg).arithmeticFlags 0 dst { o := a } 0xF
       0xF)).run (readLoc s) =
         .ok { writes := vWrites r (execOf s) (fun l => F (va l)) (List.range 32) } := by
   have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl
@@ -254,7 +261,7 @@ end
 /-- A binary Wave32 entry whose `d` is `F a b` on the EXEC lanes and `d` elsewhere. -/
 def MirrorB (m : RjArith.Mirror) (F : BitVec 32 → BitVec 32 → BitVec 32) : Prop :=
   ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-    ∃ out, m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+    ∃ out, m (frame32 (cfg).arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
       ("b", lanes32 b)]) = .ok out ∧
       ∀ l < 32, outLane out "d" l = if (e.setWidth 32).getLsbD l then F (a l) (b l) else d l
 
@@ -266,7 +273,7 @@ theorem outLane_vgprOut (v : RjArith.Vgpr 32) (l : Nat) :
 /-- An entry whose result is the integer VGPR `d` of `mapExec` with `F`. -/
 theorem mirrorB_of {m : RjArith.Mirror} {F : BitVec 32 → BitVec 32 → BitVec 32}
     (h : ∀ (e : BitVec 64) (d a b : Nat → BitVec 32), e.toNat < 2 ^ 32 → e.setWidth 32 ≠ 0#32 →
-      m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+      m (frame32 (cfg).arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
         ("b", lanes32 b)]) =
         .ok (RjArith.MirrorOut.vgpr "d" .int (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d)
           fun i => F ((vgprOf32 a)[i]) ((vgprOf32 b)[i])))) :
@@ -324,7 +331,7 @@ theorem exec_binary (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMask
     {name : String} {m : RjArith.Mirror} {F : BitVec 32 → BitVec 32 → BitVec 32}
     {dst a b : Opnd} {r : Nat} {va vb : Nat → BitVec 32} (hd : vgprOf? dst = some r)
     (ha : LaneSrc s a va) (hbs : LaneSrc s b vb) (hm : MirrorB m F) :
-    (ExceptT.run (Glue.Cdna5.executeBinary32 cfg name m cfg.arithmeticFlags 0 dst { o := a }
+    (ExceptT.run (Glue.Cdna5.executeBinary32 cfg name m (cfg).arithmeticFlags 0 dst { o := a }
       { o := b } 0xF 0xF false)).run (readLoc s) =
         .ok { writes := vWrites r (execOf s) (fun l => F (va l) (vb l)) (List.range 32) } := by
   have hex : (execMaskP cfg).run (readLoc s) = execOf s := rfl

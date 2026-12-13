@@ -21,6 +21,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5 RjIsa.Exec.Hand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Operand (Rd Write failed execMaskP vgprWriteMaskP vccMaskP readLoc getCell_run)
@@ -49,14 +56,14 @@ theorem scalarIs_vccLo {o : Opnd} (h : vccLoSrc o = true) : ScalarIs o .vccLo :=
   intro s
   simp only [vccLoSrc, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  have hf : cfg.family.usesLegacyFlatScratchSgprs = false := rfl
+  have hf : (cfg).family.usesLegacyFlatScratchSgprs = false := rfl
   simp [readScalar32P, Opnd.isVgpr, h1, readScalarExecP, h2, h3, h4,
     RjIsa.Operand.resolveSrcScalarP, h5, hf, RjIsa.Operand.Sel.vccLo, RjIsa.Operand.Sel.sgprLast,
     RjIsa.Operand.noW,
     RjIsa.Operand.vccRawP, Rd.run_map, Rd.run_bind, Rd.run_pure', getCell_run]
-  rfl
+  with_unfolding_all rfl
 
-theorem laneMask_getLsbD : ∀ i < 64, cfg.laneMask.getLsbD i = decide (i < 32) := by decide
+theorem laneMask_getLsbD : ∀ i < 64, (cfg).laneMask.getLsbD i = decide (i < 32) := by cfg_decide
 
 theorem lo32_setWidth (v : BitVec 32) : RjIsa.lo32 (v.setWidth 64) = v := by
   apply BitVec.eq_of_getLsbD_eq
@@ -83,7 +90,7 @@ theorem condIs_scalar (ss : List Src) (dsts : List Opnd) (sl : RjIsa.Exec.Cdna5.
     {x : Cell} (h : ScalarIs (Vint.slotSrc ss dsts sl).o x) :
     CondIs (Vint.condRead cfg ss dsts (.sgpr sl)) x := by
   intro s
-  have hw : cfg.waveSize = .w32 := rfl
+  have hw : (cfg).waveSize = .w32 := rfl
   simp only [Vint.condRead, readWaveMaskScalarP, hw, Rd.run_map, h s]
 
 /-! ## The entry -/
@@ -93,14 +100,14 @@ the EXEC lanes. -/
 def MirrorC (m : RjArith.Mirror) : Prop :=
   ∀ (e : BitVec 64) (d a b : Nat → BitVec 32) (w : BitVec 32), e.toNat < 2 ^ 32 →
     e.setWidth 32 ≠ 0#32 →
-    ∃ out, m (frame32 cfg.arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
+    ∃ out, m (frame32 (cfg).arithmeticFlags 0 e [("d", lanes32 d), ("a", lanes32 a),
       ("b", lanes32 b), ("condition", .ofWord w)]) = .ok out ∧
       ∀ l < 32, outLane out "d" l =
         if (e.setWidth 32).getLsbD l then (if w.getLsbD l then b l else a l) else d l
 
 theorem mirrorC_cndmask : MirrorC RjArith.Api.rj_arith_v_cndmask_b32_w32 := by
   intro e d a b w he hne
-  have h : RjArith.Api.rj_arith_v_cndmask_b32_w32 (frame32 cfg.arithmeticFlags 0 e
+  have h : RjArith.Api.rj_arith_v_cndmask_b32_w32 (frame32 (cfg).arithmeticFlags 0 e
       [("d", lanes32 d), ("a", lanes32 a), ("b", lanes32 b), ("condition", .ofWord w)]) =
       .ok (RjArith.Lane.out1 "d" (RjArith.Vgpr.mapExec (e.setWidth 32) (vgprOf32 d) fun i =>
         RjArith.Lane.cndmaskWord false 0 (w.getLsbD i) (vgprOf32 d)[i] (vgprOf32 a)[i]
@@ -121,7 +128,7 @@ def cndBody (name : String) (m : RjArith.Mirror) (dst a b : Opnd)
   let exec ← liftRd (execMaskP cfg)
   if exec == 0 then return { writes := [] }
   let (cv, rs) ← liftRd cr
-  Glue.Cdna5.executeConditional cfg name m cfg.arithmeticFlags 0 false dst { o := a } { o := b }
+  Glue.Cdna5.executeConditional cfg name m (cfg).arithmeticFlags 0 false dst { o := a } { o := b }
     cv rs
 
 section
@@ -145,7 +152,7 @@ theorem exec_cnd (hb : s.vgprMsbMode = 0) (hwm : execOf s &&& s.vgprWriteMaskVie
     rw [hz]
     unfold cndBody
     simp only [run_bindX, run_liftRd, hex, h0]
-    rfl
+    with_unfolding_all rfl
   · have h0' : (execOf s == 0) = false := by simpa using h0
     have hcs := hc s
     generalize hcv : (s.readCell x).setWidth 64 = cv at hcs

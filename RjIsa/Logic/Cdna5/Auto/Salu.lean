@@ -31,6 +31,13 @@ set_option maxRecDepth 100000
 
 namespace RjIsa.Logic.Cdna5.Auto
 
+-- The configuration of the lemmas below: any gfx1250 register allocation (`gfx1250With`).
+set_option linter.unusedSectionVars false
+variable [Gfx1250Regs]
+set_option hygiene false in
+local notation "cfg" => WaveConfig.gfx1250R
+
+
 open RjIsa RjIsa.Exec RjIsa.Exec.Cdna5 RjIsa.Operand.Cdna5
 open RjIsa.Logic RjIsa.Logic.Cdna5 RjIsa.Logic.Examples.Cdna5
 open RjIsa.Operand (Rd Write failed sccP readLoc getCell_run writeSccW)
@@ -51,14 +58,14 @@ theorem writeScalar32P_sdst {o : Opnd} {k : Nat} (h : sdstOf? o = some k) (v : B
     cases h
     simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hc
     obtain ⟨⟨hw, hv⟩, hk⟩ := hc
-    have hf : cfg.family.isCdna4OrLower = false := rfl
+    have hf : (cfg).family.isCdna4OrLower = false := rfl
     have h1 : o.ev ≤ RjIsa.Operand.Sel.sgprLast := by
       simp only [RjIsa.Operand.Sel.sgprLast]; omega
     have h2 : RjIsa.Operand.scalarGprOutOfRange cfg o.ev 1 = false := by
       simp [RjIsa.Operand.scalarGprOutOfRange, RjIsa.Operand.exceedsRoundedSgprAllocation, hf]
     have ho : RjIsa.Operand.ownsSgpr cfg o.ev 1 = true := by
-      have hb : 102 ≤ cfg.sgprBlock := by decide
-      have hn : cfg.numSgprs ≠ 0 := by decide
+      have hb : 102 ≤ (cfg).sgprBlock := by cfg_decide
+      have hn : (cfg).numSgprs ≠ 0 := by cfg_decide
       simp [RjIsa.Operand.ownsSgpr, RegAllocation.contains, hn]
       omega
     simp [writeScalar32P, hv, writeScalarExecP, hw, RjIsa.Operand.resolveDstWriteP,
@@ -86,8 +93,8 @@ theorem sSrc_execLo {o : Opnd} (h : execLoSrc o = true) : SSrc o .execLo := by
   intro s
   simp only [execLoSrc, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  have hf : cfg.family.usesLegacyFlatScratchSgprs = false := rfl
-  have hn : RjIsa.Operand.scalarSelectorIsNull cfg.family 126 = false := rfl
+  have hf : (cfg).family.usesLegacyFlatScratchSgprs = false := rfl
+  have hn : RjIsa.Operand.scalarSelectorIsNull (cfg).family 126 = false := rfl
   simp [readScalar32P, Opnd.isVgpr, h1, readScalarExecP, h2, h3, h4,
     RjIsa.Operand.resolveSrcScalarP, h5, hf, hn, RjIsa.Operand.Sel.execLo,
     RjIsa.Operand.Sel.sgprLast, RjIsa.Operand.Sel.vccLo, RjIsa.Operand.Sel.vccHi,
@@ -202,7 +209,7 @@ theorem shapeOf_spec {sp : Exec.Cdna5.Salu.Spec} {sh : SShape} (h : shapeOf sp =
 
 /-- The call frame of a shape on sources `a`, `b` and SCC `c`. -/
 def SShape.frame (sh : SShape) (a b : BitVec 32) (c : Bool) : RjArith.Frame :=
-  .complete cfg.arithmeticFlags (some 0) none <| match sh with
+  .complete (cfg).arithmeticFlags (some 0) none <| match sh with
     | .s1 => [("d", .ofWord (0 : BitVec 32)), ("a", .ofWord a)]
     | .s1c => [("d", .ofWord (0 : BitVec 32)), ("a", .ofWord a), ("scc", .ofWord (0 : BitVec 32))]
     | .s2 => [("d", .ofWord (0 : BitVec 32)), ("a", .ofWord a), ("b", .ofWord b)]
@@ -265,8 +272,8 @@ def wSalu (d : Option Nat) (c : Bool) (K : BitVec 32 → BitVec 32 → Bool → 
 theorem inBounds_status : Cell.status.InBounds cfg := trivial
 
 theorem inBounds_sgpr {k : Nat} (h : k ≤ 101) : (Cell.sgpr k).InBounds cfg := by
-  show k < cfg.sgprBlock
-  have : 102 ≤ cfg.sgprBlock := by decide
+  show k < (cfg).sgprBlock
+  have : 102 ≤ (cfg).sgprBlock := by cfg_decide
   omega
 
 theorem okWrite_sgpr {k : Nat} (hk : k ≤ 101) (v : BitVec 32) :
@@ -290,7 +297,7 @@ theorem plainW_writeSccW (b : Bool) : PlainW (writeSccW b) := by
   intro w hw
   simp only [writeSccW, List.mem_singleton] at hw
   subst hw
-  cases b <;> decide
+  cases b <;> cfg_decide
 
 theorem plain_wSalu {d : Option Nat} (hd : d.all (· ≤ 101) = true) (c : Bool)
     (K : BitVec 32 → BitVec 32 → Bool → BitVec 32 × BitVec 32) (a b : SrcK) (s : WaveState cfg) :
@@ -312,11 +319,11 @@ theorem run_salu {sp : Exec.Cdna5.Salu.Spec} {ops : List Opnd} {g : RjIsa.Operan
     {vals : List (BitVec 64)} {out : RjArith.MirrorOut}
     (hg : sp.sccGuard = false) (hf : sp.flags = [])
     (hr : (Glue.Cdna5.Scalar.readIns cfg ops sp.ins).run g = (vals, []))
-    (hm : sp.mirror (Glue.Cdna5.Scalar.frameOf cfg.arithmeticFlags sp vals) = .ok out) :
+    (hm : sp.mirror (Glue.Cdna5.Scalar.frameOf (cfg).arithmeticFlags sp vals) = .ok out) :
     (ExceptT.run (Glue.Cdna5.Scalar.run cfg sp ops)).run g =
       .ok { writes := (Glue.Cdna5.Scalar.writeOuts cfg ops
         (Exec.Cdna5.Salu.outVal out sp vals) sp.outs).run g } := by
-  have hfl : (Glue.Cdna5.Scalar.flagsP cfg sp).run g = cfg.arithmeticFlags := by
+  have hfl : (Glue.Cdna5.Scalar.flagsP cfg sp).run g = (cfg).arithmeticFlags := by
     simp [Glue.Cdna5.Scalar.flagsP, hf]
   unfold Glue.Cdna5.Scalar.run
   simp only [run_bindX, run_liftRd, hg, Bool.false_eq_true, ↓reduceIte, Rd.run_pure',
@@ -374,7 +381,7 @@ theorem readIns_shape {sh : SShape} {ops : List Opnd} {ka kb : SrcK}
 
 theorem frameOf_shape {sh : SShape} {sp : Exec.Cdna5.Salu.Spec} (hargs : sp.args = sh.args)
     (hx : sp.execArg = none) (a b : BitVec 32) (c : Bool) :
-    Glue.Cdna5.Scalar.frameOf cfg.arithmeticFlags sp (sh.vals a b c) = sh.frame a b c := by
+    Glue.Cdna5.Scalar.frameOf (cfg).arithmeticFlags sp (sh.vals a b c) = sh.frame a b c := by
   have h1 : a.toNat % 4294967296 = a.toNat := Nat.mod_eq_of_lt (by simpa using a.isLt)
   have h2 : b.toNat % 4294967296 = b.toNat := Nat.mod_eq_of_lt (by simpa using b.isLt)
   cases sh <;> cases c <;>
@@ -415,7 +422,7 @@ theorem exec_salu {sh : SShape} {sp : Exec.Cdna5.Salu.Spec} {ops : List Opnd}
   obtain ⟨hg, hf, hx, hi, hargs, ho⟩ := shapeOf_spec hsh
   have hr := readIns_shape (s := s) (sh := sh) ha hb
   rw [← hi] at hr
-  have hmf : sp.mirror (Glue.Cdna5.Scalar.frameOf cfg.arithmeticFlags sp
+  have hmf : sp.mirror (Glue.Cdna5.Scalar.frameOf (cfg).arithmeticFlags sp
       (sh.vals (srcV s ka 0) (srcV s kb 0) (sccOf s))) =
       .ok (sh.out (K (srcV s ka 0) (srcV s kb 0) (sccOf s))) := by
     rw [frameOf_shape hargs hx]
