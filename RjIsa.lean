@@ -115,6 +115,7 @@ import RjIsa.Logic.WaveAlu
 import RjIsa.Logic.MachineLift
 import RjIsa.Logic.MachineMemAlu
 import RjIsa.Verify.MachineMem
+import RjIsa.Verify.AccessLog
 import RjIsa.Logic.Examples.Machine.V5
 import RjIsa.Logic.Examples.Machine.V5Rel
 import RjIsa.Logic.Examples.Machine.LoopCount
@@ -243,6 +244,7 @@ import RjIsa.Logic.Cdna5.Lift.LaneRuns
 import RjIsa.Logic.Cdna5.Lift.LaneStore
 import RjIsa.Logic.Cdna5.Lift.LaneProg
 import RjIsa.Logic.Cdna5.Lift.LaneLoad
+import RjIsa.Logic.Cdna5.Lift.LaneLog
 import RjIsa.Logic.Cdna5.Lift.RegionSummary
 import RjIsa.Logic.Cdna5.Lift.LaunchImage
 import RjIsa.Logic.Cdna5.Lift.LaunchBuffers

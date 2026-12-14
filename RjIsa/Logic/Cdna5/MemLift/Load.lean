@@ -2,6 +2,7 @@
 import RjIsa.Logic.Cdna5.MachineLift
 import RjIsa.Verify.MachineCdna5Mem
 import RjIsa.Verify.MachineMem
+import RjIsa.Verify.AccessLog
 import RjIsa.Logic.Examples.Cdna5.Bodies
 
 /-!
@@ -22,6 +23,7 @@ namespace RjIsa.Logic.Cdna5.MemLift
 
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem
 open RjIsa.Verify.MachineMem (Scripted DataOk)
+open RjIsa.Verify.AccessLog (LogExt transferKeys)
 
 abbrev cfg : WaveConfig := WaveConfig.gfx1250Full
 
@@ -84,10 +86,15 @@ theorem initiateScalar_load {D n : Nat} {mt : Mtype} {A : BitVec 64} {m : MemSys
       (initiateScalar { req := sloadReq D n mt A } m).2.2.2.vm.mem = m.vm.mem ∧
       (initiateScalar { req := sloadReq D n mt A } m).2.2.2.vm.layout = m.vm.layout ∧
       Scripted (initiateScalar { req := sloadReq D n mt A } m).2.2.2.vm ∧
-      (initiateScalar { req := sloadReq D n mt A } m).2.2.2.lds = m.lds := by
+      (initiateScalar { req := sloadReq D n mt A } m).2.2.2.lds = m.lds ∧
+      LogExt m.vm (initiateScalar { req := sloadReq D n mt A } m).2.2.2.vm
+        (transferKeys m.vm.layout.pageBytes .read A.toNat (4 * n)) := by
   have hbuf : 0 + 4 * n ≤ (Array.replicate 64 (0 : BitVec 8)).size := by simp; omega
   obtain ⟨r1, r2, r3, r4, r5, r6⟩ := Verify.MachineMem.transferLoop_read A.toNat (4 * n) 0
     (4 * n + 1) 0 m.vm (Array.replicate 64 0) hs hp (by omega) (Nat.zero_le _) hbuf
+    (fun x h1 h2 => hdata x (by omega) h2)
+  obtain ⟨-, l2, -, -⟩ := Verify.AccessLog.transferLoop_log .read A.toNat (4 * n) 0
+    (4 * n + 1) 0 m.vm (Array.replicate 64 0) hs hp (by omega) (fun h => by cases h)
     (fun x h1 h2 => hdata x (by omega) h2)
   have ht := Verify.MachineMem.transfer_eq m.vm .read A.toNat (4 * n) 0 0
     (Array.replicate 64 0) hA
@@ -96,7 +103,7 @@ theorem initiateScalar_load {D n : Nat} {mt : Mtype} {A : BitVec 64} {m : MemSys
   simp (config := { decide := true }) only [sloadReq, SState.transfer, hk, Bool.false_eq_true,
     ↓reduceIte, bne_self_eq_false, Bool.false_and, Bool.and_false, Bool.true_and, Bool.or_false]
   rw [ht]
-  refine ⟨r1, trivial, trivial, fun j => ?_, r4, r5, r6, trivial⟩
+  refine ⟨r1, trivial, trivial, fun j => ?_, r4, r5, r6, trivial, l2⟩
   rw [r3]
   by_cases hj : j < 4 * n
   · simp [hj]
@@ -112,9 +119,11 @@ theorem initiateScalar_load' {D n : Nat} {mt : Mtype} {A : BitVec 64} {m : MemSy
     ∃ st m', initiateScalar { req := sloadReq D n mt A } m = (.complete, none, st, m') ∧
       st.req = sloadReq D n mt A ∧
       (∀ j, st.response.getD j 0 = if j < 4 * n then m.vm.mem.get (A.toNat + j) else 0) ∧
-      m'.vm.mem = m.vm.mem ∧ m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds := by
-  obtain ⟨i1, i2, i3, i4, i5, i6, i7, i8⟩ := initiateScalar_load (D := D) (mt := mt) hA hn hdata hs hp
-  refine ⟨_, _, ?_, i3, i4, i5, i6, i7, i8⟩
+      m'.vm.mem = m.vm.mem ∧ m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds ∧
+      LogExt m.vm m'.vm (transferKeys m.vm.layout.pageBytes .read A.toNat (4 * n)) := by
+  obtain ⟨i1, i2, i3, i4, i5, i6, i7, i8, i9⟩ :=
+    initiateScalar_load (D := D) (mt := mt) hA hn hdata hs hp
+  refine ⟨_, _, ?_, i3, i4, i5, i6, i7, i8, i9⟩
   rw [← i1, ← i2]
 
 def loadW (f : Nat → BitVec 8) (D n : Nat) (A : BitVec 64) : List Write :=
@@ -303,7 +312,9 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
     ∃ dn, Machine.Cdna5.memIssue cfg Table.forms5 w s m = .ok (.done dn) ∧
       dn.fx.cancelled = false ∧
       dn.post = issuePost s (loadW m.vm.mem.get D n (Af (readLoc s))) k ∧
-      dn.mem.vm.mem = m.vm.mem ∧ dn.mem.vm.layout = m.vm.layout ∧ Scripted dn.mem.vm := by
+      dn.mem.vm.mem = m.vm.mem ∧ dn.mem.vm.layout = m.vm.layout ∧ Scripted dn.mem.vm ∧
+      LogExt m.vm dn.mem.vm
+        (transferKeys m.vm.layout.pageBytes .read (Af (readLoc s)).toNat (4 * n)) := by
   have hwf : Step.Cdna5.wrongFamily cfg = none := rfl
   have hcls : (Step.Cdna5.instOfDecoded d).cls = d.cls := rfl
   have hreq := hbody (readLoc (issuePre s))
@@ -332,7 +343,7 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
   simp only [Machine.Cdna5.issueRequest1, hmeta]
   unfold Machine.Cdna5.issueRouted1
   simp only [htk]
-  obtain ⟨st', m', hI, i3, i4, i5, i6, i7, -⟩ := initiateScalar_load' (D := D) (mt := mt)
+  obtain ⟨st', m', hI, i3, i4, i5, i6, i7, -, i9⟩ := initiateScalar_load' (D := D) (mt := mt)
     (m := Mem.Issue.stamp (Mem.Issue.acquire (issuePre s) vt.info.tokens) m) hA hn hdata hs hp
   simp only [Mem.Cdna5.Pipe.initiate, hI]
   have hcu : (VmOutcome.complete == VmOutcome.unavailable) = false := rfl
@@ -344,7 +355,7 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
   rw [hsm] at i4 i5
   rw [hsl] at i6
   subst hsz
-  refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> dsimp only
+  refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only
   · rw [sload_post s D n d.words.size _
       (s.clearExecError.pc + BitVec.ofNat 64 (4 * (Step.Cdna5.instOfDecoded d).words.size)) rfl hkm hlg htok]
     unfold loadW
@@ -355,5 +366,6 @@ theorem memIssue_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {k
   · exact i5
   · exact i6
   · exact i7
+  · exact LogExt.congr_right (LogExt.congr_left i9 rfl rfl rfl) rfl rfl rfl
 
 end RjIsa.Logic.Cdna5.MemLift

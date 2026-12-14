@@ -97,7 +97,11 @@ theorem machine_step_gstore (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa
       u.cu.cursor = st.cu.cursor ∧ Idle u ∧ Loaded b code u ∧
       u.cu.mem.vm.mem.get = storeMem st.cu.mem.vm.mem.get st.slot.wave.execMask
         (gAddr5 st.slot.wave F C).toNat (4 * cnt) (laneByte st.slot.wave F.vsrc) ∧
-      u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧ Scripted u.cu.mem.vm := by
+      u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧ Scripted u.cu.mem.vm ∧
+      Verify.AccessLog.LogExt st.cu.mem.vm u.cu.mem.vm
+        ((Lanes.lanesOf st.slot.wave.execMask.toNat 32).flatMap fun _ =>
+          Verify.AccessLog.transferKeys st.cu.mem.vm.layout.pageBytes .write
+            (gAddr5 st.slot.wave F C).toNat (4 * cnt)) := by
   obtain ⟨d, name, vt, hd, hsz, hmc, hform, hmeta, hva, htok, hF⟩ := hS.spec
   have hpg : 0 < st.cu.mem.vm.layout.pageBytes := hl.lines.1
   obtain ⟨hrun, hq⟩ := gstoreReq_of name cnt hS.hcnt F st.slot.wave C hm hS.saddr hS.ownV hS.ownR
@@ -116,7 +120,11 @@ theorem machine_step_gstore (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa
         .ok (.done dn) ∧ dn.fx.cancelled = false ∧ dn.post = issuePost st.slot.wave [] n ∧
         dn.mem.vm.mem.get = storeMem st.cu.mem.vm.mem.get st.slot.wave.execMask
           (gAddr5 st.slot.wave F C).toNat (4 * cnt) (laneByte st.slot.wave F.vsrc) ∧
-        dn.mem.vm.layout = st.cu.mem.vm.layout ∧ Scripted dn.mem.vm := by
+        dn.mem.vm.layout = st.cu.mem.vm.layout ∧ Scripted dn.mem.vm ∧
+        Verify.AccessLog.LogExt vm dn.mem.vm
+          ((Lanes.lanesOf st.slot.wave.execMask.toNat 32).flatMap fun _ =>
+          Verify.AccessLog.transferKeys st.cu.mem.vm.layout.pageBytes .write
+            (gAddr5 st.slot.wave F C).toNat (4 * cnt)) := by
     intro w ic vm hf hdw hvl hvm hvs'
     have hs' : Scripted vm := fun j => by
       show vm.script j = _
@@ -128,15 +136,19 @@ theorem machine_step_gstore (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa
     have ht : Machine.Cdna5.handsOverTensor cfg Table.forms5 w st.slot.wave = false :=
       handsOverTensor_memForm hdw hform hbl (fun _ h => by cases h)
     rw [Verify.MachineCdna5Mem.memIssueAll_of_not_tensor _ ht]
-    obtain ⟨dn, h1, h2, h3, h4, h5, h6⟩ := memIssue_gstore (m := { st.cu.mem with vm })
+    obtain ⟨dn, h1, h2, h3, h4, h5, h6, h7⟩ := memIssue_gstore (m := { st.cu.mem with vm })
       hdw hsz hform hmeta hva htok hbody hq hA
       (fun x h1 h2 => by show DataOk vm.layout .write x; rw [hvl]; exact hdata x h1 h2) hs'
       (by show 0 < vm.layout.pageBytes; rw [hvl]; exact hpg) hvs
-    refine ⟨dn, h1, h2, h3, ?_, ?_, h6⟩
+    refine ⟨dn, h1, h2, h3, ?_, ?_, h6, ?_⟩
     · rw [h4]; show storeMem vm.mem.get _ _ _ _ = _; rw [hvm]
     · rw [h5]; exact hvl
+    · have e : vm.layout.pageBytes = st.cu.mem.vm.layout.pageBytes := by rw [hvl]
+      exact e ▸ h7
   obtain ⟨w, ic, vm, hf, hdw, hvl, hvm, hvs'⟩ := fetch_decode hl hS.lt hpc hd
-  obtain ⟨dn, h1, h2, h3, h4, h5, h6⟩ := key w ic vm hf hdw hvl hvm hvs'
+  obtain ⟨dn, h1, h2, h3, h4, h5, h6, h7⟩ := key w ic vm hf hdw hvl hvm hvs'
+  have hfl : Verify.AccessLog.LogExt st.cu.mem.vm vm [] :=
+    Verify.AccessLog.fetch_lines_log hl.fit hl.lines hS.lt (by rw [← hpc]; exact hf)
   have hpw : Auto.PlainW ([] : List Write) := fun _ h => by cases h
   have hiss' : RjIsa.Step.issuable dn.post = true := by
     rw [h3, issuable_issuePost n (Auto.status_applyWrites hpw _ (.inl rfl))
@@ -162,9 +174,10 @@ theorem machine_step_gstore (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa
     (by rw [h3, issuePost_sleep]; exact hidle.sleep)
     (by rw [h3, issuePost_trap]; exact hidle.pend)
     h5 hcode
-  refine ⟨u, u1, by rw [u2, h3], u4, u5, u6, ?_, ?_, ?_⟩
+  refine ⟨u, u1, by rw [u2, h3], u4, u5, u6, ?_, ?_, ?_, ?_⟩
   · rw [u3, h4]
   · rw [u3, h5]
   · rw [u3]; exact h6
+  · rw [u3]; exact hfl.trans h7
 
 end RjIsa.Logic.Cdna5.MemLift

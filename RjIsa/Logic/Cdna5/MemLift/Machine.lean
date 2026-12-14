@@ -197,7 +197,10 @@ theorem memIssueAll_sload {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst}
     ∃ dn, Machine.Cdna5.memIssueAll cfg Table.forms5 w s m = .ok (.done dn) ∧
       dn.fx.cancelled = false ∧
       dn.post = issuePost s (loadW m.vm.mem.get D n (Af (readLoc s))) k ∧
-      dn.mem.vm.mem = m.vm.mem ∧ dn.mem.vm.layout = m.vm.layout ∧ Scripted dn.mem.vm := by
+      dn.mem.vm.mem = m.vm.mem ∧ dn.mem.vm.layout = m.vm.layout ∧ Scripted dn.mem.vm ∧
+      Verify.AccessLog.LogExt m.vm dn.mem.vm
+        (Verify.AccessLog.transferKeys m.vm.layout.pageBytes .read (Af (readLoc s)).toNat
+          (4 * n)) := by
   have ht : Machine.Cdna5.handsOverTensor cfg Table.forms5 w s = false :=
     handsOverTensor_memForm hd hform (hbody _) (fun _ h => by cases h)
   rw [Verify.MachineCdna5Mem.memIssueAll_of_not_tensor _ ht]
@@ -245,7 +248,10 @@ theorem machine_step_sload (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa.
         (loadW st.cu.mem.vm.mem.get D cnt (Af (readLoc st.slot.wave))) n ∧
       u.cu.cursor = st.cu.cursor ∧ Idle u ∧ Loaded b code u ∧
       u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧ u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧
-      Scripted u.cu.mem.vm := by
+      Scripted u.cu.mem.vm ∧
+      Verify.AccessLog.LogExt st.cu.mem.vm u.cu.mem.vm
+        (Verify.AccessLog.transferKeys st.cu.mem.vm.layout.pageBytes .read
+          (Af (readLoc st.slot.wave)).toNat (4 * cnt)) := by
   have hpw := plainW_loadW st.cu.mem.vm.mem.get (Af (readLoc st.slot.wave)) hb
   have hpg : 0 < st.cu.mem.vm.layout.pageBytes := hl.lines.1
   -- the issue on the fetched address space
@@ -258,21 +264,28 @@ theorem machine_step_sload (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa.
         dn.post = issuePost st.slot.wave
           (loadW st.cu.mem.vm.mem.get D cnt (Af (readLoc st.slot.wave))) n ∧
         dn.mem.vm.mem = st.cu.mem.vm.mem ∧ dn.mem.vm.layout = st.cu.mem.vm.layout ∧
-        Scripted dn.mem.vm := by
+        Scripted dn.mem.vm ∧
+        Verify.AccessLog.LogExt vm dn.mem.vm
+          (Verify.AccessLog.transferKeys st.cu.mem.vm.layout.pageBytes .read
+            (Af (readLoc st.slot.wave)).toNat (4 * cnt)) := by
     intro w ic vm hf hdw hvl hvm hvs
     have hs' : Scripted vm := fun j => by
       show vm.script j = _
       rw [hvs]; exact hs j
-    obtain ⟨dn, h1, h2, h3, h4, h5, h6⟩ := memIssueAll_sload (m := { st.cu.mem with vm })
+    obtain ⟨dn, h1, h2, h3, h4, h5, h6, h7⟩ := memIssueAll_sload (m := { st.cu.mem with vm })
       hdw hsz hform hmeta htok hbody hD hcnt hA
       (fun x h1 h2 => by show DataOk vm.layout .read x; rw [hvl]; exact hdata x h1 h2) hs'
       (by show 0 < vm.layout.pageBytes; rw [hvl]; exact hpg) hkm hlg
-    refine ⟨dn, h1, h2, ?_, ?_, ?_, h6⟩
+    refine ⟨dn, h1, h2, ?_, ?_, ?_, h6, ?_⟩
     · rw [h3]; show issuePost _ (loadW vm.mem.get _ _ _) _ = _; rw [hvm]
     · rw [h4]; exact hvm
     · rw [h5]; exact hvl
+    · have e : vm.layout.pageBytes = st.cu.mem.vm.layout.pageBytes := by rw [hvl]
+      exact e ▸ h7
   obtain ⟨w, ic, vm, hf, hdw, hvl, hvm, hvs⟩ := fetch_decode hl hk hpc hd
-  obtain ⟨dn, h1, h2, h3, h4, h5, h6⟩ := key w ic vm hf hdw hvl hvm hvs
+  obtain ⟨dn, h1, h2, h3, h4, h5, h6, h7⟩ := key w ic vm hf hdw hvl hvm hvs
+  have hfl : Verify.AccessLog.LogExt st.cu.mem.vm vm [] :=
+    Verify.AccessLog.fetch_lines_log hl.fit hl.lines hk (by rw [← hpc]; exact hf)
   have hiss' : RjIsa.Step.issuable dn.post = true := by
     rw [h3, issuable_issuePost n (Auto.status_applyWrites hpw _ (.inl rfl))
       (Auto.status_applyWrites hpw _ (.inr (.inl rfl)))
@@ -286,9 +299,10 @@ theorem machine_step_sload (b : BitVec 64) {code : Array (BitVec 32)} {st : Isa.
     (by rw [h3, issuePost_sleep]; exact hidle.sleep)
     (by rw [h3, issuePost_trap]; exact hidle.pend)
     h5 (fun j hj => by rw [h4]; exact hl.words j hj)
-  refine ⟨u, u1, by rw [u2, h3], u4, u5, u6, ?_, ?_, ?_⟩
+  refine ⟨u, u1, by rw [u2, h3], u4, u5, u6, ?_, ?_, ?_, ?_⟩
   · rw [u3, h4]
   · rw [u3, h5]
   · rw [u3]; exact h6
+  · rw [u3]; exact hfl.trans h7
 
 end RjIsa.Logic.Cdna5.MemLift

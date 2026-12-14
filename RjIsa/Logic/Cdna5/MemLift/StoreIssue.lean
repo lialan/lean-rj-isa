@@ -27,6 +27,7 @@ local notation "cfg" => WaveConfig.gfx1250R
 
 open RjIsa RjIsa.Machine RjIsa.Exec RjIsa.Operand RjIsa.Mem RjIsa.Glue.Mem
 open RjIsa.Verify.MachineMem (Scripted DataOk mem_lanesOf)
+open RjIsa.Verify.AccessLog (LogExt transferKeys)
 
 /-! ## The bytes of a store -/
 
@@ -160,14 +161,13 @@ theorem texelAccess_gstore {c : WaveConfig} (s : WaveState c) {q : Mem.Cdna5.Vec
     ∃ st' m', texelAccess s ({ req := q.toVectorReq, pipe := .global, issuePc := pc } : VState) m E =
       (.complete, none, st', m') ∧ st'.req = q.toVectorReq ∧
       m'.vm.mem.get = storeMem m.vm.mem.get E A (4 * n) byte ∧
-      m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds := by
+      m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds ∧
+      LogExt m.vm m'.vm ((Lanes.lanesOf E.toNat 32).flatMap fun _ =>
+        transferKeys m.vm.layout.pageBytes .write A (4 * n)) := by
   rw [Verify.MachineMem.texelAccess_store_eq s _ m E h.scratch h.swizzle h.atomic h.isLoad rfl,
     reqsOf_uniform h]
-  obtain ⟨t1, t0, t2, t3, t4, t5⟩ := transferRequests_writes m.vm.layout hp
-    (((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray.size + 1)
-    { req := q.toVectorReq, pipe := .global, issuePc := pc,
-      progress := { requests := ((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray } }
-    m (fun r hr => by
+  have hW : ∀ r ∈ (((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray).toList.drop 0,
+      WReqOk m.vm.layout q.toVectorReq.storeData.size r := fun r hr => by
       simp only [List.drop_zero, List.mem_map] at hr
       obtain ⟨l, hl, rfl⟩ := hr
       have hl32 := (mem_lanesOf.1 hl).1
@@ -177,9 +177,20 @@ theorem texelAccess_gstore {c : WaveConfig} (s : WaveState c) {q : Mem.Cdna5.Vec
       rw [hsz]
       have : (l + 1) * (4 * n) ≤ 32 * (4 * n) := Nat.mul_le_mul_right _ (by omega)
       rw [Nat.succ_mul] at this
-      exact this)
-    rfl h.isLoad (by simp) rfl hs
-  refine ⟨_, _, Prod.ext t1 (Prod.ext rfl rfl), t0, ?_, t3, t4, t5⟩
+      exact this
+  obtain ⟨t1, t0, t2, t3, t4, t5⟩ := transferRequests_writes m.vm.layout hp
+    (((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray.size + 1)
+    { req := q.toVectorReq, pipe := .global, issuePc := pc,
+      progress := { requests := ((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray } }
+    m hW rfl h.isLoad (by simp) rfl hs
+  obtain ⟨-, lg, -, -⟩ := Verify.AccessLog.transferRequests_log m.vm.layout hp .write
+    (((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray.size + 1)
+    { req := q.toVectorReq, pipe := .global, issuePc := pc,
+      progress := { requests := ((Lanes.lanesOf E.toNat 32).map (laneReq A (4 * n))).toArray } }
+    m (fun r hr => have w := hW r hr; ⟨w.plain, w.top, fun _ => w.fits, w.data⟩)
+    (by rw [show q.toVectorReq.isLoad = false from h.isLoad]; rfl) rfl (by simp) rfl hs
+  refine ⟨_, _, Prod.ext t1 (Prod.ext rfl rfl), t0, ?_, t3, t4, t5,
+    lg.keys (by simp [List.flatMap_map, laneReq])⟩
   · rw [t2]
     simp only [List.drop_zero]
     unfold storeMem
@@ -212,9 +223,11 @@ theorem initiate5_gstore (s : WaveState cfg) {q : Mem.Cdna5.VectorReq} {E : BitV
       (.complete, none, { p := .vector st', privateMemviol := false }, m') ∧
       st'.req = q.toVectorReq ∧
       m'.vm.mem.get = storeMem m.vm.mem.get E A (4 * n) byte ∧
-      m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds := by
-  obtain ⟨st', m', e, r1, r2, r3, r4, r5⟩ := texelAccess_gstore s h pc m hA hdata hs hp
-  refine ⟨st', m', ?_, r1, r2, r3, r4, r5⟩
+      m'.vm.layout = m.vm.layout ∧ Scripted m'.vm ∧ m'.lds = m.lds ∧
+      LogExt m.vm m'.vm ((Lanes.lanesOf E.toNat 32).flatMap fun _ =>
+        transferKeys m.vm.layout.pageBytes .write A (4 * n)) := by
+  obtain ⟨st', m', e, r1, r2, r3, r4, r5, r6⟩ := texelAccess_gstore s h pc m hA hdata hs hp
+  refine ⟨st', m', ?_, r1, r2, r3, r4, r5, r6⟩
   have hl : q.toVectorReq.laneMask = E := h.lanes
   have hat : Mem.rejectsAtomic q.toVectorReq false = false := by
     simp [Mem.rejectsAtomic, h.atomic]
@@ -281,7 +294,9 @@ theorem memIssue_gstore {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {
     ∃ dn, Machine.Cdna5.memIssue cfg Table.forms5 w s m = .ok (.done dn) ∧
       dn.fx.cancelled = false ∧ dn.post = issuePost s [] k ∧
       dn.mem.vm.mem.get = storeMem m.vm.mem.get E A (4 * n) byte ∧
-      dn.mem.vm.layout = m.vm.layout ∧ Scripted dn.mem.vm := by
+      dn.mem.vm.layout = m.vm.layout ∧ Scripted dn.mem.vm ∧
+      LogExt m.vm dn.mem.vm ((Lanes.lanesOf E.toNat 32).flatMap fun _ =>
+        transferKeys m.vm.layout.pageBytes .write A (4 * n)) := by
   have hwf : Step.Cdna5.wrongFamily cfg = none := rfl
   have hcls : (Step.Cdna5.instOfDecoded d).cls = d.cls := rfl
   have hb' : (ExceptT.run (bf cfg (Step.Cdna5.instOfDecoded d))).run
@@ -322,7 +337,7 @@ theorem memIssue_gstore {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {
     intro pc
     simp [Mem.Issue.tokensOf, htok]
   simp only [htk]
-  obtain ⟨st', m', hI, i1, i2, i3, i4, -⟩ := initiate5_gstore
+  obtain ⟨st', m', hI, i1, i2, i3, i4, -, i6⟩ := initiate5_gstore
     (Mem.Issue.acquire (issuePre s) [.storecnt]) hq s.clearExecError.pc
     (Mem.Issue.stamp (Mem.Issue.acquire (issuePre s) [.storecnt]) m) hA hdata hs hp
   simp only [hI]
@@ -333,10 +348,11 @@ theorem memIssue_gstore {w : Array (BitVec 32)} {d : Decode.Cdna5.DecodedInst} {
     (by rw [i1]; exact hq.ldsDst)
   simp only [hcu, hcc, Bool.false_eq_true, ↓reduceIte, hC]
   subst hsz
-  refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> dsimp only
+  refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only
   · exact gstore_post s _ _ rfl hvs
   · exact i2
   · exact i3
   · exact i4
+  · exact LogExt.congr_right (LogExt.congr_left i6 rfl rfl rfl) rfl rfl rfl
 
 end RjIsa.Logic.Cdna5.MemLift

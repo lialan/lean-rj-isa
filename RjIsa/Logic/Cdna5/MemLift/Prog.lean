@@ -172,6 +172,21 @@ def macc : MProg → WaveState cfg × Bytes → List DataAccess
     (MI.xalu n W).acc s ++ macc P ((MI.xalu n W).wave s M, (MI.xalu n W).mem s M)
   | .brz n j :: P, (s, M) => if execOf s = 0 then [] else macc P (brPost s n j, M)
 
+/-- **The log keys of the instruction** on the wave `s`, on pages of `pb` bytes
+(`Verify.AccessLog.transferKeys`): a scalar load's page chunks; a global store's page chunks once
+per EXEC lane, in lane order (every lane stores at the same address); nothing for the others. -/
+def MI.keys (pb : Nat) : MI → WaveState cfg → List Verify.AccessLog.LogKey
+  | .load _ _ cnt A, s => Verify.AccessLog.transferKeys pb .read (A (readLoc s)).toNat (4 * cnt)
+  | .store _ cnt S _ _ ioff C, s => (Lanes.lanesOf (execOf s).toNat 32).flatMap fun _ =>
+    Verify.AccessLog.transferKeys pb .write (stAddr s S C ioff).toNat (4 * cnt)
+  | _, _ => []
+
+/-- **The log keys of a program's run**, instruction by instruction (a taken branch ends it). -/
+def mkeys (pb : Nat) : MProg → WaveState cfg × Bytes → List Verify.AccessLog.LogKey
+  | [], _ => []
+  | .brz n j :: P, (s, M) => if execOf s = 0 then [] else mkeys pb P (brPost s n j, M)
+  | i :: P, (s, M) => i.keys pb s ++ mkeys pb P (i.wave s M, i.mem s M)
+
 /-- The run-time conditions of a program's run. -/
 def MCond : MProg → WaveState cfg × Bytes → Prop
   | [], _ => True
@@ -237,7 +252,8 @@ theorem machine_step_alu (hrel : ∀ k, inp.releases k = [])
     ∃ u, (mmachine cfg Table.forms5 inp).step b () st = .next u ∧
       withClocks inp u.cu.cursor u.slot.wave = t ∧ Idle u ∧ Loaded b code u ∧
       u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧ u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧
-      u.cu.mem.vm.script = st.cu.mem.vm.script := by
+      u.cu.mem.vm.script = st.cu.mem.vm.script ∧
+      Verify.AccessLog.LogExt st.cu.mem.vm u.cu.mem.vm [] := by
   change (match Wave.fetch b code s.pc with
     | some w => aluStep cfg Table.forms5 w s
     | none => .gap s) = _ at hst
@@ -263,7 +279,8 @@ theorem machine_step_alu (hrel : ∀ k, inp.releases k = [])
     obtain ⟨u, h1, h2, h3, h4⟩ := Logic.Cdna5.machine_step_alu b hs hiss (hrel _) hidle hf hd5 hw' hst
     exact ⟨u, h1, h2, h3, hl.of_vm (by rw [h4]; exact hly) (by rw [h4]; exact hmm),
       by rw [h4]; exact hly, by rw [h4]; exact hmm,
-      by rw [h4]; exact (Verify.MachineMem.sl_fetch hf).1⟩
+      by rw [h4]; exact (Verify.MachineMem.sl_fetch hf).1,
+      by rw [h4]; exact Verify.AccessLog.fetch_lines_log hl.fit hl.lines hk (by rw [← hpc']; exact hf)⟩
   · cases hst
 
 /-! ## The run -/
@@ -298,7 +315,7 @@ theorem exitTest_m (b : BitVec 64) (code : Array (BitVec 32)) (Pr : Isa.cdna5.St
 /-- **The machine run of a program.** From a state meeting the run invariant at word `k`, whose
 program's accesses complete, the machine region runs to its exit, where the wave with the
 inputs' clocks and the backing's bytes are the program's exit state. -/
-theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : Array (BitVec 32)}
+theorem mrun_reach_log (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : Array (BitVec 32)}
     {w0 : WaitCounters} {L : Layout} (hs : code.size < 2 ^ 32)
     (hroom : w0.kmcnt.toNat < 30 ∧ w0.lgkmcnt.toNat < 62 ∧ w0.vscnt.toNat < 63)
     (Pr : Isa.cdna5.State cfg → Prop) :
@@ -309,24 +326,25 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
       ∃ u, Reach ((mregion b code.size Pr).sys (mmachine cfg Table.forms5 inp))
           ((mregion b code.size Pr).exitTest (mmachine cfg Table.forms5 inp)) st (.exit u) ∧
         withClocks inp u.cu.cursor u.slot.wave = (mrun P (s, M)).1 ∧
-        u.cu.mem.vm.mem.get = (mrun P (s, M)).2
+        u.cu.mem.vm.mem.get = (mrun P (s, M)).2 ∧
+        Verify.AccessLog.LogExt st.cu.mem.vm u.cu.mem.vm (mkeys L.pageBytes P (s, M))
   | [], k, st, s, M, hP, _, hJ, hpc, _, _ => by
     have hk : k = code.size := hP
     subst hk
-    refine ⟨st, Reach.of_ex ?_, hJ.wave, hJ.mem⟩
+    refine ⟨st, Reach.of_ex ?_, hJ.wave, hJ.mem, Verify.AccessLog.LogExt.refl _⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code code.size hpc (Nat.le_refl _) hs]
     simp
   | .alu n W g :: P, k, st, s, M, ⟨⟨hk, hI⟩, hP⟩, ⟨htg, hT⟩, hJ, hpc, ⟨_, hcP⟩, hacc => by
     have hsat : (g.all fun t => t.satisfied s.wait) = true := by rw [hJ.wait]; exact htg
     obtain ⟨hpl, hst⟩ := hI s hJ.ready hsat hpc
-    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, hlg⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
       hJ.idle hJ.loaded
     have hJ' : MInv inp b code w0 L u (postW s (W s) n g) M :=
       ⟨h2, by rw [h6]; exact hJ.mem, ready_postW n g hJ.ready hpl, by rw [wait_postW]; exact hJ.wait,
         h3, h4, fun j => by rw [h7]; exact hJ.script j, by rw [h5]; exact hJ.layout⟩
-    obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
+    obtain ⟨v, hv1, hv2, hv3, hv4⟩ := mrun_reach_log hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
       (pc_postW b (W s) n g hpc) hcP (fun a ha => hacc a (by simp only [macc, MI.acc, MI.wave, MI.mem]; exact List.mem_append_right _ ha))
-    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
+    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3, hlg.trans hv4⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hk) hs]
     simp [Nat.ne_of_lt hk]
   | .load n D cnt A :: P, k, st, s, M, ⟨hL, hP⟩, ⟨_, hT⟩, hJ, hpc, ⟨_, hcP⟩, hacc => by
@@ -344,7 +362,7 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
       rw [← MachineLift.withClocks_pc (inp := inp) st.cu.cursor, hJ.wave, hpc,
         pc_toNat hfit (Nat.le_of_lt hL.lt)]
     have hw : st.slot.wave.wait = w0 := by rw [← hJ.wait, ← hJ.wave]; rfl
-    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, h8⟩ := machine_step_sload (inp := inp) b
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, h8, hlg⟩ := machine_step_sload (inp := inp) b
       (by rw [← MachineLift.issuable_withClocks (inp := inp) st.cu.cursor, hJ.wave];
           exact hJ.ready.iss)
       (hrel _) hJ.idle hJ.loaded hL.lt hpc' hd hsz hm hform hmeta htok hbody hL.owns hL.small
@@ -363,10 +381,10 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
     have hJ' : MInv inp b code w0 L u (issuePost s (loadW M D cnt (A (readLoc s))) n) M :=
       ⟨hpost, by rw [h6]; exact hJ.mem, Auto.ready_post' n hJ.ready hpw,
         by rw [Auto.wait_issuePost]; exact hJ.wait, h4, h5, h8, by rw [h7]; exact hJ.layout⟩
-    obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
+    obtain ⟨v, hv1, hv2, hv3, hv4⟩ := mrun_reach_log hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
       (Examples.Cdna5.post_pc b _ n hpc) hcP
       (fun a ha => hacc a (List.mem_append_right _ ha))
-    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
+    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3, by rw [hJ.layout, hraw] at hlg; exact hlg.trans hv4⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hL.lt) hs]
     simp [Nat.ne_of_lt hL.lt]
   | .store n cnt S V R ioff C :: P, k, st, s, M, ⟨⟨F, hS, hFS, hFV, hFR, hFI⟩, hP⟩, ⟨_, hT⟩, hJ,
@@ -391,7 +409,7 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
       have := hJ.ready.bank
       rw [← hJ.wave] at this
       exact this
-    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, h8⟩ := machine_step_gstore (inp := inp) b
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, h8, hlg⟩ := machine_step_gstore (inp := inp) b
       (by rw [← MachineLift.issuable_withClocks (inp := inp) st.cu.cursor, hJ.wave];
           exact hJ.ready.iss)
       (hrel _) hJ.idle hJ.loaded hS hpc' hm
@@ -413,30 +431,30 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
       ⟨hpost, by rw [h6, hJ.mem, hex, haddr, hlb],
         Auto.ready_post' n hJ.ready (fun _ h => by cases h),
         by rw [Auto.wait_issuePost]; exact hJ.wait, h4, h5, h8, by rw [h7]; exact hJ.layout⟩
-    obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ _ hP hT hJ'
+    obtain ⟨v, hv1, hv2, hv3, hv4⟩ := mrun_reach_log hrel hs hroom Pr P (k + n) u _ _ hP hT hJ'
       (Examples.Cdna5.post_pc b _ n hpc) hcP
       (fun a ha => hacc a (List.mem_append_right _ ha))
-    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
+    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3, by rw [hJ.layout, hex, haddr] at hlg; exact hlg.trans hv4⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hS.lt) hs]
     simp [Nat.ne_of_lt hS.lt]
 
   | .xalu n W :: P, k, st, s, M, ⟨⟨hk, hI⟩, hP⟩, ⟨_, hT⟩, hJ, hpc, ⟨_, hcP⟩, hacc => by
     obtain ⟨hpw, hsh, hst⟩ := hI s hJ.ready hpc
-    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, hlg⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
       hJ.idle hJ.loaded
     have hJ' : MInv inp b code w0 L u (issuePost s (W s) n) M :=
       ⟨h2, by rw [h6]; exact hJ.mem, ready_postX n hJ.ready hpw hsh,
         by rw [Auto.wait_issuePost]; exact hJ.wait, h3, h4, fun j => by rw [h7]; exact hJ.script j,
         by rw [h5]; exact hJ.layout⟩
-    obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
+    obtain ⟨v, hv1, hv2, hv3, hv4⟩ := mrun_reach_log hrel hs hroom Pr P (k + n) u _ M hP hT hJ'
       (Examples.Cdna5.post_pc b _ n hpc) hcP
       (fun a ha => hacc a (by simp only [macc, MI.acc, MI.wave, MI.mem]; exact ha))
-    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3⟩
+    refine ⟨v, Reach.next ?_ h1 hv1, hv2, hv3, hlg.trans hv4⟩
     rw [exitTest_m b code Pr hJ.wave, exitTest_at b code k hpc (Nat.le_of_lt hk) hs]
     simp [Nat.ne_of_lt hk]
   | .brz n j :: P, k, st, s, M, ⟨hB, hP⟩, ⟨_, hT⟩, hJ, hpc, hc, hacc => by
     have hst := hB.2.2 s hJ.ready hpc
-    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
+    obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, hlg⟩ := machine_step_alu hrel hst hJ.wave hJ.ready.iss
       hJ.idle hJ.loaded
     have hJ' : MInv inp b code w0 L u (brPost s n j) M :=
       ⟨h2, by rw [h6]; exact hJ.mem, ready_brPost n j hJ.ready,
@@ -448,18 +466,35 @@ theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : A
     by_cases h0 : execOf s = 0
     · have hpcT : (brPost s n j).pc = b + BitVec.ofNat 64 (4 * code.size) := by
         rw [brPost_of_eq n j h0, pc_brTaken, brTarget_end hB hpc]
-      refine ⟨u, Reach.next hex h1 (Reach.of_ex ?_), ?_, ?_⟩
+      refine ⟨u, Reach.next hex h1 (Reach.of_ex ?_), ?_, ?_, ?_⟩
       · rw [exitTest_m b code Pr h2, exitTest_at b code code.size hpcT (Nat.le_refl _) hs]
         simp
       · simp only [mrun, h0, ↓reduceIte]; exact h2
       · simp only [mrun, h0, ↓reduceIte]; rw [h6]; exact hJ.mem
+      · simp only [mkeys, h0, ↓reduceIte]; exact hlg
     · have hpcN : (brPost s n j).pc = b + BitVec.ofNat 64 (4 * (k + n)) := by
         rw [brPost_of_ne n j h0]; exact Examples.Cdna5.post_pc b _ n hpc
-      obtain ⟨v, hv1, hv2, hv3⟩ := mrun_reach hrel hs hroom Pr P (k + n) u _ M hP hT hJ' hpcN
+      obtain ⟨v, hv1, hv2, hv3, hv4⟩ := mrun_reach_log hrel hs hroom Pr P (k + n) u _ M hP hT hJ' hpcN
         (hc.resolve_left h0) (fun a ha => hacc a (by simp only [macc, h0, ↓reduceIte]; exact ha))
-      refine ⟨v, Reach.next hex h1 hv1, ?_, ?_⟩
+      refine ⟨v, Reach.next hex h1 hv1, ?_, ?_, ?_⟩
       · simp only [mrun, h0, ↓reduceIte]; exact hv2
       · simp only [mrun, h0, ↓reduceIte]; exact hv3
+      · simp only [mkeys, h0, ↓reduceIte]; exact hlg.trans hv4
+
+/-- `mrun_reach_log` without the log. -/
+theorem mrun_reach (hrel : ∀ k, inp.releases k = []) {b : BitVec 64} {code : Array (BitVec 32)}
+    {w0 : WaitCounters} {L : Layout} (hs : code.size < 2 ^ 32)
+    (hroom : w0.kmcnt.toNat < 30 ∧ w0.lgkmcnt.toNat < 62 ∧ w0.vscnt.toNat < 63)
+    (Pr : Isa.cdna5.State cfg → Prop) (P : MProg) (k : Nat) (st : Isa.cdna5.State cfg)
+    (s : WaveState cfg) (M : Bytes) (hP : MOk b code k P) (hT : TargetsOk w0 P)
+    (hJ : MInv inp b code w0 L st s M) (hpc : s.pc = b + BitVec.ofNat 64 (4 * k))
+    (hc : MCond P (s, M)) (hacc : ∀ a ∈ macc P (s, M), AccessOk L a) :
+    ∃ u, Reach ((mregion b code.size Pr).sys (mmachine cfg Table.forms5 inp))
+        ((mregion b code.size Pr).exitTest (mmachine cfg Table.forms5 inp)) st (.exit u) ∧
+      withClocks inp u.cu.cursor u.slot.wave = (mrun P (s, M)).1 ∧
+      u.cu.mem.vm.mem.get = (mrun P (s, M)).2 := by
+  obtain ⟨u, h1, h2, h3, -⟩ := mrun_reach_log hrel hs hroom Pr P k st s M hP hT hJ hpc hc hacc
+  exact ⟨u, h1, h2, h3⟩
 
 /-! ## Branches not taken
 

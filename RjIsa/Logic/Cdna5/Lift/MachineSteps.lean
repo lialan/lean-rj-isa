@@ -296,7 +296,7 @@ theorem step_alu_halt {st : Isa.cdna5.State c} {w : Array (BitVec 32)} {ic : ICa
 with no writes, no causes and the one event `end_ reason`, and whose wait counters are empty,
 halts: the step is `.halt u`, the wave of `u` is `endPost` of the issuing wave, and the bytes,
 the layout and the script of the address space are kept. -/
-theorem machine_step_end (b : BitVec 64) {code : Array (BitVec 32)} {j n : Nat}
+theorem machine_step_end_log (b : BitVec 64) {code : Array (BitVec 32)} {j n : Nat}
     {st : Isa.cdna5.State c} {d : Decode.Cdna5.DecodedInst} {f : Cdna5.Form}
     {bd : WaveConfig → Cdna5.Inst → Body} {reason : EndReason} {r : Result}
     (hfam : c.family = .cdna5)
@@ -317,8 +317,10 @@ theorem machine_step_end (b : BitVec 64) {code : Array (BitVec 32)} {j n : Nat}
     ∃ u, (mmachine c table inp).step b () st = .halt u ∧
       u.slot.wave = endPost (withClocks inp st.cu.cursor st.slot.wave) reason ∧
       u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧ u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧
-      u.cu.mem.vm.script = st.cu.mem.vm.script := by
+      u.cu.mem.vm.script = st.cu.mem.vm.script ∧
+      Verify.AccessLog.LogExt st.cu.mem.vm u.cu.mem.vm [] := by
   obtain ⟨ic', vm', hfe, hly, hmm⟩ := fetch_loaded hl hj
+  have hlog := Verify.AccessLog.fetch_lines_log hl.fit hl.lines hj hfe
   rw [← hpc] at hfe
   have hdc := Decode.Cdna5.decode_consumed (Decode.Cdna5.decode_eq_some.mpr hd)
   have hwords : ∀ i (h : i < code.size),
@@ -343,9 +345,36 @@ theorem machine_step_end (b : BitVec 64) {code : Array (BitVec 32)} {j n : Nat}
   obtain ⟨h1, h2, h3⟩ := step_alu_halt hh hrel hidle.ret hrun hp hidle.sleep hidle.pend hfe hd' hm
     hi hcan hhalt
   refine ⟨(Isa.cdna5.step table inp st).1, ?_, h1, by rw [h3]; exact hmm, by rw [h3]; exact hly,
-    by rw [h3]; exact (Verify.MachineMem.sl_fetch hfe).1⟩
+    by rw [h3]; exact (Verify.MachineMem.sl_fetch hfe).1, by rw [h3]; exact hlog⟩
   rw [mmachine_step, toLogic_of_snd h2]
   rfl
+
+/-- `machine_step_end_log` without the log. -/
+theorem machine_step_end (b : BitVec 64) {code : Array (BitVec 32)} {j n : Nat}
+    {st : Isa.cdna5.State c} {d : Decode.Cdna5.DecodedInst} {f : Cdna5.Form}
+    {bd : WaveConfig → Cdna5.Inst → Body} {reason : EndReason} {r : Result}
+    (hfam : c.family = .cdna5)
+    (hrel : inp.releases st.cu.steps = []) (hidle : Idle st) (hl : Loaded b code st)
+    (hiss : RjIsa.Step.issuable st.slot.wave = true)
+    (hj : j < code.size) (hpc : st.slot.wave.pc.toNat = b.toNat + 4 * j)
+    (hd : Decode.Cdna5.decodeWindow Decode.Cdna5.gfx1250Features (code.extract j code.size) =
+      .ok (d, n))
+    (hm : Machine.Cdna5.isMemClass d.cls = false) (hcv : cuValueClass d.cls = false)
+    (hf : table d.cls = some f) (htrap : f.softwareTrap = false) (hend : f.codeEnd = false)
+    (hind : f.indirectPc = false) (hmsb : f.setVgprMsb = false) (hk : f.kernel = .body bd)
+    (hub : RjIsa.Step.Cdna5.staticUb (RjIsa.Step.Cdna5.instOfDecoded d) = [])
+    (hr : ∀ s : WaveState c, (ExceptT.run (RjIsa.Step.Cdna5.lockedBody f
+      (RjIsa.Step.Cdna5.instOfDecoded d) (bd c (RjIsa.Step.Cdna5.instOfDecoded d)))).run
+        (readLoc s) = .ok r)
+    (hw : r.writes = []) (hc : r.causes = 0) (hev : r.events = [.end_ reason])
+    (hempty : st.slot.wave.wait.empty = true) :
+    ∃ u, (mmachine c table inp).step b () st = .halt u ∧
+      u.slot.wave = endPost (withClocks inp st.cu.cursor st.slot.wave) reason ∧
+      u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧ u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧
+      u.cu.mem.vm.script = st.cu.mem.vm.script := by
+  obtain ⟨u, h1, h2, h3, h4, h5, -⟩ := machine_step_end_log b hfam hrel hidle hl hiss hj hpc hd hm
+    hcv hf htrap hend hind hmsb hk hub hr hw hc hev hempty
+  exact ⟨u, h1, h2, h3, h4, h5⟩
 
 /-! ## The restricted machine step of a body class (cdna5 case-study configuration) -/
 
@@ -406,7 +435,7 @@ variable {inp : Inputs}
 /-- **Lifting a region run with the memory.** `Logic.Cdna5.lift_run` for the cdna5 table, with
 the facts a later region needs: the exit state is idle, and its bytes, layout and script are the
 entry state's (so code loaded anywhere stays loaded, `Loaded.of_vm`). -/
-theorem lift_run_mem (hrel : ∀ k, inp.releases k = []) {pre : WaveState cfg → Prop}
+theorem lift_run_mem_log (hrel : ∀ k, inp.releases k = []) {pre : WaveState cfg → Prop}
     {P : Isa.cdna5.State cfg → Prop} {b : BitVec 64} {code : Array (BitVec 32)} :
     ∀ (fuel : Nat) {s t : WaveState cfg} {st : Isa.cdna5.State cfg},
       run ((Wave.Region.ofRange b code pre).sys (aluMachine cfg Table.forms5))
@@ -418,7 +447,8 @@ theorem lift_run_mem (hrel : ∀ k, inp.releases k = []) {pre : WaveState cfg �
           ((mregion b code.size P).exitTest (mmachine cfg Table.forms5 inp)) st (.exit u) ∧
         withClocks inp u.cu.cursor u.slot.wave = t ∧ Idle u ∧
         u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧ u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧
-        u.cu.mem.vm.script = st.cu.mem.vm.script := by
+        u.cu.mem.vm.script = st.cu.mem.vm.script ∧
+        Verify.AccessLog.LogExt st.cu.mem.vm u.cu.mem.vm [] := by
   intro fuel
   induction fuel with
   | zero =>
@@ -430,7 +460,8 @@ theorem lift_run_mem (hrel : ∀ k, inp.releases k = []) {pre : WaveState cfg �
     · simp [Logic.run, he] at h
     · rw [run_of_ex he] at h
       cases h
-      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs, hidle, rfl, rfl, rfl⟩
+      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs, hidle, rfl, rfl, rfl,
+        Verify.AccessLog.LogExt.refl _⟩
   | succ fuel ih =>
     intro s t st h hs hiss hidle hl
     have hex : (mregion b code.size P).exitTest (mmachine cfg Table.forms5 inp) st =
@@ -447,13 +478,30 @@ theorem lift_run_mem (hrel : ∀ k, inp.releases k = []) {pre : WaveState cfg �
         · obtain ⟨_, _, _, _, _, _, h⟩ := issueStep_next (aluStep_next hst).1
           exact h
         · cases hst
-      obtain ⟨u, h1, h2, h3, h4, h5, h6, h7⟩ := MemLift.machine_step_alu hrel hst hs hiss hidle hl
-      obtain ⟨v, hv, hvt, hvi, hvm, hvl, hvs⟩ := ih hr h2 hiss' h3 h4
+      obtain ⟨u, h1, h2, h3, h4, h5, h6, h7, h8⟩ := MemLift.machine_step_alu hrel hst hs hiss hidle hl
+      obtain ⟨v, hv, hvt, hvi, hvm, hvl, hvs, hvg⟩ := ih hr h2 hiss' h3 h4
       exact ⟨v, Reach.next (by rw [hex, he]) h1 hv, hvt, hvi, hvm.trans h6, hvl.trans h5,
-        hvs.trans h7⟩
+        hvs.trans h7, h8.trans hvg⟩
     · rw [run_of_ex he] at h
       cases h
-      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs, hidle, rfl, rfl, rfl⟩
+      exact ⟨st, Reach.of_ex (by rw [hex, he]), hs, hidle, rfl, rfl, rfl,
+        Verify.AccessLog.LogExt.refl _⟩
+
+/-- `lift_run_mem_log` without the log. -/
+theorem lift_run_mem (hrel : ∀ k, inp.releases k = []) {pre : WaveState cfg → Prop}
+    {P : Isa.cdna5.State cfg → Prop} {b : BitVec 64} {code : Array (BitVec 32)}
+    (fuel : Nat) {s t : WaveState cfg} {st : Isa.cdna5.State cfg}
+    (h : run ((Wave.Region.ofRange b code pre).sys (aluMachine cfg Table.forms5))
+      ((Wave.Region.ofRange b code pre).exitTest (aluMachine cfg Table.forms5)) fuel s = .exit t)
+    (hs : withClocks inp st.cu.cursor st.slot.wave = s) (hiss : RjIsa.Step.issuable s = true)
+    (hidle : Idle st) (hl : Loaded b code st) :
+    ∃ u, Reach ((mregion b code.size P).sys (mmachine cfg Table.forms5 inp))
+        ((mregion b code.size P).exitTest (mmachine cfg Table.forms5 inp)) st (.exit u) ∧
+      withClocks inp u.cu.cursor u.slot.wave = t ∧ Idle u ∧
+      u.cu.mem.vm.mem = st.cu.mem.vm.mem ∧ u.cu.mem.vm.layout = st.cu.mem.vm.layout ∧
+      u.cu.mem.vm.script = st.cu.mem.vm.script := by
+  obtain ⟨u, h1, h2, h3, h4, h5, h6, -⟩ := lift_run_mem_log (P := P) hrel fuel h hs hiss hidle hl
+  exact ⟨u, h1, h2, h3, h4, h5, h6⟩
 
 end Cfg
 
