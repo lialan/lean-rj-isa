@@ -248,6 +248,8 @@ import RjIsa.Logic.Cdna5.Lift.LaneLog
 import RjIsa.Logic.Cdna5.Lift.RegionSummary
 import RjIsa.Logic.Cdna5.Lift.LaunchImage
 import RjIsa.Logic.Cdna5.Lift.LaunchBuffers
+import RjIsa.Machine.AsyncMode
+import RjIsa.Logic.Cdna5.AsyncOps
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Export.Cdna5.Auto.Mode
 -- auto5:begin (tools/isadiff/auto5.py writes this block)
