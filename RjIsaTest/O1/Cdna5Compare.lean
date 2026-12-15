@@ -144,11 +144,26 @@ def nextAllow (k : Nat) (pre post : WaveState c) (writes : List Operand.Write)
     (fresh.filterMap fun a =>
       restrictAllow { a with writer := k } (written a.cell) (post.readCell a.cell))
 
-/-- Without a read set, any subsequent instruction except the known no-op may
-consume a free payload. Commit earlier choices to the representative used by replay
-before allowing any new writer to vary. -/
+/-- Try the recorded payloads as one concrete witness. Only fresh VGPR write bits can
+change. Check the complete candidate together, including multi-register elements, before
+any consumer sees it. An overwritten value need not have a witness in the final state. -/
+def choosePayloads (accept : List Exec.Allow → Cell → (Cell → BitVec 32) → BitVec 32 → Bool)
+    (want t : WaveState c) (fresh : List Exec.Allow) : WaveState c := Id.run do
+  let mut chosen := t
+  for a in fresh do
+    let .vgpr _ _ := a.cell | continue
+    let w := (chosen.readCell a.cell &&& ~~~a.mask) ||| (want.readCell a.cell &&& a.mask)
+    chosen := chosen.writeCell a.cell w
+  for a in fresh do
+    let g := t.readCell a.cell
+    if chosen.readCell a.cell != g && !accept fresh a.cell chosen.readCell g then return t
+  return chosen
+
+/-- Commit each choice before a possible consumer. The ordinary replay uses representatives.
+An optional witness replay instantiates fresh writes from the recorded post-state. -/
 def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : Nat)
-    (s0 : WaveState c) : Replay c := Id.run do
+    (s0 : WaveState c)
+    (choose : WaveState c → List Exec.Allow → WaveState c := fun t _ => t) : Replay c := Id.run do
   let mut s := s0
   let mut fx : Exec.Effects := {}
   let mut allow : List Exec.Allow := []
@@ -164,7 +179,7 @@ def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : N
       fx := andThenFx fx f
       let released := f.halted || f.cancelled
       steps := steps.push (stepJson f.step (if released then none else some t) (ubCount f.events))
-      s := t
+      s := choose t (allow.filter fun a => a.writer == k)
       if released then break
   return { outcome := .done s fx allow, steps }
 
@@ -215,10 +230,8 @@ def compareSteps (r : Rec) (got : Array Json) : Option String := Id.run do
 
 /-- The verdict of a record: `gap` (`noForm`) when the record's class has no form, the model's
 gap, or the comparison of post-state, effects and (sequence) step summaries. -/
-def verdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (steps : Nat)
-    (pre post : WaveState c) : Verdict :=
-  if (table r.cls).isNone then .gap noForm else
-  let rp := replay table c r.boundary r.words steps pre
+def compareReplay (cmp : Comparator) (hook : NanHook) (r : Rec) (post : WaveState c)
+    (rp : Replay c) : Verdict :=
   match rp.outcome with
   | .gap g => .gap g.reason
   | .done got fx allow =>
@@ -233,6 +246,20 @@ def verdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (steps
           | some d => .fail d
           | none => .pass
         else .pass
+
+def verdict (cmp : Comparator) (hook : NanHook) (table : Table) (r : Rec) (steps : Nat)
+    (pre post : WaveState c) : Verdict :=
+  if (table r.cls).isNone then .gap noForm else
+  let first := compareReplay cmp hook r post (replay table c r.boundary r.words steps pre)
+  match first with
+  | .fail _ =>
+    if r.boundary == "sequence" && !cmp.exactModes.contains r.mode && cmp.nanModes.contains r.mode then
+      let choose := choosePayloads (hook r.cls r.mode) post
+      match compareReplay cmp noNanAllowance r post (sequence table c r.words steps pre choose) with
+      | .pass => .pass
+      | _ => first
+    else first
+  | _ => first
 
 /-! ## Seeded faults (`isatest_o1_cdna5 --seed`), for the comparator self-test -/
 
@@ -300,6 +327,25 @@ def seedNoHazardDrop (table : Table) : Table := fun cls =>
     if t.readVgprLane 0 0 != 0x7fc12345 then return false
     if mirrorAllowance 565 0 al (.vgpr 0 0) (fun _ => 0x7fc12344) 0x7fc12345 != expected then
       return false
+  -- A different NaN must be chosen before the copy and agree in both registers.
+  let words := #[add, copy]
+  let rp := sequence Exec.Table.forms5 c words 2 s
+  let .done t fx _ := rp.outcome | return false
+  let json := Json.mkObj [("effects", Json.mkObj (effectsJson fx t)),
+                          ("sequence", Json.mkObj [("steps", .arr rp.steps)])]
+  let r : Rec := { json, corpus := "", cls := 565, mnemonic := "V_ADD_F32", index := 0,
+                   seed := 0, control := "", boundary := "sequence", mode := 0, sgprs := 0,
+                   vgprs := 3, accum := 0, flags := 0, words, decodeId := 565, decodeSize := 4,
+                   locs := #[] }
+  let cmp : Comparator := { exactModes := #[], nanModes := #[0] }
+  for x in [0x7fc12345#32, 0x7fc12344, 0x3f800000] do
+    for y in [0x7fc12345#32, 0x7fc12344, 0x3f800000] do
+      let want := (t.setVgprLaneRaw 0 0 x).setVgprLaneRaw 2 0 y
+      let passes := fun hook => match verdict cmp hook Exec.Table.forms5 r 2 s want with
+        | .pass => true
+        | _ => false
+      if passes mirrorAllowance != (x == y && x != 0x3f800000) then return false
+      if passes noNanAllowance != (x == y && x == 0x7fc12345) then return false
   return true
 
 end RjIsaTest.O1.Cdna5

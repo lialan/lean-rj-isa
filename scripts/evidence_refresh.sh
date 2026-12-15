@@ -212,5 +212,6 @@ DPPSDWA_EVIDENCE=1 DPPSDWA_OUT="$out/dppsdwa" scripts/dppsdwa_full.sh > "$out/dp
   { tail -20 "$out/dppsdwa.log"; exit 1; }
 tail -1 "$out/dppsdwa.log"
 
+python3 -I tools/isa_status.py --record-cdna4-replay alu
 if [ "$arch" = all ]; then refresh_cdna5; fi
 status_check

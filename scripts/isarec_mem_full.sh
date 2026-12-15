@@ -69,4 +69,5 @@ print("isarec_mem full replay:", json.dumps(t, sort_keys=True))
 EOF
 python3 -I tools/isarec/mem_verdicts.py "$tmp/out"/*.json --all-forms \
   --write inventory/isa/cdna4/o1_mem_verdicts.json
+python3 -I tools/isa_status.py --record-cdna4-replay memory
 echo "PASSED: isarec_mem full"

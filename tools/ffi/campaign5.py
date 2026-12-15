@@ -739,6 +739,8 @@ def cmd_v6(args):
     """The per-class shadow counters of every shadow report of the campaign (compared calls by
     path: `modifier:dpp` the served DPP16/DPP8 calls, `execute_impl` the rest; gfx12 has no
     SDWA), in the schema of inventory/isa/cdna4/v6_shadow.json."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from v6_report import add_shadow_rows
     ids = class_ids()
     classes, reports = {}, []
     for name, s in SUITES.items():
@@ -757,15 +759,7 @@ def cmd_v6(args):
                 continue
             h.update(hashlib.sha256(raw).digest())
             n += 1
-            for row in rep["per_class"]:
-                t = classes.setdefault(str(row["class_id"]), {
-                    "reports": 0, "mismatched": 0,
-                    "compared": {"execute_impl": 0, "modifier:dpp": 0, "modifier:sdwa": 0}})
-                comp, dpp = row.get("shadow_compared", 0), row.get("served_dpp", 0)
-                t["reports"] += 1
-                t["mismatched"] += row.get("shadow_mismatched", 0)
-                t["compared"]["execute_impl"] += comp - dpp
-                t["compared"]["modifier:dpp"] += dpp
+            add_shadow_rows(p, rep, classes)
         if n:
             reports.append({"suite": name, "reports": n, "sha256_of_report_sha256s": h.hexdigest(),
                             "schema": "lean-rj-isa/lean-backend-report/v6"})

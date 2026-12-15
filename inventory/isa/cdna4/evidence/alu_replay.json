@@ -1,0 +1,39 @@
+{
+ "corpus_identity": "c4ab59b4498a940dfd2ae26032a4a3f6",
+ "evidence/dppsdwa.jsonl": {
+  "records": 22240,
+  "rows": 2232,
+  "sha256": "2ec24f3e66d43809c19e45d9b694b04930d42ba8d93fb149f43f8d0afc39d735"
+ },
+ "evidence/mfma.jsonl": {
+  "records": 4093,
+  "rows": 509,
+  "sha256": "c15d48d55f000e416f0ad4b16476b89e54846e1b5c3160302f0752531b9f650b"
+ },
+ "evidence/pilot.jsonl": {
+  "records": 934,
+  "rows": 40,
+  "sha256": "6105fb1a0fbd0c98854fcecc4409cfb01c0b393096f5f0f86c604ee6eaf4740c"
+ },
+ "evidence/salu.jsonl": {
+  "records": 16785,
+  "rows": 931,
+  "sha256": "04017aa1f4769071a21fb30a847a02e57a2b53c443d63a42d1e147d2a1c2df9a"
+ },
+ "evidence/sctrl.jsonl": {
+  "records": 8147,
+  "rows": 413,
+  "sha256": "c1bb50b63d350a23710c45fbc8fc94c61509e1b568bc065866ae7093c6ff8110"
+ },
+ "evidence/vfp.jsonl": {
+  "records": 84689,
+  "rows": 3250,
+  "sha256": "10dc06848cc6b8821c40b1347793adb0557efefbbd5658d4561b16944b96412b"
+ },
+ "evidence/vint.jsonl": {
+  "records": 69743,
+  "rows": 4219,
+  "sha256": "b029931525cbca9ec94b41a131fc2f3aa0ed380539b55560c80cea1eb7a7d54b"
+ },
+ "results_identity": "702bd948f83d6660f2562de1def4d991"
+}

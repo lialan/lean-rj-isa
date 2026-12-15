@@ -71,7 +71,7 @@ def load(paths):
 
 def decided(gaps):
     """Whether every gap of a class (`boundary: reason` -> records) is a decided issue gap."""
-    return all(k in DECIDED_GAPS for k in gaps)
+    return bool(gaps) and all(k in DECIDED_GAPS for k in gaps)
 
 
 def check(classes, gaps, forms, failures, all_forms):
@@ -92,6 +92,36 @@ def check(classes, gaps, forms, failures, all_forms):
                 bad.append(f'class {c} has no form but is not not-started at the {b} boundary: '
                            f'{dict(classes[c])}')
     return bad
+
+
+def validate_report(report):
+    """Reconcile saved labels with both boundary counts and the issue breakdown."""
+    classes, gaps = {}, {}
+    total = 0
+    for key, row in report['classes'].items():
+        c = int(key)
+        counts = classes[c] = row['counts']
+        gaps[c] = row.get('gaps', {})
+        if not counts or any(type(n) is not int or n <= 0 for n in counts.values()):
+            raise SystemExit(f'class {c}: invalid memory counts')
+        for b in ('callback', 'issue'):
+            if row[b] != status(counts, b):
+                raise SystemExit(f'class {c}: {b} verdict contradicts memory counts')
+        issue = collections.Counter()
+        for variant, values in row['outcomes'].items():
+            if not values or any(not k.startswith('issue:') or type(n) is not int or n <= 0
+                                 for k, n in values.items()):
+                raise SystemExit(f'class {c}: invalid memory outcomes for {variant}')
+            issue.update(values)
+        n = sum(issue.values())
+        if not n or counts != {**issue, 'callback:' + row['callback']: n}:
+            raise SystemExit(f'class {c}: inconsistent memory boundary or variant counts')
+        total += n
+    if type(report['records']) is not int or total != report['records'] or not total:
+        raise SystemExit('inconsistent memory record total')
+    bad = check(classes, gaps, set(report['mem_classes']), 0, True)
+    if bad:
+        raise SystemExit(bad[0])
 
 
 def main():
@@ -125,16 +155,15 @@ def main():
     if a.expect:
         with open(a.expect) as f:
             want = json.load(f)
+        validate_report(want)
         if set(want['mem_classes']) != forms:
             bad.append(f'classes with a form {sorted(forms)} != {a.expect} '
                        f'{want["mem_classes"]}; run scripts/isarec_mem_full.sh')
-        for c in sorted(forms):
-            w = want['classes'].get(str(c), {})
-            for b in ('callback', 'issue'):
-                if w.get(b) == 'pass' or (b == 'issue' and w.get(b) == 'gap'
-                                          and decided(w.get('gaps', {}))):
-                    continue
-                bad.append(f'class {c} does not pass at the {b} boundary in {a.expect}')
+        if a.all_forms and (want['records'] != records or
+                            any(want.get(k) != v for k, v in identity.items()) or
+                            {int(c): r['counts'] for c, r in want['classes'].items()} != classes or
+                            {int(c): r['outcomes'] for c, r in want['classes'].items()} != outcomes):
+            bad.append(f'full memory replay differs from {a.expect}')
     for b in bad:
         print('mem_verdicts:', b)
     if a.write and not bad:
@@ -150,8 +179,11 @@ def main():
                                                     in sorted(outcomes[c].items())}},
                                       separators=(',', ':'))
             for c, v in sorted(classes.items()))
+        text = head[:-2] + ',\n "classes": {\n' + rows + '\n }\n}\n'
+        if a.all_forms:
+            validate_report(json.loads(text))
         with open(a.write, 'w') as f:
-            f.write(head[:-2] + ',\n "classes": {\n' + rows + '\n }\n}\n')
+            f.write(text)
         print('wrote', a.write)
     return 1 if bad else 0
 

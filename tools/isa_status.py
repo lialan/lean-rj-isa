@@ -25,7 +25,9 @@ gap` (plan §3 "Status tooling"), derived from its paths:
            row is `stale` (kept, marked, counted per evidence file) and its path is at most
            partial. After a merge that regenerates a corpus, scripts/evidence_refresh.sh reruns
            the family checkers and rewrites the evidence; this tool prints that command whenever
-           a row is stale.
+           a row is stale. CDNA4 requires complete replay evidence. The full replay scripts
+           record file digests and both manifest identities in evidence/{alu,memory}_replay.json.
+           A mismatch stops inventory and V6 generation until the evidence is refreshed.
 
   memory   inventory/isa/ARCH/o1_mem_verdicts.json when it exists (tools/isarec/mem_verdicts.py,
            from the full O1 memory replay): each memory class gets `memory.callback` and
@@ -55,6 +57,9 @@ import sys
 import tempfile
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'isarec'))
+import mem_verdicts
+
 ARCHES = ('cdna4', 'cdna5')
 STATUSES = ('not-started', 'partial', 'passing', 'gap')
 MEM_STATUSES = ('pass', 'gap', 'fail', 'not-started')
@@ -208,8 +213,76 @@ def row_gaps(prow):
                      for (k, _, b), m in sorted(cells.items())) or None
 
 
+def cdna4_replay(inv, kind, refresh=False):
+    """Bind the checked family outputs (overlapping record sets) to both O1 identities."""
+    manifest = load_optional(os.path.join(inv, CORPUS_MANIFESTS[kind]), {})
+    replay = {k: manifest.get(k) for k in ('corpus_identity', 'results_identity')}
+    if not all(replay.values()):
+        raise SystemExit(f'invalid CDNA4 O1 evidence: missing {kind} identity')
+    if kind == 'alu':
+        names = ['evidence/' + unit + '.jsonl' for unit in
+                 ('dppsdwa', 'mfma', 'pilot', 'salu', 'sctrl', 'vfp', 'vint')]
+        paths = glob.glob(os.path.join(inv, 'evidence', '*.jsonl'))
+        if len(paths) != len(names) or os.path.exists(os.path.join(inv, 'evidence.jsonl')):
+            raise SystemExit('invalid CDNA4 O1 evidence: unexpected family set')
+    else:
+        names = ['o1_mem_verdicts.json']
+    cells = set()
+    counts = collections.Counter()
+    for name in names:
+        path = os.path.join(inv, name)
+        if not os.path.isfile(path):
+            raise SystemExit(f'invalid CDNA4 O1 evidence: missing {name}')
+        with open(path, 'rb') as f:
+            data = f.read()
+        item = {'sha256': hashlib.sha256(data).hexdigest()}
+        if kind == 'alu':
+            rows = list(map(json.loads, data.splitlines()))
+            if not rows:
+                raise SystemExit(f'invalid CDNA4 O1 evidence: empty {name}')
+            for line, row in enumerate(rows, 1):
+                cell = tuple(row.get(k) for k in EVIDENCE_KEY)
+                if cell in cells:
+                    raise SystemExit(f'invalid CDNA4 O1 evidence: duplicate cell {name}:{line}')
+                cells.add(cell)
+                n, gaps = row.get('records'), row.get('decided_gap_records', 0)
+                if (type(n) is not int or n <= 0 or type(gaps) is not int or not 0 <= gaps <= n or
+                        row.get('status') != ('gap' if gaps == n else 'passing') or
+                        bool(row.get('gap')) != (gaps == n) or row.get('failing_records') or
+                        row.get('coverage', {}).get('corpus') != [replay['corpus_identity']]):
+                    raise SystemExit(f'invalid CDNA4 O1 evidence: {name}:{line}')
+                # Modifier evidence covers a subset of the same records a second time.
+                if row['path'] == 'execute_impl':
+                    counts[row['class_id']] += n
+            item.update(rows=len(rows), records=sum(r['records'] for r in rows))
+        else:
+            result = json.loads(data)
+            mem_verdicts.validate_report(result)
+            if any(result.get(k) != replay[k] for k in ('corpus_identity', 'results_identity')):
+                raise SystemExit('invalid CDNA4 O1 evidence: memory replay identity')
+            for cls, row in result['classes'].items():
+                counts[int(cls)] = sum(v for k, v in row['counts'].items() if k.startswith('callback:'))
+        replay[name] = item
+    if len(counts) != manifest['totals']['classes'] or sum(counts.values()) != manifest['totals']['records']:
+        raise SystemExit(f'invalid CDNA4 O1 evidence: {kind} totals differ from manifest')
+    for shard in manifest['shards']:
+        lo, hi = shard['classes']
+        if sum(counts[c] for c in range(lo, hi + 1)) != shard['records']:
+            raise SystemExit(f"invalid CDNA4 O1 evidence: record count for {shard['path']}")
+    path = os.path.join(inv, 'evidence', kind + '_replay.json')
+    if refresh:
+        with open(path, 'w') as f:
+            json.dump(replay, f, indent=1, sort_keys=True)
+            f.write('\n')
+    elif load_optional(path, {}) != replay:
+        raise SystemExit(f'invalid CDNA4 O1 evidence: {kind} replay differs from {path}')
+
+
 def build(arch, lock, src):
     inv = os.path.join(src, 'inventory', 'isa', arch)
+    if arch == 'cdna4':
+        for kind in CORPUS_MANIFESTS:
+            cdna4_replay(inv, kind)
     forms_path = os.path.join(inv, 'forms.jsonl')
     with open(forms_path) as f:
         forms = [json.loads(line) for line in f]
@@ -219,7 +292,7 @@ def build(arch, lock, src):
         evidence += [(name, e) for e in load_optional(p, [])]
     gaps = load_optional(os.path.join(inv, 'decided_gaps.json'), {})
     memv = load_optional(os.path.join(inv, 'o1_mem_verdicts.json'), {})
-    if memv:
+    if memv and arch != 'cdna4':
         manifest = load_optional(os.path.join(inv, CORPUS_MANIFESTS['memory']), {})
         if any(not manifest.get(k) or memv.get(k) != manifest[k]
                for k in ('corpus_identity', 'results_identity')) or (
@@ -533,7 +606,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--record-cdna4-replay', choices=CORPUS_MANIFESTS,
+                    help='record outputs immediately after the corresponding full replay')
     args = ap.parse_args()
+    if args.record_cdna4_replay:
+        cdna4_replay(os.path.join(REPO, 'inventory/isa/cdna4'), args.record_cdna4_replay, True)
+        return
     arches = list(ARCHES)
     if args.check:
         with tempfile.TemporaryDirectory() as tmp:

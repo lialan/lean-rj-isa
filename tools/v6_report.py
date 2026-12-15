@@ -327,6 +327,26 @@ def o1_status(classes, form):
 
 # ---- shadow snapshot ----
 
+def add_shadow_rows(path, report, classes):
+    """Check each report before aggregation so invalid counts cannot cancel out."""
+    if not isinstance(report.get("per_class"), list):
+        sys.exit(f"{path}: missing shadow class counters")
+    for row in report["per_class"]:
+        cls = str(row["class_id"])
+        comp, dpp, sdwa, mis = (row.get(k, 0) for k in
+                                ("shadow_compared", "served_dpp", "served_sdwa", "shadow_mismatched"))
+        if (any(type(n) is not int or n < 0 for n in (comp, dpp, sdwa, mis)) or
+                dpp + sdwa > comp or mis > comp):
+            sys.exit(f"{path}: class {cls}: invalid shadow counters")
+        t = classes.setdefault(cls, {
+            "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
+        t["reports"] += 1
+        t["mismatched"] += mis
+        t["compared"][E] += comp - dpp - sdwa
+        t["compared"][DPP] += dpp
+        t["compared"][SDWA] += sdwa
+
+
 def refresh_snapshot(root, runs_roots):
     classes, reports = {}, []
     for d in runs_roots:
@@ -344,16 +364,7 @@ def refresh_snapshot(root, runs_roots):
             found += 1
             reports.append({"path": os.path.relpath(p, os.path.dirname(d)), "sha256": sha256(raw),
                             "schema": r.get("schema")})
-            for row in r.get("per_class", []):
-                t = classes.setdefault(str(row["class_id"]), {
-                    "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
-                comp = row.get("shadow_compared", 0)
-                dpp, sdwa = row.get("served_dpp", 0), row.get("served_sdwa", 0)
-                t["reports"] += 1
-                t["mismatched"] += row.get("shadow_mismatched", 0)
-                t["compared"][E] += comp - dpp - sdwa
-                t["compared"][DPP] += dpp
-                t["compared"][SDWA] += sdwa
+            add_shadow_rows(p, r, classes)
         if not found:
             sys.exit(f"v6_report: no production shadow report under {d}/runs; snapshot not "
                      "written")
@@ -371,18 +382,60 @@ def refresh_snapshot(root, runs_roots):
     print(f"v6_report: wrote {SNAPSHOT}: {len(reports)} reports, {len(classes)} classes")
 
 
+def check_shadow_counts(label, classes, reports):
+    """Validate before adding snapshots so one negative count cannot cancel another."""
+    if not isinstance(classes, dict) or not classes:
+        sys.exit(f"{label}: no shadow classes")
+    for cls, row in classes.items():
+        compared = row.get("compared") if isinstance(row, dict) else None
+        if not isinstance(compared, dict) or set(compared) != {E, DPP, SDWA} or any(
+                type(n) is not int or n < 0 for n in compared.values()):
+            sys.exit(f"{label}: class {cls}: invalid shadow comparisons")
+        n, mis = row.get("reports"), row.get("mismatched")
+        if (type(n) is not int or not 0 < n <= reports or
+                type(mis) is not int or not 0 <= mis <= sum(compared.values())):
+            sys.exit(f"{label}: class {cls}: invalid report or mismatch count")
+
+
+def check_shadow_report(label, report, campaign=False):
+    key = "sha256_of_report_sha256s" if campaign else "sha256"
+    if (not isinstance(report, dict) or
+            not re.fullmatch(r"lean-rj-isa/lean-backend-report/v[1-9][0-9]*", str(report.get("schema"))) or
+            not re.fullmatch(r"[a-f0-9]{64}", str(report.get(key)))):
+        sys.exit(f"{label}: invalid shadow report schema or digest")
+
+
 def load_snapshot(root, snapshot=SNAPSHOT):
     p = os.path.join(root, snapshot)
     if not os.path.exists(p):
         return None, [f"{snapshot} missing (run --refresh-snapshot)"]
     with open(p) as f:
         snap = json.load(f)
-    bad = []
-    if snap.get("schema") != 1 or not isinstance(snap.get("classes"), dict):
-        bad.append(f"{snapshot}: not a schema 1 snapshot")
-    elif not snap.get("reports"):
-        bad.append(f"{snapshot}: no reports")
-    return snap, bad
+    reports = snap.get("reports")
+    arch = "cdna4" if snapshot == SNAPSHOT else "cdna5"
+    if (snap.get("schema") != 1 or snap.get("arch", "cdna4") != arch or
+            not isinstance(reports, list) or not reports):
+        sys.exit(f"{snapshot}: invalid shadow snapshot or missing reports")
+    for r in reports:
+        check_shadow_report(snapshot, r, snapshot == SNAPSHOT5)
+    if snapshot == SNAPSHOT5:
+        if (sorted(str(r.get("suite")) for r in reports) != sorted(PRODUCTION5) or
+                any(type(r.get("reports")) is not int or r["reports"] <= 0 for r in reports)):
+            sys.exit(f"{snapshot}: invalid campaign suites or report counts")
+        count = sum(r["reports"] for r in reports)
+    else:
+        paths = [r.get("path") for r in reports]
+        if snapshot == SNAPSHOT:
+            allowed = {"runs/" + name + ".report.json" for name in PRODUCTION}
+            if (snap.get("production") != PRODUCTION or
+                    any(not isinstance(path, str) or path.partition("/")[2] not in allowed
+                        for path in paths) or len(set(paths)) != len(paths)):
+                sys.exit(f"{snapshot}: invalid production shadow reports")
+        elif paths != [f"{name}/shadow/report.json" for name in KERNELS5]:
+            sys.exit(f"{snapshot}: invalid kernel reports")
+        count = len(reports)
+    check_shadow_counts(snapshot, snap.get("classes"), count)
+    return snap, []
 
 
 def shadow_of(snap, form):
@@ -426,14 +479,7 @@ def add_kernel_report(kernels_root, name, classes):
     r = json.loads(raw)
     if r.get("arch") != "cdna5" or "shadow" not in r.get("modes", []):
         sys.exit(f"v6_report: {p} is not a cdna5 shadow report")
-    for row in r.get("per_class", []):
-        t = classes.setdefault(str(row["class_id"]), {
-            "reports": 0, "mismatched": 0, "compared": {E: 0, DPP: 0, SDWA: 0}})
-        comp, dpp = row.get("shadow_compared", 0), row.get("served_dpp", 0)
-        t["reports"] += 1
-        t["mismatched"] += row.get("shadow_mismatched", 0)
-        t["compared"][E] += comp - dpp
-        t["compared"][DPP] += dpp
+    add_shadow_rows(p, r, classes)
     return {"path": f"{name}/shadow/report.json", "sha256": sha256(raw), "schema": r.get("schema")}
 
 
@@ -533,12 +579,21 @@ def load_auto5(root, auto):
     bad = []
     if snap.get("schema") != 1 or not isinstance(snap.get("kernels"), dict):
         return {"kernels": {}}, [f"{AUTO5_SNAPSHOT}: not a schema 1 snapshot"]
-    for mod in sorted({t["auto"] for t in auto}):
+    mods = {t["auto"] for t in auto}
+    if snap.get("arch") != "cdna5" or set(snap["kernels"]) - mods:
+        sys.exit(f"{AUTO5_SNAPSHOT}: wrong architecture or unexpected kernels")
+    for mod in sorted(mods):
         k = snap["kernels"].get(mod)
         src = os.path.join(root, f"oracle/v6/cdna5/auto/{mod}.hip")
         if k is None:
             bad.append(f"{AUTO5_SNAPSHOT}: no kernel for {mod} (run --refresh-auto)")
-        elif not os.path.exists(src):
+            continue
+        check_shadow_report(mod, k.get("report"))
+        if (k["report"].get("path") != f"auto/{mod}/shadow/report.json" or
+                k.get("source") != f"oracle/v6/cdna5/auto/{mod}.hip"):
+            sys.exit(f"{AUTO5_SNAPSHOT}: incorrect shadow source for {mod}")
+        check_shadow_counts(mod, k.get("classes"), 1)
+        if not os.path.exists(src):
             bad.append(f"oracle/v6/cdna5/auto/{mod}.hip: missing")
         else:
             with open(src, "rb") as f:
@@ -1210,6 +1265,8 @@ def main():
         refresh_snapshot(root, a.runs_root or [os.path.expanduser("~/rjisa-builds/ffi-runs")])
         return
     res, info = evaluate(root, a.o2_results, a.arch)
+    if info["snapshot_bad"]:
+        sys.exit("v6_report: " + ", ".join(info["snapshot_bad"]))
     for t in res:
         print(f"{t['thm']}: {t['verdict']}" + (f" ({len(t['missing'])} missing)"
                                                 if t["missing"] else ""))
