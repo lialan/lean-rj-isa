@@ -127,8 +127,24 @@ def andThenFx (a b : Exec.Effects) : Exec.Effects :=
            aluExceptions := a.aluExceptions ++ b.aluExceptions, step := b.step,
            events := a.events ++ b.events }
 
-/-- The sequence boundary: `n` issue steps. A NaN allowance of an earlier step survives only
-while later steps leave its cell unchanged. -/
+/-- Restrict a writer to its surviving bits. Reconstruct the other bits at that write's
+representative before checking the original single-word predicate. -/
+def restrictAllow (a : Exec.Allow) (mask rep : BitVec 32) : Option Exec.Allow :=
+  if mask == 0 then none
+  else if mask == a.mask && mask == BitVec.allOnes 32 then some a
+  else some { a with mask, ok := fun w => a.ok ((w &&& mask) ||| (rep &&& ~~~mask)) }
+
+/-- Ownership changes on a write even if it stores the same value. -/
+def nextAllow (k : Nat) (pre post : WaveState c) (writes : List Operand.Write)
+    (old fresh : List Exec.Allow) : List Exec.Allow :=
+  let written := fun x => writes.foldl (fun m w => match w with
+    | .bits y bits _ => if y == x then m ||| bits else m
+    | _ => m) (0#32)
+  (old.filterMap fun a => restrictAllow a (a.mask &&& ~~~(written a.cell)) (pre.readCell a.cell)) ++
+    (fresh.filterMap fun a =>
+      restrictAllow { a with writer := k } (written a.cell) (post.readCell a.cell))
+
+/-- The sequence boundary: `n` issue steps with per-bit last-writer tracking. -/
 def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : Nat)
     (s0 : WaveState c) : Replay c := Id.run do
   let mut s := s0
@@ -140,7 +156,7 @@ def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : N
     match issueAt table c words sk with
     | .gap g => return { outcome := .gap { reason := s!"step {k}: {g.reason}" }, steps }
     | .done t f al =>
-      allow := allow.filter (fun a => t.readCell a.cell == sk.readCell a.cell) ++ al
+      allow := nextAllow k sk t f.writes allow al
       fx := andThenFx fx f
       let released := f.halted || f.cancelled
       steps := steps.push (stepJson f.step (if released then none else some t) (ubCount f.events))
@@ -179,7 +195,7 @@ def compareStates (cmp : Comparator) (hook : NanHook) (r : Rec) (allow : List Ex
     for l in [0:c.vgprLanes] do
       let w := want.readCell (.vgpr reg l)
       let g := got.readCell (.vgpr reg l)
-      if w != g && !(allowNan && hook r.cls r.mode allow (.vgpr reg l) w g) then
+      if w != g && !(allowNan && hook r.cls r.mode allow (.vgpr reg l) want.readCell g) then
         return some s!"v{reg} lane {l}: want {hex32 w} got {hex32 g}"
   return none
 
@@ -252,5 +268,31 @@ def seedNoHazardDrop (table : Table) : Table := fun cls =>
   "{\"exec\":\"0x0000000000000000\",\"mode\":\"0x00000000\",\"pc\":\"0x0000000000000000\",\"run\":\"released\",\"setreg_msb_hazard\":false,\"step\":true,\"vcc\":\"0x0000000000000000\"}"
 #guard ((stepJson (c := WaveConfig.gfx1250Full) true none 2).getObjValAs? Nat
   "isa_diagnostics").toOption == some 2
+
+-- A same-value write removes freedom only from the bits and lane it writes.
+#guard Id.run do
+  let s := WaveState.dispatchRaw WaveConfig.gfx1250Full {} 0
+  let x := Cell.vgpr 0 0
+  let old : Exec.Allow := { cell := x, ok := fun _ => true }
+  let accepts := fun writes w =>
+    mirrorAllowance 0 0 (nextAllow 1 s s writes [old] []) x (fun _ => w) 0
+  return accepts [] 1 && accepts [.word (.vgpr 0 1) 0] 1 && !accepts [.word x 0] 1 &&
+    !accepts [.bits x 1 0] 1 && accepts [.bits x 1 0] 2
+
+-- v_add_f32 may vary the payload. A following v_mov_b32 from an independent register
+-- fixes it even when the move writes exactly the add's representative.
+#guard Id.run do
+  let c := { WaveConfig.gfx1250Full with semantics := .loose, hostFlags := 0 }
+  let s := { WaveState.dispatchRaw c {} 0x100000 with exec := 1, mode := 0x3f0 }
+  let s := (s.setVgprLaneRaw 0 0 0x7fc12345).setVgprLaneRaw 1 0 0x3f800000
+  let s := s.setVgprLaneRaw 2 0 0x7fc12345
+  let add := 0x06000300#32
+  let mov := 0x7e000302#32
+  for (ws, expected) in [(#[mov], false), (#[add, sNop], true), (#[add, mov], false)] do
+    let .done t _ al := (sequence Exec.Table.forms5 c ws ws.size s).outcome | return false
+    if t.readVgprLane 0 0 != 0x7fc12345 then return false
+    if mirrorAllowance 565 0 al (.vgpr 0 0) (fun _ => 0x7fc12344) 0x7fc12345 != expected then
+      return false
+  return true
 
 end RjIsaTest.O1.Cdna5

@@ -219,6 +219,12 @@ def build(arch, lock, src):
         evidence += [(name, e) for e in load_optional(p, [])]
     gaps = load_optional(os.path.join(inv, 'decided_gaps.json'), {})
     memv = load_optional(os.path.join(inv, 'o1_mem_verdicts.json'), {})
+    if memv:
+        manifest = load_optional(os.path.join(inv, CORPUS_MANIFESTS['memory']), {})
+        if any(not manifest.get(k) or memv.get(k) != manifest[k]
+               for k in ('corpus_identity', 'results_identity')) or (
+                memv.get('records') != manifest.get('totals', {}).get('records')):
+            memv = {}
     assigned = load_optional(os.path.join(inv, 'families.json'), {}).get('classes', {})
     pin = lock['rocm_systems']['commit']
     corpus = {k: load_optional(os.path.join(inv, m), {}).get('corpus_identity')

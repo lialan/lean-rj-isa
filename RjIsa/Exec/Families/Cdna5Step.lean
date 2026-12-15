@@ -281,7 +281,7 @@ Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cp
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/compute_unit.cpp:4136-4164 @ e74d2436 -/
 def finish (s : WaveState c) (size : BitVec 64) (t : WaveState c) (r : Result) : Outcome c :=
   let t := afterBody t r
-  let fx : Effects := { sendmsg := Event.sendmsgs r.events, events := r.events }
+  let fx : Effects := { sendmsg := Event.sendmsgs r.events, events := r.events, writes := r.writes }
   if t.execError.isSome then
     .done { t with pc := s.pc, run := .halted } { fx with cancelled := true } []
   else if t.isHalted then

@@ -251,7 +251,7 @@ theorem finish_plain {s0 t : WaveState c} {size : BitVec 64} {r : Result}
     (hev : r.events = []) :
     RjIsa.Step.Cdna5.finish s0 size t r =
       .done { Step.raiseAluCauses t 0 with pc := t.pc + size }
-        { step := Step.runnable { Step.raiseAluCauses t 0 with pc := t.pc + size } } r.allow := by
+        { writes := r.writes, step := Step.runnable { Step.raiseAluCauses t 0 with pc := t.pc + size } } r.allow := by
   have ha : Step.afterBody t r = Step.raiseAluCauses t 0 := by
     simp only [Step.afterBody, hc, hev]; rfl
   unfold RjIsa.Step.Cdna5.finish
@@ -282,7 +282,7 @@ theorem issue_alu {w : Array (BitVec 32)} {s : WaveState c} {d : Decode.Cdna5.De
     (hpc : ∀ x ∈ writeSet r.writes, ¬ PcLoc x)
     (hiss : Step.issuable (issuePost s r.writes n) = true) :
     RjIsa.Step.Cdna5.issueWords c w s table =
-      .done (issuePost s r.writes n) { step := Step.runnable (issuePost s r.writes n) } r.allow := by
+      .done (issuePost s r.writes n) { writes := r.writes, step := Step.runnable (issuePost s r.writes n) } r.allow := by
   have hwf : RjIsa.Step.Cdna5.wrongFamily c = none := by
     simp [RjIsa.Step.Cdna5.wrongFamily, hfam]
   have hrun : runBody (RjIsa.Step.Cdna5.lockedBody f (RjIsa.Step.Cdna5.instOfDecoded d)

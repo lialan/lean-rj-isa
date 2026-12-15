@@ -1,6 +1,8 @@
 {
  "format": 1,
  "generated_by": "tools/isarec/mem_verdicts.py",
+ "corpus_identity": "f258fd2e725cd3c5b83319111ba6479a",
+ "results_identity": "5b3741e05b0db47b265299ee136e5089",
  "records": 8373,
  "mem_classes": [
   180,

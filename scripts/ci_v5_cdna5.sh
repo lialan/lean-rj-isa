@@ -37,3 +37,6 @@ python3 -I tools/v6_report.py --arch cdna5 --check-kernels "$tmp/kernels"
 
 step "gfx1250 V6 report (v6_report.py --arch cdna5 --check)"
 python3 -I tools/v6_report.py --arch cdna5 --check
+
+step "V6 rejects inconsistent replay evidence and incomplete instruction lists"
+python3 -I tools/test_v6_evidence.py

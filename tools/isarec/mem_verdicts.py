@@ -47,9 +47,15 @@ def load(paths):
     outcomes = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
     gaps = collections.defaultdict(collections.Counter)
     forms, failures, records = set(), 0, 0
+    identity = None
     for p in paths:
         with open(p) as f:
             r = json.load(f)
+        ids = {k: r.get(k) for k in ('corpus_identity', 'results_identity')}
+        if not all(isinstance(v, str) and v for v in ids.values()) or (
+                identity is not None and ids != identity):
+            sys.exit(f'{p}: missing or inconsistent memory replay identity')
+        identity = ids
         failures += r['failures']
         records += r['records']
         forms |= set(r.get('mem_classes', []))
@@ -60,7 +66,7 @@ def load(paths):
             outcomes[int(c)][rest].update(v)
         for c, v in r.get('gaps', {}).items():
             gaps[int(c)].update(v)
-    return classes, outcomes, gaps, forms, failures, records
+    return classes, outcomes, gaps, forms, failures, records, identity
 
 
 def decided(gaps):
@@ -95,7 +101,7 @@ def main():
     ap.add_argument('--write')
     ap.add_argument('--expect')
     a = ap.parse_args()
-    classes, outcomes, gaps, forms, failures, records = load(a.results)
+    classes, outcomes, gaps, forms, failures, records, identity = load(a.results)
     totals = collections.Counter()
     for v in classes.values():
         totals.update(v)
@@ -131,9 +137,9 @@ def main():
                 bad.append(f'class {c} does not pass at the {b} boundary in {a.expect}')
     for b in bad:
         print('mem_verdicts:', b)
-    if a.write:
+    if a.write and not bad:
         head = json.dumps({'format': 1, 'generated_by': 'tools/isarec/mem_verdicts.py',
-                           'records': records, 'mem_classes': sorted(forms)}, indent=1)
+                           **identity, 'records': records, 'mem_classes': sorted(forms)}, indent=1)
         rows = ',\n'.join(
             f'  "{c}": ' + json.dumps({'callback': status(v, 'callback'),
                                        'issue': status(v, 'issue'),

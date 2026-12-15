@@ -461,16 +461,29 @@ def auto_theorems5(root):
         st = status.get(mod, {})
         if st.get("status") != "PROVED" or st.get("kind") in ("mem", "undef"):
             continue
-        forms = st.get("forms") or {}
-        side = lambda s: [(c, E) for c, _ in forms.get(s, [])]  # noqa: E731
-        two = any(n == 2 for s in ("old", "new") for _, n in forms.get(s, []))
+        forms = st.get("forms")
+        if (not isinstance(forms, dict) or set(forms) != {"old", "new"}
+                or any(not isinstance(xs, list) or not xs for xs in forms.values())
+                or any(not isinstance(pair, list) or len(pair) != 2
+                       or any(type(n) is not int or n < 0 for n in pair)
+                       for xs in forms.values() for pair in xs)):
+            sys.exit(f"v6_report: {mod}: missing or malformed instruction forms")
+        side = lambda s: [(c, E) for c, _ in forms[s]]  # noqa: E731
+        two = any(n == 2 for xs in forms.values() for _, n in xs)
         path, ns = AUTO5 + mod + ".lean", "RjIsa.Logic.Export.Cdna5.Auto." + mod
+        with open(os.path.join(root, path)) as f:
+            goal = re.search(r"^import (RjIsa\.Logic\.Export\.Cdna5\.(?:Auto\.)?Gen\."
+                             + re.escape(mod) + r")$", f.read(), re.M)
+        if not goal:
+            sys.exit(f"v6_report: {path}: missing generated goal import")
         title = e.get("title", mod)
         for name, level, mpaths in (("equiv", "issue", ()),
                                     ("machine", "machine", LIFT + (("two-dword",) if two else ()))):
             t = thm(path, f"{ns}.{name}", e.get("pr"), title, side("old"), side("new"), level,
                     mpaths=mpaths)
             t["auto"] = mod
+            if level == "issue":
+                t["goal"], t["forms"] = goal.group(1), forms
             out.append(t)
     return out
 
@@ -696,12 +709,8 @@ def load_o2(root, results_path):
             res = json.load(f)
     else:
         res = replay_o2(root, gen, m)
-    if res.get("results_identity") != m.get("results_identity"):
-        bad.append(f"results identity {res.get('results_identity')} is not the manifest's")
-    if res.get("records") != len(records) or res.get("problems"):
-        bad.append(f"the replay covers {res.get('records')} of {len(records)} records "
-                   f"({len(res.get('problems') or [])} problems)")
-    fail = set(res.get("fail", []))
+    bad += gen.result_problems("cdna4", m, records, res)
+    fail = set() if bad else set(res["fail"])
     passing = [] if bad else [r for r in records if r.get("control") not in fail]
     return {"passing": passing, "records": len(records), "fail": sorted(fail),
             "corpus": m.get("corpus_identity"), "problems": bad}
@@ -748,6 +757,8 @@ def load_o2_5(root, results_path):
                 bad.append(f"gen.py --arch cdna5 check-results: {(p.stderr or p.stdout).strip()}")
             with open(res_path) as f:
                 res = json.load(f)
+    if bad:
+        res = {}
     regions = res.get("regions", {})
     held = {k: v for k, v in sorted(regions.items()) if set(v) != {"pass"}}
     passing = [] if bad else [r for r in records
@@ -813,17 +824,47 @@ def lean_module(path):
     return path[:-len(".lean")].replace("/", ".")
 
 
+def check_forms_source(res):
+    """Check the ordered classes and lengths against the imported goal constants in Lean."""
+    checks = []
+    for t in res:
+        if "forms" not in t:
+            continue
+        for side, pairs in t["forms"].items():
+            expected = str([tuple(pair) for pair in pairs])
+            checks.append(f'#guard matchesForms {t["goal"]}.{side}Code {expected}\n')
+    if not checks:
+        return ""
+    return """
+open RjIsa.Decode.Cdna5
+
+def matchesForms (code : Array (BitVec 32)) (forms : List (Nat × Nat)) : Bool := Id.run do
+  let mut i := 0
+  for (cls, words) in forms do
+    if i >= code.size then return false
+    let window := code.extract i code.size ++ Array.replicate 4 0xbf800000
+    let .ok (d, _) := decodeWindow gfx1250Features window | return false
+    if d.cls != cls || d.size != 4 * words then return false
+    i := i + words
+  return i == code.size
+
+""" + "".join(checks)
+
+
 def load_axioms(root, res):
     mods = sorted({lean_module(t["path"]) for t in res})
     subprocess.run(["lake", "build"] + mods, cwd=root, check=True, stdout=subprocess.DEVNULL)
     src = "".join(f"import {m}\n" for m in mods)
+    src += check_forms_source(res)
     src += "".join(f"#print axioms {t['thm']}\n" for t in res)
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, "V6Axioms.lean")
         with open(p, "w") as f:
             f.write(src)
-        out = subprocess.run(["lake", "env", "lean", p], cwd=root, capture_output=True,
-                             text=True).stdout
+        proc = subprocess.run(["lake", "env", "lean", p], cwd=root, capture_output=True, text=True)
+        if proc.returncode:
+            sys.exit(f"v6_report: Lean form or axiom check failed\n{proc.stdout}{proc.stderr}")
+        out = proc.stdout
     ax = {}
     for m in re.finditer(r"'([\w.]+)' depends on axioms: \[(.*?)\]", out, re.S):
         ax[m.group(1)] = [a.strip() for a in m.group(2).split(",")]

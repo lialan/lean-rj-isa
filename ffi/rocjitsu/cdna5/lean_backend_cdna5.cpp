@@ -1323,13 +1323,13 @@ Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &
     }
   };
   auto word = [&](uint8_t kind, uint32_t index, uint32_t lane, bool touched,
-                  const std::string &loc, uint32_t p, uint32_t l, uint32_t n) {
+                  const std::string &loc, uint32_t p, uint32_t l, uint32_t n, const auto &bank) {
     if (l == n) {
       return;
     }
     if (touched && !r.allowances.empty()) {
       const wire::Allowance *a = allowance_of(r, kind, index, lane);
-      if (a && wire::allowed(*a, n)) {
+      if (a && wire::allowed_in_bank(r, *a, bank, wire::is_vector(kind) ? lanes : 1)) {
         ++d.allowed;
         return;
       }
@@ -1338,7 +1338,7 @@ Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &
   };
   for (size_t i = 0; i < want.sgpr.size(); ++i) {
     word(wire::kSgpr, static_cast<uint32_t>(i), 0, ts[i], "s" + std::to_string(i), pre.sgpr[i],
-         want.sgpr[i], post.sgpr[i]);
+         want.sgpr[i], post.sgpr[i], post.sgpr);
   }
   for (size_t i = 0; i < want.vgpr.size() && i < post.vgpr.size(); ++i) {
     if (want.vgpr[i] == post.vgpr[i]) {
@@ -1346,7 +1346,7 @@ Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &
     }
     word(wire::kVgpr, static_cast<uint32_t>(i / lanes), static_cast<uint32_t>(i % lanes), tv[i],
          "v" + std::to_string(i / lanes) + "[" + std::to_string(i % lanes) + "]", pre.vgpr[i],
-         want.vgpr[i], post.vgpr[i]);
+         want.vgpr[i], post.vgpr[i], post.vgpr);
   }
   if (want.vgpr.size() != post.vgpr.size()) {
     d.add("unexpected", "VGPR count", pre.vgpr.size() / lanes, want.vgpr.size() / lanes,
@@ -1361,7 +1361,7 @@ Diff compare(const wire::RequestHeader &h, const Snapshot &pre, const Snapshot &
   cmp(w(wire::kTrapsts), "trapsts", pre.trapsts, want.trapsts, post.trapsts);
   for (uint32_t i = 0; i < 16; ++i) {
     word(wire::kTtmp, i, 0, w(wire::kTtmp), "ttmp" + std::to_string(i), pre.ttmp[i], want.ttmp[i],
-         post.ttmp[i]);
+         post.ttmp[i], post.ttmp);
   }
   want.causes = pre.causes | r.causes;
   cmp(r.causes != 0, "pending_alu_causes", pre.causes, want.causes, post.causes);

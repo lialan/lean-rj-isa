@@ -359,7 +359,9 @@ def publish (c : WaveConfig) (name : String) (out : MirrorOut) (dst count : Nat)
       let cells := resultCells c wm dst count
       return { writes := pre ++ cells.map fun (r, l) => Write.word (.vgpr (dst + r) l) (outRegLane v r l)
                allow := cells.filterMap fun (r, l) =>
-                 if wordFreeNaN v r l then some { cell := .vgpr (dst + r) l, ok := regLaneOk v r l }
+                 if wordFreeNaN v r l then
+                   some { cell := .vgpr (dst + r) l, ok := regLaneOk v r l,
+                          wire := nanSetOfV out v r l }
                  else none }
 
 /-! ## The execution helpers -/

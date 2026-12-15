@@ -50,7 +50,7 @@ theorem issue_alu_pc {w : Array (BitVec 32)} {s : WaveState c} {d : Decode.Cdna5
     RjIsa.Step.Cdna5.issueWords c w s table =
       .done { issuePost s r.writes n with
           pc := (applyWrites (issuePre s) r.writes).pc + BitVec.ofNat 64 (4 * n) }
-        { step := Step.runnable { issuePost s r.writes n with
+        { writes := r.writes, step := Step.runnable { issuePost s r.writes n with
           pc := (applyWrites (issuePre s) r.writes).pc + BitVec.ofNat 64 (4 * n) } } r.allow := by
   have hwf : RjIsa.Step.Cdna5.wrongFamily c = none := by
     simp [RjIsa.Step.Cdna5.wrongFamily, hfam]

@@ -550,12 +550,13 @@ The group is the lane's slice of the output operand (`RjIsa.Exec.NanSet`, built 
 split into `count = 32n / width` elements of the format (element 0 lowest). Formats
 (`RjIsaFfi.Exec.formatCode`, `RjArith.ElemFormat` order): 0 f16, 1 bf16, 2 f32, 3 f64, 4 fp8
 E4M3, 5 bf8 E5M2, 6 fp8 E4M3 FNUZ, 7 bf8 E5M2 FNUZ, 8 fp6, 9 fp4, 10 int (width 16, 16, 32, 64,
-8, 8, 8, 8, 6, 4, 32). A native word `w` is **allowed** (`wire::allowed`, `NanSet.ok`) when,
-with `w` in place of word `pos`, every element either equals the representative's or is free
+8, 8, 8, 8, 6, 4, 32). A native group is **allowed** (`wire::allowed`, `NanSet.groupOk`) when
+every element either equals the representative's or is free
 and a NaN in both (the format's `isNaN`: f16/bf16/f32/f64 exponent all ones and a non-zero
 mantissa, E4M3 `0x7f/0xff`, E5M2 exponent all ones and a non-zero mantissa, FNUZ `0x80`; fp6,
-fp4 and int have none), and the bits above the last element are equal. This is the per-cell form
-of `OutOperand.laneAllowed`: the other words of the group are taken at their representatives.
+fp4 and int have none), and the bits above the last element are equal. All written words of one lane are checked together, including both halves of an F64.
+Unwritten positions retain their representatives in the group and are checked exactly against
+the pre-state by the shadow comparator.
 
 Lean sends only allowances that admit another value (`NanSet.nontrivial`); each must name a word
 the reply writes. An allowance whose data form is missing, disagrees with its predicate on probe

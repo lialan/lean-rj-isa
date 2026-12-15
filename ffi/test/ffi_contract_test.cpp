@@ -770,9 +770,9 @@ void test_v2_effects() {
       if (a.kind == wire::kVgpr && a.index == 2 && a.lane == l) {
         const uint32_t rep_word = r.writes[0].values[l];
         lanes_ok += a.format == wire::kF32 && a.reps.size() == 1 && a.reps[0] == rep_word &&
-                    a.free == 1 && wire::allowed(a, rep_word) && wire::allowed(a, 0x7fc00000u) &&
-                    wire::allowed(a, 0xffbfffffu) && !wire::allowed(a, 0x7f800000u) &&
-                    !wire::allowed(a, kOne);
+                    a.free == 1 && wire::allowed(a, {rep_word}) && wire::allowed(a, {0x7fc00000u}) &&
+                    wire::allowed(a, {0xffbfffffu}) && !wire::allowed(a, {0x7f800000u}) &&
+                    !wire::allowed(a, {kOne});
       }
     }
   }
@@ -1057,8 +1057,7 @@ void test_v3_events() {
   }
 }
 
-// wire::allowed: the native word, put in place of the representative's, must keep every element
-// equal or turn a free NaN into another NaN.
+// Every element of the observed group must stay equal or change from a free NaN to a NaN.
 void test_allowed() {
   auto A = [](uint8_t fmt, std::vector<uint32_t> reps, uint8_t pos, uint64_t free) {
     wire::Allowance a;
@@ -1096,9 +1095,31 @@ void test_allowed() {
       {"bf16 NaN", A(wire::kBf16, {0x7fc1u}, 0, 1), 0xff81u, true},
       {"int: no NaN", A(wire::kInt, {5u}, 0, 0), 6u, false},
   };
+  wire::Reply r;
+  wire::Write w;
+  w.kind = wire::kVgpr;
+  w.index = 1;
+  w.width = 2;
+  w.lane_mask = 2;
+  r.writes.push_back(w);
+  for (uint8_t pos : {0, 1}) {
+    auto a = A(wire::kF64, {0x12345678u, 0x7ff80000u}, pos, 1);
+    a.index = 1 + pos;
+    a.lane = 1;
+    std::vector<uint32_t> bank = {0, 0, 0, 0, 0, 0x7ff00000u};
+    check(!wire::allowed_in_bank(r, a, bank, 2), "F64: both words changed to infinity");
+    a.reps[0] = 0;
+    bank[3] = 1;
+    check(wire::allowed_in_bank(r, a, bank, 2), "F64: payload moved to low word");
+    check(!wire::allowed(a, {1}), "F64: missing high word");
+    bank.pop_back();
+    check(!wire::allowed_in_bank(r, a, bank, 2), "F64: written high word outside bank");
+  }
   int bad = 0;
   for (const Case &c : cases) {
-    const bool got = wire::allowed(c.a, c.observed);
+    auto out = c.a.reps;
+    out[c.a.pos] = c.observed;
+    const bool got = wire::allowed(c.a, out);
     check(got == c.want, std::string("allowed: ") + c.what);
     bad += got != c.want;
   }
@@ -1121,7 +1142,7 @@ void test_nanflip() {
         "nanflip served: " + why + r.detail);
   size_t ok = 0;
   for (const auto &a : r.allowances) {
-    ok += a.kind == wire::kVgpr && a.index == 1 && a.lane % 2 == 0 && wire::allowed(a, src(a.lane)) &&
+    ok += a.kind == wire::kVgpr && a.index == 1 && a.lane % 2 == 0 && wire::allowed(a, {src(a.lane)}) &&
           r.writes[0].values[a.lane] == (src(a.lane) ^ 0x80000000u);
   }
   check(r.allowances.size() == 32 && ok == 32,
@@ -1289,7 +1310,7 @@ void test_replies() {
     Reply r;
     const auto b = good_reply().bytes();
     check(wire::parse_reply(b.data(), b.size(), 7, 64, r, why) && r.allowances.size() == 1 &&
-              wire::allowed(r.allowances[0], 0xffc00000u) && !wire::allowed(r.allowances[0], 0u),
+              wire::allowed(r.allowances[0], {0xffc00000u}) && !wire::allowed(r.allowances[0], {0u}),
           "the synthetic allowance parses and admits another NaN");
   }
   // Events parse and commit after the writes, in reply order; a memory request makes lean mode run

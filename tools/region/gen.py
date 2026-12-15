@@ -10,14 +10,17 @@
 
 cdna4 (gfx950, wave64) is tools/region/gen_cdna4.py: the generator this file was before the cdna5
 corpus, byte for byte, with the same commands, files and identity. Its identity hashes
-gen_cdna4.py (so the committed cdna4 manifests, records and fixtures are unchanged); this file only
-routes and is in neither architecture's identity. cdna5 (gfx1250, wave32) is
+gen_cdna4.py (so the committed cdna4 manifests, records and fixtures are unchanged); this file routes
+commands and checks replay counts outside both generator identities. cdna5 (gfx1250, wave32) is
 tools/region/gen_cdna5.py.
 
 Imported as a module (tools/v6_report.py), this file is the cdna4 generator: it exposes
 gen_cdna4's names, with GENERATOR = tools/region/gen_cdna4.py.
 """
 
+import argparse
+import collections
+import gzip
 import importlib.util
 import json
 import os
@@ -77,6 +80,67 @@ def same_cdna4(fixtures):
           f"({m['totals']['records']} records) re-record byte for byte ({man})")
 
 
+def result_problems(arch, m, records, r):
+    """Reconcile replay counts with the controls in the manifest's shards."""
+    if not isinstance(r, dict) or any(r.get(k) != m[k] for k in
+                                     ("results_identity", "corpus_identity")):
+        return ["replay identity differs from manifest"]
+    verdicts = ["pass"] if arch == "cdna4" else ["pass", "pending", "decided_gaps"]
+    fields = verdicts + (["records"] if arch == "cdna4" else ["records", "pending_steps"])
+    if any(type(r.get(k)) is not int or r[k] < 0 for k in fields):
+        return ["missing or invalid replay counts"]
+    sizes = collections.Counter(x["region"] for x in records)
+    outcomes = collections.Counter(x["outcome"] for x in records)
+    controls = {x["control"]: x["region"] for x in records}
+    if (len(controls) != len(records) or r["records"] != len(records)
+            or r["records"] != m["totals"]["records"] or r.get("problems") != []
+            or r.get("outcomes") != dict(outcomes)
+            or any(type(n) is not int for n in r["outcomes"].values())):
+        return ["replay records, outcomes or problems disagree with corpus"]
+    fail = r.get("fail")
+    if (not isinstance(fail, list) or any(not isinstance(x, str) or x not in controls for x in fail)
+            or len(set(fail)) != len(fail)):
+        return ["missing or invalid failing controls"]
+    failures = collections.Counter(controls[x] for x in fail)
+    regions = r.get("regions")
+    if not isinstance(regions, dict) or set(regions) != set(sizes):
+        return ["replay regions differ from corpus"]
+    totals = collections.Counter()
+    for region, counts in regions.items():
+        if (not isinstance(counts, dict) or any(type(n) is not int or n <= 0 for n in counts.values())
+                or sum(counts.values()) != sizes[region]):
+            return [f"{region}: inconsistent replay counts"]
+        for tag, n in counts.items():
+            if tag in ("error", "fail", "gap"):
+                failures[region] -= n
+            elif tag == "pass":
+                totals["pass"] += n
+            elif arch == "cdna5" and tag == "gap-decided":
+                totals["decided_gaps"] += n
+            elif arch == "cdna5" and tag.startswith("pending: "):
+                totals["pending"] += n
+            else:
+                return [f"{region}: unknown replay verdict {tag}"]
+    if any(failures.values()) or any(totals[k] != r[k] for k in verdicts):
+        return ["regional verdicts disagree with failing controls or global totals"]
+    return []
+
+
+def check_results(mod, arch, fixtures, results):
+    rec_dir, man = mod.paths(fixtures)
+    with open(os.path.join(mod.REPO, man)) as f:
+        m = json.load(f)
+    records = []
+    for shard in m["shards"]:
+        with gzip.open(os.path.join(mod.REPO, rec_dir, shard["path"]), "rt") as f:
+            records.extend(json.loads(line) for line in f if line.strip())
+    with open(results) as f:
+        bad = result_problems(arch, m, records, json.load(f))
+    if bad:
+        mod.die("; ".join(bad))
+    mod.cmd_check_results(mod.REPO, fixtures, results)
+
+
 def main():
     argv = sys.argv[1:]
     arch = "cdna4"
@@ -102,6 +166,12 @@ def main():
         same_cdna4(rest[1:] == ["--fixtures"])
         return
     mod = _cdna4 if arch == "cdna4" else load(arch)
+    if rest[:1] == ["check-results"]:
+        ap = argparse.ArgumentParser()
+        ap.add_argument("results")
+        ap.add_argument("--fixtures", action="store_true")
+        args = ap.parse_args(rest[1:])
+        return check_results(mod, arch, args.fixtures, args.results)
     sys.argv = [sys.argv[0]] + rest
     mod.main()
 

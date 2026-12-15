@@ -39,8 +39,8 @@ structure Gap where
 the written word is word `pos` of a group of `reps.size` words (word 0 lowest) whose bits hold
 whole elements of `fmt`; element `e` may be any NaN of `fmt` when `free e` holds and the
 representative's element is a NaN; every other element and the bits above the last whole
-element are exact. With the group's other words at their representatives this is
-`RjArith.OutOperand.laneAllowed` for one lane (`NanSet.ok`). -/
+element are exact. On the complete observed group this is
+`RjArith.OutOperand.laneAllowed` for one lane (`NanSet.groupOk`). -/
 structure NanSet where
   fmt : RjArith.ElemFormat
   /-- The representative words of the group, word 0 lowest. -/
@@ -62,14 +62,19 @@ def count (s : NanSet) : Nat := 32 * s.reps.size / s.fmt.width
 def elem (s : NanSet) (b : Nat) (e : Nat) : BitVec s.fmt.width :=
   BitVec.ofNat s.fmt.width (b >>> (e * s.fmt.width))
 
-/-- An observed value of the written word is allowed: the group with that word replaced passes
-`RjArith.elemAllowed` in every whole element, and the bits above them are equal. -/
-def ok (s : NanSet) (w : BitVec 32) : Bool :=
+/-- Check all observed words together, including elements spanning word boundaries. -/
+def groupOk (s : NanSet) (ws : Array (BitVec 32)) : Bool :=
   let rep := bits s.reps
-  let out := bits (s.reps.set! s.pos w)
-  (List.range s.count).all (fun e => RjArith.elemAllowed s.fmt (s.free e) (s.elem rep e)
+  let out := bits ws
+  ws.size == s.reps.size &&
+    (List.range s.count).all (fun e => RjArith.elemAllowed s.fmt (s.free e) (s.elem rep e)
       (s.elem out e)) &&
     rep >>> (s.count * s.fmt.width) == out >>> (s.count * s.fmt.width)
+
+/-- Single substitution for checking a descriptor against the body. Comparators must use
+`groupOk` when multiple words can differ. -/
+def ok (s : NanSet) (w : BitVec 32) : Bool :=
+  s.groupOk (s.reps.set! s.pos w)
 
 /-- The set has a value other than the representative: a free element whose representative is a
 NaN. -/
@@ -86,6 +91,10 @@ structure Allow where
   cell : Cell
   ok : BitVec 32 → Bool
   wire : Option NanSet := none
+  /-- Bits still owned by this write at the end of a sequence. -/
+  mask : BitVec 32 := BitVec.allOnes 32
+  /-- Issue step, to distinguish overlapping groups in a sequence. -/
+  writer : Nat := 0
 
 /-- What a body produces when it runs. -/
 structure Result where
@@ -153,6 +162,8 @@ structure Effects where
   events : List Event := []
   /-- The memory request the callback handed over (`Result.mem`). -/
   mem : Option Mem.MemRequest := none
+  /-- The CDNA5 issue body's actual writes for tracking sequence allowances. -/
+  writes : List Write := []
   deriving Repr, DecidableEq
 
 /-- The outcome of one boundary: the post-state with its effects and allowances, or a gap. -/

@@ -874,13 +874,12 @@ inline uint32_t allowance_elems(const Allowance &a) {
   return w ? static_cast<uint32_t>(32 * a.reps.size() / w) : 0;
 }
 
-// Whether an observed word is in an allowance's set (RjIsa.Exec.NanSet.ok): the group with the
-// observed word at `pos` passes RjArith.elemAllowed in every whole element, and the bits above
-// the last whole element equal the representative's.
-inline bool allowed(const Allowance &a, uint32_t observed) {
+// Compare the observed group as whole elements (RjIsa.Exec.NanSet.groupOk).
+inline bool allowed(const Allowance &a, const std::vector<uint32_t> &out) {
+  if (out.size() != a.reps.size()) {
+    return false;
+  }
   const uint32_t w = format_width(a.format), count = allowance_elems(a);
-  std::vector<uint32_t> out = a.reps;
-  out[a.pos] = observed;
   for (uint32_t e = 0; e < count; ++e) {
     const uint64_t r = group_bits(a.reps, e * w, w), o = group_bits(out, e * w, w);
     if (o != r && !((a.free >> e & 1) && format_is_nan(a.format, r) && format_is_nan(a.format, o))) {
@@ -906,6 +905,26 @@ inline bool writes_word(const Reply &r, uint8_t kind, uint32_t index, uint32_t l
     }
   }
   return false;
+}
+
+// Read all written words of this output from the same lane of the native snapshot.
+template <class Bank>
+inline bool allowed_in_bank(const Reply &r, const Allowance &a, const Bank &bank, size_t stride) {
+  if (a.index < a.pos) {
+    return false;
+  }
+  auto out = a.reps;
+  for (size_t pos = 0; pos < out.size(); ++pos) {
+    const uint32_t index = a.index - a.pos + pos;
+    if (writes_word(r, a.kind, index, a.lane)) {
+      const size_t i = index * stride + a.lane;
+      if (i >= std::size(bank)) {
+        return false;
+      }
+      out[pos] = bank[i];
+    }
+  }
+  return allowed(a, out);
 }
 
 // The wire version of a Level B reply (bytes 4-5 after the magic), or 0 when `p` is not one.

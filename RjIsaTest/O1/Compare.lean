@@ -66,14 +66,42 @@ instead of `EXEC & vgpr_write_mask`. Test-only; the production table never sets 
 def seededExecutor : ExecFn :=
   leanExecutor (Exec.Table.formsWith (some fun _ => BitVec.allOnes 64))
 
-/-- `(class, mode, replay allowances, cell, recorded word, replayed word)`: may this differing
+/-- `(class, mode, replay allowances, cell, recorded state reader, replayed word)`: may this differing
 VGPR word compare equal? -/
-abbrev NanHook := Nat → Nat → List Exec.Allow → Cell → BitVec 32 → BitVec 32 → Bool
+abbrev NanHook := Nat → Nat → List Exec.Allow → Cell → (Cell → BitVec 32) → BitVec 32 → Bool
 
 def noNanAllowance : NanHook := fun _ _ _ _ _ _ => false
 
-/-- The recorded word is in the allowed set of the replay's arithmetic result at that cell. -/
-def mirrorAllowance : NanHook := fun _ _ allow x w _ => allow.any fun a => a.cell == x && a.ok w
+/-- Observe every surviving word of the same output and lane together. Unpublished bits and
+bits replaced by later instructions retain the representative in this writer's group. -/
+def groupAllowed (allow : List Exec.Allow) (a : Exec.Allow) (s : Exec.NanSet)
+    (read : Cell → BitVec 32) : Bool := Id.run do
+  let .vgpr r l := a.cell | return false
+  if r < s.pos then return false
+  let mut ws := s.reps
+  for b in allow do
+    if b.writer != a.writer then continue
+    let some t := b.wire | continue
+    if b.cell != .vgpr (r - s.pos + t.pos) l || t.pos >= ws.size then continue
+    let rep := s.reps.getD t.pos 0
+    ws := ws.set! t.pos ((rep &&& ~~~b.mask) ||| (read b.cell &&& b.mask))
+  return s.groupOk ws
+
+/-- Every changed bit must belong to a surviving write, and each such writer must admit the
+observation. Single-word transforms such as SDWA have their own projection predicate. -/
+def mirrorAllowance : NanHook := fun _ _ allow x read g => Id.run do
+  let w := read x
+  let mut diff := w ^^^ g
+  for a in allow do
+    if a.cell != x || diff &&& a.mask == 0 then continue
+    match a.wire with
+    | some s =>
+      if s.reps.size > 1 then
+        unless groupAllowed allow a s read do return false
+      else unless a.ok w do return false
+    | none => unless a.ok w do return false
+    diff := diff &&& ~~~a.mask
+  return diff == 0
 
 inductive Verdict where
   | pass
@@ -107,7 +135,7 @@ def compareStates (cmp : Comparator) (hook : NanHook) (r : Rec) (allow : List Ex
     for l in [0:c.vgprLanes] do
       let w := want.readCell (.vgpr reg l)
       let g := got.readCell (.vgpr reg l)
-      if w != g && !(allowNan && hook r.cls r.mode allow (.vgpr reg l) w g) then
+      if w != g && !(allowNan && hook r.cls r.mode allow (.vgpr reg l) want.readCell g) then
         return some s!"v{reg} lane {l}: want {hex32 w} got {hex32 g}"
   return none
 
@@ -167,5 +195,19 @@ def verdict (cmp : Comparator) (hook : NanHook) (exec? : Option ExecFn) (r : Rec
         match compareEffects r fx got with
         | some d => .fail d
         | none => .pass
+
+-- Both words change. The combined fraction, not either single substitution, determines NaN.
+private def checkF64 (lo observed : BitVec 32) : Bool :=
+  let group : Exec.NanSet := { fmt := .f64, reps := #[lo, 0x7ff80000], pos := 0,
+                               free := fun _ => true }
+  let allow := [0, 1].map fun i =>
+    let set := { group with pos := i }
+    ({ cell := .vgpr i 0, wire := some set, ok := set.ok } : Exec.Allow)
+  let read := fun x => if x == Cell.vgpr 0 0 then observed else 0x7ff00000
+  mirrorAllowance 0 0 allow (.vgpr 0 0) read lo &&
+    mirrorAllowance 0 0 allow (.vgpr 1 0) read 0x7ff80000
+
+#guard !checkF64 0x12345678 0
+#guard checkF64 0 1
 
 end RjIsaTest.O1

@@ -58,7 +58,7 @@ theorem issue_body {table : Nat → Option Cdna5.Form} {w : Array (BitVec 32)} {
     (hpc : ∀ x ∈ writeSet r.writes, ¬ PcLoc x)
     (hiss : RjIsa.Step.issuable (issuePost s r.writes n) = true) :
     RjIsa.Step.Cdna5.issueWords c w s table =
-      .done (issuePost s r.writes n) { step := RjIsa.Step.runnable (issuePost s r.writes n) }
+      .done (issuePost s r.writes n) { writes := r.writes, step := RjIsa.Step.runnable (issuePost s r.writes n) }
         r.allow := by
   have hwf : RjIsa.Step.Cdna5.wrongFamily c = none := by
     simp [RjIsa.Step.Cdna5.wrongFamily, hfam]
@@ -126,7 +126,7 @@ theorem issue_full {table : Nat → Option Cdna5.Form} {w : Array (BitVec 32)} {
     (hh : t.isHalted = false) (hpend : t.trap.pendingAluCauses = 0)
     (hin : t.trap.inTrapHandler = s.trap.inTrapHandler) (hpc : t.pc = s.pc) :
     RjIsa.Step.Cdna5.issueWords c w s table =
-      .done (fullPost s t n) { step := RjIsa.Step.runnable (fullPost s t n) } r.allow := by
+      .done (fullPost s t n) { writes := r.writes, step := RjIsa.Step.runnable (fullPost s t n) } r.allow := by
   have hwf : RjIsa.Step.Cdna5.wrongFamily c = none := by
     simp [RjIsa.Step.Cdna5.wrongFamily, hfam]
   have hsz' : BitVec.ofNat 64 (4 * (RjIsa.Step.Cdna5.instOfDecoded d).words.size) =
