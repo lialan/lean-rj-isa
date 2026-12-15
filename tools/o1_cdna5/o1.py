@@ -47,6 +47,12 @@ carry the full corpus identity, so a regenerated corpus makes it stale (run `o1.
 oracle/isarec/records_mem_cdna5 as above; --record needs a private $ISAREC_MEM_CDNA5_BUILD) and
 its fixtures.
 
+After a corpus or comparison change, run both `run --corpus full --update-evidence`
+and `run --corpus mem --update-evidence` to refresh the trusted replay digests.
+Only a checked, unfiltered replay using family policies can produce these. Review
+them together with the regenerated evidence files. Offline checks (including V6)
+trust those digests and do not require the external records.
+
 Evidence rows (one per cell: class, path, mode, oracle boundary
 O1:callback|issue|sequence|deferred|tensor; control case `corpus`, on the memory corpus
 `memory-corpus`) carry the native outcomes, coverage {corpus, corpus_kind, budget}, the
@@ -500,7 +506,7 @@ def decided(cfg, reason):
 def classify(res, cfg, key):
     """(status, decided gap -> records, open gap reason -> records, counts) of a cell."""
     cls, boundary, mode, p = key
-    v = cells(res)[key]
+    v = res['forms'][f'{cls} {boundary} m{mode} {p}']
     reasons = res.get('cell_gaps', {}).get(f'{cls} {boundary} m{mode} {p}', {})
     dec, opn = collections.Counter(), collections.Counter()
     for reason, n in reasons.items():
@@ -706,14 +712,49 @@ CONFIG_KEYS = {'proof_status', 'proof_status_classes', 'comparison_policy', 'nan
                'decided_gaps'}
 
 
-def check_evidence(fams):
-    """The cdna5 evidence files and configs are well formed: one file per families.json
-    family, canonical lines, rows of that family's classes, valid keys and statuses, no
-    duplicate cell. Rows naming another corpus than the current manifests are reported (stale;
-    tools/isa_status.py does not count them)."""
+MANIFESTS = {'alu': 'o1_manifest.json', 'memory': 'o1_mem_manifest.json'}
+
+
+def replay_digest(kind, rows):
+    """Bind the complete, order-independent cell set to the replay inputs and policy."""
+    manifest = os.path.join(INV, MANIFESTS[kind])
+    comparator = load_json(manifest)['comparator']
+    configs = {fam: config_of(fam) for fam in rows}
+    digest = hashlib.sha256(json.dumps(configs, sort_keys=True).encode())
+    for fam, group in sorted(rows.items()):
+        digest.update(fam.encode())
+        for line in sorted(json.dumps(e, sort_keys=True) for e in group):
+            digest.update((line + '\n').encode())
+    return {'manifest_sha256': sha256_file(manifest),
+            'comparator_sha256': sha256_file(path(comparator['path'])),
+            'evidence_sha256': digest.hexdigest()}
+
+
+def digest_path(kind):
+    return os.path.join(EVIDENCE, f'{kind}_replay.json')
+
+
+def update_evidence_digest(res, fams):
+    kind = res['corpus_kind']
+    man = load_json(os.path.join(INV, MANIFESTS[kind]))
+    if res['records'] != man['totals']['records'] or res['skipped'] or \
+            res['shards'] != sorted(s['path'] for s in man['shards']) or \
+            any(res[k] != man[k] for k in ('corpus_identity', 'results_identity')):
+        sys.exit('o1.py: incomplete or stale replay')
+    rows = {fam: evidence_rows(res, fam, fams) for fam in set(fams.values())}
+    digest = replay_digest(kind, {f: group for f, group in rows.items() if group})
+    with open(digest_path(kind), 'w') as f:
+        json.dump(digest, f, sort_keys=True, indent=2)
+        f.write('\n')
+
+
+def check_evidence(fams, quiet=False):
+    """Validate all CDNA5 evidence, including the exact cells of the checked replays."""
     bad, n, stale = [], 0, 0
-    ident = {'alu': load_json('inventory/isa/cdna5/o1_manifest.json')['corpus_identity'],
-             'memory': load_json('inventory/isa/cdna5/o1_mem_manifest.json')['corpus_identity']}
+    ident = {k: load_json(os.path.join(INV, m))['corpus_identity'] for k, m in MANIFESTS.items()}
+    rows = {k: collections.defaultdict(list) for k in MANIFESTS}
+    if os.path.exists(os.path.join(INV, 'evidence.jsonl')):
+        bad.append('unexpected evidence.jsonl outside the checked family files')
     names = set(fams.values())
     for p in sorted(glob.glob(os.path.join(EVIDENCE, '*.jsonl'))):
         fam = os.path.basename(p)[:-len('.jsonl')].upper()
@@ -746,6 +787,19 @@ def check_evidence(fams):
             if st not in ('passing', 'gap', 'open-gap', 'failing') or \
                     (st == 'gap') != ('gap' in e) or (st == 'open-gap') != ('open_gaps' in e):
                 bad.append(f'{at}: status {st} with fields {sorted(keys & ROW_OPTIONAL)}')
+            if kind in rows:
+                rows[kind][fam].append(e)
+            counts = [e.get(k, 0) for k in ('records', 'failing_records', 'open_gap_records',
+                                           'decided_gap_records')]
+            if any(type(x) is not int or x < 0 for x in counts) or not counts[0] or \
+                    sum(counts[1:]) > counts[0]:
+                bad.append(f'{at}: invalid record counts {counts}')
+            else:
+                total, failures, opened, decided = counts
+                want = 'failing' if failures else 'open-gap' if opened else (
+                    'gap' if decided == total else 'passing')
+                if st != want:
+                    bad.append(f'{at}: {st} contradicts record counts {counts}')
             if e['coverage'].get('corpus') != [ident.get(kind)]:
                 stale += 1
             cell = (e['class_id'], e['path'], e['mode'], e['control_case'], e['oracle_boundary'])
@@ -774,6 +828,11 @@ def check_evidence(fams):
                 bad.append(f'{where}: decided gap {d} needs "match" and "gap": "ID: reason"')
             else:
                 re.compile(d['match'])
+    for kind, group in rows.items():
+        if not os.path.isfile(digest_path(kind)) or load_json(digest_path(kind)) != replay_digest(kind, group):
+            bad.append(f'{kind} evidence differs from the checked full replay')
+    if quiet and not bad:
+        return 0
     for b in bad[:40]:
         print('check-evidence: ' + b)
     print(f'check-evidence: {n} rows, {stale} naming another corpus (stale), {len(bad)} problems')
@@ -859,6 +918,9 @@ def cmd_run(a, fams):
     classes = parse_classes(a.classes)
     if a.family:
         classes = sorted(set(classes or []) | set(family_classes(fams, a.family)))
+    if a.update_evidence and (a.corpus not in ('full', 'mem') or classes is not None or
+                              a.no_check or a.seed or a.nan_allowance):
+        sys.exit('o1.py: --update-evidence needs a checked full or mem replay with family policies')
     if not a.no_build:
         build(spec)
     if not a.no_check:
@@ -890,6 +952,8 @@ def cmd_run(a, fams):
             ok = False
     if res['failures']:
         print(f'FAILED: {res["failures"]} failures (records: {out}/failed.jsonl)')
+    if a.update_evidence and ok and not res['failures']:
+        update_evidence_digest(res, fams)
     return 0 if ok and not res['failures'] else 1
 
 
@@ -948,6 +1012,8 @@ def main():
 
     p = sub.add_parser('run')
     common(p)
+    p.add_argument('--update-evidence', action='store_true',
+                   help='write the evidence digest from a complete checked replay')
     p.add_argument('--corpus', default='full',
                    choices=('full', 'fixtures', 'preserved', 'mem', 'mem-fixtures'))
     p.add_argument('--family', action='append')

@@ -45,3 +45,5 @@ if errors:
     sys.exit(1)
 print(f'logic docs: {names} theorem names resolved; {len(files)} modules imported')
 EOF
+
+lake env lean RjIsaTest/AsyncMode.lean

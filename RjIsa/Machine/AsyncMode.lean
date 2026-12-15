@@ -39,9 +39,9 @@ operations, without the 6-bit storage of `WaitCounters`.
 * `alu`, `issue`, `endpgm`: the operation at `k` issues when its wait holds (`Guard.Holds`):
   `s_wait_<c>` (`Guard.target t`) when every counter whose threshold is below its maximum is at or
   below the threshold; `s_wait_xcnt n` (`Guard.xcnt n`) when XCNT is at most `n`. A request joins
-  `out`, not captured. `s_endpgm` sets `ended`; the index stays.
+  `out`, not captured, after draining XCNT on a scalar/vector group change. `s_endpgm` sets `ended`; the index stays.
 * `capture`: an outstanding request that is not captured reads its sources: it keeps the wave of
-  this point.
+  this point. Vector X requests retire in issue order across load and store classes.
 * `complete`: an outstanding captured request completes when no older outstanding request of its
   order class remains (`InOrder`): its writes on the wave, its bytes on the memory.
 * `idle`: nothing changes (the wave is not scheduled, or it stalls on a wait).
@@ -186,6 +186,25 @@ def Guard.Holds (out : List (Pend c)) : Guard → Prop
   | .target t => ∀ x : Counter, x.target t < x.max → count out x ≤ x.target t
   | .xcnt n => xcount out ≤ n
 
+/-- KM requests use scalar X. The lifted global loads and stores share vector X.
+Switching groups drains the old translations, without requiring data completion.
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_wait_scoreboard.cpp:2356-2371 @ e74d2436 -/
+def SameXGroup (out : List (Pend c)) (r : Req c) : Prop :=
+  ∀ p ∈ out, r.xc = true → p.r.xc = true → p.cap = none →
+    (p.r.ctr = some .km ↔ r.ctr = some .km)
+
+/-- Model capture as release of the source hazard. Vector X retires a prefix, even
+across completion classes. Scalar X does not give this ordering guarantee.
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_wait_scoreboard.cpp:2292-2325 @ e74d2436
+Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_wait_scoreboard.cpp:2327-2354 @ e74d2436 -/
+def XReady (older : List (Pend c)) (r : Req c) : Prop :=
+  r.xc = true → r.ctr ≠ some .km → xcount older = 0
+
+theorem older_x_first (p : Pend c) (r : Req c) (hx : p.r.xc = true) (hc : p.cap = none)
+    (hr : r.xc = true) (hv : r.ctr ≠ some .km) : ¬ XReady [p] r := by
+  intro h
+  simpa [xcount, hx, hc] using h hr hv
+
 /-- No older outstanding request (`older`) is of the order class of `p`. -/
 def InOrder (older : List (Pend c)) (p : Pend c) : Prop :=
   ∀ q ∈ older, p.r.ord = none ∨ q.r.ord ≠ p.r.ord
@@ -229,13 +248,13 @@ inductive Step (P : List (Op c)) : State c → State c → Prop
       Step P ⟨k, s, M, out, false⟩ ⟨k + 1, (f s M).1, (f s M).2, out, false⟩
   | issue {k : Nat} {s : WaveState c} {M : Nat → BitVec 8} {out : List (Pend c)} {g : Guard}
       {r : Req c} {adv : WaveState c → WaveState c} :
-      P[k]? = some ⟨g, .req r adv⟩ → g.Holds out →
+      P[k]? = some ⟨g, .req r adv⟩ → g.Holds out → SameXGroup out r →
       Step P ⟨k, s, M, out, false⟩ ⟨k + 1, adv s, M, out ++ [⟨k, r, s, none⟩], false⟩
   | endpgm {k : Nat} {s : WaveState c} {M : Nat → BitVec 8} {out : List (Pend c)} {g : Guard} :
       P[k]? = some ⟨g, .endpgm⟩ → g.Holds out →
       Step P ⟨k, s, M, out, false⟩ ⟨k, s, M, out, true⟩
   | capture {k : Nat} {s : WaveState c} {M : Nat → BitVec 8} {ended : Bool}
-      (l₁ l₂ : List (Pend c)) (p : Pend c) : p.cap = none →
+      (l₁ l₂ : List (Pend c)) (p : Pend c) : p.cap = none → XReady l₁ p.r →
       Step P ⟨k, s, M, l₁ ++ p :: l₂, ended⟩ ⟨k, s, M, l₁ ++ { p with cap := some s } :: l₂, ended⟩
   | complete {k : Nat} {s : WaveState c} {M : Nat → BitVec 8} {ended : Bool}
       (l₁ l₂ : List (Pend c)) (p : Pend c) (sc : WaveState c) : p.cap = some sc → InOrder l₁ p →
@@ -289,9 +308,9 @@ def rules : List Rule :=
       natural numbers (issued minus retired).",
     .cited ["memory_wait_scoreboard.h:280-283"]⟩,
    ⟨"R-XCNT", "XCNT counts an outstanding XCNT request until its capture point; a completion \
-      implies the capture.",
+      implies the capture. Vector X retires a prefix and group changes drain X.",
     .cited ["compute_unit.cpp:2526-2545", "memory_wait_scoreboard.h:191-193",
-      "memory_wait_scoreboard.cpp:2327-2354"]⟩,
+      "memory_wait_scoreboard.cpp:2327-2354", "memory_wait_scoreboard.cpp:2356-2371"]⟩,
    ⟨"R-CAPTURE", "A request reads its sources (address registers, store data, EXEC) once, at one \
       capture point between its issue and its completion.",
     .assumed ["compute_unit.cpp:2526-2545 (XNACK replay may need the original sources until \
@@ -357,8 +376,9 @@ theorem sync_op {P : List (Op c)} {σ0 : WaveState c × (Nat → BitVec 8)} {k :
   | alu f => exact .step h (.alu ho (holds_nil g))
   | endpgm => cases hend
   | req r adv =>
-    have h1 := Reach.step h (.issue (s := s) (M := M) ho (holds_nil g))
-    have h2 := Reach.step h1 (Step.capture (P := P) [] [] ⟨k, r, s, none⟩ rfl)
+    have h1 := Reach.step h (.issue (s := s) (M := M) ho (holds_nil g)
+      (fun _ h => by cases h))
+    have h2 := Reach.step h1 (Step.capture (P := P) [] [] ⟨k, r, s, none⟩ rfl (fun _ _ => rfl))
     have h3 := Reach.step h2 (Step.complete (P := P) [] [] ⟨k, r, s, some (adv s)⟩ (adv s) rfl
       (fun _ h => by cases h))
     simpa [Op.sync] using h3
@@ -406,7 +426,7 @@ theorem bounds_step {P : List (Op c)} {n : Nat} (hP : Ends P n) {st st' : State 
     · subst hk
       obtain ⟨g', hg⟩ := hP.last
       rw [ho] at hg; cases hg
-  | @issue k s M out g r adv ho _ =>
+  | @issue k s M out g r adv ho _ _ =>
     refine ⟨?_, fun h => by cases h⟩
     rcases Nat.lt_or_eq_of_le hB.kle with hk | hk
     · exact hk
@@ -494,7 +514,7 @@ theorem step_measure {P : List (Op c)} {n : Nat} (hP : Ends P n) {st st' : State
     have := hB.kle
     simp only [measure, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at this ⊢
     omega
-  | capture l₁ l₂ p hp =>
+  | capture l₁ l₂ p hp _ =>
     right; right
     refine ⟨rfl, ?_⟩
     simp only [measure, uncap, List.filter_append, List.filter_cons, hp, Option.isNone_none,
@@ -520,7 +540,7 @@ theorem no_deadlock {P : List (Op c)} {n : Nat} (hP : Ends P n)
   | cons p rest =>
     cases hc : p.cap with
     | none =>
-      refine ⟨_, Step.capture [] rest p hc, fun he => ?_⟩
+      refine ⟨_, Step.capture [] rest p hc (fun _ _ => rfl), fun he => ?_⟩
       have := congrArg (fun st : State c => (st.out.head?).map (·.cap)) he
       simp [hc] at this
     | some sc =>
@@ -537,7 +557,7 @@ theorem no_deadlock {P : List (Op c)} {n : Nat} (hP : Ends P n)
         cases b with
         | alu f => exact ⟨_, .alu ho (holds_nil g), fun h' => by
             have := congrArg State.k h'; simp at this⟩
-        | req r adv => exact ⟨_, .issue ho (holds_nil g), fun h' => by
+        | req r adv => exact ⟨_, .issue ho (holds_nil g) (fun _ h => by cases h), fun h' => by
             have := congrArg State.k h'; simp at this⟩
         | endpgm => cases he
       · obtain ⟨g, hg⟩ := hP.last
@@ -632,14 +652,14 @@ theorem outOk_step {P : List (Op c)} {st st' : State c} (hO : OutOk P st.out) (h
     OutOk P st'.out := by
   cases h with
   | alu => exact hO
-  | @issue k s M out g r adv ho _ =>
+  | @issue k s M out g r adv ho _ _ =>
     intro p hp
     simp only [List.mem_append, List.mem_singleton] at hp
     rcases hp with hp | rfl
     · exact hO p hp
     · exact ⟨g, adv, ho⟩
   | endpgm => exact hO
-  | capture l₁ l₂ p _ =>
+  | capture l₁ l₂ p _ _ =>
     intro q hq
     simp only [List.mem_append, List.mem_cons] at hq
     rcases hq with hq | rfl | hq

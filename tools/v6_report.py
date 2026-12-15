@@ -292,6 +292,10 @@ def sha256(data):
 def load_o1(root, arch="cdna4"):
     """class id -> the class of tools/isa_status.py's build of `arch` (paths with their status
     and rows, stale rows marked; `memory` for a memory class)."""
+    if arch == "cdna5":
+        o1 = load_tool(root, "tools/o1_cdna5/o1.py", "o1_cdna5")
+        if o1.check_evidence(o1.families(), quiet=True):
+            raise SystemExit("invalid CDNA5 O1 evidence")
     st = load_tool(root, "tools/isa_status.py", "isa_status")
     with open(os.path.join(root, "inventory/upstream.lock.json")) as f:
         lock = json.load(f)

@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Regression checks for evidence consumed by v6_report.py."""
+import contextlib
+import io
 import json
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -12,6 +15,33 @@ import v6_report as v6
 
 
 class Evidence(unittest.TestCase):
+    def test_cdna5_replay_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inv = root / "inventory/isa/cdna5"
+            shutil.copytree(ROOT / "inventory/isa/cdna5/evidence", inv / "evidence")
+            for rel in ("tools", "oracle", "inventory/upstream.lock.json",
+                        *("inventory/isa/cdna5/" + name for name in
+                          ("forms.jsonl", "families.json", "o1_manifest.json", "o1_mem_manifest.json"))):
+                (root / rel).symlink_to(ROOT / rel)
+            classes, _ = v6.load_o1(root, "cdna5")
+            self.assertTrue(v6.o1_status(classes, (753, v6.E))[0])
+            path = inv / "evidence/vint.jsonl"
+            lines = path.read_text().splitlines(keepends=True)
+            group = [i for i, line in enumerate(lines) if json.loads(line)["class_id"] == 753]
+            self.assertTrue(group)
+            for change in ({"records": 0, "witness": {}}, {"failing_records": 1},
+                           {"records": 999}, {"comparison_policy": "other"}, None):
+                with self.subTest(change=change):
+                    edited = lines.copy()
+                    for i in group:
+                        edited[i] = (json.dumps(dict(json.loads(lines[i]), **change),
+                                                sort_keys=True) + "\n" if change else "")
+                    path.write_text("".join(edited))
+                    with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(
+                            SystemExit, "invalid CDNA5 O1 evidence"):
+                        v6.load_o1(root, "cdna5")
+
     def test_region_counts(self):
         gen = v6.load_tool(ROOT, "tools/region/gen.py", "o2gen")
         ids = dict(corpus_identity="corpus", results_identity="results")

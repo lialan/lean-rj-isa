@@ -144,7 +144,9 @@ def nextAllow (k : Nat) (pre post : WaveState c) (writes : List Operand.Write)
     (fresh.filterMap fun a =>
       restrictAllow { a with writer := k } (written a.cell) (post.readCell a.cell))
 
-/-- The sequence boundary: `n` issue steps with per-bit last-writer tracking. -/
+/-- Without a read set, any subsequent instruction except the known no-op may
+consume a free payload. Commit earlier choices to the representative used by replay
+before allowing any new writer to vary. -/
 def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : Nat)
     (s0 : WaveState c) : Replay c := Id.run do
   let mut s := s0
@@ -156,6 +158,8 @@ def sequence (table : Table) (c : WaveConfig) (words : Array (BitVec 32)) (n : N
     match issueAt table c words sk with
     | .gap g => return { outcome := .gap { reason := s!"step {k}: {g.reason}" }, steps }
     | .done t f al =>
+      if !allow.isEmpty && ((fetchWindow words sk.pc).bind (·[0]?)) != some sNop then
+        allow := []
       allow := nextAllow k sk t f.writes allow al
       fx := andThenFx fx f
       let released := f.halted || f.cancelled
@@ -288,7 +292,10 @@ def seedNoHazardDrop (table : Table) : Table := fun cls =>
   let s := s.setVgprLaneRaw 2 0 0x7fc12345
   let add := 0x06000300#32
   let mov := 0x7e000302#32
-  for (ws, expected) in [(#[mov], false), (#[add, sNop], true), (#[add, mov], false)] do
+  -- A copy to v2 must also commit v0, even though it leaves v0 untouched.
+  let copy := 0x7e040300#32
+  for (ws, expected) in [(#[mov], false), (#[add, sNop], true), (#[add, mov], false),
+      (#[add, copy], false)] do
     let .done t _ al := (sequence Exec.Table.forms5 c ws ws.size s).outcome | return false
     if t.readVgprLane 0 0 != 0x7fc12345 then return false
     if mirrorAllowance 565 0 al (.vgpr 0 0) (fun _ => 0x7fc12344) 0x7fc12345 != expected then

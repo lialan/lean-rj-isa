@@ -190,9 +190,11 @@ import RjIsa.Machine.Cdna5.Barrier
 import RjIsa.Machine.Cdna5.BarrierCu
 import RjIsa.Machine.Cdna5.ClusterDispatch
 import RjIsa.Machine.Cdna5.ClusterMem
+import RjIsa.Logic.CfgDecide
 import RjIsa.Logic.Cdna5.Wave
 import RjIsa.Logic.Cdna5.MachineWave
 import RjIsa.Logic.Cdna5.MachineLift
+import RjIsa.Logic.Cdna5.MachineLiftWait
 import RjIsa.Logic.Examples.Cdna5.Common
 import RjIsa.Logic.Examples.Cdna5.Insts
 import RjIsa.Logic.Examples.Cdna5.Perm
@@ -202,6 +204,7 @@ import RjIsa.Logic.Examples.Cdna5.Pr247220
 import RjIsa.Logic.Examples.Cdna5.Machine
 import RjIsa.Logic.Export.Cdna5.Basic
 import RjIsa.Logic.Export.Cdna5.Adapt
+import RjIsa.Logic.Export.Cdna5.Wait
 import RjIsa.Logic.Export.Cdna5.Proofs
 import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220
 import RjIsa.Logic.Export.Cdna5.Proofs.Pr247220_permlane16_uniform
@@ -211,6 +214,8 @@ import RjIsa.Logic.Export.Cdna5.Gen
 import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlane16_uniform
 import RjIsa.Logic.Export.Cdna5.Gen.Pr247220_permlanex16_uniform
 -- export5:end
+import RjIsa.Logic.Cdna5.Auto.Wait
+import RjIsa.Logic.Cdna5.Auto.MachineWait
 import RjIsa.Logic.Cdna5.Auto.Branch
 import RjIsa.Logic.Cdna5.Auto.Cmpx
 import RjIsa.Logic.Cdna5.Auto.Step
@@ -252,6 +257,7 @@ import RjIsa.Machine.AsyncMode
 import RjIsa.Logic.Cdna5.AsyncOps
 import RjIsa.Logic.Export.Cdna5.Auto.Adapt
 import RjIsa.Logic.Export.Cdna5.Auto.Mode
+import RjIsa.Logic.Export.Cdna5.Auto.Wait
 -- auto5:begin (tools/isadiff/auto5.py writes this block)
 import RjIsa.Logic.Export.Cdna5.Auto
 import RjIsa.Logic.Export.Cdna5.Auto.Corpus_add3_fold
