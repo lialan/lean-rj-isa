@@ -86,20 +86,27 @@ theorem captured_on_switch {c : WaveConfig} {out : List (Pend c)} {p : Pend c} {
     (switch : ¬ (ScalarX p.r.ctr ↔ ScalarX r.ctr)) : p.cap ≠ none :=
   fun h => switch (issue p hp hr hx h)
 
+/-- Completion classes for the address checker. Async LDS DMA uses
+ASYNCCNT instead of LOADCNT or STORECNT (FLATInstructions.td), but
+shares the vector capture group. AsyncMode itself has no DMA requests. -/
+inductive XCounter where
+  | km | load | store | asyncDma
+  deriving DecidableEq
+
 /-- The address trace records only X-counted requests and scalar overwrites.
 A completion event denotes a zero wait for one positive-increment counter. -/
 inductive XEvent where
-  | access (ctr : Option Counter) (op : XStep)
+  | access (ctr : Option XCounter) (op : XStep)
   | wait (threshold : Nat)
-  | complete (ctr : Counter)
+  | complete (ctr : XCounter)
 
-def XEvent.issue (ctr : Counter) (sources : List Nat) : XEvent :=
+def XEvent.issue (ctr : XCounter) (sources : List Nat) : XEvent :=
   .access (some ctr) ⟨sources, [], false⟩
 
 def XEvent.write (regs : List Nat) : XEvent :=
   .access none ⟨[], regs, false⟩
 
-private abbrev XQueue := List (Counter × List Nat)
+private abbrev XQueue := List (XCounter × List Nat)
 
 /-- Newest first. SameXGroup drains a different group at issue. XReady
 forces vector capture in issue order, so only the newest n can remain.
@@ -116,11 +123,11 @@ private def checkX (placement : Bool) (events : List XEvent) : Bool :=
       let next := match ctr with
         | none => older
         | some c => (c, op.sources) :: older.filter fun (old, _) =>
-            decide (ScalarX (some old) ↔ ScalarX ctr)
+            (old == .km) == (c == .km)
       (next, ok && safe && (ctr.isSome || op.sources.isEmpty))
     | .wait 0 => ([], ok)
     | .wait n =>
-      let scalar := pending.any fun p => decide (ScalarX (some p.1))
+      let scalar := pending.any fun p => p.1 == .km
       (if scalar then pending else pending.take n, ok)
     | .complete ctr => (pending.filter fun (old, _) => old != ctr, ok)
   (events.foldl step ([], true)).2

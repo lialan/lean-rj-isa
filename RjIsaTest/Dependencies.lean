@@ -34,6 +34,11 @@ example : safeXWait [.issue .km [4], .issue .load [5], .write [4]] = true := by 
 example : safeXWait [.issue .load [4], .issue .km [5], .write [4]] = true := by decide
 example : safeXWait [.issue .km [4], .complete .km, .write [4]] = true := by decide
 example : safeXWait [.issue .load [4], .complete .km, .write [4]] = false := by decide
+example : safeXWait [.issue .asyncDma [4], .complete .load, .write [4]] = false := by decide
+example : safeXWait [.issue .asyncDma [4], .complete .store, .write [4]] = false := by decide
+example : safeXWait [.issue .asyncDma [4], .complete .asyncDma, .write [4]] = true := by decide
+example : safeXWait [.issue .load [4], .complete .asyncDma, .write [4]] = false := by decide
+example : safeXWait [.issue .load [4], .issue .asyncDma [5], .write [4]] = false := by decide
 example : safeXWait [.issue .km [4], .wait 0, .write [5], .write [4]] = true := by decide
 example : safeXWait [.issue .km [4], .write [4], .wait 0] = false := by decide
 example : safeXWait [.access none ⟨[4], [], false⟩] = false := by decide
