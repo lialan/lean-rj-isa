@@ -32,6 +32,31 @@ def overlaps (a b : List Nat) : Bool := a.any (b.contains ·)
 def hazard (reads writes uses defs : List Nat) : Bool :=
   overlaps writes uses || overlaps reads defs || overlaps writes defs
 
+/-- Ordered, single-token DS results in the gfx1250 TR8, swizzle and paired
+read traces. Accesses include reads and overwrites between issues and waits.
+The order assumption is local to this check, outside AsyncMode. -/
+inductive DsEvent where
+  | issue (dest : List Nat)
+  | access (regs : List Nat)
+  | wait (threshold : Nat)
+
+/-- Newest first. Assuming in-order DS completion, a wait for n tokens
+leaves at most the newest n results outstanding. Other DS operations
+are omitted, which can only reduce the number of ordered successors. -/
+def safeDsWait (events : List DsEvent) : Bool :=
+  let step := fun (state : List (List Nat) × Bool) (event : DsEvent) =>
+    let (pending, ok) := state
+    let safe := fun regs => ok && !pending.any (overlaps · regs)
+    match event with
+    | .issue regs => (regs :: pending, safe regs)
+    | .access regs => (pending, safe regs)
+    | .wait n => (pending.take n, ok)
+  (events.foldl step ([], true)).2
+
+example : safeDsWait [.issue [4, 5], .issue [6], .wait 1, .access [5]] = true := by decide
+example : safeDsWait [.issue [4, 5], .issue [6], .wait 1, .access [6]] = false := by decide
+example : safeDsWait [.issue [4, 5], .issue [5]] = false := by decide
+
 /-- Scalar effects of an instruction and any immediately preceding XCNT(0). -/
 structure XStep where
   sources : List Nat
