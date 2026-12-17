@@ -156,10 +156,26 @@ def exactAsmWait (expert : Bool) (reads writes uses defs : List Nat) (wait : Boo
   wait == (expert && hazard reads writes uses defs)
 
 inductive Pipe where
-  | core | dp | trans | xdl
+  | core | dp | trans | xdl | unordered
   deriving DecidableEq
 
+/-- SIInstrInfo::getVALUCompletionGroup resolves DP-or-core operations
+using the default target features. Generic has neither guarantee. -/
+inductive Gfx125 where
+  | gfx1250 | gfx1251 | generic
+  deriving DecidableEq
+
+def Gfx125.variablePipe : Gfx125 → Pipe
+  | .gfx1250 => .core
+  | .gfx1251 => .dp
+  | .generic => .unordered
+
 inductive Valu where
+  | sqrt64 | cvt64 | fmac64 | minU64 | mulU64 | wmmaF64
+  | dual32 | dual64_32 | ldScale
+  | mul32 (target : Gfx125)
+  | int64 (target : Gfx125)
+  | cmp64 (target : Gfx125)
   | mov32 | add32 | dot4 | add64 | exp32 | sqrt32 | dot2c
   | wmmaF32 | wmmaFp8 | wmmaScale | wmmaF16 | wmmaBf16F32 | wmmaBf16
   | swmmacI32 | swmmacBf16F32 | wmmaF4
@@ -167,21 +183,27 @@ inductive Valu where
 
 def Valu.pipe : Valu → Pipe
   | .mov32 | .add32 | .dot4 | .wmmaF32 => .core
-  | .add64 => .dp
+  | .dual32 | .dual64_32 => .core
+  | .add64 | .sqrt64 | .cvt64 | .fmac64 | .minU64 | .mulU64 | .wmmaF64 => .dp
+  | .mul32 t | .int64 t | .cmp64 t => t.variablePipe
+  | .ldScale => .unordered
   | .exp32 | .sqrt32 => .trans
   | _ => .xdl
 
 def Valu.width : Valu → Nat
   | .mov32 | .add32 | .dot4 | .exp32 | .sqrt32 | .dot2c => 1
-  | .add64 => 2
+  | .ldScale | .cmp64 _ => 0
+  | .mul32 _ => 1
+  | .add64 | .sqrt64 | .cvt64 | .fmac64 | .minU64 | .mulU64 | .int64 _ | .dual32 => 2
+  | .dual64_32 => 3
   | .wmmaF16 | .wmmaBf16F32 => 4
-  | .wmmaF4 => 16
+  | .wmmaF4 | .wmmaF64 => 16
   | _ => 8
 
 /-- The tied F32 accumulator occupies eight words but the BF16 result
 writes four. A wide XDL result orders earlier events across pipes. -/
 def Valu.orders (first later : Valu) : Bool :=
-  first.pipe == later.pipe ||
+  (first.pipe != .unordered && first.pipe == later.pipe) ||
     (later.pipe == .xdl && later != .swmmacBf16F32 && later.width >= 8)
 
 def Valu.tokens (v : Valu) : Nat := if v == .wmmaScale then 2 else 1
@@ -192,7 +214,18 @@ structure Event where
   writes : List Nat
 
 def Event.valid (e : Event) : Bool :=
-  e.writes == List.range' (e.writes.headD 0) e.op.width
+  match e.op, e.writes with
+  | .dual32, [x, y] => x != y
+  | .dual64_32, [x, hi, y] => hi == x + 1 && x != y && hi != y
+  | .dual32, _ | .dual64_32, _ => false
+  | _, _ => e.writes == List.range' (e.writes.headD 0) e.op.width
+
+example : Valu.orders .mov32 (.cmp64 .gfx1250) = true := by decide
+example : Valu.orders .add64 (.cmp64 .gfx1251) = true := by decide
+example : Valu.orders (.int64 .generic) (.cmp64 .generic) = false := by decide
+example : Valu.orders .add64 .wmmaF64 = true := by decide
+example : Valu.orders .mov32 .wmmaF64 = false := by decide
+example : Event.valid ⟨.dual64_32, [], [36, 37, 37]⟩ = false := by decide
 
 /-- Each ordered successor contributes at least one outstanding token
 while the dependency is pending. The extra scale token is hypothetical
