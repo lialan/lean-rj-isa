@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Logic.Cdna5.Auto.Salu
+import RjIsa.Machine.Compare
 
 /-!
 # Automated region proofs on gfx1250: the 32-bit integer compares
@@ -39,11 +40,11 @@ def icmp (signed : Bool) (p : RjArith.ComparePredicate) (x y : BitVec 32) : Bool
 
 /-- The mask of the lanes of `e` where `f` holds. -/
 def cmpMask (e : BitVec 32) (f : Nat → Bool) : BitVec 32 :=
-  RjArith.laneMask fun i : Fin 32 => e.getLsbD i && f i
+  RjIsa.Machine.Compare.lanes e f
 
 theorem getLsbD_cmpMask (e : BitVec 32) (f : Nat → Bool) (l : Nat) :
     (cmpMask e f).getLsbD l = (decide (l < 32) && e.getLsbD l && f l) := by
-  rw [cmpMask, RjArith.getLsbD_laneMask]
+  rw [cmpMask, RjIsa.Machine.Compare.lanes, RjArith.getLsbD_laneMask]
   by_cases h : l < 32 <;> simp [h]
 
 theorem cmpMask_congr {e : BitVec 32} {f g : Nat → Bool}

@@ -255,6 +255,7 @@ import RjIsa.Logic.Cdna5.Lift.RegionSummary
 import RjIsa.Logic.Cdna5.Lift.LaunchImage
 import RjIsa.Logic.Cdna5.Lift.LaunchBuffers
 import RjIsa.Machine.AsyncMode
+import RjIsa.Machine.Compare
 import RjIsa.Machine.Dependencies
 import RjIsa.Machine.Mode
 import RjIsa.Machine.Routing

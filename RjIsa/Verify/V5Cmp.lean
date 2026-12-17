@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 import RjIsa.Verify.V5Glue
+import RjIsa.Machine.Compare
 
 /-!
 # V5: integer compares and the VOP3 condition
@@ -28,12 +29,12 @@ def cmpBit (p : ComparePredicate) (x y : BitVec 32) : Bool :=
 
 /-- The mask of an unsigned 32-bit compare of `fa` with `fb` on EXEC `e`. -/
 def cmpMask (p : ComparePredicate) (e : BitVec 64) (fa fb : Nat → BitVec 32) : BitVec 64 :=
-  laneMask fun i : Fin 64 => e.getLsbD i.val && cmpBit p (fa i.val) (fb i.val)
+  RjIsa.Machine.Compare.lanes e fun i => cmpBit p (fa i) (fb i)
 
 theorem getLsbD_cmpMask (p : ComparePredicate) (e : BitVec 64) (fa fb : Nat → BitVec 32)
     {l : Nat} (hl : l < 64) :
     (cmpMask p e fa fb).getLsbD l = (e.getLsbD l && cmpBit p (fa l) (fb l)) := by
-  rw [cmpMask, getLsbD_laneMask, dite_eq_left hl]
+  rw [cmpMask, RjIsa.Machine.Compare.lanes, getLsbD_laneMask, dite_eq_left hl]
 
 theorem cmpMask_congr (p : ComparePredicate) (e : BitVec 64) {fa fb fa' fb' : Nat → BitVec 32}
     (h : ∀ l < 64, e.getLsbD l = true → fa l = fa' l ∧ fb l = fb' l) :
