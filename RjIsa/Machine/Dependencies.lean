@@ -88,9 +88,11 @@ theorem captured_on_switch {c : WaveConfig} {out : List (Pend c)} {p : Pend c} {
 
 /-- Completion classes for the address checker. Async LDS DMA uses
 ASYNCCNT instead of LOADCNT or STORECNT (FLATInstructions.td), but
-shares the vector capture group. AsyncMode itself has no DMA requests. -/
+shares the vector capture group. AsyncMode itself has no DMA requests.
+Global prefetch contributes only to XCNT (SIInsertWaitcnts.cpp,
+LastXcntOnlyVmem), so no completion counter releases its sources. -/
 inductive XCounter where
-  | km | load | store | asyncDma
+  | km | load | store | asyncDma | xcntOnly
   deriving DecidableEq
 
 /-- The address trace records only X-counted requests and scalar overwrites.
@@ -129,6 +131,7 @@ private def checkX (placement : Bool) (events : List XEvent) : Bool :=
     | .wait n =>
       let scalar := pending.any fun p => p.1 == .km
       (if scalar then pending else pending.take n, ok)
+    | .complete .xcntOnly => (pending, false)
     | .complete ctr => (pending.filter fun (old, _) => old != ctr, ok)
   (events.foldl step ([], true)).2
 
