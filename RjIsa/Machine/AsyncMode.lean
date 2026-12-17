@@ -186,19 +186,22 @@ def Guard.Holds (out : List (Pend c)) : Guard → Prop
   | .target t => ∀ x : Counter, x.target t < x.max → count out x ≤ x.target t
   | .xcnt n => xcount out ≤ n
 
+/-- Select the X capture group independently of the completion order class. -/
+abbrev ScalarX (ctr : Option Counter) : Prop := ctr = some .km
+
 /-- KM requests use scalar X. The lifted global loads and stores share vector X.
 Switching groups drains the old translations, without requiring data completion.
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_wait_scoreboard.cpp:2356-2371 @ e74d2436 -/
 def SameXGroup (out : List (Pend c)) (r : Req c) : Prop :=
   ∀ p ∈ out, r.xc = true → p.r.xc = true → p.cap = none →
-    (p.r.ctr = some .km ↔ r.ctr = some .km)
+    (ScalarX p.r.ctr ↔ ScalarX r.ctr)
 
 /-- Model capture as release of the source hazard. Vector X retires a prefix, even
 across completion classes. Scalar X does not give this ordering guarantee.
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_wait_scoreboard.cpp:2292-2325 @ e74d2436
 Upstream: emulation/rocjitsu/lib/rocjitsu/src/rocjitsu/vm/amdgpu/memory_wait_scoreboard.cpp:2327-2354 @ e74d2436 -/
 def XReady (older : List (Pend c)) (r : Req c) : Prop :=
-  r.xc = true → r.ctr ≠ some .km → xcount older = 0
+  r.xc = true → ¬ ScalarX r.ctr → xcount older = 0
 
 theorem older_x_first (p : Pend c) (r : Req c) (hx : p.r.xc = true) (hc : p.cap = none)
     (hr : r.xc = true) (hv : r.ctr ≠ some .km) : ¬ XReady [p] r := by

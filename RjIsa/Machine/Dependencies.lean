@@ -32,8 +32,7 @@ def overlaps (a b : List Nat) : Bool := a.any (b.contains ·)
 def hazard (reads writes uses defs : List Nat) : Bool :=
   overlaps writes uses || overlaps reads defs || overlaps writes defs
 
-/-- One X group, no intermediate completion waits. Conservatively retain
-all sources until a zero wait. Exact placement also excludes redundant waits. -/
+/-- Scalar effects of an instruction and any immediately preceding XCNT(0). -/
 structure XStep where
   sources : List Nat
   writes : List Nat
@@ -56,12 +55,58 @@ theorem XStep.captured {c : WaveConfig} {out : List (Pend c)} {p : Pend c}
   simp [exactAt, conflict] at exactWait
   exact captured_of_wait_zero (wait exactWait) hp hx h
 
-def exactXWait (ops : List XStep) : Bool :=
-  let step := fun (state : List Nat × Bool) (op : XStep) =>
+/-- A group change releases all older X sources by the issue guard. -/
+theorem captured_on_switch {c : WaveConfig} {out : List (Pend c)} {p : Pend c} {r : Req c}
+    (issue : SameXGroup out r) (hp : p ∈ out) (hx : p.r.xc = true) (hr : r.xc = true)
+    (switch : ¬ (ScalarX p.r.ctr ↔ ScalarX r.ctr)) : p.cap ≠ none :=
+  fun h => switch (issue p hp hr hx h)
+
+/-- The address trace records only X-counted requests and scalar overwrites.
+A completion event denotes a zero wait for one positive-increment counter. -/
+inductive XEvent where
+  | access (ctr : Option Counter) (op : XStep)
+  | wait (threshold : Nat)
+  | complete (ctr : Counter)
+
+def XEvent.issue (ctr : Counter) (sources : List Nat) : XEvent :=
+  .access (some ctr) ⟨sources, [], false⟩
+
+def XEvent.write (regs : List Nat) : XEvent :=
+  .access none ⟨[], regs, false⟩
+
+private abbrev XQueue := List (Counter × List Nat)
+
+/-- Newest first. SameXGroup drains a different group at issue. XReady
+forces vector capture in issue order, so only the newest n can remain.
+A positive scalar threshold gives no such bound on individual sources. -/
+private def checkX (placement : Bool) (events : List XEvent) : Bool :=
+  let step := fun (state : XQueue × Bool) (event : XEvent) =>
     let (pending, ok) := state
-    (op.sources ++ (if op.waitZero then [] else pending),
-     ok && op.exactAt pending)
-  (ops.foldl step ([], true)).2
+    match event with
+    | .access ctr op =>
+      -- Check overwrites before installing the current request. A scalar load
+      -- may overwrite its own source. Assembly also permits early zero waits.
+      let safe := (!placement && op.waitZero) || op.exactAt (pending.flatMap Prod.snd)
+      let older := if op.waitZero then [] else pending
+      let next := match ctr with
+        | none => older
+        | some c => (c, op.sources) :: older.filter fun (old, _) =>
+            decide (ScalarX (some old) ↔ ScalarX ctr)
+      (next, ok && safe && (ctr.isSome || op.sources.isEmpty))
+    | .wait 0 => ([], ok)
+    | .wait n =>
+      let scalar := pending.any fun p => decide (ScalarX (some p.1))
+      (if scalar then pending else pending.take n, ok)
+    | .complete ctr => (pending.filter fun (old, _) => old != ctr, ok)
+  (events.foldl step ([], true)).2
+
+/-- Assembly permits early waits, including a wait before unrelated writes. -/
+def safeXWait (events : List XEvent) : Bool := checkX false events
+
+/-- One group and zero waits only. Its counter is immaterial because
+there are no completion events, group changes or positive thresholds. -/
+def exactXWait (ops : List XStep) : Bool :=
+  checkX true (ops.map fun op => .access (if op.sources.isEmpty then none else some .km) op)
 
 /-- Zero waits observed around a single immediate move in expert mode. -/
 inductive ZeroWait where
