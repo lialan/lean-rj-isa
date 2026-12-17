@@ -63,6 +63,28 @@ def exactXWait (ops : List XStep) : Bool :=
      ok && op.exactAt pending)
   (ops.foldl step ([], true)).2
 
+/-- Zero waits observed around a single immediate move in expert mode. -/
+inductive ZeroWait where
+  | xcnt | vmVsrc | vaVdst
+  deriving DecidableEq
+
+/-- Exact placement for a VMEM source, an immediate move and a VMEM consumer
+(llvm-project be862b650214, SIInsertWaitcnts.cpp). Either VMEM may be absent.
+The source hazard needs both capture and VM_VSRC release. Neither wait
+orders a pending load result. This checks placement, not VMEM timing. -/
+def exactVmemWait (reads defs : List Nat) (dst : Nat) (uses : List Nat)
+    (prior post : List ZeroWait) : Bool :=
+  let war := overlaps reads [dst]
+  let raw := overlaps [dst] uses
+  !defs.contains dst && (war || raw) &&
+    prior == (if war then [.xcnt, .vmVsrc] else []) &&
+    post == (if raw then [.vaVdst] else [])
+
+/-- In expert mode an opaque VALU producer needs a zero VA_VDST wait
+at a conflicting non-VALU access. The operand lists are declared effects. -/
+def exactAsmWait (expert : Bool) (reads writes uses defs : List Nat) (wait : Bool) : Bool :=
+  wait == (expert && hazard reads writes uses defs)
+
 inductive Pipe where
   | core | dp | trans | xdl
   deriving DecidableEq

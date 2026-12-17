@@ -15,3 +15,12 @@ example : (window .wmmaF16 1).safe false = false := by decide
 example : (window .wmmaScale 2).safe false = false := by decide
 example : (window .wmmaScale 2).safe true = true := by decide
 example : ({window .wmmaFp8 1 with waited := 1}).safe false = false := by decide
+
+example : exactVmemWait [0, 1] [2] 1 [] [.xcnt, .vmVsrc] [] = true := by decide
+example : exactVmemWait [0, 1] [2] 2 [] [.xcnt, .vmVsrc] [] = false := by decide
+example : exactVmemWait [0] [] 0 [0] [.xcnt] [.vaVdst] = false := by decide
+example : exactVmemWait [0] [] 0 [0] [.vmVsrc] [.vaVdst] = false := by decide
+example : exactVmemWait [0] [] 0 [0] [.xcnt, .vmVsrc] [] = false := by decide
+example : exactVmemWait [] [] 0 [0] [] [.vaVdst] = true := by decide
+example : exactAsmWait true [] [0] [0] [] false = false := by decide
+example : exactAsmWait false [] [0] [0] [] false = true := by decide
