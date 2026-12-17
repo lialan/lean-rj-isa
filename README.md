@@ -21,3 +21,15 @@ scripts/ci.sh
 shortcuts, Lean-core axiom allowlist, no FFI in the import closure, `Upstream:` provenance);
 `tools/check_lean_citations.py` checks every `Upstream:` citation against the pinned tree and
 `inventory/upstream_citations.manifest.json`.
+
+## Dependency boundary
+
+This library depends on [lean-rj-arith](https://github.com/lialan/lean-rj-arith)
+for arithmetic and owns the instruction semantics, architectural register constraints
+and machine dependencies that use it. [lean-rj-llvm-tv](https://github.com/lialan/lean-rj-llvm-tv)
+pins this library for both its CLI and its standalone PR checks. Keep LLVM syntax,
+opcode mapping, control-flow analysis and transformation checks downstream.
+
+Add each architecture rule here once. Cite its reference or state its assumptions,
+check the rule and negative cases, then update downstream pins and replay the affected
+checks. A conditional theorem does not establish the hardware assumption it uses.

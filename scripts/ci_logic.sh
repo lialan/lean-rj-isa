@@ -47,3 +47,4 @@ print(f'logic docs: {names} theorem names resolved; {len(files)} modules importe
 EOF
 
 lake env lean RjIsaTest/AsyncMode.lean
+lake env lean RjIsaTest/Dependencies.lean
