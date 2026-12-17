@@ -57,6 +57,55 @@ example : safeDsWait [.issue [4, 5], .issue [6], .wait 1, .access [5]] = true :=
 example : safeDsWait [.issue [4, 5], .issue [6], .wait 1, .access [6]] = false := by decide
 example : safeDsWait [.issue [4, 5], .issue [5]] = false := by decide
 
+/-- Result classes in the GFX12/13 assembly traces. Assuming one token per
+tuple and ordered completion within a class, only later issues of that
+class justify a partial wait. See LLVM dad0d102e174 SIInsertWaitcnts.cpp
+(generateWaitcntInstBefore, updateEventWaitcntAfter). We conservatively
+separate raw and formatted buffers (LLVM e666ce339b06 VMEM_FORMAT_ACCESS)
+and require zero waits for image, atomic and potentially LDS-backed flat results. -/
+inductive LoadKind where
+  | globalLoad | buffer | formatted | typed | image | gather | atomic | cmpswap | flat
+  deriving DecidableEq
+
+inductive LoadEvent where
+  | issue (kind : LoadKind) (dest : List Nat)
+  | access (regs : List Nat)
+  | loadWait (threshold : Nat)
+  | dsWait (threshold : Nat)
+  | sampleWait (threshold : Nat)
+
+/-- Project one completion obligation onto the same newest-first queue
+as DS. A FLAT result participates in both the load and DS projections.
+CMPSWAP reads two words but only the low word receives the old value. -/
+private def loadProjection (kind : LoadKind) : LoadEvent → Option DsEvent
+  | .issue k regs =>
+    if k != kind then none
+    else some (.issue (if k == .cmpswap then regs.take 1 else regs))
+  | .access regs => some (.access regs)
+  | .loadWait n =>
+    match kind with
+    | .gather => none
+    | .image | .atomic | .cmpswap | .flat => if n == 0 then some (.wait 0) else none
+    | _ => some (.wait n)
+  | .sampleWait n => if kind == .gather && n == 0 then some (.wait 0) else none
+  | .dsWait _ => none
+
+/-- Check every issue against older results, including those of other
+classes. The caller supplies source accesses before the issue event. -/
+def safeLoadWait (events : List LoadEvent) : Bool :=
+  let kinds := events.filterMap fun
+    | .issue k _ => some k
+    | _ => none
+  let trace := events.flatMap fun
+    | .issue k regs => [LoadEvent.access regs, .issue k regs]
+    | e => [e]
+  kinds.eraseDups.all (fun k => safeDsWait (trace.filterMap (loadProjection k))) &&
+    (!kinds.contains .flat || safeDsWait (trace.filterMap fun
+      | .issue .flat regs => some (.issue regs)
+      | .access regs => some (.access regs)
+      | .dsWait 0 => some (.wait 0)
+      | _ => none))
+
 /-- Scalar effects of an instruction and any immediately preceding XCNT(0). -/
 structure XStep where
   sources : List Nat

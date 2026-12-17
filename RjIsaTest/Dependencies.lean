@@ -49,3 +49,19 @@ example : safeXWait [.issue .load [4], .issue .asyncDma [5], .write [4]] = false
 example : safeXWait [.issue .km [4], .wait 0, .write [5], .write [4]] = true := by decide
 example : safeXWait [.issue .km [4], .write [4], .wait 0] = false := by decide
 example : safeXWait [.access none ⟨[4], [], false⟩] = false := by decide
+
+example : safeLoadWait [.issue .globalLoad [0, 1], .issue .globalLoad [2],
+    .loadWait 1, .access [1]] = true := by decide
+example : safeLoadWait [.issue .globalLoad [0, 1], .issue .globalLoad [2],
+    .loadWait 1, .access [2]] = false := by decide
+example : safeLoadWait [.issue .buffer [1], .issue .formatted [2],
+    .loadWait 1, .access [1]] = false := by decide
+example : safeLoadWait [.issue .typed [1, 2, 3], .issue .atomic [2]] = false := by decide
+example : safeLoadWait [.issue .cmpswap [2, 3], .access [3]] = true := by decide
+example : safeLoadWait [.issue .cmpswap [2, 3], .access [2]] = false := by decide
+example : safeLoadWait [.issue .flat [1], .loadWait 0, .access [1]] = false := by decide
+example : safeLoadWait [.issue .flat [1], .dsWait 0, .access [1]] = false := by decide
+example : safeLoadWait [.issue .flat [1], .dsWait 0, .loadWait 0, .access [1]] = true := by decide
+example : safeLoadWait [.issue .image [2], .sampleWait 0, .access [2]] = false := by decide
+example : safeLoadWait [.issue .gather [4, 5, 6, 7], .loadWait 0, .access [7]] = false := by decide
+example : safeLoadWait [.issue .gather [4, 5, 6, 7], .sampleWait 0, .access [7]] = true := by decide
