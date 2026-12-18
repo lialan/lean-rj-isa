@@ -11,6 +11,33 @@ export PATH=$HOME/.elan/bin:$HOME/.local/bin:$PATH
 fail=0
 step() { echo "== $*"; }
 
+step "pinned Lean compiler and arithmetic dependency"
+[[ $(cat lean-toolchain) == leanprover/lean4:v4.37.0 ]]
+[[ $(lean --githash) == 8ace68f13a4e75a6379035dc8cb6366221ca8c1d ]]
+pin=$(python3 -I - <<'PYTHON'
+import json
+from pathlib import Path
+import re
+
+lock = json.load(open("inventory/upstream.lock.json"))
+arith = lock["lean_rj_arith"]
+manifest = json.load(open("lake-manifest.json"))
+dep, = manifest["packages"]
+pin = arith["commit"]
+tc = Path("lean-toolchain").read_text().strip()
+if (manifest["name"].strip("«»") != "lean-rj-isa" or dep["name"].strip("«»") != "lean-rj-arith"
+        or dep["type"] != "git" or dep["inherited"] or dep["url"] != arith["url"]
+        or not re.fullmatch("[0-9a-f]{40}", pin) or dep["rev"] != pin or dep["inputRev"] != pin
+        or tc != lock["lean_toolchain"]):
+    raise SystemExit("Lake manifest or toolchain differs from inventory/upstream.lock.json")
+print(pin)
+PYTHON
+)
+lake env lean --version
+dep=.lake/packages/lean-rj-arith
+cmp lean-toolchain "$dep/lean-toolchain"
+[[ $(git -C "$dep" rev-parse HEAD) == "$pin" ]]
+
 step "pinned upstream checkout"
 want=$(python3 -I -c 'import json;print(json.load(open("inventory/upstream.lock.json"))["rocm_systems"]["commit"])')
 have=$(git -C "$RJ" rev-parse HEAD)

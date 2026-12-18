@@ -4,7 +4,7 @@
  "arch": "cdna4",
  "pin": {
   "rocm_systems": "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3",
-  "lean_rj_arith": "afb4a5be4ae515041daaa4c82c920bd57910aabb"
+  "lean_rj_arith": "30ccaa4bfec9b91752ea7ec1a473c90ba8d68914"
  },
  "inputs": {
   "forms.jsonl": "7c84656dcbd94c4b780397ae65386ff14d0245166d8e15dc7da8df6b0104e188",

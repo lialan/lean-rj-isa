@@ -461,7 +461,7 @@ def cmd_report(a):
         "methodology": {
             "target": "gfx950 (cdna4), wave64",
             "build": "rocjitsu e74d2436 Release (gcc-13, -O2 via CMAKE_BUILD_TYPE=Release) with "
-                     "ffi/patches, libRjIsaFfi.so from `lake build RjIsaFfi:shared` (Lean 4.36.0)",
+                     "ffi/patches, libRjIsaFfi.so from `lake build RjIsaFfi:shared` (Lean 4.37.0)",
             "cpu_tier": "harness fixtures --cpu-limit baseline; rocjitsu_tests fixtures at the "
                         "detected tier (no CPU-limit hook in the gtests)",
             "threads": "1 engine thread; whole process pinned with taskset -c " + e["cpu"],

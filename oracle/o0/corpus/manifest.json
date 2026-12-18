@@ -1,6 +1,6 @@
 {
  "decoder": "rocjitsu cdna4 (Decoder::decode_window, rj_code_decoder_decode)",
- "identity": "f470c847844676976997d314720f856040a6ce3b5119dd467a0152e561abb066",
+ "identity": "3d1a82bc167fe915c1690c636c319bbacf06b574ef5670bc1070d52186d54058",
  "kernels": [
   {
    "text": "0e3cc6118a7b4812",
@@ -198,7 +198,7 @@
   "RjIsa/Decode/Gen/Cdna5Tables.lean": "2a02503a56d5c7c29de9c2316f50eb397caec68a45e89adbfdea4a0c0c24d6f9",
   "RjIsa/Decode/Types.lean": "065cd56bafb4e6b0f90dd1754d669a340b59273d48e98fa0c3d1cc7187538e31",
   "RjIsaTest/DecodeReplay.lean": "a915d86db565d1be6a8f4967c68a224263c6e3f90e635691111971e97fc72ed2",
-  "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+  "lean-toolchain": "32041a819f6cae66777e74d0192fe085aca70cf6933c88130ce8a5a15166341e",
   "oracle/o0/build.sh": "afb20b0d6b8f2480c6046bbdb266e426880f074f4f41ed35d5f5a864437b85a1",
   "oracle/o0/build_args.py": "7ac0e34388e428611cf2476bb07deac16da8d12d95397c36485cd11bf86f70a2",
   "oracle/o0/corpus.py": "ec05ed47ea8ee34bc3e6ef1f3aad6061b8ae2765c93c46f726643ca2eeee0771",
@@ -213,7 +213,7 @@
  "target": "gfx950",
  "toolchain": {
   "cxx": "g++-13 (Ubuntu 13.4.0-6ubuntu1~22~ppa2) 13.4.0",
-  "lean": "leanprover/lean4:v4.36.0",
+  "lean": "leanprover/lean4:v4.37.0",
   "python": "3.10.12"
  },
  "upstream": {

@@ -6,7 +6,7 @@ Evidence is keyed by (pin, arch, class_id, path, mode, control_case, oracle_boun
 
 ## cdna4
 
-1510 classes, 1882 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 11594, decided gaps: 0.
+1510 classes, 1882 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `30ccaa4`; evidence rows: 11594, decided gaps: 0.
 
 | status | classes |
 |---|---|
@@ -1257,7 +1257,7 @@ Lean/native: the per-call cost of a class in lean mode over native rocjitsu (`in
 
 ## cdna5
 
-1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `afb4a5b`; evidence rows: 19768, decided gaps: 75.
+1623 classes, 2873 paths (execute_impl plus modifier source kinds); pin rocm-systems `e74d2436`, lean-rj-arith `30ccaa4`; evidence rows: 19768, decided gaps: 75.
 
 | status | classes |
 |---|---|

@@ -15,6 +15,6 @@ namespace RjIsa
 def upstreamCommit : String := "e74d2436033fa1b00b26d3fbff0d9a7fbd70b9d3"
 
 /-- The lean-rj-arith commit providing the arithmetic entries. -/
-def arithCommit : String := "afb4a5be4ae515041daaa4c82c920bd57910aabb"
+def arithCommit : String := "30ccaa4bfec9b91752ea7ec1a473c90ba8d68914"
 
 end RjIsa

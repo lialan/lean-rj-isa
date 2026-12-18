@@ -4,8 +4,8 @@
     "rocjitsu": "emulation/rocjitsu"
   },
   "lean_rj_arith": {
-    "commit": "afb4a5be4ae515041daaa4c82c920bd57910aabb",
+    "commit": "30ccaa4bfec9b91752ea7ec1a473c90ba8d68914",
     "url": "git@github.com:lialan/lean-rj-arith.git"
   },
-  "lean_toolchain": "leanprover/lean4:v4.36.0"
+  "lean_toolchain": "leanprover/lean4:v4.37.0"
 }

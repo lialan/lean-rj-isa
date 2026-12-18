@@ -6,8 +6,8 @@ It runs standalone, inside rocjitsu as an execution backend (`native | lean | sh
 object of the verification layer. The plan is `docs/plan.md`; decisions in force are in
 `docs/decisions.md`.
 
-Pins: rocm-systems `e74d2436` (rocjitsu is the specification), lean-rj-arith `afb4a5b`, Lean
-`v4.36.0` (`inventory/upstream.lock.json`).
+Pins: rocm-systems `e74d2436` (rocjitsu is the specification), lean-rj-arith `30ccaa4`, Lean
+`v4.37.0` (`inventory/upstream.lock.json`).
 
 ## Build and check (on nod)
 

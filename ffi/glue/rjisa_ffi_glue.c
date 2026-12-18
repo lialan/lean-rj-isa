@@ -24,7 +24,7 @@
 extern void *malloc(size_t);
 extern void free(void *);
 
-/* Module initializer of RjIsaFfi (RjIsaFfiTest in the test library): Lean 4.36 mangles the
+/* Module initializer of RjIsaFfi (RjIsaFfiTest in the test library): Lean 4.37 mangles the
  * package name into it and passes no world. It initializes every imported module (RjIsa, RjArith,
  * Init) first. */
 #ifdef RJISA_FFI_TEST_LIB
@@ -38,6 +38,7 @@ extern void free(void *);
 #endif
 extern lean_object *RJISA_LEAN_INITIALIZE(uint8_t builtin);
 extern void lean_initialize_runtime_module(void);
+extern lean_object *l_Lean_getGithash___boxed(lean_object *);
 extern void lean_initialize_thread(void);
 extern void lean_finalize_thread(void);
 extern void lean_io_mark_end_initialization(void);
@@ -65,6 +66,15 @@ static _Thread_local int thread_state;
 
 static void init_runtime(void) {
   lean_initialize_runtime_module();
+  /* Check the loaded libleanshared, including when the host preloaded a different build.
+   * Lean.getGithash takes Unit and returns an owned String. Check before loading modules. */
+  lean_object *hash = l_Lean_getGithash___boxed(lean_box(0));
+  int matches = __builtin_strcmp(lean_string_cstr(hash), "8ace68f13a4e75a6379035dc8cb6366221ca8c1d") == 0;
+  lean_dec_ref(hash);
+  if (!matches) {
+    init_status = RJISA_FFI_EINIT;
+    return;
+  }
   lean_set_panic_messages(0);
   lean_object *res = RJISA_LEAN_INITIALIZE(1);
   lean_set_panic_messages(1);

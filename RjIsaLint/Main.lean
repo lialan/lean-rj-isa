@@ -29,7 +29,7 @@ open Lean
 namespace RjIsaLint
 
 /-- The toolchain the allowlist was reviewed for; a toolchain bump must review it again. -/
-def allowlistToolchain : String := "leanprover/lean4:v4.36.0"
+def allowlistToolchain : String := "leanprover/lean4:v4.37.0"
 
 /-- Lean-core axioms accepted in the proof library. -/
 def allowlist : List Name := [``propext, ``Classical.choice, ``Quot.sound]
